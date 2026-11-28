@@ -112,11 +112,25 @@ async function init() {
 }
 
 function tick() {
-  partInfoTick();
-  costAnalysisSummaryTick();
-  summaryHelperTick();
-  installSummary.update();
-  consoleTick();
+  runTickStep("partInfoTick", partInfoTick);
+  runTickStep("costAnalysisSummaryTick", costAnalysisSummaryTick);
+  runTickStep("summaryHelperTick", summaryHelperTick);
+  runTickStep("installSummary.update", () => installSummary.update());
+  runTickStep("consoleTick", consoleTick);
+}
+
+//Each tick step is isolated so one failure doesn't skip the others; each distinct error is logged once (not every 800ms).
+const loggedTickErrors = new Set();
+function runTickStep(name, stepFunction) {
+  try {
+    stepFunction();
+  } catch(error) {
+    let errorKey = name + ": " + (error && error.message);
+    if(!loggedTickErrors.has(errorKey)) {
+      loggedTickErrors.add(errorKey);
+      console.error("[TamperScript tick] " + errorKey, error);
+    }
+  }
 }
 
 

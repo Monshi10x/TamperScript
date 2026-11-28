@@ -75,12 +75,8 @@ class Production extends SubMenu {
 		this.#eyeletsQty = createInput_Infield("Qty per Product", null, "width:25%;min-width:110px;margin-left:40px;display:none", () => {this.Update();}, this.contentContainer, false, 1);
 		this.#eyeletsHelper;
 		this.#eyeletsHelperBtn = createButton("Helper", "width:100px;display:none;margin:5px;border-width:1px;min-height:40px;", () => {
-			this.#eyeletsHelper = new ModalStandoffHelper("Eyelet Helper", 100, () => {this.#eyeletsQty[1].value = this.#eyeletsHelper.qty;});
-			this.#eyeletsHelper.width = this.getQWHD().width;
-			this.#eyeletsHelper.height = this.getQWHD().height;
-			this.#eyeletsHelper.value_numberOnSide = this.#eyeletsHelper.calculatedQtyPerSide(this.#eyeletsHelper.height);
-			this.#eyeletsHelper.value_numberOnTop = this.#eyeletsHelper.calculatedQtyPerSide(this.#eyeletsHelper.width);
-			this.#eyeletsHelper.UpdateFromFields();
+			//ModalStandoffHelper (old API) no longer exists - ModalStandoffHelper2 needs size arrays + spacing fields that only Finishing provides
+			Toast.warn("Eyelet Helper has moved: use the Visualiser in the Finishing component.", 4000, {position: "top-right"});
 		}, this.contentContainer);
 		makeFieldGroup("Checkbox", this.#eyeletsRequired[1], true, this.#eyeletsQty[0], this.#eyeletsHelperBtn);
 		this.#otherItemFields["Eyelets"]["linked field"] = this.#eyeletsRequired;
@@ -99,12 +95,8 @@ class Production extends SubMenu {
 			createDropdownOption("Standoff 19w 25D", "Standoff 19w 25D")], () => {this.Update();}, this.contentContainer);
 		this.#standOffHelper;
 		this.#standOffHelperBtn = createButton("Helper", "width:100px;display:none;margin:5px;border-width:1px;min-height:40px;", () => {
-			this.#standOffHelper = new ModalStandoffHelper("Standoff Helper", 100, () => {this.#standOffQty[1].value = this.#standOffHelper.qty;});
-			this.#standOffHelper.width = this.getQWHD().width;
-			this.#standOffHelper.height = this.getQWHD().height;
-			this.#standOffHelper.value_numberOnSide = this.#standOffHelper.calculatedQtyPerSide(this.#standOffHelper.height);
-			this.#standOffHelper.value_numberOnTop = this.#standOffHelper.calculatedQtyPerSide(this.#standOffHelper.width);
-			this.#standOffHelper.UpdateFromFields();
+			//ModalStandoffHelper (old API) no longer exists - ModalStandoffHelper2 needs size arrays + spacing fields that only Finishing provides
+			Toast.warn("Standoff Helper has moved: use the Visualiser in the Finishing component.", 4000, {position: "top-right"});
 		}, this.contentContainer);
 		makeFieldGroup("Checkbox", this.#standOffRequired[1], true, this.#standOffQty[0], this.#standOffType[0], this.#standOffHelperBtn);
 		this.#otherItemFields["Stand-off"]["linked field"] = this.#standOffRequired;

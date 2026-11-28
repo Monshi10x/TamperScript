@@ -69,7 +69,7 @@ class ProductDetails extends SubscriptionManager {
 
       constructor(parentContainer, lhsMenuWindow) {
             super();
-            if(!lhsMenuWindow instanceof LHSMenuWindow) throw new Error('Parameter 2 must be an instance of LHSMenuWindow');
+            if(!(lhsMenuWindow instanceof LHSMenuWindow)) console.warn('[TamperScript] ' + this.constructor.name + ': parameter 2 should be an instance of LHSMenuWindow', lhsMenuWindow);
             this.#lhsMenuWindow = lhsMenuWindow;
 
             this.#container = document.createElement("div");

@@ -76,7 +76,7 @@ class Material extends SubscriptionManager {
       START             */
       constructor(parentContainer, lhsMenuWindow, options = {UPDATES_PAUSED: false}) {
             super();
-            if(!lhsMenuWindow instanceof LHSMenuWindow) throw new Error('Parameter 2 must be an instance of LHSMenuWindow');
+            if(!(lhsMenuWindow instanceof LHSMenuWindow)) console.warn('[TamperScript] ' + this.constructor.name + ': parameter 2 should be an instance of LHSMenuWindow', lhsMenuWindow);
             this.#f_lhsMenuWindow = lhsMenuWindow;
 
             this.UPDATES_PAUSED = options.UPDATES_PAUSED;

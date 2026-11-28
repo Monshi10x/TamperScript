@@ -27,29 +27,32 @@ function hideLog() {
     if(log) log.style.display = "none";
 }
 
+//Called several times per tick - only rebuilds when the message set actually changes.
 function addLogText(key, value) {
     if(logText == null) return;
+    if(logText.get(key) === value) return;
     logText.set(key, value);
     showLog();
-    logTextObject.innerHTML = "";
-    for(let [k, v] of logText.entries()) {
-        logTextObject.innerHTML += v + "<br>";
-    }
+    renderLogText();
     updateConsoleErrorBadge();
 }
 function removeLogText(key) {
     if(logText == null) return;
     if(!logText.has(key)) return;
     else logText.delete(key);
-    logTextObject.innerHTML = "";
-    if(logText.size != 0) {
-        for(let [k, v] of logText.entries()) {
-            logTextObject.innerHTML += v + "<br>";
-        }
-    } else {
+    renderLogText();
+    if(logText.size == 0) {
         hideLog();
     }
     updateConsoleErrorBadge();
+}
+function renderLogText() {
+    if(!logTextObject) return;
+    let html = "";
+    for(let [, v] of logText.entries()) {
+        html += v + "<br>";
+    }
+    logTextObject.innerHTML = html;
 }
 function logContainsErrors() {
     if(logText.has("error_global_orderMinimum_Price_Install") ||

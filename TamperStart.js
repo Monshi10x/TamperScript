@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.663
+// @version      10.664
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -100,7 +100,6 @@
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/FileIO/FileIO.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Tables/Table.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/SVG_Common/SVG_PathFunctions.js
-// @require      https://github.com/Monshi10x/TamperScript/raw/main/SVG_Common/SVGPathFunctions.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/SVG_Common/SVG_Common.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/SVG_Common/SVG_ShapeArea.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/SVG_Common/DragZoomCanvas.js
@@ -188,7 +187,6 @@
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/Part_Components/AppTaping.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/Part_Components/PrintMounting.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/Part_Components/Transformer.js
-// @require      https://github.com/Monshi10x/TamperScript/raw/main/Polygon/Polygon.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Debug/ScrollHogMonitor.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Main.js
 // ==/UserScript==

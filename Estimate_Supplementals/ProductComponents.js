@@ -31,40 +31,50 @@ function isSerializationPartDescription(descriptionText) {
 function hideSerializationPartChrome(partRoot, partHeader, partDescriptionField) {
 	if(!partHeader || !partDescriptionField) return;
 
-	const directChildren = Array.from(partHeader.children);
+	const directChildren = partHeader.children;
 	for(let i = 0; i < directChildren.length; i++) {
 		const child = directChildren[i];
-		const keepChild = child.contains(partDescriptionField)
-			|| child === partDescriptionField
-			|| child.classList.contains("restoreStateButton")
-			|| child.classList.contains("seeSVGButton")
-			|| isPartMoveControl(child, i);
-		if(!keepChild) {
-			child.style.display = "none";
+		//keep/hide decision is cached per element (isPartMoveControl reads innerText, which forces layout) - runs every tick
+		let keepChild = serializationChromeKeepDecisions.get(child);
+		if(keepChild === undefined || keepChild.index !== i) {
+			keepChild = {
+				index: i,
+				keep: child.contains(partDescriptionField)
+					|| child === partDescriptionField
+					|| child.classList.contains("restoreStateButton")
+					|| child.classList.contains("seeSVGButton")
+					|| isPartMoveControl(child, i)
+			};
+			serializationChromeKeepDecisions.set(child, keepChild);
+		}
+		if(!keepChild.keep) {
+			setStyleIfChanged(child, "display", "none");
 		}
 	}
 
 	const descriptionWrapper = partDescriptionField.parentElement;
 	if(descriptionWrapper) {
-		descriptionWrapper.style.width = "50%";
-		descriptionWrapper.style.maxWidth = "50%";
+		setStyleIfChanged(descriptionWrapper, "width", "50%");
+		setStyleIfChanged(descriptionWrapper, "maxWidth", "50%");
 	}
 
-	partDescriptionField.style.width = "100%";
-	partDescriptionField.style.maxWidth = "100%";
+	setStyleIfChanged(partDescriptionField, "width", "100%");
+	setStyleIfChanged(partDescriptionField, "maxWidth", "100%");
 
 	if(partRoot) {
 		const viewModeWrappers = partRoot.querySelectorAll(".orderProductModelItemViewWrapper");
 		for(let i = 0; i < viewModeWrappers.length; i++) {
-			viewModeWrappers[i].style.display = "none";
+			setStyleIfChanged(viewModeWrappers[i], "display", "none");
 		}
 
 		const viewModePanels = partRoot.querySelectorAll("[id^='pnlViewModePanel_']");
 		for(let i = 0; i < viewModePanels.length; i++) {
-			viewModePanels[i].style.display = "none";
+			setStyleIfChanged(viewModePanels[i], "display", "none");
 		}
 	}
 }
+
+const serializationChromeKeepDecisions = new WeakMap();
 
 function isPartMoveControl(element, childIndex) {
 	if(!element) return false;
@@ -87,6 +97,80 @@ function tryParseSerializedMenuEnvelope(partText) {
 		return null;
 	}
 }
+
+//Parsing an envelope (JSON -> checksum -> base64 -> TextDecoder -> JSON) is expensive and partInfoTick runs every 800ms per part,
+//so parse results are cached by the exact notes text and only re-parsed when the notes change.
+const serializedEnvelopeCache = new Map();
+const serializedEnvelopeCacheMaxEntries = 300;
+
+function getCachedSerializedMenuEnvelope(partText) {
+	if(serializedEnvelopeCache.has(partText)) return serializedEnvelopeCache.get(partText);
+	if(serializedEnvelopeCache.size >= serializedEnvelopeCacheMaxEntries) serializedEnvelopeCache.clear();
+	const envelope = tryParseSerializedMenuEnvelope(partText);
+	serializedEnvelopeCache.set(partText, envelope);
+	return envelope;
+}
+
+/** Order subtotal (pre GST) as a number. Reads the KO computed bound to #newSubtotalValue ("$1,234.56"), falling back to the element's text. */
+function getOrderSubtotalPreGst() {
+	let subtotalText = null;
+	if(GLOBAL_KO_ORDER && typeof GLOBAL_KO_ORDER.OrderSummaryPriceNewSubtotal === "function") {
+		subtotalText = GLOBAL_KO_ORDER.OrderSummaryPriceNewSubtotal();
+	}
+	if(typeof subtotalText !== "string") {
+		let subtotalElement = document.querySelector('#newSubtotalValue');
+		subtotalText = subtotalElement ? subtotalElement.textContent : "0";
+	}
+	return parseFloat(subtotalText.replace(/\$|,/g, ''));
+}
+
+/**
+ * Write one of the TamperScript rows in a product's totals table (".classProductTotals tbody").
+ * Builds the row's 3 cells only when they're missing or hold a different label, then updates just the value cell's text and the row colour.
+ * @param {HTMLTableSectionElement} tbody @param {number} rowNumber 1-based (same as tr:nth-child)
+ */
+function setProductTotalsRow(tbody, rowNumber, label, valueText, colour) {
+	if(!tbody) return;
+	let row = tbody.rows[rowNumber - 1];
+	if(!row) return;
+	let cells = row.cells;
+	if(cells.length !== 3 || cells[1].textContent !== label) {
+		row.innerHTML = "<td></td><td></td><td></td>";
+		cells = row.cells;
+		cells[1].textContent = label;
+	}
+	setTextIfChanged(cells[2], valueText);
+	setStyleIfChanged(row, "color", colour);
+	setStyleIfChanged(row, "fontWeight", "bold");
+}
+
+//Parts with an SVG preview. Registered by partInfoTick; toggled by one 'quoteReview' listener (previously one listener was added per part from inside the tick).
+const svgPreviewEntries = new Set();
+
+function registerSvgPreviewPart(partHeader, svgSource) {
+	for(const entry of svgPreviewEntries) {
+		if(entry.partHeader === partHeader) {
+			entry.svgSource = svgSource;
+			return;
+		}
+	}
+	svgPreviewEntries.add({partHeader: partHeader, svgSource: svgSource, svgViewer: null});
+}
+
+window.addEventListener('quoteReview', () => {
+	for(const entry of svgPreviewEntries) {
+		if(!entry.partHeader.isConnected) {
+			if(entry.svgViewer && typeof entry.svgViewer.Close === "function") entry.svgViewer.Close();
+			svgPreviewEntries.delete(entry);
+			continue;
+		}
+		if(!entry.svgViewer) {
+			entry.svgViewer = new DragZoomSVG("100%", "250px", entry.svgSource, entry.partHeader, {overrideCssStyles: "outline:none;"});
+			entry.svgViewer.hide();
+		}
+		entry.svgViewer.toggleShow();
+	}
+});
 
 async function restoreSerializedMenuState(partText) {
 	const envelope = tryParseSerializedMenuEnvelope(partText);
@@ -208,47 +292,44 @@ function partInfoTick() {
 		let productHeader = products[product].querySelector("div.ord-prod-header > div:nth-child(2)");
 		let productFooter = products[product].querySelector(".ord-prod-footer");
 
-		if(products[product].querySelectorAll(".addOpenAllBtn").length == 0) {
-			createOpenPartsBtn(productHeader, "addOpenAllBtn", product + 1, products[product]);
-		}
-		if(products[product].querySelectorAll(".addCloseAllBtn").length == 0) {
-			createClosePartsBtn(productHeader, "addCloseAllBtn", product + 1, products[product]);
-		}
-		if(products[product].querySelectorAll(".moveProductBtn").length == 0) {
-			createMoveProductBtn(productHeader, "moveProductBtn", koProduct.LineItemOrder() - 1, products[product]);
-		}
-		if(products[product].querySelectorAll(".showProductParts").length == 0) {
-			createCloseProductPartsBtn(productHeader, "showProductParts", koProduct.LineItemOrder() - 1, products[product]);
+		//Header/footer buttons: the last-created button of each group is the sentinel, so the per-button checks only run when a group is missing
+		let productElement = products[product];
+		if(!productElement.querySelector(".showProductParts")) {
+			if(!productElement.querySelector(".addOpenAllBtn")) {
+				createOpenPartsBtn(productHeader, "addOpenAllBtn", product + 1, productElement);
+			}
+			if(!productElement.querySelector(".addCloseAllBtn")) {
+				createClosePartsBtn(productHeader, "addCloseAllBtn", product + 1, productElement);
+			}
+			if(!productElement.querySelector(".moveProductBtn")) {
+				createMoveProductBtn(productHeader, "moveProductBtn", koProduct.LineItemOrder() - 1, productElement);
+			}
+			createCloseProductPartsBtn(productHeader, "showProductParts", koProduct.LineItemOrder() - 1, productElement);
 		}
 
-
-
-		//createCloseProductPartsBtn(partInstance, classN, productIndex, productInstance)
-
-
-		if(products[product].querySelectorAll(".addArtworkBtn").length == 0) {
-			createAddArtworkBtn(productFooter, "addArtworkBtn", product + 1, products[product]);
-		}
-		if(products[product].querySelectorAll(".addInstallBtn").length == 0) {
-			createAddInstallBtn(productFooter, "addInstallBtn", product + 1, products[product]);
-		}
-		if(products[product].querySelectorAll(".addProductionBtn").length == 0) {
-			createAddProductionBtn(productFooter, "addProductionBtn", product + 1, products[product]);
-		}
-		if(products[product].querySelectorAll(".addRouterBtn").length == 0) {
-			createAddRouterBtn(productFooter, "addRouterBtn", product + 1, products[product]);
-		}
-		if(products[product].querySelectorAll(".addPaintingBtn").length == 0) {
-			createAddPaintingBtn(productFooter, "addPaintingBtn", product + 1, products[product]);
-		}
-		if(products[product].querySelectorAll(".addKitEaBtn").length == 0) {
-			createAddKitBtn(productFooter, "addKitEaBtn", product + 1, products[product]);
-		}
-		if(products[product].querySelectorAll(".addBreakBtn").length == 0) {
-			createAddBreakBtn(productFooter, "addBreakBtn", product + 1, products[product]);
-		}
-		if(products[product].querySelectorAll(".addMissingBtn").length == 0) {
-			createAddMissingBtn(productFooter, "addMissingBtn", product + 1, products[product]);
+		if(!productElement.querySelector(".addMissingBtn")) {
+			if(!productElement.querySelector(".addArtworkBtn")) {
+				createAddArtworkBtn(productFooter, "addArtworkBtn", product + 1, productElement);
+			}
+			if(!productElement.querySelector(".addInstallBtn")) {
+				createAddInstallBtn(productFooter, "addInstallBtn", product + 1, productElement);
+			}
+			if(!productElement.querySelector(".addProductionBtn")) {
+				createAddProductionBtn(productFooter, "addProductionBtn", product + 1, productElement);
+			}
+			if(!productElement.querySelector(".addRouterBtn")) {
+				createAddRouterBtn(productFooter, "addRouterBtn", product + 1, productElement);
+			}
+			if(!productElement.querySelector(".addPaintingBtn")) {
+				createAddPaintingBtn(productFooter, "addPaintingBtn", product + 1, productElement);
+			}
+			if(!productElement.querySelector(".addKitEaBtn")) {
+				createAddKitBtn(productFooter, "addKitEaBtn", product + 1, productElement);
+			}
+			if(!productElement.querySelector(".addBreakBtn")) {
+				createAddBreakBtn(productFooter, "addBreakBtn", product + 1, productElement);
+			}
+			createAddMissingBtn(productFooter, "addMissingBtn", product + 1, productElement);
 		}
 
 		//******************************//
@@ -310,7 +391,8 @@ function partInfoTick() {
 			partCostElement = parts[part].querySelectorAll("span[id^='viewModeLblPartTotalCostTotal']");
 			let costResult = 0;
 			for(var x = 0; x < partCostElement.length; x++) {
-				let c = partCostElement[x].innerText.replace(/\$|,/g, '');
+				//textContent, not innerText: innerText forces a layout on every part every tick
+				let c = partCostElement[x].textContent.replace(/\$|,/g, '').trim();
 				if(c != "-.--") {
 					costResult += zeroIfNaN(parseFloat(c));
 				}
@@ -333,20 +415,20 @@ function partInfoTick() {
 				}
 			}
 			if(koPartDescription.includes("@")) {
-				partHeader.style.backgroundColor = COLOUR.Yellow;
+				setStyleIfChanged(partHeader, "backgroundColor", COLOUR.Yellow);
 			} else if(koPartDescription.includes("?")) {
-				partHeader.style.backgroundColor = COLOUR.Red;
+				setStyleIfChanged(partHeader, "backgroundColor", COLOUR.Red);
 			} else {
-				partHeader.style.backgroundColor = "#eee";
+				setStyleIfChanged(partHeader, "backgroundColor", "#eee");
 			}
 
 			let partDescriptionDisabled = false;
 			if(koPartDescription.includes("TRAVEL [Automatic]") || isSerializationPart) {
 				let relevantPart = partDescriptionField;
-				relevantPart.disabled = true;
+				if(!relevantPart.disabled) relevantPart.disabled = true;
 				partDescriptionDisabled = true;
-				relevantPart.style.color = COLOUR.Blue;
-				relevantPart.style.border = "0px";
+				setStyleIfChanged(relevantPart, "color", COLOUR.Blue);
+				setStyleIfChanged(relevantPart, "border", "0px");
 			}
 
 
@@ -362,18 +444,18 @@ function partInfoTick() {
 
 			var partHasLoaded = (koPartName != "") || (koPartName == null) || (isNaN(koPartName));
 
-			if(parts[part].querySelectorAll(".copyPartBtn").length == 0) {
-				createCopyPartBtn(partHeader, "copyPartBtn", parts[part]);
+			if(!p1.querySelector(".copyPartBtn")) {
+				createCopyPartBtn(partHeader, "copyPartBtn", p1);
 			}
 
-			if(parts[part].querySelectorAll(".partNameBtn").length == 0 && partHasLoaded && !partDescriptionDisabled) {
+			if(partHasLoaded && !partDescriptionDisabled && !p1.querySelector(".partNameBtn")) {
 				createNameBtn(partHeader, "partNameBtn", partDescriptionField, koPartName);
 			}
 
 			//if(koPartDescription.includes("CODE [Automatic]")) {
 				let partText = koPart.PartNotes();
-				const serializedEnvelope = tryParseSerializedMenuEnvelope(partText);
-				if(serializedEnvelope && partHeader.querySelectorAll(".restoreStateButton").length == 0) {
+				const serializedEnvelope = getCachedSerializedMenuEnvelope(partText);
+				if(serializedEnvelope && !partHeader.querySelector(".restoreStateButton")) {
 					let restoreBtn = createButton("RELOAD MENU", "height:27px;min-height:29px;width:95px;padding:0px;margin:0px 5px;font-size:11px;background-color:" + COLOUR.Orange, () => {
 						restoreSerializedMenuState(partText);
 					}, partHeader);
@@ -390,22 +472,14 @@ function partInfoTick() {
 				const previewSvgAssetData = previewSvgAssetRef ? serializedEnvelope?.assets?.[previewSvgAssetRef]?.data : null;
 				const svgAssetData = svgAssetRef ? serializedEnvelope?.assets?.[svgAssetRef]?.data : null;
 				const canShowSvgButton = !!previewSvgAssetData || !!svgAssetData || partText.includes("svg");
-				if(canShowSvgButton && partHeader.querySelectorAll(".seeSVGButton").length == 0) {
+				if(canShowSvgButton && !partHeader.querySelector(".seeSVGButton")) {
 					const svgSource = previewSvgAssetData || svgAssetData || partText;
 					let btn = createButton("SVG", "height:27px;min-height:29px;width:50px;padding:0px;margin:0px 5px;font-size:11px;background-color:" + COLOUR.Orange, () => {
 						let modalSVG = new ModalSVG("SVG Modal", 1, () => { }, svgSource, null, {convertShapesToPaths: false, splitCompoundPaths: false, defaultStrokeWidth: 2, scaleStrokeOnScroll: !svgSource.includes('data-scaleStrokeOnScroll="false"')});
 					}, partHeader);
 					btn.classList.add('seeSVGButton');
-					let svgViewer;
-
-					window.addEventListener('quoteReview', (e) => {
-						console.log("Event received quoteReview");
-						if(!svgViewer) {
-							svgViewer = new DragZoomSVG("100%", "250px", svgSource, partHeader, {overrideCssStyles: "outline:none;"});
-							svgViewer.hide();
-						}
-						svgViewer.toggleShow();
-					});
+					//toggled by the single module-level 'quoteReview' listener (see registerSvgPreviewPart)
+					registerSvgPreviewPart(partHeader, svgSource);
 				}
 			//}
 
@@ -415,7 +489,8 @@ function partInfoTick() {
 
 			partPrice = koPartTotalPrice;
 
-			if(parts[part].querySelectorAll(".partPrice").length == 0) {
+			let partPriceLabel = p1.querySelector(".partPrice");
+			if(!partPriceLabel) {
 				let label = createLabel("$" + partPrice, "color:blue;font-weight:bold;width:80px;height:30px;font-size:14px;float:right;", partHeader);
 				label.className = "partPrice";
 
@@ -423,11 +498,12 @@ function partInfoTick() {
 					partDescriptionField.style.cssText += "width:240px;";
 				}
 			} else {
-				parts[part].querySelector(".partPrice").innerText = "$" + partPrice;
+				setTextIfChanged(partPriceLabel, "$" + partPrice);
 			}
 
 			if(partHasInstall && partPrice == 0) {
-				setPartBorderColour(product + 1, part + 1, "red");
+				//same element setPartBorderColour() resolves to (#ord_prod_part_<real>_<real>), without the selector rebuild + async retry wrapper every tick
+				setStyleIfChanged(p1, "border", "5px solid red");
 			}
 
 			if(partHasInstall) {
@@ -439,65 +515,41 @@ function partInfoTick() {
 				width = koPartWidth;
 				height = koPartHeight;
 
-				//if part doesn't contains SQM class already, then add it
-				if(partInfo[part].querySelectorAll(".sqmElement").length == 0) {
+				//create SQM info elements once, then just update their text
+				if(!partInfo[part].querySelector(".sqmElement")) {
 					createText(partInfo[part], "sqmElement", "SQM: ");
-					updateTextSQM(partInfo[part], ".sqmElement", "SQM: ");
 				}
-				//if does contains SQM, just update
-				else {
-					updateTextSQM(partInfo[part], ".sqmElement", "SQM: ");
-				}
+				updateTextSQM(partInfo[part], ".sqmElement", "SQM: ");
 
-				//if doesn't contains
-				if(partInfo[part].querySelectorAll(".sqmCostEachElement").length == 0) {
+				if(!partInfo[part].querySelector(".sqmCostEachElement")) {
 					createText(partInfo[part], "sqmCostEachElement", "Cost/Sqm (Self):");
-					updateTextCostSQMEach(partInfo[part], ".sqmCostEachElement", "Cost/Sqm (Self):");
 				}
-				//if does contains
-				else {
-					updateTextCostSQMEach(partInfo[part], ".sqmCostEachElement", "Cost/Sqm (Self):");
-				}
+				updateTextCostSQMEach(partInfo[part], ".sqmCostEachElement", "Cost/Sqm (Self):");
 
-				//if doesn't contains
-				if(partInfo[part].querySelectorAll(".costingHR").length == 0) {
+				if(!partInfo[part].querySelector(".costingHR")) {
 					addHR(partInfo[part], "costingHR");
 				}
 
-				//if doesn't contains
-				if(partInfo[part].querySelectorAll(".sqmPriceEachElement").length == 0) {
+				if(!partInfo[part].querySelector(".sqmPriceEachElement")) {
 					createText(partInfo[part], "sqmPriceEachElement", "Price/Sqm (Self):");
-					updateTextPriceSQMEach(partInfo[part], ".sqmPriceEachElement", "Price/Sqm (Self):");
 				}
-				//if does contains
-				else {
-					updateTextPriceSQMEach(partInfo[part], ".sqmPriceEachElement", "Price/Sqm (Self):");
-				}
+				updateTextPriceSQMEach(partInfo[part], ".sqmPriceEachElement", "Price/Sqm (Self):");
 
 				SqmPriceGroup += partPrice / partSqm;
 				PriceGroup += partPrice;
 
 				if(nextPartNameNumber != partNameNumber) {
 					for(var part2 = 0; part2 < partsInGroup; part2++) {
-						//if doesn't contains
-						if(partInfo[groupCounter + part2].querySelectorAll(".sqmPriceGroupElement").length == 0) {
-							createText(partInfo[groupCounter + part2], "sqmPriceGroupElement", "Price/Sqm (Group):");
-							updateTextPriceSQMGroup(partInfo[groupCounter + part2], ".sqmPriceGroupElement", "Price/Sqm (Group):");
+						let groupPartInfo = partInfo[groupCounter + part2];
+						if(!groupPartInfo.querySelector(".sqmPriceGroupElement")) {
+							createText(groupPartInfo, "sqmPriceGroupElement", "Price/Sqm (Group):");
 						}
-						//if does contains SQM
-						else {
-							updateTextPriceSQMGroup(partInfo[groupCounter + part2], ".sqmPriceGroupElement", "Price/Sqm (Group):");
-						}
+						updateTextPriceSQMGroup(groupPartInfo, ".sqmPriceGroupElement", "Price/Sqm (Group):");
 
-						//if doesn't contains
-						if(partInfo[groupCounter + part2].querySelectorAll(".priceGroupElement").length == 0) {
-							createText(partInfo[groupCounter + part2], "priceGroupElement", "Price (Group):");
-							updateTextPriceGroup(partInfo[groupCounter + part2], ".priceGroupElement", "Price (Group):");
+						if(!groupPartInfo.querySelector(".priceGroupElement")) {
+							createText(groupPartInfo, "priceGroupElement", "Price (Group):");
 						}
-						//if does contains SQM
-						else {
-							updateTextPriceGroup(partInfo[groupCounter + part2], ".priceGroupElement", "Price (Group):");
-						}
+						updateTextPriceGroup(groupPartInfo, ".priceGroupElement", "Price (Group):");
 					}
 					SqmPriceGroup = 0;
 					PriceGroup = 0;
@@ -528,10 +580,10 @@ function partInfoTick() {
 			$(classProductTotals).find('tbody').append("<tr><td></td><td>Total Cost</td><td>$0</td></tr>");
 		}
 
-		$(classProductTotals).find('tbody tr:nth-child(5)').html("<td></td><td>Total Cost:</td><td>$" + roundNumber(productTotalCost, 2) + "</td>").css("color", COLOUR.Blue).css("font-weight", "bold");
 		var profit = koProductPricePostDiscount - productTotalCost;
-		$(classProductTotals).find('tbody tr:nth-child(6)').html("<td></td><td>Total Profit:</td><td>$" + roundNumber(profit, 2) + "</td>").css("color", profit > 0 ? COLOUR.Blue : COLOUR.Red).css("font-weight", "bold");
-		$(classProductTotals).find('tbody tr:nth-child(7)').html("<td></td><td>Price/Sqm:</td><td>$" + roundNumber(koProductPricePostDiscount / firstPartSqm, 2) + "</td>").css("color", COLOUR.Blue).css("font-weight", "bold");
+		setProductTotalsRow(classProductTotalsTable, 5, "Total Cost:", "$" + roundNumber(productTotalCost, 2), COLOUR.Blue);
+		setProductTotalsRow(classProductTotalsTable, 6, "Total Profit:", "$" + roundNumber(profit, 2), profit > 0 ? COLOUR.Blue : COLOUR.Red);
+		setProductTotalsRow(classProductTotalsTable, 7, "Price/Sqm:", "$" + roundNumber(koProductPricePostDiscount / firstPartSqm, 2), COLOUR.Blue);
 		if(containsAnyInstall) {
 			orderMinimum_Profit_InstallJob += profit;
 		}
@@ -548,16 +600,17 @@ function partInfoTick() {
 	//******************************//
 
 	//Combined Price
+	let partCombinedPriceContainer = document.getElementById("partCombinedPriceContainer");
 	if(partCombinedPrice_anyIsTicked) {
-		document.getElementById("partCombinedPriceContainer").innerHTML = "Combined: <br>$" + roundNumber(partCombinedPrice, 2);
-		showPartCombinedPrice();
+		setHtmlIfChanged(partCombinedPriceContainer, "Combined: <br>$" + roundNumber(partCombinedPrice, 2));
+		setStyleIfChanged(partCombinedPriceContainer, "display", "block");
 	} else {
-		document.getElementById("partCombinedPriceContainer").innerHTML = "Combined: <br>$" + 0;
-		hidePartCombinedPrice();
+		setHtmlIfChanged(partCombinedPriceContainer, "Combined: <br>$" + 0);
+		setStyleIfChanged(partCombinedPriceContainer, "display", "none");
 	}
 
 	partCombinedPrice = 0;
-	totalOrderPricePreGst = parseFloat(document.querySelector('#newSubtotalValue').innerText.replace(/\$|,/g, ''));
+	totalOrderPricePreGst = getOrderSubtotalPreGst();
 	totalOrderPriceIncGst = totalOrderPricePreGst * 1.1;
 	orderMinimum_Price = totalOrderPricePreGst;
 	totalOrderProfit = totalOrderPricePreGst - totalOrderCost;
@@ -934,30 +987,17 @@ function partInfoTick() {
 	}
 
 	function ensureStepButtonsHidden() {
-		document.getElementById("orderStepsBtn").style.display = "none";
-		nextStepBtn.style.pointerEvents = "none";
-		nextStepBtn.style.color = "#e1edd0";
-		nextStepBtn2.style.pointerEvents = "none";
-		nextStepBtn2.style.color = "#e1edd0";
-		orderStep2Btn.style.pointerEvents = "none";
-		orderStep2Btn.style.color = "#e1edd0";
-		orderStep3Btn.style.pointerEvents = "none";
-		orderStep3Btn.style.color = "#e1edd0";
-		nextStepBtn2.style.pointerEvents = "none";
-		nextStepBtn2.style.color = "#e1edd0";
+		setStepButtonsState("none", "none", "#e1edd0");
 	}
 	function ensureStepButtonsSeen() {
-		document.getElementById("orderStepsBtn").style.display = "block";
-		nextStepBtn.style.pointerEvents = "initial";
-		nextStepBtn.style.color = "black";
-		nextStepBtn2.style.pointerEvents = "initial";
-		nextStepBtn2.style.color = "black";
-		orderStep2Btn.style.pointerEvents = "initial";
-		orderStep2Btn.style.color = "black";
-		orderStep3Btn.style.pointerEvents = "initial";
-		orderStep3Btn.style.color = "black";
-		nextStepBtn2.style.pointerEvents = "initial";
-		nextStepBtn2.style.color = "black";
+		setStepButtonsState("block", "initial", "black");
+	}
+	function setStepButtonsState(stepsDisplay, pointerEvents, colour) {
+		setStyleIfChanged(document.getElementById("orderStepsBtn"), "display", stepsDisplay);
+		for(let stepButton of [nextStepBtn, nextStepBtn2, orderStep2Btn, orderStep3Btn]) {
+			setStyleIfChanged(stepButton, "pointerEvents", pointerEvents);
+			setStyleIfChanged(stepButton, "color", colour);
+		}
 	}
 
 	function updateNameBtn(partInstance, text) {
@@ -973,23 +1013,23 @@ function partInfoTick() {
 
 	function updateTextSQM(partInstance, classN, innerN) {
 		partSqm = Math.round(((inchToMM(width) * inchToMM(height) / 1000000) * (partQty * productQty)) * 10000) / 10000;
-		partInstance.querySelector(classN).innerHTML = innerN + partSqm;
+		setTextIfChanged(partInstance.querySelector(classN), innerN + partSqm);
 	}
 
 	function updateTextCostSQMEach(partInstance, classN, innerN) {
-		partInstance.querySelector(classN).innerHTML = innerN + " $" + Math.round((partCost / partSqm) * 100) / 100 + "/㎡";
+		setTextIfChanged(partInstance.querySelector(classN), innerN + " $" + Math.round((partCost / partSqm) * 100) / 100 + "/㎡");
 	}
 
 	function updateTextPriceSQMEach(partInstance, classN, innerN) {
-		partInstance.querySelector(classN).innerHTML = innerN + " $" + Math.round((partPrice / partSqm) * 100) / 100 + "/㎡";
+		setTextIfChanged(partInstance.querySelector(classN), innerN + " $" + Math.round((partPrice / partSqm) * 100) / 100 + "/㎡");
 	}
 
 	function updateTextPriceSQMGroup(partInstance, classN, innerN) {
-		partInstance.querySelector(".sqmPriceGroupElement").innerHTML = "Price/Sqm (Group): $" + Math.round((SqmPriceGroup) * 100) / 100 + "/㎡";
+		setTextIfChanged(partInstance.querySelector(".sqmPriceGroupElement"), "Price/Sqm (Group): $" + Math.round((SqmPriceGroup) * 100) / 100 + "/㎡");
 	}
 
 	function updateTextPriceGroup(partInstance, classN, innerN) {
-		partInstance.querySelector(".priceGroupElement").innerHTML = "Price (Group): $" + Math.round((PriceGroup) * 100) / 100 + " ($" + Math.round((PriceGroup / productQty) * 100) / 100 + " ea)";
+		setTextIfChanged(partInstance.querySelector(".priceGroupElement"), "Price (Group): $" + Math.round((PriceGroup) * 100) / 100 + " ($" + Math.round((PriceGroup / productQty) * 100) / 100 + " ea)");
 	}
 
 	order_totalInstallPrice = 0;

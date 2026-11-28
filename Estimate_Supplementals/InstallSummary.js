@@ -266,15 +266,17 @@ class InstallSummary {
         if(this.cost != 0) {
             markupPercentage = (this.profit / this.cost) * 100;
             markupDecimal = 1 + (markupPercentage / 100);
-            this.newPanelContent_MarkupContainer_TotalMarkup.innerHTML = Math.round(markupPercentage * 100) / 100 + "% / " + Math.round(markupDecimal * 100) / 100 + "x";
+            setTextIfChanged(this.newPanelContent_MarkupContainer_TotalMarkup, Math.round(markupPercentage * 100) / 100 + "% / " + Math.round(markupDecimal * 100) / 100 + "x");
         } else if(this.cost == 0 && this.price != 0) {
             markupPercentage = "Inf";
             markupDecimal = "Inf";
-            this.newPanelContent_MarkupContainer_TotalMarkup.innerHTML = "Inf % / Inf x";
+            setTextIfChanged(this.newPanelContent_MarkupContainer_TotalMarkup, "Inf % / Inf x");
+        } else {
+            setTextIfChanged(this.newPanelContent_MarkupContainer_TotalMarkup, "0% / 0x");
         }
 
-        this.newPanelContent_PriceContainer_TotalPrices.innerHTML = "$" + Math.round(this.price * 100) / 100;
-        this.newPanelContent_CostContainer_TotalCosts.innerHTML = "$" + Math.round(this.cost * 100) / 100;
-        this.newPanelContent_ProfitContainer_TotalProfit.innerHTML = "$" + Math.round(this.profit * 100) / 100;
+        setTextIfChanged(this.newPanelContent_PriceContainer_TotalPrices, "$" + Math.round(this.price * 100) / 100);
+        setTextIfChanged(this.newPanelContent_CostContainer_TotalCosts, "$" + Math.round(this.cost * 100) / 100);
+        setTextIfChanged(this.newPanelContent_ProfitContainer_TotalProfit, "$" + Math.round(this.profit * 100) / 100);
     }
 }

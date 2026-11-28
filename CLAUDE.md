@@ -1,0 +1,133 @@
+# CLAUDE.md
+
+This repository contains Tampermonkey userscripts ("tamperscripts") that run in Chrome via the Tampermonkey extension and add quoting functionality to the **Corebridge.net POS** system (`https://sar10686.corebridge.net`). Corebridge is a third-party system we don't control, so most of this code works by reading and adjusting Corebridge's rendered DOM and Knockout view-models after the page loads.
+
+---
+
+## Repository goals
+- Keep scripts **reliable across Chrome/Chromium** and common sites.
+- Avoid breaking changes to existing scripts unless explicitly requested.
+- Prefer **clear, maintainable vanilla JS** over heavy dependencies.
+- Minimize site impact: avoid unnecessary DOM thrash, timers, and global pollution.
+- **No rewrites.** Keep the current file/folder structure. Make targeted, incremental improvements.
+
+## Coding standards (important)
+
+### General JavaScript
+- Prefer `let`; no `var` unless required.
+- Avoid polluting `window`.
+- If functions have optional parameters, pass the optional parameters as an object.
+- camelCase is preferred for naming.
+- Use classes and inheritance rather than the JavaScript prototype structure.
+- Don't change existing top-level `var` globals to `let` in bulk. All files share one scope (see below), so a redeclared `let` is a SyntaxError that kills the **entire** script. New code uses `let`/`const`. Only convert old globals after grepping every file for redeclarations.
+- `Common.js` monkey-patches `Array.prototype.remove`. This is legacy; don't use it in new code.
+
+### Versioning
+Increment `@version` by **0.001** for any functional change, in **both** `LocalIncludes.txt` and `TamperStart.js`. The two must always show the same version.
+
+---
+
+## Build / load model
+- **`LocalIncludes.txt`** is the dev userscript header. It `@require`s every file from local disk (`file:\\C:\Users\Tristan PC\...` = work PC, or `C:\Users\monsh\...` = home PC).
+- **`TamperStart.js`** is the published header. It is **generated**, not hand-edited: `node ReplaceLocalWithGithub.js work|home` rewrites the local paths into GitHub raw URLs (`https://github.com/Monshi10x/TamperScript/raw/main/...`). `ReplaceGithubwithLocal.js` does the reverse.
+  - The mode must match the paths currently in `LocalIncludes.txt`: `Tristan PC` paths mean `work`, `monsh` paths mean `home`. The script accepts both the `file:\\` and `file://` prefixes. It refuses to write `TamperStart.js` if nothing was replaced or any `file://` path is left (wrong mode). After regenerating, check that the `@version` lines match.
+- Tampermonkey concatenates all `@require` files **in order into one shared scope**. Load order matters: base classes before subclasses (`SubscriptionManager` → `SubMenu`/`Material` → Part_Components, `Modal` → `Modal*`, `LHSMenuWindow` → LHS menus), and `Main.js` last.
+- A new file must be added to `LocalIncludes.txt` (in the right order) and then `TamperStart.js` regenerated.
+- Other entry points with their own include lists: `TamperStartDesign*.js` / `LocalIncludesDesignBoard.txt` (design board), `TamperStartProduction.js` / `LocalIncludesProductionBoard.txt` (production board), `TamperStartQuote*.js`. Note: the `TamperStartQuote*.js` lists reference files that no longer exist.
+- Resources (`@resource`): SVG icons, `Styles/Styles_Sales.css`, the JSON files in `External Files/`, images, `SVG_Common/SVG_WebWorker.js` and `GoogleMap/GoogleMap.js`, all read with `GM_getResourceText` / `GM_getResourceURL`.
+- `createjs` and `gsap` are `@require`d but nothing references them. `Plotly` is only used by the Charts menu (`Menus/LHS_Menu/ChartMenu.js`, `Charts/Chart.js`), which has no LHS button. All three are slated for removal. If Charts ever gets an LHS button, keep or re-add the Plotly `@require`.
+
+## Runtime environment
+- The script runs in the Tampermonkey sandbox (`@grant`s are present). The script's **`$` is jQuery 3.4.1** (from `@require`), **not** the page's jQuery 1.7.2. Handing the script's jQuery objects to page functions works for most things, but `.click()` through the script's jQuery doesn't fire page handlers on `<a>` elements.
+- Page globals used directly: `ko` (Knockout **3.0.0**), `OrderStep2`, `OrderInitialize`, `pdp_search`. Use `getCorebridgePageWindow()` (Async_Functions.js) / `unsafeWindow` for anything else on the page window, e.g. `unsafeWindow.jQuery.active`.
+
+## Architecture map
+- `Main.js`: startup (`init()`, the startup data loaders, LHS menu init) and the **800 ms `tick()`** loop (`partInfoTick`, `costAnalysisSummaryTick`, `summaryHelperTick`, `installSummary.update`, `consoleTick`).
+- `Async_Functions/Async_Functions.js`: the **Corebridge integration layer**.
+  - Products: `AddQuickProduct`, `AddBlankProduct`, `DeleteProduct`, `MoveProduct`.
+  - Parts: `AddPart`, `DeletePart`, `copyPart`, `openPart`, `savePart`.
+  - Field setters: `setPartQty`/`Width`/`Height`/`Description`/`Notes`/…, all writing Knockout observables.
+  - `Field.*` selector builders, the `isLoading()` / `isSaveInProgress()` idle checks, the `q_AddPart_*` composite helpers, and the startup loaders (`loadPredefinedParts` etc.).
+  - A retry wrapper around the `set*` functions.
+- `Estimate_Supplementals/`: per-tick quote decorations.
+  - `ProductComponents.js` → `partInfoTick`: buttons, part price labels, SQM info, product totals rows, and the serialized-state "RELOAD MENU"/"SVG" buttons.
+  - `CostAnalysisSummary.js`, `InstallSummary.js`, `SummaryHelper.js`, `TogglePartsMenu.js`.
+  - `QuoteLoadAccelerator.js` (preloads collapsed parts) and `SaveReminder.js`.
+- `Menus/LHS_Menu/`: `LHSMenu.js` (`LHSMenuWindow` base, the menu bar, `initLHSMenu`, `openMenu`) plus the builder menus (PanelSigns, Menu3D, Billboard, LightboxBuilder, Windows, CapralMenu, MenuPOS, …).
+- `Menus/Part_Components/`: the building blocks the menus compose.
+- `Modal/`: `Modal` base (`show`/`hide`/`callback`/`borrowFields`) plus subclasses. `ModalWidthHeight` is the base of SheetJoins/VinylJoins/StandoffHelper2. `ModalSVG3DViewer` does **not** extend `Modal`.
+- `UI/`: `UI.js` (the `create*` DOM helpers), `UIContainerType3`, `TDropdown`, `TNode` (subscription sockets), `Toast`.
+- `Subscription/SubscriptionManager.js`: the publisher/subscriber base used by components.
+- `Serialization/MenuStateSerializer.js`: menu-state envelopes (chunked, checksummed, base64) stored in part notes, see `SerializationStrategy.md`.
+- `Common/`: general helpers (`roundNumber`, `zeroIfNaN`, `setTextIfChanged`, …). `Styles/`: `COLOUR`, CSS, images.
+- `SVG_Common/`, `Polygon/`, `Tables/`, `Charts/`, `GoogleMap/`, `OrderHome/`, `DesignBoard/`, `ProductionBoard/`: feature-specific code. Some of it is only used by the other entry points.
+
+### Component families
+1. **SubMenu "form" style** (`SubMenu extends SubscriptionManager`): Install, Artwork, Production, Laser, Router, Supplier, VehicleTemplate. Constructor `(parentContainer, canvasCtx, updateFunction, headerText, options)`. Gets its data through the `updateFunction` callback.
+2. **Material "card" style** (`Material extends SubscriptionManager`): Sheet, Vinyl, Coil, Laminate, AppTaping, HandTrimming, PrintMounting, Finishing, Painting, LED, Transformer, plus `FrameSubscribable`, `InstallSubscribable`, `ArtworkSubscribable` and `ProductionSubscribable`, which wrap the SubMenu versions. Used by PanelSigns and Menu3D. Constructor `(parentContainer, lhsMenuWindow, options)`. `Size`, `SVGCutfile` and `ProductDetails` copy the card UI by hand.
+3. **Billboard-only** (no base class): Frame, Sign, Leg, Footing, Baseplate, TotalQuantity, Powdercoat, QWHD.
+
+- **Shared contract:** `async Create(productNo, partIndex) → partIndex` and `Description() → string`.
+- **Data flow:** set `DATA_FOR_SUBSCRIBERS = {parent, data:[{QWHD,...}]}` → `PushToSubscribers()` → subscriber's `ReceiveSubscriptionData` → `UpdateFromFields()`, which usually pushes on down the chain. `UPDATES_PAUSED` suppresses the cascade.
+- **Menu "Create Product" path:** `AddBlankProduct()` → `createSerializedStatePart()` → each `item.Create()` → `q_AddPart_*` → `AddPart` + `set*` + `savePart` → `setProductSummary`.
+- **UI helpers** (`UI.js`) take positional args. The `*_Infield` helpers return arrays: `[0]` is the container and `[1]` is the input, hence `[1].value` everywhere. Newer classes (`TDropdown`, `TNode`, `Toast`) take options objects. Prefer options objects in new code.
+- `Modal.hide()` only hides. Modals created fresh on each click should be removed (`Delete()`) when closed.
+
+---
+
+## Corebridge QuickPrice page notes
+- Older server-rendered/Knockout-style page with legacy libraries: `jquery-1.7.2`, Bootstrap, jGrowl, jQuery UI autocomplete, knockout-3.0.0, knockout-sortable.
+- Product rows: `div[class^="ord-prod-model-item"]` (ids `ord_prod_model_item_<Index>`).
+- Part rows: `div[id^="ord_prod_part_"]` (ids `ord_prod_part_<productIndex>_<partIndex>`).
+- Part headers use `.ord-prod-part-header`; product headers use `.ord-prod-header`.
+- Part description inputs: `.txtPartDescription`. Part expand/collapse controls: `.partExpander`.
+- Product footer actions are attached under `.ord-prod-footer`.
+- The page contains many hidden help/detail blocks and icon-driven controls, so DOM customizations should use scoped selectors and avoid broad global changes.
+- The code gets Knockout context from rendered DOM nodes via `ko.contextFor(...)`. Keep that pattern when integrating with quote rows.
+
+### Knockout cheat-sheet (verified on the live page)
+- **Product VM:** `ko.contextFor(productEl).$data`
+  - Observables / computeds: `Parts()`, `Qty()`, `TotalPrice()`, `PartTotals()`, `Description()`, `LineItemOrder()`, `ProductSummary()`.
+  - `Index` is a plain number (the internal id).
+- **Order VM:** `ko.contextFor(productEl).$parent` (not `$root`)
+  - Collections and totals: `OrderProducts()`, `SubTotalPrice()`, `TotalPrice()`.
+  - **`OrderSummaryPriceNewSubtotal()`** is the computed behind `#newSubtotalValue` and returns a formatted string like `"$0.00"`.
+  - Also holds `AvalaraDocCode`, which is reused to store quote time.
+- **Part VM:** `ko.contextFor(partEl).$data`
+  - Observables: `Quantity()`, `Width()` / `Height()` (**inches**), `WidthNumeric` / `HeightNumeric`, `PartDescription()`, `PartText()`, `PartNotes()`, `ModeId()`, `GetPartHeader()`.
+  - Plain values: `Part.DetailedName`, `Index`.
+  - Methods: `SavePartEvent`, `CloneEvent`, `RemovePartEvent`.
+  - `ProductPartModifiers` is a **plain array**, not observable.
+  - Most `Calculated*` totals (`CalculatedPartTotalRetailTotal`, `CalculatedBasePartCostEach`, …) are **plain numbers, not observables**, so you can't subscribe to them. Re-read them on each tick.
+- **Part cost labels:** `span[id^="viewModeLblPartTotalCostTotal_"]` only bind `attr:id`. Their text is written by page JS, so reading the DOM there is correct (use `textContent`).
+- **Ids use the internal `Index`, not display order.** Convert with `getRealProductNo` / `getRealPartNo`.
+- **Idle/save state:** `isLoading()` (a visible `body > div.upForLinks` or per-product `div.loading`), `OrderInitialize.OrderInformationAjaxInProcess`, and `unsafeWindow.jQuery.active`.
+
+---
+
+## Performance rules for the hot path
+Anything called from `tick()` (every 800 ms, scaling with the number of parts):
+- **Must not add event listeners.** Register them once, outside the tick, and use delegation where possible.
+- **Must not re-parse unchanged data.** Cache by the source string (e.g. serialized envelopes in part notes).
+- **Must skip DOM writes when nothing changed.** Use `setTextIfChanged` / `setStyleIfChanged` / `setHtmlIfChanged` (Common.js). Don't rebuild rows with `.html()` / `innerHTML` every tick.
+- Use `textContent`, not `innerText`, for reads. `innerText` forces layout.
+- In loops, read everything before writing anything, to avoid layout thrash.
+- Use one marker (class / `data-*`) to tell whether an element is already decorated, instead of many `querySelectorAll(...).length == 0` checks.
+
+## Waiting on Corebridge
+- Don't add new inline `setInterval` polls or fixed `sleep()`s to wait for Corebridge.
+- Use the shared wait helpers (`waitUntil` / `waitForCorebridgeIdle` in Async_Functions.js) and **always set a timeout**, so a failed AJAX call can't hang a menu forever.
+- Prefer acting on Knockout view-models / `OrderStep2.*` page functions over simulating clicks.
+
+## Investigating the live page
+- QuickPrice: `https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice.aspx` (the bare `/QuickPrice` URL without `.aspx` errors).
+- Browser inspection is **read-only by default**: read the DOM, `ko.contextFor(...)` view-models, network and console. **Never** save, add/delete parts or products, or click confirm dialogs unless the user explicitly asks.
+- Handy check for tick churn: attach a `MutationObserver` to `document.body` for ~8 s on an idle quote. It should be close to zero.
+
+## Secrets
+- Don't add API keys or tokens to the repo. Some are already committed and should be rotated: the Google Maps key in `GoogleMap/GoogleMap.js`, `API Key for Convertio.txt`, and the bearer token in `spandexcharts.html`.
+
+## Definition of done
+- The change is scoped, follows the standards above, and doesn't break existing menus/flows.
+- `@version` has been bumped by 0.001 in `LocalIncludes.txt`, and `TamperStart.js` has been regenerated to the same version.
+- Tested on the live QuickPrice page when possible, or the user has been told exactly what to test.

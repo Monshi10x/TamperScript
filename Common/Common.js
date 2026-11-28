@@ -612,3 +612,53 @@ class UOM {
         return console.error("no conversion found");
     }
 }
+
+/*
+            DOM WRITE-IF-CHANGED HELPERS
+            For tick/hot-path code: skip DOM writes when the value has not changed (avoids mutations, style recalcs and layout).
+*/
+
+//Last values written by setHtmlIfChanged / setStyleIfChanged, per element. Needed because browsers normalise innerHTML and style values (e.g. "#eee" -> "rgb(238, 238, 238)"), so reading them back can't be compared with what was written.
+const domWriteCache = new WeakMap();
+
+function getDomWriteCacheFor(element) {
+    let cache = domWriteCache.get(element);
+    if(!cache) {
+        cache = new Map();
+        domWriteCache.set(element, cache);
+    }
+    return cache;
+}
+
+/** @returns {boolean} true if the element was written */
+function setTextIfChanged(element, text) {
+    if(!element) return false;
+    text = String(text);
+    if(element.textContent === text) return false;
+    element.textContent = text;
+    return true;
+}
+
+/** @returns {boolean} true if the element was written */
+function setHtmlIfChanged(element, html) {
+    if(!element) return false;
+    html = String(html);
+    let cache = getDomWriteCacheFor(element);
+    if(cache.get("innerHTML") === html) return false;
+    element.innerHTML = html;
+    cache.set("innerHTML", html);
+    return true;
+}
+
+/** @param {string} property CSS property in camelCase as used by element.style (e.g. "backgroundColor") @returns {boolean} true if the element was written */
+function setStyleIfChanged(element, property, value) {
+    if(!element) return false;
+    let cache = getDomWriteCacheFor(element);
+    let key = "style." + property;
+    let previous = cache.get(key);
+    //skip only if we wrote this same value AND the inline style still holds what the browser normalised it to (someone else may have changed it since)
+    if(previous && previous.value === value && element.style[property] === previous.normalised) return false;
+    element.style[property] = value;
+    cache.set(key, {value: value, normalised: element.style[property]});
+    return true;
+}

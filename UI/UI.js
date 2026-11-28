@@ -686,7 +686,7 @@ function createDropdown_Infield_Icons(text, selectedIndex, overrideCssStyles, wi
     for(var o = 0; o < options.length; o++) {
         var nullFunc = function() {
             var optionDiv = document.createElement('div');
-            optionDiv.style = "width:100%;height:" + createDropdown_Infield_Icons + 20 + "px;border-bottom: 1px solid #aaa;display:block;float:left";
+            optionDiv.style = "width:100%;border-bottom: 1px solid #aaa;display:block;float:left";
             $(optionDiv).hover(function() {
                 $(this).css("background-color", "#ddd");
             }, function() {
@@ -894,7 +894,7 @@ function createDropdown_Infield_Icons_Search(text, selectedIndex, overrideCssSty
             var nullFunc = function() {
                 var optionDiv = document.createElement('div');
                 internalOptionDivs.push(optionDiv);
-                optionDiv.style = "width:100%;height:" + createDropdown_Infield_Icons + 20 + "px;border-bottom: 1px solid #aaa;display:block;float:left";
+                optionDiv.style = "width:100%;border-bottom: 1px solid #aaa;display:block;float:left";
                 $(optionDiv).hover(function() {
                     $(this).css("background-color", "#ddd");
                 }, function() {
@@ -1008,7 +1008,7 @@ function resetDropdownOption_Icon(options, dropdownText, dropdownBody, optionalC
     for(var o = 0; o < options.length; o++) {
         var nullFunc = function() {
             var optionDiv = document.createElement('div');
-            optionDiv.style = "width:100%;height:" + createDropdown_Infield_Icons + 20 + "px;border-bottom: 1px solid #aaa;display:block;float:left";
+            optionDiv.style = "width:100%;border-bottom: 1px solid #aaa;display:block;float:left";
             $(optionDiv).hover(function() {
                 $(this).css("background-color", "#ddd");
             }, function() {

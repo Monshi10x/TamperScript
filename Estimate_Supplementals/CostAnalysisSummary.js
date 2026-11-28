@@ -137,26 +137,27 @@ function costAnalysisSummaryTick() {
     if(totalOrderCost != 0) {
         markupPercentage = (totalOrderProfit / totalOrderCost) * 100;
         markupDecimal = 1 + (markupPercentage / 100);
-        newPanelContent_MarkupContainer_TotalMarkup.innerHTML = Math.round(markupPercentage * 100) / 100 + "% / " + Math.round(markupDecimal * 100) / 100 + "x";
+        setTextIfChanged(newPanelContent_MarkupContainer_TotalMarkup, Math.round(markupPercentage * 100) / 100 + "% / " + Math.round(markupDecimal * 100) / 100 + "x");
     } else if(totalOrderCost == 0 && totalOrderPricePreGst != 0) {
         markupPercentage = "Inf";
         markupDecimal = "Inf";
-        newPanelContent_MarkupContainer_TotalMarkup.innerHTML = "Inf % / Inf x";
+        setTextIfChanged(newPanelContent_MarkupContainer_TotalMarkup, "Inf % / Inf x");
+    } else {
+        setTextIfChanged(newPanelContent_MarkupContainer_TotalMarkup, "0% / 0x");
     }
 
-    var totalOrderPricePreGst = 0;
-    var totalOrderPriceIncGst = 0;
+    //explicit show/hide (was .toggle() every tick, which would flicker while mismatched)
+    let gstMismatch = Math.abs(totalOrderPricePreGst * 1.1 - totalOrderPriceIncGst) > 0.2;
+    setStyleIfChanged(newPanelContent_GST_Error, "display", gstMismatch ? "block" : "none");
 
-    if(Math.abs(totalOrderPricePreGst * 1.1 - totalOrderPriceIncGst) > 0.2) $(newPanelContent_GST_Error).toggle();
-
-    newPanelContent_CostContainer_TotalCosts.innerHTML = "$" + Math.round(totalOrderCost * 100) / 100;
-    newPanelContent_PriceContainer_TotalPrices.innerHTML = "$" + Math.round(totalOrderPricePreGst * 100) / 100;
-    newPanelContent_ProfitContainer_TotalProfit.innerHTML = "$" + Math.round(totalOrderProfit * 100) / 100;
+    setTextIfChanged(newPanelContent_CostContainer_TotalCosts, "$" + Math.round(totalOrderCost * 100) / 100);
+    setTextIfChanged(newPanelContent_PriceContainer_TotalPrices, "$" + Math.round(totalOrderPricePreGst * 100) / 100);
+    setTextIfChanged(newPanelContent_ProfitContainer_TotalProfit, "$" + Math.round(totalOrderProfit * 100) / 100);
     let secondsToUse = quoteSeconds_Total == 0 ? quoteSeconds_CurrentSession : quoteSeconds_Total;
     let smhd = getSMHD(secondsToUse);
-    newPanelContent_TimeClock_Time.innerHTML = smhd[0] + "d " + smhd[1] + "h " + smhd[2] + "m " + smhd[3] + "s";
+    setTextIfChanged(newPanelContent_TimeClock_Time, smhd[0] + "d " + smhd[1] + "h " + smhd[2] + "m " + smhd[3] + "s");
 
-    newPanelContent_Install_Address.innerHTML = getKOStorageVariable().formattedInstallAddress || "";
+    setTextIfChanged(newPanelContent_Install_Address, getKOStorageVariable().formattedInstallAddress || "");
 
     tickCreateCustomerModal();
 }
