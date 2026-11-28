@@ -118,7 +118,12 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 
 ## Waiting on Corebridge
 - Don't add new inline `setInterval` polls or fixed `sleep()`s to wait for Corebridge.
-- Use the shared wait helpers (`waitUntil` / `waitForCorebridgeIdle` in Async_Functions.js) and **always set a timeout**, so a failed AJAX call can't hang a menu forever.
+- Use the shared wait helpers in Async_Functions.js: `waitUntil(conditionFn, {interval, initialDelay, timeout, label})`, `waitForCorebridgeIdle()` and `waitForConfirmDialog()`. They time out (60 s by default) with a Toast, so a failed AJAX call can't hang a menu forever.
+- **Straight after triggering a Corebridge action** (`OrderStep2.*`, `SavePartEvent`, …), keep the default `initialDelay` (= `sleepMS`). Corebridge may show its loading state asynchronously, so an immediate check can see "idle" before the request starts. Use `initialDelay: 0` only when the wait follows another wait.
+- **Before saving a part**, use `waitForCorebridgeRequestsIdle()`: the idle checks above plus the page's `jQuery.active === 0`. Setting qty/size fires Corebridge repricing requests that `isLoading()` / `isSaveInProgress()` don't see, and while they run Corebridge refuses the save ("waiting for a process to finish to save part"). `savePart` does this, and logs a `[TamperScript savePart]` warning if nothing changed after the save.
+- Look up predefined part/product ids with `getPredefinedIdByName(list, name, kindLabel)`. It shows a clear "not found" Toast instead of throwing a TypeError.
+- The remaining fixed sleeps (trailing `sleep(sleepMS)` after waits, `setPartDescription`'s pre-sleep, and `openPart`'s 100/100/200/200 ms with a double `ModeId(1)`) look like workarounds for Corebridge render races. Only remove them after testing live.
+- Startup data: `loadStartupData()` (Main.js) starts the three requests in parallel but processes them, and fires their `loaded…` events, in the original order. The `loadedPredefinedParts` handler needs the quick products first.
 - Prefer acting on Knockout view-models / `OrderStep2.*` page functions over simulating clicks.
 
 ## Investigating the live page

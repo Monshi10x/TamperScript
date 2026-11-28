@@ -218,11 +218,38 @@ async function withCorebridgeScrollToViewSuppressed(callback) {
 
 var predefinedQuickProducts_obj;
 var predefinedQuickProducts_Name_Id = [];
-async function loadPredefinedQuickProducts() {
+/** Throws a readable error for a failed startup request (instead of a JSON parse error on an error page). */
+async function readCorebridgeJsonResponse(response, label) {
+    if(!response.ok) throw new Error(label + " request failed: HTTP " + response.status);
+    return await response.json();
+}
+
+/**
+ * @param {object} [options]
+ * @param {Promise<object>} [options.dataPromise] already-started fetchPredefinedQuickProductsData() (lets init() run the startup requests in parallel)
+ */
+async function loadPredefinedQuickProducts(options = {}) {
     predefinedQuickProducts_Name_Id = [];
     var resultStr;
     var resultObj;
     var resultObj_num;
+    const data = await (options.dataPromise || fetchPredefinedQuickProductsData());
+    resultStr = data.d;
+    resultObj = JSON.parse(resultStr);
+    predefinedQuickProducts_obj = resultObj.aaData;
+    resultObj_num = predefinedQuickProducts_obj.length;
+    for(var l = 0; l < predefinedQuickProducts_obj.length; l++) {
+        predefinedQuickProducts_Name_Id.push({
+            key: predefinedQuickProducts_obj[l].Name,
+            value: predefinedQuickProducts_obj[l].Id
+        });
+    }
+    console.log("%cPREDEFINED QUICK PRODUCTS", 'background: blue; color: white');
+    console.log(predefinedQuickProducts_obj);
+    document.dispatchEvent(event_loadedPredefinedQuickProducts);
+}
+
+async function fetchPredefinedQuickProductsData() {
     const response = await fetch("https://sar10686.corebridge.net/SalesModule/MyProducts/PredefinedProducts.asmx/GetPredefinedProducts", {
         "headers": {
             "accept": "application/json, text/javascript, */*; q=0.01",
@@ -243,48 +270,16 @@ async function loadPredefinedQuickProducts() {
         "mode": "cors",
         "credentials": "include"
     });
-    const data = await response.json();
-    resultStr = data.d;
-    resultObj = JSON.parse(resultStr);
-    predefinedQuickProducts_obj = resultObj.aaData;
-    resultObj_num = predefinedQuickProducts_obj.length;
-    for(var l = 0; l < predefinedQuickProducts_obj.length; l++) {
-        predefinedQuickProducts_Name_Id.push({
-            key: predefinedQuickProducts_obj[l].Name,
-            value: predefinedQuickProducts_obj[l].Id
-        });
-    }
-    console.log("%cPREDEFINED QUICK PRODUCTS", 'background: blue; color: white');
-    console.log(predefinedQuickProducts_obj);
-    document.dispatchEvent(event_loadedPredefinedQuickProducts);
+    return await readCorebridgeJsonResponse(response, "Predefined quick products");
 }
 
 var predefinedParts_obj;
 var predefinedParts_Name_Id = [];
-async function loadPredefinedParts() {
+/** @param {object} [options] @param {Promise<object>} [options.dataPromise] already-started fetchPredefinedPartsData() */
+async function loadPredefinedParts(options = {}) {
     predefinedParts_Name_Id = [];
     var resultObj_num;
-    const response = await fetch("https://sar10686.corebridge.net/Api/OrderEntryProducts/GetPartSearchEntries", {
-        "headers": {
-            "accept": "application/json, text/javascript, */*; q=0.01",
-            "accept-language": "en-US,en;q=0.9",
-            "content-type": "application/json; charset=UTF-8",
-            "priority": "u=1, i",
-            "sec-ch-ua": "\"Not:A-Brand\";v=\"99\", \"Google Chrome\";v=\"145\", \"Chromium\";v=\"145\"",
-            "sec-ch-ua-mobile": "?0",
-            "sec-ch-ua-platform": "\"Windows\"",
-            "sec-fetch-dest": "empty",
-            "sec-fetch-mode": "cors",
-            "sec-fetch-site": "same-origin",
-            "x-requested-with": "XMLHttpRequest"
-        },
-        "referrer": "https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice.aspx",
-        "body": "{\"partGroupId\":0,\"partCategoryId\":0,\"txSearch\":\"\",\"pageIndex\":1,\"useGetAllParts\":false}",
-        "method": "POST",
-        "mode": "cors",
-        "credentials": "include"
-    });
-    const data = await response.json();
+    const data = await (options.dataPromise || fetchPredefinedPartsData());
     predefinedParts_obj = data.PartGridEntries;
     resultObj_num = predefinedParts_obj.length;
     for(var l = 0; l < predefinedParts_obj.length; l++) {
@@ -310,11 +305,52 @@ async function loadPredefinedParts() {
     document.dispatchEvent(event_loadedPredefinedParts);
 }
 
+async function fetchPredefinedPartsData() {
+    const response = await fetch("https://sar10686.corebridge.net/Api/OrderEntryProducts/GetPartSearchEntries", {
+        "headers": {
+            "accept": "application/json, text/javascript, */*; q=0.01",
+            "accept-language": "en-US,en;q=0.9",
+            "content-type": "application/json; charset=UTF-8",
+            "priority": "u=1, i",
+            "sec-ch-ua": "\"Not:A-Brand\";v=\"99\", \"Google Chrome\";v=\"145\", \"Chromium\";v=\"145\"",
+            "sec-ch-ua-mobile": "?0",
+            "sec-ch-ua-platform": "\"Windows\"",
+            "sec-fetch-dest": "empty",
+            "sec-fetch-mode": "cors",
+            "sec-fetch-site": "same-origin",
+            "x-requested-with": "XMLHttpRequest"
+        },
+        "referrer": "https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice.aspx",
+        "body": "{\"partGroupId\":0,\"partCategoryId\":0,\"txSearch\":\"\",\"pageIndex\":1,\"useGetAllParts\":false}",
+        "method": "POST",
+        "mode": "cors",
+        "credentials": "include"
+    });
+    return await readCorebridgeJsonResponse(response, "Predefined parts");
+}
+
 var predefinedModifiers_obj;
 var predefinedModifiers_Name_Id = [];
-async function loadPredefinedModifiers() {
+/** @param {object} [options] @param {Promise<object>} [options.dataPromise] already-started fetchPredefinedModifiersData() */
+async function loadPredefinedModifiers(options = {}) {
     predefinedModifiers_Name_Id = [];
     var resultObj_num;
+    const data = await (options.dataPromise || fetchPredefinedModifiersData());
+    predefinedModifiers_obj = data.AvaliableModifiers.Modifiers;
+    resultObj_num = predefinedModifiers_obj.length;
+    for(var l = 0; l < predefinedModifiers_obj.length; l++) {
+        predefinedModifiers_Name_Id.push({
+            Name: predefinedModifiers_obj[l].Name,
+            Id: predefinedModifiers_obj[l].Id
+        });
+    }
+    //console.log(predefinedModifiers_Name_Id);
+    console.log("%cPREDEFINED MODIFIERS", 'background: blue; color: white');
+    console.log(predefinedModifiers_obj);
+
+}
+
+async function fetchPredefinedModifiersData() {
     const response = await fetch("https://sar10686.corebridge.net/Api/OrderEntryProducts/GetAdditionalModifierRelatedProperties", {
         "headers": {
             "accept": "application/json, text/javascript, */*; q=0.01",
@@ -335,19 +371,7 @@ async function loadPredefinedModifiers() {
         "mode": "cors",
         "credentials": "include"
     });
-    const data = await response.json();
-    predefinedModifiers_obj = data.AvaliableModifiers.Modifiers;
-    resultObj_num = predefinedModifiers_obj.length;
-    for(var l = 0; l < predefinedModifiers_obj.length; l++) {
-        predefinedModifiers_Name_Id.push({
-            Name: predefinedModifiers_obj[l].Name,
-            Id: predefinedModifiers_obj[l].Id
-        });
-    }
-    //console.log(predefinedModifiers_Name_Id);
-    console.log("%cPREDEFINED MODIFIERS", 'background: blue; color: white');
-    console.log(predefinedModifiers_obj);
-
+    return await readCorebridgeJsonResponse(response, "Predefined modifiers");
 }
 
 var modifiersData = [];
@@ -359,7 +383,15 @@ async function loadModifiersData() {
         //const data = await response.json(); console.log(data)
     }
 
-    let data = await Promise.all(promises);
+    //allSettled: one failed modifier request no longer throws away all the others
+    let results = await Promise.allSettled(promises);
+    let data = [];
+    let failedCount = 0;
+    for(let i = 0; i < results.length; i++) {
+        if(results[i].status === "fulfilled" && results[i].value && results[i].value.Modifier) data.push(results[i].value);
+        else failedCount++;
+    }
+    if(failedCount > 0) console.warn("[TamperScript] " + failedCount + " of " + results.length + " modifier requests failed", results.filter(r => r.status === "rejected").map(r => r.reason));
     console.log(data);
     for(let i = 0; i < data.length; i++) {
         modifiersData.push(data[i].Modifier);
@@ -392,8 +424,7 @@ async function getModifierData(modifierID) {
         "mode": "cors",
         "credentials": "include"
     });
-    const data = await response.json();
-    return data;
+    return await readCorebridgeJsonResponse(response, "Modifier " + modifierID);
 }
 
 function getModifierDropdown_Name_Price_Cost(modifierName) {
@@ -666,50 +697,22 @@ async function getPart_HighDetail(partId) {
 }
 
 async function getPart_HighDetail2(searchName) {
-    var partId = $.grep(predefinedParts_Name_Id, function(obj) {return obj.key === searchName;})[0].value;
+    var partId = getPredefinedIdByName(predefinedParts_Name_Id, searchName, "Part");
     return await getPart_HighDetail(partId);
 }
 
 async function AddQuickProduct(name) {
-    var linkedId = $.grep(predefinedQuickProducts_Name_Id, function(obj) {return obj.key === name;})[0].value;
+    var linkedId = getPredefinedIdByName(predefinedQuickProducts_Name_Id, name, "Quick product");
     pdp_search.AddPredefinedProductToOrder(parseInt(linkedId));
 
-    await new Promise(resolve => {
-        var resolvedStatus = 'reject';
-        var pragmaOnce = true;
-        var timer = setInterval(() => {
-            if(isLoading() == false && isSaveInProgress() == false) {
-                resetExecuted();
-                resolvedStatus = 'fulfilled';
-                resolve();
-                clearInterval(timer);
-                timer = undefined;
-            } else {
-                resolvedStatus = 'reject';
-            }
-        }, sleepMS);
-    });
+    await waitForCorebridgeIdle();
     console.log("successfully added quick product " + name);
     await sleep(sleepMS);
 }
 async function AddBlankProduct() {
     OrderStep2.CreateProduct({});
 
-    await new Promise(resolve => {
-        var resolvedStatus = 'reject';
-        var pragmaOnce = true;
-        var timer = setInterval(() => {
-            if(isLoading() == false && isSaveInProgress() == false) {
-                resetExecuted();
-                resolvedStatus = 'fulfilled';
-                resolve();
-                clearInterval(timer);
-                timer = undefined;
-            } else {
-                resolvedStatus = 'reject';
-            }
-        }, sleepMS);
-    });
+    await waitForCorebridgeIdle();
     console.log("successfully added blank product");
     await sleep(sleepMS);
 }
@@ -718,38 +721,11 @@ async function DeleteProduct(productNo) {
 
     OrderStep2.Product_RemoveProduct(productContext);
 
-    await new Promise(resolve => {
-        var resolvedStatus = 'reject';
-        var pragmaOnce = true;
-        var timer = setInterval(() => {
-            if(isConfirmingModalYesNoOpen()) {
-                resolvedStatus = 'fulfilled';
-                resolve();
-                clearInterval(timer);
-                timer = undefined;
-            } else {
-                resolvedStatus = 'reject';
-            }
-        }, sleepMS);
-    });
+    await waitForConfirmDialog();
 
     document.querySelector("#yesButton").click();
 
-    await new Promise(resolve => {
-        var resolvedStatus = 'reject';
-        var pragmaOnce = true;
-        var timer = setInterval(() => {
-            if(isLoading() == false && isSaveInProgress() == false) {
-                resetExecuted();
-                resolvedStatus = 'fulfilled';
-                resolve();
-                clearInterval(timer);
-                timer = undefined;
-            } else {
-                resolvedStatus = 'reject';
-            }
-        }, sleepMS);
-    });
+    await waitForCorebridgeIdle();
     console.log("successfully deleted product " + productNo);
     await sleep(sleepMS);
 }
@@ -804,37 +780,15 @@ async function MoveProduct(currentIndex, newIndex) {
 async function AddPart(name, productNo) {
     console.log("Add Part " + name);
     const initialPartCount = getNumPartsInProduct(productNo);
-    var linkedId = $.grep(predefinedParts_Name_Id, function(obj) {return obj.key === name;})[0].value;
+    var linkedId = getPredefinedIdByName(predefinedParts_Name_Id, name, "Part");
     var c = ko.contextFor(document.querySelector(Field.Product(productNo)));
     await withCorebridgeScrollToViewSuppressed(async () => {
         OrderStep2.SearchPartModal_PartSelectedHandler(linkedId, c.$data, null);
 
-        await new Promise(resolve => {
-        var resolvedStatus = 'reject';
-        var pragmaOnce = true;
-        var timer = setInterval(() => {
-            if(isLoading() == false && isSaveInProgress() == false) {
-                resetExecuted();
-                resolvedStatus = 'fulfilled';
-                resolve();
-                clearInterval(timer);
-                timer = undefined;
-            } else {
-                resolvedStatus = 'reject';
-            }
-        }, sleepMS);
-    });
+        await waitForCorebridgeIdle();
 
-    await new Promise(resolve => {
-        var timer = setInterval(() => {
-            const currentPartCount = getNumPartsInProduct(productNo);
-            if(currentPartCount > initialPartCount) {
-                clearInterval(timer);
-                timer = undefined;
-                resolve();
-            }
-        }, sleepMS);
-    });
+        //follows an idle wait (not an action), so it can check straight away
+        await waitUntil(() => getNumPartsInProduct(productNo) > initialPartCount, {initialDelay: 0, timeout: 30000, label: "part '" + name + "' to appear in product " + productNo});
 
         console.log("successfully added part " + name + " to item " + productNo);
         await sleep(sleepMS);
@@ -847,39 +801,11 @@ async function DeletePart(productNo, partNo) {
 
     OrderStep2.ProductPart_RemovePart(part, productContext);
 
-    await new Promise(resolve => {
-        var resolvedStatus = 'reject';
-        var pragmaOnce = true;
-        var timer = setInterval(() => {
-            if(isConfirmingModalYesNoOpen()) {
-                resetExecuted();
-                resolvedStatus = 'fulfilled';
-                resolve();
-                clearInterval(timer);
-                timer = undefined;
-            } else {
-                resolvedStatus = 'reject';
-            }
-        }, sleepMS);
-    });
+    await waitForConfirmDialog();
 
     document.querySelector("#yesButton").click();
 
-    await new Promise(resolve => {
-        var resolvedStatus = 'reject';
-        var pragmaOnce = true;
-        var timer = setInterval(() => {
-            if(isLoading() == false && isSaveInProgress() == false) {
-                resetExecuted();
-                resolvedStatus = 'fulfilled';
-                resolve();
-                clearInterval(timer);
-                timer = undefined;
-            } else {
-                resolvedStatus = 'reject';
-            }
-        }, sleepMS);
-    });
+    await waitForCorebridgeIdle();
     console.log("successfully removed part " + partNo);
     await sleep(sleepMS);
 }
@@ -894,21 +820,7 @@ async function openPart(productNo, partNo) {
 
     await sleep(100);
 
-    await new Promise(resolve => {
-        var resolvedStatus = 'reject';
-        var pragmaOnce = true;
-        var timer = setInterval(() => {
-            if(isLoading() == false && isSaveInProgress() == false) {
-                resetExecuted();
-                resolvedStatus = 'fulfilled';
-                resolve();
-                clearInterval(timer);
-                timer = undefined;
-            } else {
-                resolvedStatus = 'reject';
-            }
-        }, sleepMS);
-    });
+    await waitForCorebridgeIdle();
 
     await sleep(200);
 
@@ -981,22 +893,7 @@ async function setProductQty(productNo, value) {
     productContext.Qty(value);
     OrderStep2.Product_UpdateQuantityChange($(productQtyItem));
 
-    await new Promise(resolve => {
-        var resolvedStatus = 'reject';
-        var pragmaOnce = true;
-        var timer = setInterval(() => {
-            console.log("in timer");
-            if(isLoading() == false && isSaveInProgress() == false) {
-                resetExecuted();
-                resolvedStatus = 'fulfilled';
-                resolve();
-                clearInterval(timer);
-                timer = undefined;
-            } else {
-                resolvedStatus = 'reject';
-            }
-        }, sleepMS);
-    });
+    await waitForCorebridgeIdle();
 
     console.log("set product quantity " + productNo);
     // await sleep(sleepMS);
@@ -1007,21 +904,7 @@ async function setProductName(productNo, value) {
 
     productContext.Description(value);
 
-    await new Promise(resolve => {
-        var resolvedStatus = 'reject';
-        var pragmaOnce = true;
-        var timer = setInterval(() => {
-            if(isLoading() == false && isSaveInProgress() == false) {
-                resetExecuted();
-                resolvedStatus = 'fulfilled';
-                resolve();
-                clearInterval(timer);
-                timer = undefined;
-            } else {
-                resolvedStatus = 'reject';
-            }
-        }, sleepMS);
-    });
+    await waitForCorebridgeIdle();
 
     console.log("set product name " + productNo);
     //await sleep(sleepMS);
@@ -1590,33 +1473,14 @@ async function setRouterPostJobTimeTotal(productNo, partNo, value) {
 }
 //PARTS
 async function switchPart(productNo, partNo, newPartName) {
-    var linkedId;
-    var result = $.grep(predefinedParts_Name_Id, function(obj) {
-        return obj.key == newPartName;
-    });
-    if(result) {
-        linkedId = result[0].value;
-    } else alert("Issue finding part to switch");
+    //was: $.grep(...) result was always truthy (an array), so the alert never showed and [0].value threw instead
+    var linkedId = getPredefinedIdByName(predefinedParts_Name_Id, newPartName, "Part");
     var productContext = ko.contextFor(document.querySelector(Field.Product(productNo)));
     var partList = productContext.$data.Parts();
 
     OrderStep2.SearchPartModal_SwitchPartEventClick(linkedId, productContext.$data, null, partList[partNo - 1]);
 
-    await new Promise(resolve => {
-        var resolvedStatus = 'reject';
-        var pragmaOnce = true;
-        var timer = setInterval(() => {
-            if(isLoading() == false && isSaveInProgress() == false) {
-                resetExecuted();
-                resolvedStatus = 'fulfilled';
-                resolve();
-                clearInterval(timer);
-                timer = undefined;
-            } else {
-                resolvedStatus = 'reject';
-            }
-        }, sleepMS);
-    });
+    await waitForCorebridgeIdle();
     console.log("successfully switched part " + newPartName + " on item " + partNo);
     await sleep(sleepMS);
     return partNo;
@@ -1626,26 +1490,34 @@ async function savePart(productNo, partNo) {
     var partList = productContext.$data.Parts();
     var part = partList[partNo - 1];
 
+    //qty/size/description setters can trigger Corebridge requests (e.g. repricing) that start a moment later - Corebridge won't save
+    //the part while they run ("waiting for a process to finish to save part"), so wait for them first (default initialDelay covers the start-up gap)
+    await waitForCorebridgeRequestsIdle();
+
+    const stateBeforeSave = getPartSaveDiagnostics(part);
     part.SavePartEvent(part);
 
-    await new Promise(resolve => {
-        var resolvedStatus = 'reject';
-        var pragmaOnce = true;
-        var timer = setInterval(() => {
-            if(isLoading() == false && isSaveInProgress() == false) {
-                resetExecuted();
-                resolvedStatus = 'fulfilled';
-                resolve();
-                clearInterval(timer);
-                timer = undefined;
-            } else {
-                resolvedStatus = 'reject';
-            }
-        }, sleepMS);
-    });
+    await waitForCorebridgeIdle();
+    logPartSaveDiagnostics(productNo, partNo, stateBeforeSave, getPartSaveDiagnostics(part));
     console.log("save part " + partNo);
     await sleep(sleepMS);
     return partNo;
+}
+
+/** Part fields that may show whether a save took (not yet verified on the live page - used for diagnostics only). */
+function getPartSaveDiagnostics(part) {
+    return {
+        modeId: typeof part.ModeId === "function" ? part.ModeId() : undefined,
+        productPartSaved: part.ProductPartSaved
+    };
+}
+
+function logPartSaveDiagnostics(productNo, partNo, before, after) {
+    if(before.modeId === after.modeId && before.productPartSaved === after.productPartSaved) {
+        console.warn("[TamperScript savePart] product " + productNo + " part " + partNo + ": nothing changed after save - it may not have saved", {before, after, corebridgeRequestsInFlight: getCorebridgeRequestCount()});
+    } else {
+        console.debug("[TamperScript savePart] product " + productNo + " part " + partNo + " saved", {before, after});
+    }
 }
 async function copyPart(currentProductNo, currentPartNo, newProductNo) {
     console.log(currentProductNo + " " + newProductNo);
@@ -1663,42 +1535,14 @@ async function copyPart(currentProductNo, currentPartNo, newProductNo) {
     //$(Field.Product_ProvidesRealNo(currentProductNo) + ' .partExpander').not('.partExpander').show();
     await sleep(sleepMS);
 
-    await new Promise(resolve => {
-        var resolvedStatus = 'reject';
-        var pragmaOnce = true;
-        var timer = setInterval(() => {
-            if(isLoading() == false && isSaveInProgress() == false) {
-                resetExecuted();
-                resolvedStatus = 'fulfilled';
-                resolve();
-                clearInterval(timer);
-                timer = undefined;
-            } else {
-                resolvedStatus = 'reject';
-            }
-        }, sleepMS);
-    });
+    await waitForCorebridgeIdle();
 
     currentPartContext.SetParentObject(newProductContext);//is fix
     OrderStep2.ProductPart_ClonePartProcess(currentPartContext, newProductContext);
     currentPartContext.SetParentObject(currentPartContext_ParentObject);//is fix
 
 
-    await new Promise(resolve => {
-        var resolvedStatus = 'reject';
-        var pragmaOnce = true;
-        var timer = setInterval(() => {
-            if(isLoading() == false && isSaveInProgress() == false) {
-                resetExecuted();
-                resolvedStatus = 'fulfilled';
-                resolve();
-                clearInterval(timer);
-                timer = undefined;
-            } else {
-                resolvedStatus = 'reject';
-            }
-        }, sleepMS);
-    });
+    await waitForCorebridgeIdle();
     console.log("copy part from " + currentProductNo + "(" + getRealProductNo(currentProductNo) + ") to " + newProductNo + "(" + getRealProductNo(newProductNo) + ")");
     await sleep(sleepMS);
     return newProductNo;
@@ -1849,6 +1693,115 @@ function isConfirmingModalYesNoOpen() {
 
 function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+/*
+            WAITING ON COREBRIDGE
+            One polling helper instead of copy-pasted setInterval loops. Every wait has a timeout, so a failed Corebridge request
+            (spinner never clears, part never appears, confirm dialog never opens) rejects with a message instead of hanging the menu forever.
+*/
+const COREBRIDGE_WAIT_TIMEOUT_MS = 60000;
+
+/**
+ * Resolves once conditionFn() returns true; rejects (with a Toast) after the timeout.
+ * @param {Function} conditionFn
+ * @param {object} [options]
+ * @param {number} [options.interval=sleepMS] ms between checks
+ * @param {number} [options.initialDelay=interval] ms before the first check. Keep it > 0 straight after triggering a Corebridge action:
+ *                 Corebridge may show its loading state asynchronously, so an immediate check could see "idle" before the request starts.
+ * @param {number} [options.timeout=COREBRIDGE_WAIT_TIMEOUT_MS] use Infinity for no timeout
+ * @param {string} [options.label] what is being waited for (used in the timeout message)
+ * @param {boolean} [options.showToast=true] show a Toast on timeout
+ */
+function waitUntil(conditionFn, options = {}) {
+    const interval = options.interval ?? sleepMS;
+    const initialDelay = options.initialDelay ?? interval;
+    const timeout = options.timeout ?? COREBRIDGE_WAIT_TIMEOUT_MS;
+    const label = options.label || "condition";
+
+    return new Promise((resolve, reject) => {
+        const startTime = Date.now();
+        let lastError = null;
+        const check = () => {
+            let conditionMet = false;
+            try {
+                conditionMet = conditionFn() === true;
+            } catch(error) {
+                //the DOM/KO can be mid re-render - treat as "not yet" and keep polling
+                lastError = error;
+            }
+            if(conditionMet) {
+                resolve();
+                return;
+            }
+            if(Date.now() - startTime >= timeout) {
+                const message = "Timed out after " + (timeout >= 1000 ? Math.round(timeout / 1000) + "s" : timeout + "ms") + " waiting for " + label + (lastError ? " (" + (lastError.message || lastError) + ")" : "");
+                if(options.showToast !== false && typeof Toast !== "undefined") Toast.error(message, 0, {position: "top-right"});
+                reject(new Error(message));
+                return;
+            }
+            setTimeout(check, interval);
+        };
+        setTimeout(check, initialDelay);
+    });
+}
+
+/** Resolves when Corebridge has no loading overlay and no order save in flight. @param {object} [options] same as waitUntil */
+async function waitForCorebridgeIdle(options = {}) {
+    await waitUntil(() => isLoading() == false && isSaveInProgress() == false, {label: "Corebridge to finish loading/saving", ...options});
+    resetExecuted();
+}
+
+/** Number of the page's own jQuery AJAX requests in flight (Corebridge's repricing/part loading etc.). */
+function getCorebridgeRequestCount() {
+    try {
+        const pageJQuery = getCorebridgePageWindow().jQuery;
+        return pageJQuery && typeof pageJQuery.active === "number" ? pageJQuery.active : 0;
+    } catch(error) {
+        return 0;
+    }
+}
+
+/**
+ * Waits until Corebridge is idle AND none of its background requests are running.
+ * Corebridge refuses to save a part ("waiting for a process to finish to save part") while e.g. the repricing request
+ * fired by a qty/size change is still in flight - isLoading()/isSaveInProgress() don't see those requests.
+ * Never rejects: after the timeout it logs a warning and continues (same as the old behaviour, which didn't wait at all).
+ * @param {object} [options] same as waitUntil
+ * @returns {Promise<boolean>} false if it timed out
+ */
+async function waitForCorebridgeRequestsIdle(options = {}) {
+    try {
+        await waitUntil(() => getCorebridgeRequestCount() === 0 && isLoading() == false && isSaveInProgress() == false, {label: "Corebridge background requests to finish", timeout: 10000, showToast: false, ...options});
+        return true;
+    } catch(error) {
+        console.warn("[TamperScript] " + error.message + " - continuing anyway");
+        return false;
+    }
+}
+
+/** Resolves when Corebridge's Yes/No confirm dialog is open. @param {object} [options] same as waitUntil */
+function waitForConfirmDialog(options = {}) {
+    return waitUntil(() => isConfirmingModalYesNoOpen(), {label: "the confirm dialog", timeout: 15000, ...options});
+}
+
+/**
+ * Id of a predefined part/product by exact name. Throws (with a Toast) when the name isn't found, instead of a TypeError on [0].value.
+ * @param {Array<{key: string, value: *}>} nameIdList e.g. predefinedParts_Name_Id
+ * @param {string} name
+ * @param {string} kindLabel e.g. "Part" - used in the message
+ */
+function getPredefinedIdByName(nameIdList, name, kindLabel) {
+    let message = null;
+    if(!Array.isArray(nameIdList) || nameIdList.length === 0) {
+        message = "Corebridge's " + kindLabel.toLowerCase() + " list hasn't loaded yet - try again in a moment.";
+    } else {
+        const match = nameIdList.find(entry => entry.key === name);
+        if(match) return match.value;
+        message = kindLabel + " '" + name + "' wasn't found in Corebridge.";
+    }
+    if(typeof Toast !== "undefined") Toast.error(message, 8000, {position: "top-right"});
+    throw new Error(message);
 }
 
 var Field = {
@@ -2231,25 +2184,8 @@ function initializeSetFunctionRetries() {
 }
 initializeSetFunctionRetries();
 
+/** Legacy name - prefer waitUntil(). No timeout (used for the SVG web worker, which can legitimately take a while on big files). */
 async function LoopUntil(condition, intervalMS = 10) {
-
-    await new Promise(resolve => {
-        var resolvedStatus = 'reject';
-        var timer = setInterval(() => {
-
-            let conditionMet = false;
-            if(typeof (condition) == "function") {
-                conditionMet = condition();
-            } else condition = condition;
-
-            if(conditionMet == true) {
-                resolvedStatus = 'fulfilled';
-                resolve();
-                clearInterval(timer);
-                timer = undefined;
-            } else {
-                resolvedStatus = 'reject';
-            }
-        }, intervalMS);
-    });
+    const conditionFn = typeof condition == "function" ? () => condition() == true : () => false;
+    await waitUntil(conditionFn, {interval: intervalMS, timeout: Infinity, label: "LoopUntil condition"});
 }

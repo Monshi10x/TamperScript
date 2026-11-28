@@ -104,12 +104,39 @@ async function init() {
 
   createPartCombinedPrice();
   addQuickFindProducts();
-  await loadPredefinedQuickProducts();
-  await loadPredefinedParts();
-  await loadPredefinedModifiers();
-  await loadModifiersData();
-  await loadRHSList();
-  await loadBaseplateList();
+  await loadStartupData();
+}
+
+//The three independent startup requests run in parallel, but are processed (and their "loaded..." events fired) in the
+//original order - e.g. the loadedPredefinedParts handler adds the OTHER INFORMATION quick product, so quick products must load first.
+//Each step is isolated: one failed request no longer stops everything after it.
+async function loadStartupData() {
+  let quickProductsRequest = fetchPredefinedQuickProductsData();
+  let partsRequest = fetchPredefinedPartsData();
+  let modifiersRequest = fetchPredefinedModifiersData();
+  //handled by the steps below - stops "unhandled rejection" noise while an earlier step is still running
+  [quickProductsRequest, partsRequest, modifiersRequest].forEach(request => request.catch(() => { }));
+
+  await runStartupStep("predefined quick products", () => loadPredefinedQuickProducts({dataPromise: quickProductsRequest}));
+  let partsLoaded = await runStartupStep("predefined parts", () => loadPredefinedParts({dataPromise: partsRequest}));
+  let modifiersLoaded = await runStartupStep("predefined modifiers", () => loadPredefinedModifiers({dataPromise: modifiersRequest}));
+  if(modifiersLoaded) await runStartupStep("modifier details", () => loadModifiersData());
+  if(partsLoaded) {
+    await runStartupStep("RHS list", () => loadRHSList());
+    await runStartupStep("baseplate list", () => loadBaseplateList());
+  }
+}
+
+/** @returns {Promise<boolean>} true if the step succeeded */
+async function runStartupStep(name, stepFunction) {
+  try {
+    await stepFunction();
+    return true;
+  } catch(error) {
+    console.error("[TamperScript startup] Failed to load " + name, error);
+    if(typeof Toast !== "undefined") Toast.error("TamperScript couldn't load " + name + " from Corebridge - some menus may not work. Reload the page to retry.", 0, {position: "top-right"});
+    return false;
+  }
 }
 
 function tick() {
