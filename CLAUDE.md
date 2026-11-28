@@ -23,13 +23,15 @@ This repository contains Tampermonkey userscripts ("tamperscripts") that run in 
 - `Common.js` monkey-patches `Array.prototype.remove`. This is legacy; don't use it in new code.
 
 ### Versioning
-Increment `@version` by **0.001** for any functional change, in **both** `LocalIncludes.txt` and `TamperStart.js`. The two must always show the same version.
+Increment `@version` by **0.001** for any functional change, in **both** `LocalIncludes.txt` and `TamperStart.js`. The two must always show the same version. Bump it in `LocalIncludes.txt`, then run `node ReplaceLocalWithGithub.js work`, which writes `TamperStart.js` and `LocalIncludesHome.txt`.
 
 ---
 
 ## Build / load model
 - **`LocalIncludes.txt`** is the dev userscript header. It `@require`s every file from local disk (`file:\\C:\Users\Tristan PC\...` = work PC, or `C:\Users\monsh\...` = home PC).
 - **`TamperStart.js`** is the published header. It is **generated**, not hand-edited: `node ReplaceLocalWithGithub.js work|home` rewrites the local paths into GitHub raw URLs (`https://github.com/Monshi10x/TamperScript/raw/main/...`). `ReplaceGithubwithLocal.js` does the reverse.
+  - `@resource Local_*` lines (`Local_GitHead` = `.git/HEAD`, `Local_GitLog` = `.git/logs/HEAD`, `Local_Includes` = the includes file itself) feed the version badge (`UI/VersionBadge.js`). They only exist locally, so the generator leaves them out of `TamperStart.js`. Tampermonkey can't `GM_xmlhttpRequest` `file://` URLs, but it can load `file://` resources.
+  - `node ReplaceLocalWithGithub.js work` also regenerates **`LocalIncludesHome.txt`**, the home PC copy with `file://C:\Users\monsh\Documents\TamperScript\...` paths (backslashes). Never hand-edit it: change `LocalIncludes.txt` and rerun the script so the two stay identical apart from paths.
   - The mode must match the paths currently in `LocalIncludes.txt`: `Tristan PC` paths mean `work`, `monsh` paths mean `home`. The script accepts both the `file:\\` and `file://` prefixes. It refuses to write `TamperStart.js` if nothing was replaced or any `file://` path is left (wrong mode). After regenerating, check that the `@version` lines match.
 - Tampermonkey concatenates all `@require` files **in order into one shared scope**. Load order matters: base classes before subclasses (`SubscriptionManager` → `SubMenu`/`Material` → Part_Components, `Modal` → `Modal*`, `LHSMenuWindow` → LHS menus), and `Main.js` last.
 - A new file must be added to `LocalIncludes.txt` (in the right order) and then `TamperStart.js` regenerated.

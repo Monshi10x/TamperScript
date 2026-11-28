@@ -73,6 +73,7 @@ var saveReminder;
   createSummaryHelper();
   installSummary = new InstallSummary();
   saveReminder = new SaveReminder();
+  new VersionBadge();
   initLHSMenu();
   init();
   updateErrors();

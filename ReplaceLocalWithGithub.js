@@ -26,9 +26,14 @@ const content = fs.readFileSync(inputFile, 'utf8');
 // LocalIncludes.txt may write the prefix as "file://" or "file:\\" - accept either.
 const escapedPathAfterProtocol = baseLocalPath.replace(/^file:\/\//, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const localPathPattern = new RegExp('file:[\\\\/]{2}' + escapedPathAfterProtocol, 'g');
-const replacementCount = (content.match(localPathPattern) || []).length;
 
-const replaced = content.replace(localPathPattern, baseGitHubUrl).replace(/\\/g, '/');
+// "@resource Local_*" lines (e.g. .git/HEAD for the version badge) only exist on the local disk - GitHub has no .git folder,
+// and Tampermonkey won't install a script whose resource 404s, so they are left out of TamperStart.js.
+const localOnlyResourcePattern = /^\/\/\s*@resource\s+Local_\S+\s.*$/;
+const contentForGitHub = content.split('\n').filter(line => !localOnlyResourcePattern.test(line.replace(/\r$/, ''))).join('\n');
+const replacementCount = (contentForGitHub.match(localPathPattern) || []).length;
+
+const replaced = contentForGitHub.replace(localPathPattern, baseGitHubUrl).replace(/\\/g, '/');
 
 // Refuse to write a TamperStart.js that still points at local files (e.g. wrong work/home mode)
 const leftoverLocalPaths = (replaced.match(/file:\/\//g) || []).length;
@@ -41,3 +46,26 @@ if(replacementCount === 0 || leftoverLocalPaths > 0) {
 fs.writeFileSync(outputFile, replaced, 'utf8');
 
 console.log(`✅ ${replacementCount} local paths for ${mode.toUpperCase()} converted to GitHub URLs. Output saved to: ${outputFile}`);
+
+// Work mode: also regenerate the home PC copy of LocalIncludes.txt so the two never drift (same content/version, home paths).
+// Home paths use the form: file://C:\Users\monsh\Documents\TamperScript\Common\Toggle.js
+if(mode === 'work') {
+      const homeIncludesFile = 'LocalIncludesHome.txt';
+      const homeLinePattern = new RegExp('file:[\\\\/]{2}' + escapedPathAfterProtocol + '(.*)$');
+      const homeContent = content.split('\n').map(line => {
+            const hasCarriageReturn = line.endsWith('\r');
+            const body = hasCarriageReturn ? line.slice(0, -1) : line;
+            //@require: all backslashes (file://C:\Users\monsh\...\Common\Toggle.js).
+            //@resource: keep forward slashes after the repo folder (...\TamperScript\Images/Icon-Find.svg) like LocalIncludes.txt -
+            //with an all-backslash path Tampermonkey can't work out the file type, so GM_getResourceURL returns "data:application;base64"
+            //and the browser won't render the icons/images.
+            const isResource = /@resource\s/.test(body);
+            let converted = body.replace(homeLinePattern, (match, relativePath) => baseLocalPath_Home + (isResource ? relativePath.replace(/\\/g, '/') : relativePath.replace(/\//g, '\\')));
+            //the version badge compares the installed header with the includes file on disk - at home that's this file
+            if(/@resource\s+Local_Includes\s/.test(converted)) converted = converted.replace(/LocalIncludes\.txt$/, homeIncludesFile);
+            return converted + (hasCarriageReturn ? '\r' : '');
+      }).join('\n');
+
+      fs.writeFileSync(homeIncludesFile, homeContent, 'utf8');
+      console.log(`✅ Home PC includes saved to: ${homeIncludesFile}`);
+}
