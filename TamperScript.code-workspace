@@ -18,6 +18,14 @@
 		},
 		{
 			"path": "../Signarama-Illustrator-Helper"
+		},
+		{
+			"name": "Atlas-Label-Maker",
+			"path": "../Atlas-Label-Maker"
+		},
+		{
+			"name": "Atlas-Photo-Video-Uploader",
+			"path": "../Atlas-Photo-Video-Uploader"
 		}
 	],
 	"settings": {

@@ -1161,6 +1161,16 @@ async function setTravelTypeEa(productNo, partNo, value) {
     //await sleep(sleepMS);
     return partNo;
 }
+//FUEL
+/** "Fuel - Diesel 1L" pricing template ([Part Rate] x [Total Quantity] x [Litres]): sets the Litres variable */
+async function setFuelLitres(productNo, partNo, value) {
+    let litresField = document.querySelector(Field.FuelLitres(productNo, partNo));
+    if(!litresField) throw new Error("Fuel Litres field (" + Field.FuelLitres(productNo, partNo) + ") not found - has the fuel part's pricing template changed?");
+
+    ko.contextFor(litresField).$data.Value(parseFloat(value));
+    console.log("set fuel litres " + partNo + " to " + value);
+    return partNo;
+}
 //PAINT
 async function setPaintLitresEach(productNo, partNo, value) {
     var productContext = ko.contextFor(document.querySelector(Field.PaintLitresEach(productNo, partNo)));
@@ -1936,6 +1946,11 @@ var Field = {
     TravelTypeTotal: function(productNo, partNo) {
         return "#ord_prod_part_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo) + " #modifierDynamicDataView_" + getRealPartNo(productNo, partNo) + "_" + 2 + " #pnlInputPanel_List0 > select";//Find better solution rather than using first index.
     },
+    //--------FUEL-------//
+    /** Template variable 112 "Litres" (pricing template 103, used by "Fuel - Diesel 1L") */
+    FuelLitres: function(productNo, partNo) {
+        return "#ord_prod_part_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo) + " #data_id_112";
+    },
     //--------PAINTING-------//
     PaintLitresEach: function(productNo, partNo) {
         return "#ord_prod_part_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo) + " #data_id_547";
@@ -2086,7 +2101,7 @@ function initializeSetFunctionRetries() {
         "setArtworkTime", "setArtworkTimeEa", "setProductionTime", "setInstallTime", "setInstallTimeEa",
         "setInstallTimeMHD", "setInstallTimeMHDEa", "setInstallPartType", "setInstallPartTypeEa",
         "setTravelTime", "setTravelTimeEa", "setTravelTimeMHD", "setTravelTimeMHDEa", "setTravelType",
-        "setTravelTypeEa", "setPaintLitresEach", "setPaintLitresTotal", "setPaintColourMatchTimeEach",
+        "setTravelTypeEa", "setFuelLitres", "setPaintLitresEach", "setPaintLitresTotal", "setPaintColourMatchTimeEach",
         "setPaintColourMatchTimeTotal", "setPaintNumberCoatsEach", "setPaintNumberCoatsTotal",
         "setPaintSetupTimeEach", "setPaintSetupTimeTotal", "setPaintFlashTimeEach", "setPaintFlashTimeTotal",
         "setPaintSprayTimeEach", "setPaintSprayTimeTotal", "setRouterSetupTimeEach", "setRouterSetupTimeTotal",

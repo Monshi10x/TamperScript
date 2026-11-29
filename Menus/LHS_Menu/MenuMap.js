@@ -26,9 +26,43 @@ class MenuMap extends LHSMenuWindow {
       #f_setting_excludeEWPs;
       #f_setting_excludeArtwork;
       #f_setting_addToSpecificProductsOnly;
+      #f_fuelContainer;
+      #f_addFuel;
+      #f_fuelUsagePer100km;
+      #f_fuelSummary;
+
+      static TRAVEL_PART_DESCRIPTION = "TRAVEL [Automatic]";
+      /** Fuel for the trip, added/updated/removed alongside every TRAVEL [Automatic] part.
+       *  Its pricing template is [Part Rate] x [Total Quantity] x [Litres]: qty stays 1, litres go in the template's Litres field and the $/L is the part's own rate in Corebridge. */
+      static FUEL_PART_NAME = "Fuel - Diesel 1L";
+      static FUEL_PART_DESCRIPTION = "FUEL [Automatic]";
+      /** Ford Ranger 3.2L diesel: official combined ~8.3-9.2 L/100km, real-world loaded work use ~11 */
+      static DEFAULT_FUEL_USAGE_PER_100KM = 11;
 
       get travelRate() {
             return this.#f_travelRate[1].value;
+      }
+
+      get fuelUsagePer100km() {return zeroIfNaNNullBlank(this.#f_fuelUsagePer100km[1].value);}
+      get addFuel() {return this.#f_addFuel[1].checked;}
+
+      /** Fuel settings are remembered between quotes (Tampermonkey storage) */
+      static #readSetting(key, fallback) {
+            try {
+                  if(typeof GM_getValue !== "function") return fallback;
+                  const value = GM_getValue(key, fallback);
+                  return value === undefined || value === null || value === "" ? fallback : value;
+            } catch(error) {
+                  return fallback;
+            }
+      }
+
+      static #saveSetting(key, value) {
+            try {
+                  if(typeof GM_setValue === "function") GM_setValue(key, value);
+            } catch(error) {
+                  console.warn("[TamperScript] couldn't save setting " + key, error);
+            }
       }
 
       constructor(width, height, ID, windowTitle) {
@@ -71,7 +105,23 @@ class MenuMap extends LHSMenuWindow {
 
             this.#f_truckPackingAndSetupTime = createInput_Infield("Truck Packing And Setup Time", 30, "width:200px;", () => { }, this.#f_mobilisationContainer, false, 5, {postfix: "mins"});
 
-            this.#f_numberOfMobilisations = createInput_Infield("Number of Mobilisations", 1, "width:200px;", () => { }, this.#f_mobilisationContainer, false, 1, {postfix: ""});
+            this.#f_numberOfMobilisations = createInput_Infield("Number of Mobilisations", 1, "width:200px;", () => {this.updateFuelSummary();}, this.#f_mobilisationContainer, false, 1, {postfix: ""});
+
+            ///FUEL (added/updated with travel)
+            this.#f_fuelContainer = createDivStyle5(null, "Fuel", this.#f_page1)[1];
+
+            this.#f_addFuel = createCheckbox_Infield("Add Fuel (" + MenuMap.FUEL_PART_NAME + ")", MenuMap.#readSetting("travelFuel_addFuel", true), "width:220px;", () => {
+                  MenuMap.#saveSetting("travelFuel_addFuel", this.#f_addFuel[1].checked);
+                  this.updateFuelSummary();
+            }, this.#f_fuelContainer);
+
+            this.#f_fuelUsagePer100km = createInput_Infield("Fuel Usage (Ford Ranger 3.2L)", MenuMap.#readSetting("travelFuel_usagePer100km", MenuMap.DEFAULT_FUEL_USAGE_PER_100KM), "width:220px;", () => {
+                  MenuMap.#saveSetting("travelFuel_usagePer100km", this.fuelUsagePer100km);
+                  this.updateFuelSummary();
+            }, this.#f_fuelContainer, false, 0.5, {postfix: "L/100km"});
+
+            this.#f_fuelSummary = createText("", "width:calc(100% - 20px);margin:5px 10px;font-size:12px;", this.#f_fuelContainer);
+            this.updateFuelSummary();
 
             document.addEventListener("loadedPredefinedModifiers", (e) => {
                   let dropdownOptions = [];
@@ -301,6 +351,27 @@ class MenuMap extends LHSMenuWindow {
 
             $(this.#f_travelDistanceMeters[1]).val(roundNumber(updatedStats.distance / 1000, 2)).change();
             $(this.#f_travelTimeMins[1]).val(roundNumber(updatedStats.duration / 60, 2)).change();
+            this.updateFuelSummary();
+      }
+
+      /** Return-trip fuel for all mobilisations: {totalKm, litres} */
+      getTripFuel() {
+            const oneWayKm = zeroIfNaNNullBlank(this.#f_travelDistanceMeters?.[1]?.value);
+            const mobilisations = zeroIfNaNNullBlank(this.#f_numberOfMobilisations?.[1]?.value);
+            const totalKm = oneWayKm * 2 * mobilisations;
+            const litres = totalKm * this.fuelUsagePer100km / 100;
+            return {totalKm, litres};
+      }
+
+      updateFuelSummary() {
+            if(!this.#f_fuelSummary || !this.#f_fuelUsagePer100km) return;
+            if(!this.addFuel) {
+                  setTextIfChanged(this.#f_fuelSummary, "Fuel will not be added (and existing " + MenuMap.FUEL_PART_DESCRIPTION + " parts are removed on Create).");
+                  return;
+            }
+            const fuel = this.getTripFuel();
+            setTextIfChanged(this.#f_fuelSummary, "Trip: " + roundNumber(fuel.totalKm, 1) + " km (return x mobilisations) x " + this.fuelUsagePer100km + " L/100km = "
+                  + roundNumber(fuel.litres, 2) + " L, split across products like travel and priced at the part's own $/L rate in Corebridge.");
       }
 
       hide() {
@@ -329,60 +400,61 @@ class MenuMap extends LHSMenuWindow {
 
             let domProducts = document.getElementsByClassName("ord-prod-model-item");
 
-            //delete travel-auto parts from those that dont need it anymore
+            //Fuel is skipped (with a message) if the fuel part can't be found, so travel still gets created
+            let addFuel = this.addFuel && this.#isFuelPartAvailable();
+            let tripFuel = this.getTripFuel();
+
+            //delete travel-auto (and fuel-auto) parts from those that dont need it anymore
             for(let i = 0; i < numProducts; i++) {
 
                   let partNamesInProduct = getPartNamesInProduct(i + 1);
                   let travelPartNo = null;
                   let travelPrice = 0;
+                  let fuelPartNo = null;
+                  let fuelPrice = 0;
                   let productPrice = getProductPrice(i + 1);
                   let productNumberIsPartOfList = productNumbersToAddTo.includes(i + 1);
                   let productNumberListEmpty = productNumbersToAddTo.length == 0;
                   let includesTravel = false;
 
                   for(let j = 0; j < partNamesInProduct.length; j++) {
-                        if(partNamesInProduct[j] == "TRAVEL [Automatic]") {
+                        if(partNamesInProduct[j] == MenuMap.TRAVEL_PART_DESCRIPTION) {
                               travelPartNo = j + 1;
                               includesTravel = true;
-
-                              travelPrice = parseFloat(domProducts[i].getElementsByClassName("ord-prod-part-header")[j].getElementsByClassName("partPrice")[0].innerText.replace("$", ""));
+                              travelPrice = this.#getPartHeaderPrice(domProducts[i], j);
+                        }
+                        if(partNamesInProduct[j] == MenuMap.FUEL_PART_DESCRIPTION) {
+                              fuelPartNo = j + 1;
+                              fuelPrice = this.#getPartHeaderPrice(domProducts[i], j);
                         }
                   }
 
+                  //"excluding travel" = the product's own value: travel AND fuel are both left out (splits and $0 checks)
                   travelPrices.push({
                         productNo: i + 1,
                         includesTravel: includesTravel,
                         productPrice: productPrice,
                         travelPrice: travelPrice,
+                        fuelPrice: fuelPrice,
                         excludedFromCalculations: false,
-                        priceExcludingTravel: productPrice - travelPrice
+                        priceExcludingTravel: productPrice - travelPrice - fuelPrice
                   });
 
                   if(productNumberIsPartOfList) continue;
-                  if(/*doesn't include travel*/travelPartNo == null) continue;
+                  if(/*doesn't include travel or fuel*/travelPartNo == null && fuelPartNo == null) continue;
 
-                  if(travelPrices[i].includesTravel && travelPrices[i].priceExcludingTravel == 0) {
-                        await DeletePart(i + 1, travelPartNo);
-
-                        travelPrices[i] = {
-                              productNo: i + 1,
-                              includesTravel: false,
-                              productPrice: productPrice,
-                              travelPrice: 0,
-                              excludedFromCalculations: false,
-                              priceExcludingTravel: productPrice - travelPrice
-                        };
-                  }
-                  if(travelPrices[i].includesTravel && !productNumberListEmpty) {
-                        await DeletePart(i + 1, travelPartNo);
+                  //no value of its own, or travel limited to other products -> remove travel and fuel together
+                  if(travelPrices[i].priceExcludingTravel == 0 || !productNumberListEmpty) {
+                        await this.#deleteParts(i + 1, [travelPartNo, fuelPartNo]);
 
                         travelPrices[i] = {
                               productNo: i + 1,
                               includesTravel: false,
                               productPrice: productPrice,
                               travelPrice: 0,
+                              fuelPrice: 0,
                               excludedFromCalculations: false,
-                              priceExcludingTravel: productPrice - travelPrice
+                              priceExcludingTravel: productPrice - travelPrice - fuelPrice
                         };
                   }
             }
@@ -444,36 +516,39 @@ class MenuMap extends LHSMenuWindow {
                   let partNamesInProduct = getPartNamesInProduct(productNo);
 
                   for(let j = 0; j < partNamesInProduct.length; j++) {
-                        if(partNamesInProduct[j] != "TRAVEL [Automatic]") continue;
+                        if(partNamesInProduct[j] != MenuMap.TRAVEL_PART_DESCRIPTION) continue;
 
                         productIncludesTravelAlready.value = true;
                         productIncludesTravelAlready.index = j + 1;
                         partIndex = j + 1;
                   }
 
-                  let productTravelTime = 0;
+                  //this product's share of the trip - the same share is used for travel time and fuel
+                  let productShare = 0;
 
                   let travelPrices_reduced = travelPrices.filter(item => item["excludedFromCalculations"] === false);
 
                   if(method == "Split Equally") {
-                        productTravelTime = totalTravelMins / numProductsToDivideAgainst;
+                        productShare = 1 / numProductsToDivideAgainst;
                   } else if(method == "Divide By $ Percentage") {
 
                         let isAllZeros = travelPrices_reduced.every(item => item['priceExcludingTravel'] === 0);
 
 
                         if(isAllZeros) {
-                              productTravelTime = totalTravelMins / numProductsToDivideAgainst;
+                              productShare = 1 / numProductsToDivideAgainst;
                         } else {
-                              productTravelTime = totalTravelMins * (productPriceLessTravel / (totalOrderPriceLessTravel - priceOfProductsNotIncluded));
+                              productShare = productPriceLessTravel / (totalOrderPriceLessTravel - priceOfProductsNotIncluded);
                         }
                   }
+
+                  let productTravelTime = totalTravelMins * productShare;
 
                   if(productIncludesTravelAlready.value == false) {
                         await AddPart("Install - IH", productNo);
                         partIndex++;
                         console.log("adding part ", productNo, partIndex);
-                        await setPartDescription(productNo, partIndex, "TRAVEL [Automatic]");
+                        await setPartDescription(productNo, partIndex, MenuMap.TRAVEL_PART_DESCRIPTION);
                         setPartDescriptionDisabled(productNo, partIndex, true);
                         await setTravelTimeMHD(productNo, partIndex, productTravelTime, 0, 0);
                         await setTravelType(productNo, partIndex, this.travelRate);
@@ -485,9 +560,69 @@ class MenuMap extends LHSMenuWindow {
                         await setTravelType(productNo, partIndex, this.travelRate);
                         await savePart(productNo, partIndex);
                   }
+
+                  //FUEL [Automatic] - same product, same share as travel
+                  await this.#createOrUpdateFuelPart(productNo, addFuel ? tripFuel.litres * productShare : 0, tripFuel);
             }
 
             Toast.notify("Done", 3000, {position: "top-right"});
+      }
+
+      /** Price shown in a part's header (.partPrice, written by partInfoTick) */
+      #getPartHeaderPrice(domProduct, partIndexZeroBased) {
+            const header = domProduct.getElementsByClassName("ord-prod-part-header")[partIndexZeroBased];
+            const label = header ? header.getElementsByClassName("partPrice")[0] : null;
+            return label ? zeroIfNaNNullBlank(parseFloat(label.textContent.replace(/\$|,/g, ""))) : 0;
+      }
+
+      /** Deletes parts by 1-based number, highest first so the remaining numbers stay valid */
+      async #deleteParts(productNo, partNumbers) {
+            const toDelete = partNumbers.filter((partNo) => partNo != null).sort((a, b) => b - a);
+            for(const partNo of toDelete) {
+                  await DeletePart(productNo, partNo);
+            }
+      }
+
+      #findPartByDescription(productNo, description) {
+            const partNames = getPartNamesInProduct(productNo);
+            const index = partNames.indexOf(description);
+            return index >= 0 ? index + 1 : null;
+      }
+
+      #isFuelPartAvailable() {
+            const exists = Array.isArray(predefinedParts_Name_Id) && predefinedParts_Name_Id.some((entry) => entry.key === MenuMap.FUEL_PART_NAME);
+            if(!exists) Toast.error("Fuel not added: part '" + MenuMap.FUEL_PART_NAME + "' wasn't found in Corebridge. Travel is still created.", 8000, {position: "top-right"});
+            return exists;
+      }
+
+      /**
+       * Adds, updates or removes this product's FUEL [Automatic] part ("Fuel - Diesel 1L": qty 1, litres in the template's Litres field).
+       * litres <= 0 (fuel turned off, no distance) removes an existing fuel part.
+       */
+      async #createOrUpdateFuelPart(productNo, litres, tripFuel) {
+            let fuelPartNo = this.#findPartByDescription(productNo, MenuMap.FUEL_PART_DESCRIPTION);
+            let litresRounded = roundNumber(litres, 2);
+
+            if(!(litresRounded > 0)) {
+                  if(fuelPartNo != null) await DeletePart(productNo, fuelPartNo);
+                  return;
+            }
+
+            if(fuelPartNo == null) {
+                  await AddPart(MenuMap.FUEL_PART_NAME, productNo);
+                  fuelPartNo = getNumPartsInProduct(productNo);
+                  await setPartDescription(productNo, fuelPartNo, MenuMap.FUEL_PART_DESCRIPTION);
+                  setPartDescriptionDisabled(productNo, fuelPartNo, true);
+            } else {
+                  await openPart(productNo, fuelPartNo);
+            }
+
+            await setPartQty(productNo, fuelPartNo, 1);
+            await setFuelLitres(productNo, fuelPartNo, litresRounded);
+            //internal note so the figure can be checked later
+            await setPartNotes(productNo, fuelPartNo, "Auto fuel: " + litresRounded + " L of " + roundNumber(tripFuel.litres, 2) + " L trip total ("
+                  + roundNumber(tripFuel.totalKm, 1) + " km x " + this.fuelUsagePer100km + " L/100km, Ford Ranger 3.2L)");
+            await savePart(productNo, fuelPartNo);
       }
 
       Description() {

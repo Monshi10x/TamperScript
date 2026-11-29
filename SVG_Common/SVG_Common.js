@@ -439,18 +439,6 @@ function addScrollToSVG(svg) {
       };
 }
 
-function svg_convertShapesToPaths(svgElement) {
-      let svgElements = svgElement.getElementsByTagName("*");
-      console.log(svgElements);
-
-      for(let i = 0; i < svgElements.length; i++) {
-            if(svgElements[i].nodeName != "g" && svgElements[i].nodeName != "path" && svgElements[i].nodeName != "defs" && svgElements[i].nodeName != "style") {
-                  let newShape = SVGPathCommander.shapeToPath(svgElements[i], true);
-            }
-      }
-      return svgElement;
-}
-
 function svg_getTotalPathLengths(svgElement) {
       let totalPathLength = 0;
       svg_convertShapesToPaths(svgElement);
@@ -538,6 +526,110 @@ function svg_normalizeImportedSvg(svgText, options = {}) {
       const heightMm = fittedViewBox.length === 4 ? svg_pixelToMM(fittedViewBox[3]) : null;
 
       return {svgText: new XMLSerializer().serializeToString(root), scale, scaleSource, scaleIsAmbiguous, widthMm, heightMm, alreadyNormalised: false, notes};
+}
+
+/**
+ * Prepares an SVG stored on a part (e.g. Sheet/Vinyl Join Helper drawings, via DragZoomSVG.unscaledSVGString) for ModalSVG:
+ * - keeps the drawing's own per-sheet / per-drop measures (TSVGMeasurement groups) but makes sure they are marked
+ *   data-tsvg-measurement - parts created before the marker existed are recognised as a group of only line/path/circle/text
+ *   holding a "<number> mm" label. The viewer's shape processing skips marked groups (svg_isMeasurementAnnotation), so they
+ *   show as annotation without being counted as shapes or affecting the overall measures / stats.
+ * - drops the viewer's own overlay groups (#overallMeasures etc.) if a saved copy has them - the viewer redraws those.
+ * - bakes the mm->pt unit scale that unscaledSVGString puts on #mainGcreatedByT (a pure uniform scale) into the geometry. The
+ *   viewer's pan/zoom replaces that transform, so mm values were read as points (a 900mm sheet measured 317.5mm).
+ * Returns the input unchanged if there is nothing to do or anything fails.
+ * @param {string} svgText
+ */
+function svg_prepareStoredSvgForViewer(svgText) {
+      let root;
+      try {
+            root = svg_parseImportedSvgRoot(svgText);
+      } catch(error) {
+            return svgText;
+      }
+      let changed = false;
+
+      //1a. the viewer's own overlays (redrawn dynamically)
+      const overlayIds = ["overallMeasures", "itemMeasures", "shapeAreas", "shapeAreaPolygons", "partAreas", "shapeBoundingRects", "itemPoints"];
+      for(const id of overlayIds) {
+            const overlay = root.querySelector("[id='" + id + "']");
+            if(overlay) {
+                  overlay.remove();
+                  changed = true;
+            }
+      }
+      //1b. the drawing's own measures: keep, but mark legacy (unmarked) ones so the viewer treats them as annotation
+      const measurementLabel = /^\s*-?\d+(\.\d+)?\s*mm\s*$/i;
+      for(const group of root.getElementsByTagNameNS(SVG_NAMESPACE_URI, "g")) {
+            if(group.hasAttribute("data-tsvg-measurement")) continue;
+            const children = Array.from(group.children);
+            if(children.length === 0) continue;
+            const onlyAnnotationParts = children.every(child => ["line", "path", "circle", "text"].includes(child.localName));
+            const hasMeasureLabel = children.some(child => child.localName === "text" && measurementLabel.test(child.textContent || ""));
+            if(onlyAnnotationParts && hasMeasureLabel) {
+                  group.setAttribute("data-tsvg-measurement", "1");
+                  changed = true;
+            }
+      }
+
+      //2. mm->pt unit scale on the main group (pan/zoom transforms include translation and are left alone)
+      const mainGroup = root.querySelector("[id='mainGcreatedByT']");
+      const consolidated = mainGroup?.getAttribute("transform") ? mainGroup.transform?.baseVal?.consolidate() : null;
+      if(consolidated) {
+            const m = consolidated.matrix;
+            const near = (value, target) => Math.abs(value - target) < 1e-6;
+            const isPureUniformScale = near(m.b, 0) && near(m.c, 0) && near(m.e, 0) && near(m.f, 0) && m.a > 0 && Math.abs(m.a - m.d) < 1e-6 * m.a;
+            if(isPureUniformScale && !near(m.a, 1)) {
+                  svg_convertImportedShapesToPaths(mainGroup);
+                  const unitScale = new DOMMatrix([m.a, 0, 0, m.d, 0, 0]);
+                  //The viewer pulls every path out of its groups, so each path gets its full transform (unit scale x any nested
+                  //group/own transforms - svg_getTransformToRoot skips #mainGcreatedByT itself) baked in, and nested transforms go.
+                  const bakedTexts = [];
+                  for(const path of Array.from(mainGroup.getElementsByTagNameNS(SVG_NAMESPACE_URI, "path"))) {
+                        const d = path.getAttribute("d");
+                        if(!d) continue;
+                        path.setAttribute("d", svg_transformPathData(d, unitScale.multiply(svg_getTransformToRoot(path, root))));
+                        const strokeWidth = parseFloat(path.getAttribute("stroke-width"));
+                        if(Number.isFinite(strokeWidth)) path.setAttribute("stroke-width", String(strokeWidth * m.a));
+                  }
+                  //Labels: move their anchor (x/y and a rotate() centre, as TSVGMeasurement writes them) rather than wrapping them in the
+                  //scale - the viewer sizes all text for the current zoom, so a scaled wrapper made them ~2.8x too big.
+                  const rotateOnly = /^\s*rotate\(\s*(-?[\d.]+(?:e[+-]?\d+)?)(?:[\s,]+(-?[\d.]+(?:e[+-]?\d+)?)[\s,]+(-?[\d.]+(?:e[+-]?\d+)?))?\s*\)\s*$/i;
+                  const movePoint = (matrix, x, y) => [matrix.a * x + matrix.c * y + matrix.e, matrix.b * x + matrix.d * y + matrix.f];
+                  for(const text of Array.from(mainGroup.getElementsByTagNameNS(SVG_NAMESPACE_URI, "text"))) {
+                        const ownTransform = text.getAttribute("transform") || "";
+                        const rotation = ownTransform.match(rotateOnly);
+                        if(ownTransform && !rotation) {
+                              //anything other than a plain rotate: keep the exact geometry via a full matrix
+                              const t = unitScale.multiply(svg_getTransformToRoot(text, root));
+                              bakedTexts.push([text, "matrix(" + [t.a, t.b, t.c, t.d, t.e, t.f].join(" ") + ")"]);
+                              continue;
+                        }
+                        const toDrawing = unitScale.multiply(svg_getTransformToRoot(text.parentElement, root));
+                        const x = parseFloat(text.getAttribute("x")) || 0;
+                        const y = parseFloat(text.getAttribute("y")) || 0;
+                        const [newX, newY] = movePoint(toDrawing, x, y);
+                        text.setAttribute("x", String(roundNumber(newX, 3)));
+                        text.setAttribute("y", String(roundNumber(newY, 3)));
+                        if(rotation) {
+                              const centreX = rotation[2] != null ? parseFloat(rotation[2]) : x;
+                              const centreY = rotation[3] != null ? parseFloat(rotation[3]) : y;
+                              const [newCentreX, newCentreY] = movePoint(toDrawing, centreX, centreY);
+                              bakedTexts.push([text, "rotate(" + rotation[1] + " " + roundNumber(newCentreX, 3) + " " + roundNumber(newCentreY, 3) + ")"]);
+                        } else {
+                              bakedTexts.push([text, null]);
+                        }
+                  }
+                  for(const element of Array.from(mainGroup.querySelectorAll("[transform]"))) element.removeAttribute("transform");
+                  for(const [text, transform] of bakedTexts) {
+                        if(transform) text.setAttribute("transform", transform);
+                  }
+                  mainGroup.removeAttribute("transform");
+                  changed = true;
+            }
+      }
+
+      return changed ? new XMLSerializer().serializeToString(root) : svgText;
 }
 
 /** Parses SVG text into a detached <svg> element. Resolves DOCTYPE entities (older Illustrator files use &ns_svg; etc). Throws on invalid markup. */
@@ -1450,12 +1542,19 @@ function svg_getPathQty(svgStringOrObject) {
       return returnObject;
 }
 
+/** Is this element part of a measurement annotation (TSVGMeasurement group)? Those are drawn on top of the artwork and must never be treated as shapes. */
+function svg_isMeasurementAnnotation(element) {
+      return !!(element && element.closest && element.closest("[data-tsvg-measurement]"));
+}
+
 function svg_convertShapesToPaths(svgObject) {
       let svgElements = svgObject.getElementsByTagName("*");
       let supportedTypes = ['rect', 'circle', 'ellipse', 'line', 'polygon', 'polyline'];
 
       for(let i = 0; i < svgElements.length; i++) {
             if(!supportedTypes.includes(svgElements[i].nodeName)) continue;
+            //measurement lines/handles stay as they are - they're annotation, not geometry
+            if(svg_isMeasurementAnnotation(svgElements[i])) continue;
 
             let newShape = SVGPathCommander.shapeToPath(svgElements[i], /*transferAllAttributes*/true);
       }
@@ -1474,7 +1573,8 @@ function svg_formatCompoundPaths(svgObject) {
             mainGroup.appendChild(pathGroup);
       }
 
-      let svgElements = Array.from(mainGroup.getElementsByTagName("path"));
+      //measurement annotations (e.g. a stored Join Helper's per-sheet sizes) are kept where they are and not counted as shapes
+      let svgElements = Array.from(mainGroup.getElementsByTagName("path")).filter(path => !svg_isMeasurementAnnotation(path));
 
       //format outer/inner paths
       for(let i = svgElements.length - 1; i >= 0; i--) {
@@ -1546,8 +1646,9 @@ function svg_formatCompoundPaths(svgObject) {
             svgElements.splice(i, 1);
       }
 
-      //Delete Un-used <g>
+      //Delete Un-used <g> (emptied above) - but never measurement annotations, or groups holding them
       mainGroup.querySelectorAll('g:not([id])').forEach(group => {
+            if(svg_isMeasurementAnnotation(group) || group.querySelector("[data-tsvg-measurement]")) return;
             deleteElement(group);
       });
 
@@ -2512,6 +2613,8 @@ class TSVGMeasurement {
             this.textBackgroundFilterId = null;
 
             this.group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            //marks annotation (not geometry) - e.g. Join Helper drawings stored on parts carry these; svg_prepareStoredSvgForViewer strips them
+            this.group.setAttribute("data-tsvg-measurement", "1");
 
             this.createElements();
             this.svgElement.appendChild(this.group);

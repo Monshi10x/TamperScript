@@ -405,6 +405,8 @@ class DragZoomSVG {
 
       initPathElement(element) {
             if(!element || element.__tmPathInitialised === true) return;
+            //measurement annotations (stored per-sheet sizes) aren't shapes: no hover/select, so tools can't act on them
+            if(svg_isMeasurementAnnotation(element)) return;
 
             element.__tmPathInitialised = true;
             if(element.dataset?.tmPathInitialised) {

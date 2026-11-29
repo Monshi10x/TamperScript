@@ -423,7 +423,8 @@ function partInfoTick() {
 			}
 
 			let partDescriptionDisabled = false;
-			if(koPartDescription.includes("TRAVEL [Automatic]") || isSerializationPart) {
+			//automatic parts (Travel menu: travel + fuel) and serialization parts: locked, blue description
+			if(koPartDescription.includes("TRAVEL [Automatic]") || koPartDescription.includes("FUEL [Automatic]") || isSerializationPart) {
 				let relevantPart = partDescriptionField;
 				if(!relevantPart.disabled) relevantPart.disabled = true;
 				partDescriptionDisabled = true;
@@ -478,7 +479,11 @@ function partInfoTick() {
 						//Same shape processing as the SVG Cutfile visualiser: the overall/individual measures and areas are drawn around the
 						//#pathGroup that splitCompoundPaths builds - with it off, "Show Overall Measures" had nothing to measure.
 						//Already-processed SVGs (visualiser saves) are safe: classified paths are skipped and an existing #pathGroup is reused.
-						let modalSVG = new ModalSVG("SVG Modal", 1, () => { }, svgSource, null, {convertShapesToPaths: true, splitCompoundPaths: true, defaultStrokeWidth: 2, scaleStrokeOnScroll: !svgSource.includes('data-scaleStrokeOnScroll="false"')});
+						//Stored drawings (Sheet/Vinyl Join Helper) carry their own measurement lines and an mm->pt scale the viewer would
+						//discard - strip/bake them so only the viewer's own (correctly sized) measures show. Stored notes are untouched.
+						let previewSvg = svgSource;
+						try {previewSvg = svg_prepareStoredSvgForViewer(svgSource);} catch(error) {console.warn("[TamperScript] SVG preview prep failed - showing as stored", error);}
+						let modalSVG = new ModalSVG("SVG Modal", 1, () => { }, previewSvg, null, {convertShapesToPaths: true, splitCompoundPaths: true, defaultStrokeWidth: 2, scaleStrokeOnScroll: !svgSource.includes('data-scaleStrokeOnScroll="false"')});
 						modalSVG.removeOnHide = true;
 					}, partHeader);
 					btn.classList.add('seeSVGButton');

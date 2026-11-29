@@ -333,6 +333,10 @@ class ModalSVG extends Modal {
 
             if(!pathGroup) return console.warn("no pathGroup exists");
 
+            //Stored drawings (Sheet/Vinyl Join Helper) keep their own per-sheet measures above/left of the shapes - push the overall
+            //measures out past them so the two don't overlap. The measured value still comes from the shapes (pathGroup) only.
+            let annotationClearance = this.getStoredAnnotationClearance(mainGroup, pathGroup);
+
             let measures = new TSVGMeasurement(newGroup, {
                   target: pathGroup,
                   direction: "both",
@@ -348,12 +352,40 @@ class ModalSVG extends Modal {
                   fontSize: "240px",
                   tickLength: 300,
                   handleRadius: 8,
-                  offsetX: 300,
-                  offsetY: 300,
+                  offsetX: 300 + annotationClearance.left,
+                  offsetY: 300 + annotationClearance.top,
                   sideHint: null
             });
 
             mainGroup.appendChild(newGroup);
+      }
+
+      /**
+       * How far a stored drawing's own measurement annotations ([data-tsvg-measurement], outside the viewer's overlay groups)
+       * reach beyond the shapes on the top and left, plus a margin - 0 when there are none.
+       * @returns {{top: number, left: number}} in drawing units
+       */
+      getStoredAnnotationClearance(mainGroup, pathGroup) {
+            let clearance = {top: 0, left: 0};
+            let annotations = Array.from(mainGroup.querySelectorAll("[data-tsvg-measurement]")).filter((element) =>
+                  !element.closest("#overallMeasures") && !element.closest("#itemMeasures") && !element.parentElement?.closest("[data-tsvg-measurement]"));
+            if(annotations.length === 0) return clearance;
+            try {
+                  let shapesBox = pathGroup.getBBox();
+                  let minX = Infinity, minY = Infinity;
+                  for(let annotation of annotations) {
+                        let box = annotation.getBBox();
+                        if(!(box.width > 0 || box.height > 0)) continue;
+                        minX = Math.min(minX, box.x);
+                        minY = Math.min(minY, box.y);
+                  }
+                  let margin = 150;
+                  if(Number.isFinite(minY) && minY < shapesBox.y) clearance.top = shapesBox.y - minY + margin;
+                  if(Number.isFinite(minX) && minX < shapesBox.x) clearance.left = shapesBox.x - minX + margin;
+            } catch(error) {
+                  console.warn("[TamperScript] couldn't measure stored annotations", error);
+            }
+            return clearance;
       }
 
       showOverallMeasures() {
