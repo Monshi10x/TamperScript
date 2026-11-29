@@ -106,6 +106,7 @@ class ProductDetails extends SubscriptionManager {
                         console.log(modal.value);
                         this.onProductNumberChange();
                   });
+                  modal.removeOnHide = true;
                   modal.value = this.productNumber;
             }, this.#container);
 

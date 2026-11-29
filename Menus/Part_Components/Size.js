@@ -243,6 +243,7 @@ class Size extends SubscriptionManager {
 
                         this.UpdateFromFields();
                   });
+                  modal.removeOnHide = true;
                   modal.value = this.productNumber;
             }, this.#container);
 
@@ -343,10 +344,12 @@ class Size extends SubscriptionManager {
                         }
                   }
             }, false);
+            modal.removeOnHide = true;
       }
 
       #openSettingsModal() {
             let modal = new Modal("Settings", () => { });
+            modal.removeOnHide = true;
             modal.setContainerSize(500, 500);
             modal.addBodyElement(this.#setting_IncludeSizeInDescription[0]);
             modal.addBodyElement(this.#setting_IncludeDepth[0]);

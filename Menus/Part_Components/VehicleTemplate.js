@@ -1731,6 +1731,7 @@ class VehicleMenu extends LHSMenuWindow {
                   this.rects[shapeIndex].qty = parseFloat(modal.value);
                   this.refresh();
             });
+            modal.removeOnHide = true;
             modal.setContainerSize(300, 300);
             $(modal.valField[1]).val(this.rects[shapeIndex].qty).change();
       }
@@ -1741,6 +1742,7 @@ class VehicleMenu extends LHSMenuWindow {
                   this.rects[shapeIndex].h = parseFloat(modal.height);
                   this.refresh();
             });
+            modal.removeOnHide = true;
             modal.setContainerSize(300, 300);
             $(modal.widthField[1]).val(this.rects[shapeIndex].w).change();
             $(modal.heightField[1]).val(this.rects[shapeIndex].h).change();
@@ -1751,6 +1753,7 @@ class VehicleMenu extends LHSMenuWindow {
                   this.rects[shapeIndex].description = modal.value;
                   this.refresh();
             });
+            modal.removeOnHide = true;
             modal.setContainerSize(300, 300);
             $(modal.valField[1]).val(this.rects[shapeIndex].description).change();
       }
@@ -1760,6 +1763,7 @@ class VehicleMenu extends LHSMenuWindow {
                   modal.value === true ? this.rects[shapeIndex].appTape = AppTapeLookup["Medium Tack"] : this.rects[shapeIndex].appTape = "None";
                   this.refresh();
             });
+            modal.removeOnHide = true;
             modal.setContainerSize(300, 300);
             $(modal.valField[1]).prop("checked", this.rects[shapeIndex].appTape === "None" ? false : true).change();
       }
@@ -1772,6 +1776,7 @@ class VehicleMenu extends LHSMenuWindow {
             }, function() {
                   $(modal.calcHeightField[1]).val(modal.height / rectHeight).change();
             }, null);
+            modal.removeOnHide = true;
             modal.setContainerSize(300, 300);
       }
 
@@ -1796,6 +1801,7 @@ class VehicleMenu extends LHSMenuWindow {
                   img.h = img.h * (1 + scaleH);
                   this.refresh();
             });
+            modal.removeOnHide = true;
             modal.setContainerSize(300, 300);
       }
 

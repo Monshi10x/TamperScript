@@ -1002,52 +1002,6 @@ function createIFrame(url, overrideCssStyles, parentObjectToAppendTo) {
     return element;
 }
 
-function resetDropdownOption_Icon(options, dropdownText, dropdownBody, optionalCallback) {
-    for(var o = 0; o < options.length; o++) {
-        var nullFunc = function() {
-            var optionDiv = document.createElement('div');
-            optionDiv.style = "width:100%;border-bottom: 1px solid #aaa;display:block;float:left";
-            $(optionDiv).hover(function() {
-                $(this).css("background-color", "#ddd");
-            }, function() {
-                $(this).css("background-color", "white");
-            });
-            $(optionDiv).click(function() {
-                dropdownText.innerText = optionDiv.querySelector("#optionText").innerText;
-                $(dropdownBody).toggle();
-                if(optionalCallback) {
-                    optionalCallback();
-                }
-            });
-            $(document).click((event) => {
-                if(!$(event.target).closest(containerDiv).length) {
-                    dropdownBody.style.display = "none";
-                }
-            });
-
-            var optionIcon;
-            if(iconIsColour) {
-                optionIcon = document.createElement('div');
-                optionIcon.style.background = options[o][1];
-            } else {
-                optionIcon = document.createElement('img');
-                optionIcon.src = options[o][1];
-            }
-            optionIcon.style.cssText += "display: block; float: left; width: " + widthOfIcon + "px; height: " + widthOfIcon + "px; margin: 10px 10px; background-size: cover;";
-            optionDiv.appendChild(optionIcon);
-
-            var optionText = document.createElement('p');
-            optionText.innerText = options[o][0];
-            optionText.style = "display:block;float:left;width:calc(100%-20px);height:" + widthOfIcon + "px;color:black;padding:10px;font-size:14px;margin:0px;display: table-cell;line-height: " + widthOfIcon + "px;vertical-align: middle; ";
-            optionText.id = "optionText";
-            optionDiv.appendChild(optionText);
-
-            dropdownBody.appendChild(optionDiv);
-        };
-        nullFunc();
-    }
-}
-
 function createOptGroup(text, options) {
     var optgroup = document.createElement('optgroup');
     optgroup.setAttribute("label", text);

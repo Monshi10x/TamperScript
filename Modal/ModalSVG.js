@@ -1,8 +1,4 @@
 class ModalSVG extends Modal {
-      static #lastControlSettings = {
-            svgScale: 1
-      };
-
       #ID = "ModalSVG " + generateUniqueID();
       #dragZoomSVG;
       #borrowedFields = [];
@@ -117,7 +113,9 @@ class ModalSVG extends Modal {
             this.#dragZoomSVG.container.addEventListener('contextmenu', this.#contextMenuRef);
             window.addEventListener('keydown', this.#keyDownRef);
             this.#svgBaseSize = this.getSvgBaseSize(svgText);
-            this.cacheOriginalPathData();
+            //The geometry as opened is the base for the scale control. Saved SVGs used to carry the pre-scale path in data-base-d,
+            //so reopening them (e.g. the SVG preview on a created part) rebuilt the paths from it and showed them back at 1x.
+            this.resetBasePathDataToCurrentGeometry();
             this.cacheOriginalBounds();
             this.applyOriginalBoundsToSvgElement(this.#dragZoomSVG.svg);
 
@@ -288,7 +286,19 @@ class ModalSVG extends Modal {
             if(!this.#dragZoomSVG?.svg) return "";
 
             let svgClone = this.#dragZoomSVG.svg.cloneNode(true);
-            this.applyOriginalBoundsToSvgElement(svgClone);
+
+            //The exported geometry is final: the scale is baked into the paths, so drop the pre-scale copies that made reopened
+            //SVGs fall back to 1x, record the cumulative scale, and fit the viewBox to the artwork.
+            svgClone.removeAttribute("data-original-width-mm");
+            svgClone.removeAttribute("data-original-height-mm");
+            svgClone.querySelectorAll("[data-base-d]").forEach((element) => element.removeAttribute("data-base-d"));
+            let previousScale = parseFloat(svgClone.getAttribute("data-tamper-scale")) || 1;
+            svgClone.setAttribute("data-tamper-scale", String(roundNumber(previousScale * this.#svgScale, 6)));
+            svgClone.setAttribute("data-tamper-normalized", "1");
+            let bounds = this.getOverallSvgBounds();
+            if(bounds && bounds.width > 0 && bounds.height > 0) {
+                  svgClone.setAttribute("viewBox", [bounds.x, bounds.y, bounds.width, bounds.height].map((value) => roundNumber(value, 3)).join(" "));
+            }
 
             let mainGroup = svgClone.querySelector("#mainGcreatedByT");
             if(mainGroup) {
@@ -1412,38 +1422,16 @@ class ModalSVG extends Modal {
             }
       }
 
-      getCachedOriginalBounds(svgText) {
-            if(!svgText) return null;
-            try {
-                  let svgElement = svg_makeFromString(svgText);
-                  if(!svgElement) return null;
-                  let widthMm = parseFloat(svgElement.getAttribute("data-original-width-mm"));
-                  let heightMm = parseFloat(svgElement.getAttribute("data-original-height-mm"));
-                  if(Number.isFinite(widthMm) && Number.isFinite(heightMm)) {
-                        return {width: widthMm, height: heightMm};
-                  }
-            } catch(error) {
-                  console.warn("Unable to parse SVG text for cached bounds.");
-            }
-            return null;
-      }
-
       applyOriginalBoundsToSvgElement(svgElement) {
             if(!svgElement || !this.#originalBoundsMm) return;
             svgElement.setAttribute("data-original-width-mm", this.#originalBoundsMm.width);
             svgElement.setAttribute("data-original-height-mm", this.#originalBoundsMm.height);
       }
 
+      /** Size of the geometry as opened ("Width/Height Should Be" scale from it). Stale data-original-*-mm from older saves is ignored -
+       * it described the pre-scale artwork, so the calculated scale came out relative to the wrong size. */
       cacheOriginalBounds() {
             if(this.#originalBoundsMm) return;
-            let cachedBounds = this.getCachedOriginalBounds(this.#svgText);
-            if(cachedBounds) {
-                  this.#originalBoundsMm = {
-                        width: cachedBounds.width,
-                        height: cachedBounds.height
-                  };
-                  return;
-            }
             let bounds = this.getOverallSvgBounds();
             if(!bounds || bounds.width <= 0 || bounds.height <= 0) return;
             this.#originalBoundsMm = {
@@ -1515,7 +1503,6 @@ class ModalSVG extends Modal {
             this.fitToSvgBounds();
             this.updateSavePulse();
             this.updateCalculatedScaleFields();
-            this.saveControlSettings();
       }
 
       updateSavePulse() {
@@ -1525,6 +1512,13 @@ class ModalSVG extends Modal {
                   return;
             }
             this.#f_saveSVG.classList.remove("urgentPulse");
+      }
+
+      resetBasePathDataToCurrentGeometry() {
+            if(!this.#dragZoomSVG) return;
+            this.#dragZoomSVG.allPathElements.forEach((element) => {
+                  element.dataset.baseD = element.getAttribute("d") || "";
+            });
       }
 
       cacheOriginalPathData() {
@@ -1616,25 +1610,16 @@ class ModalSVG extends Modal {
             });
       }
 
+      /** Always opens at 1x: the SVG's geometry is already final (import scale and earlier saves are baked in). The scale used last
+       * in the session used to be applied to whatever SVG opened next - including part previews - showing them at the wrong size. */
       applySavedControlSettings() {
-            let settings = this.getSavedControlSettings();
-            this.#svgScale = settings.svgScale ?? 1;
+            this.#svgScale = 1;
             if(this.#svgScaleField?.[1]) {
                   this.#isUpdatingSvgScale = true;
                   this.#svgScaleField[1].value = this.#svgScale;
                   this.#isUpdatingSvgScale = false;
             }
             this.applySvgScale(this.#svgScale);
-      }
-
-      saveControlSettings() {
-            ModalSVG.#lastControlSettings = {
-                  svgScale: this.#svgScale
-            };
-      }
-
-      getSavedControlSettings() {
-            return ModalSVG.#lastControlSettings || {svgScale: 1};
       }
 
 }

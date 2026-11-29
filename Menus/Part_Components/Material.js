@@ -115,6 +115,7 @@ class Material extends SubscriptionManager {
                         this.productNumber = modal.value;
                         this.onProductNumberChange();
                   });
+                  modal.removeOnHide = true;
                   modal.value = this.productNumber;
             }, this.#f_container);
 

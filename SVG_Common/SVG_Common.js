@@ -465,6 +465,525 @@ function svg_getTotalPathLengths(svgElement) {
       return totalPathLength;
 }
 
+/*
+            SVG IMPORT NORMALISATION
+            Illustrator "Save As" / "Export As" SVGs (and other editors') are reduced to one clean form before any cut-file maths:
+            - geometry only: comments, metadata, Illustrator private data (i:pgf, switch/foreignObject), images, clip paths, masks,
+              filters and other definitions are dropped; <use> references are expanded; shapes become paths
+            - solid paints: <style> class rules are inlined, inherited fill/stroke is pushed down to each shape, gradient/pattern
+              paints (url(#...)) become a solid colour
+            - transforms baked into the path data, artwork moved to 0,0 with a fitted viewBox (Save As keeps the whole artboard,
+              Export As crops it - after this both are identical)
+            - scale: real size comes from width/height vs viewBox. Illustrator Large Canvas files (artboard > 227in / 5.77m) keep
+              width/height at full size but write the viewBox at 1/10, which is detected and corrected (x10)
+            The result is marked data-tamper-normalized="1" (+ data-tamper-scale) so normalising it again is a no-op.
+*/
+const SVG_NAMESPACE_URI = "http://www.w3.org/2000/svg";
+const SVG_XLINK_NAMESPACE_URI = "http://www.w3.org/1999/xlink";
+const SVG_IMPORT_SHAPE_TAGS = ["rect", "circle", "ellipse", "line", "polygon", "polyline"];
+const SVG_IMPORT_REMOVED_TAGS = ["metadata", "title", "desc", "script", "foreignObject", "image", "clipPath", "mask", "pattern", "linearGradient", "radialGradient", "filter", "marker", "symbol", "style", "defs"];
+const SVG_IMPORT_UNWRAPPED_TAGS = ["switch", "a"];
+const SVG_IMPORT_INHERITED_PAINT = ["fill", "stroke", "stroke-width", "fill-rule"];
+
+/**
+ * @param {string} svgText
+ * @param {object} [options]
+ * @param {"auto"|number} [options.scale="auto"] "auto" = from width/height vs viewBox (Illustrator Large Canvas -> 10), or a fixed factor
+ * @returns {{svgText: string, scale: number, scaleSource: string, scaleIsAmbiguous: boolean, widthMm: number, heightMm: number, alreadyNormalised: boolean, notes: string[]}}
+ *          scaleIsAmbiguous: the SVG has no width/height, so Large Canvas (x10) can't be told apart - ask the user
+ */
+function svg_normalizeImportedSvg(svgText, options = {}) {
+      const requestedScale = options.scale ?? "auto";
+      const root = svg_parseImportedSvgRoot(svgText);
+      const notes = [];
+
+      if(root.getAttribute("data-tamper-normalized") === "1" && requestedScale === "auto") {
+            return {svgText: svgText, scale: 1, scaleSource: "already normalised (scale " + (root.getAttribute("data-tamper-scale") || "1") + " applied earlier)", alreadyNormalised: true, notes};
+      }
+
+      svg_expandUseElements(root);
+      svg_inlineStyleSheetRules(root);
+      svg_replaceNonSolidPaints(root, notes);
+      svg_pushDownInheritedPaint(root);
+      svg_removeNonGeometry(root, notes);
+      svg_convertImportedShapesToPaths(root);
+      svg_bakeTransformsIntoPaths(root);
+
+      //scale: from width/height vs viewBox (only for files that weren't normalised before - their geometry is already final)
+      let scale = 1, scaleSource = "1 (no width/height to compare - assumed actual size)";
+      //No width/height (e.g. Illustrator's "Responsive" SVG option): a Large Canvas file (stored at 1/10) is indistinguishable
+      //from a normal one, so the caller should ask which size is right instead of guessing.
+      let scaleIsAmbiguous = false;
+      if(requestedScale !== "auto") {
+            scale = parseFloat(requestedScale) || 1;
+            scaleSource = scale + " (set manually)";
+      } else if(root.getAttribute("data-tamper-normalized") !== "1") {
+            const detected = svg_detectImportScale(root);
+            scale = detected.scale;
+            scaleSource = detected.source;
+            scaleIsAmbiguous = detected.isAmbiguous === true;
+      }
+
+      svg_fitArtworkToOrigin(root, scale);
+
+      root.removeAttribute("width");
+      root.removeAttribute("height");
+      root.setAttribute("data-tamper-normalized", "1");
+      const previousScale = parseFloat(root.getAttribute("data-tamper-scale")) || 1;
+      root.setAttribute("data-tamper-scale", String(roundNumber(previousScale * scale, 6)));
+
+      //resulting artwork size (viewBox is fitted to it) - used to show the candidate sizes when the scale is ambiguous
+      const fittedViewBox = (root.getAttribute("viewBox") || "").split(/\s+/).map(parseFloat);
+      const widthMm = fittedViewBox.length === 4 ? svg_pixelToMM(fittedViewBox[2]) : null;
+      const heightMm = fittedViewBox.length === 4 ? svg_pixelToMM(fittedViewBox[3]) : null;
+
+      return {svgText: new XMLSerializer().serializeToString(root), scale, scaleSource, scaleIsAmbiguous, widthMm, heightMm, alreadyNormalised: false, notes};
+}
+
+/** Parses SVG text into a detached <svg> element. Resolves DOCTYPE entities (older Illustrator files use &ns_svg; etc). Throws on invalid markup. */
+function svg_parseImportedSvgRoot(svgText) {
+      if(typeof svgText !== "string" || svgText.trim() === "") throw new Error("Invalid SVG markup: empty");
+      let text = svgText.replace(/^﻿/, "").trim();
+
+      const doctypeMatch = text.match(/<!DOCTYPE[^[>]*(\[[\s\S]*?\])?\s*>/i);
+      if(doctypeMatch) {
+            const entities = {};
+            const internalSubset = doctypeMatch[1] || "";
+            internalSubset.replace(/<!ENTITY\s+([\w.-]+)\s+"([^"]*)"\s*>/g, (match, name, value) => {entities[name] = value; return match;});
+            text = text.replace(doctypeMatch[0], "");
+            //defined entities -> their value; other named entities (e.g. &ns_sfw; in Illustrator metadata) -> empty, as they would
+            //be a fatal XML error otherwise. The five built-in XML entities are left alone.
+            const builtInEntities = ["amp", "lt", "gt", "quot", "apos"];
+            text = text.replace(/&([A-Za-z_][\w.-]*);/g, (match, name) => (name in entities ? entities[name] : builtInEntities.includes(name) ? match : ""));
+      }
+
+      const parsed = new DOMParser().parseFromString(text, "image/svg+xml");
+      const parserError = parsed.querySelector("parsererror");
+      if(parserError) throw new Error("Invalid SVG markup: " + parserError.textContent);
+      let root = parsed.documentElement;
+      if(!root || root.localName.toLowerCase() !== "svg") root = parsed.querySelector("svg");
+      if(!root) throw new Error("Invalid SVG markup: no <svg> root element found.");
+      return root;
+}
+
+function svg_expandUseElements(root) {
+      for(let pass = 0; pass < 5; pass++) {
+            const uses = Array.from(root.getElementsByTagNameNS(SVG_NAMESPACE_URI, "use"));
+            if(uses.length === 0) return;
+            for(const use of uses) {
+                  const href = use.getAttribute("href") || use.getAttributeNS(SVG_XLINK_NAMESPACE_URI, "href") || "";
+                  const target = href.startsWith("#") ? root.querySelector("[id='" + href.slice(1).replace(/'/g, "\\'") + "']") : null;
+                  if(!target || target.contains(use)) {
+                        use.remove();
+                        continue;
+                  }
+                  const group = root.ownerDocument.createElementNS(SVG_NAMESPACE_URI, "g");
+                  const x = parseFloat(use.getAttribute("x")) || 0;
+                  const y = parseFloat(use.getAttribute("y")) || 0;
+                  group.setAttribute("transform", (use.getAttribute("transform") || "") + " translate(" + x + " " + y + ")");
+                  for(const attr of ["fill", "stroke", "stroke-width", "style", "class"]) {
+                        if(use.hasAttribute(attr)) group.setAttribute(attr, use.getAttribute(attr));
+                  }
+                  const clone = target.cloneNode(true);
+                  clone.removeAttribute("id");
+                  if(clone.localName === "symbol") {
+                        while(clone.firstChild) group.appendChild(clone.firstChild);
+                  } else {
+                        group.appendChild(clone);
+                  }
+                  use.replaceWith(group);
+            }
+      }
+}
+
+/** Applies simple <style> rules (Illustrator writes .st0{fill:#...} / .cls-1{...}) as inline styles; inline style keeps priority. */
+function svg_inlineStyleSheetRules(root) {
+      const styleElements = Array.from(root.getElementsByTagNameNS(SVG_NAMESPACE_URI, "style"));
+      if(styleElements.length === 0) return;
+      const fromRules = new Map();
+      for(const styleElement of styleElements) {
+            const css = (styleElement.textContent || "").replace(/\/\*[\s\S]*?\*\//g, "");
+            const rulePattern = /([^{}]+)\{([^{}]*)\}/g;
+            let rule;
+            while((rule = rulePattern.exec(css))) {
+                  const declarations = svg_parseStyleDeclarations(rule[2]);
+                  for(const selector of rule[1].split(",").map(s => s.trim()).filter(Boolean)) {
+                        if(selector.startsWith("@")) continue;
+                        let matches = [];
+                        try {matches = root.querySelectorAll(selector);} catch(error) {continue;}
+                        for(const element of matches) {
+                              const merged = fromRules.get(element) || {};
+                              Object.assign(merged, declarations);
+                              fromRules.set(element, merged);
+                        }
+                  }
+            }
+      }
+      for(const [element, declarations] of fromRules) {
+            const inline = svg_parseStyleDeclarations(element.getAttribute("style") || "");
+            svg_writeStyleDeclarations(element, {...declarations, ...inline});
+      }
+      //drop the (now inlined) classes, but keep TamperScript's own outerPath/innerPath markers from earlier saves
+      for(const element of root.querySelectorAll("[class]")) {
+            const kept = (element.getAttribute("class") || "").split(/\s+/).filter(token => token === "outerPath" || token === "innerPath");
+            if(kept.length) element.setAttribute("class", kept.join(" "));
+            else element.removeAttribute("class");
+      }
+}
+
+function svg_parseStyleDeclarations(text) {
+      const declarations = {};
+      for(const part of String(text).split(";")) {
+            const colon = part.indexOf(":");
+            if(colon < 0) continue;
+            const property = part.slice(0, colon).trim().toLowerCase();
+            const value = part.slice(colon + 1).trim();
+            if(property && value) declarations[property] = value;
+      }
+      return declarations;
+}
+
+function svg_writeStyleDeclarations(element, declarations) {
+      const text = Object.entries(declarations).map(([property, value]) => property + ":" + value).join(";");
+      if(text) element.setAttribute("style", text);
+      else element.removeAttribute("style");
+}
+
+/** A paint property from the element's own inline style or presentation attribute (not inherited). */
+function svg_getOwnPaint(element, property) {
+      const inline = svg_parseStyleDeclarations(element.getAttribute("style") || "");
+      if(inline[property] != null) return inline[property];
+      return element.getAttribute(property);
+}
+
+function svg_setOwnPaint(element, property, value) {
+      const inline = svg_parseStyleDeclarations(element.getAttribute("style") || "");
+      if(inline[property] != null) {
+            inline[property] = value;
+            svg_writeStyleDeclarations(element, inline);
+      } else {
+            element.setAttribute(property, value);
+      }
+}
+
+/** Gradient / pattern paints (url(#id)) -> the gradient's first stop colour (or grey); currentColor -> black. */
+function svg_replaceNonSolidPaints(root, notes) {
+      let replacedCount = 0;
+      const solidFor = (paintValue) => {
+            const idMatch = String(paintValue).match(/url\(\s*['"]?#([^'")\s]+)['"]?\s*\)/);
+            let paintServer = idMatch ? root.querySelector("[id='" + idMatch[1] + "']") : null;
+            for(let hops = 0; paintServer && hops < 5; hops++) {
+                  const stop = paintServer.getElementsByTagNameNS(SVG_NAMESPACE_URI, "stop")[0];
+                  if(stop) return svg_getOwnPaint(stop, "stop-color") || "#000000";
+                  const href = paintServer.getAttribute("href") || paintServer.getAttributeNS(SVG_XLINK_NAMESPACE_URI, "href") || "";
+                  paintServer = href.startsWith("#") ? root.querySelector("[id='" + href.slice(1) + "']") : null;
+            }
+            return "#808080";
+      };
+      for(const element of root.querySelectorAll("*")) {
+            for(const property of ["fill", "stroke"]) {
+                  const value = svg_getOwnPaint(element, property);
+                  if(!value) continue;
+                  if(value.includes("url(")) {
+                        svg_setOwnPaint(element, property, solidFor(value));
+                        replacedCount++;
+                  } else if(value.toLowerCase() === "currentcolor") {
+                        svg_setOwnPaint(element, property, "#000000");
+                  }
+            }
+      }
+      if(replacedCount > 0) notes.push(replacedCount + " gradient/pattern paint(s) converted to solid colours");
+}
+
+/** Shapes are later pulled out of their groups, so inherited fill/stroke is written onto each shape first. */
+function svg_pushDownInheritedPaint(root) {
+      const walk = (element, inherited) => {
+            const own = {...inherited};
+            for(const property of SVG_IMPORT_INHERITED_PAINT) {
+                  const value = svg_getOwnPaint(element, property);
+                  if(value != null && value !== "inherit") own[property] = value;
+            }
+            const tag = element.localName;
+            if(tag === "path" || tag === "text" || SVG_IMPORT_SHAPE_TAGS.includes(tag)) {
+                  for(const property of SVG_IMPORT_INHERITED_PAINT) {
+                        if(own[property] != null && svg_getOwnPaint(element, property) == null) element.setAttribute(property, own[property]);
+                  }
+            }
+            for(const child of Array.from(element.children)) walk(child, own);
+      };
+      walk(root, {});
+}
+
+function svg_removeNonGeometry(root, notes) {
+      //comments / processing instructions anywhere inside
+      const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_COMMENT | NodeFilter.SHOW_PROCESSING_INSTRUCTION);
+      const nonElements = [];
+      while(walker.nextNode()) nonElements.push(walker.currentNode);
+      nonElements.forEach(node => node.remove());
+
+      let imageCount = root.getElementsByTagNameNS(SVG_NAMESPACE_URI, "image").length;
+      let clipCount = root.getElementsByTagNameNS(SVG_NAMESPACE_URI, "clipPath").length + root.getElementsByTagNameNS(SVG_NAMESPACE_URI, "mask").length;
+
+      for(const element of Array.from(root.querySelectorAll("*"))) {
+            if(!element.isConnected && !root.contains(element)) continue;
+            if(element.namespaceURI !== SVG_NAMESPACE_URI || SVG_IMPORT_REMOVED_TAGS.includes(element.localName)) {
+                  element.remove();
+                  continue;
+            }
+            for(const attr of ["clip-path", "mask", "filter"]) element.removeAttribute(attr);
+            for(const attr of Array.from(element.attributes)) {
+                  if(attr.prefix && attr.prefix !== "xml" && attr.prefix !== "xlink" && attr.prefix !== "xmlns") element.removeAttributeNode(attr);
+            }
+      }
+      for(const tag of SVG_IMPORT_UNWRAPPED_TAGS) {
+            for(const wrapper of Array.from(root.getElementsByTagNameNS(SVG_NAMESPACE_URI, tag))) {
+                  const group = root.ownerDocument.createElementNS(SVG_NAMESPACE_URI, "g");
+                  for(const attr of ["transform", "fill", "stroke", "stroke-width", "style"]) {
+                        if(wrapper.hasAttribute(attr)) group.setAttribute(attr, wrapper.getAttribute(attr));
+                  }
+                  while(wrapper.firstChild) group.appendChild(wrapper.firstChild);
+                  wrapper.replaceWith(group);
+            }
+      }
+      if(imageCount > 0) notes.push(imageCount + " embedded image(s) ignored");
+      if(clipCount > 0) notes.push(clipCount + " clipping mask(s) ignored - clipped artwork is used unclipped");
+}
+
+function svg_convertImportedShapesToPaths(root) {
+      for(const tag of SVG_IMPORT_SHAPE_TAGS) {
+            for(const shape of Array.from(root.getElementsByTagNameNS(SVG_NAMESPACE_URI, tag))) {
+                  try {
+                        SVGPathCommander.shapeToPath(shape, true);
+                  } catch(error) {
+                        console.warn("[TamperScript] couldn't convert <" + tag + "> to a path - ignored", error);
+                        shape.remove();
+                  }
+            }
+      }
+}
+
+/** Cumulative transform of an element relative to the root <svg> (ancestors' transforms then its own). */
+function svg_getTransformToRoot(element, root) {
+      let matrix = new DOMMatrix();
+      const chain = [];
+      for(let node = element; node && node !== root; node = node.parentElement) chain.unshift(node);
+      for(const node of chain) {
+            const transformText = node.getAttribute("transform");
+            if(!transformText) continue;
+            //the visualiser's pan/zoom lives on #mainGcreatedByT - view state, not geometry (older saves may still carry it)
+            if(node.id === "mainGcreatedByT") continue;
+            const consolidated = node.transform?.baseVal?.consolidate();
+            if(!consolidated) continue;
+            const m = consolidated.matrix;
+            matrix = matrix.multiply(new DOMMatrix([m.a, m.b, m.c, m.d, m.e, m.f]));
+      }
+      return matrix;
+}
+
+function svg_isIdentityMatrix(m) {
+      const near = (value, target) => Math.abs(value - target) < 1e-9;
+      return near(m.a, 1) && near(m.b, 0) && near(m.c, 0) && near(m.d, 1) && near(m.e, 0) && near(m.f, 0);
+}
+
+function svg_bakeTransformsIntoPaths(root) {
+      for(const path of Array.from(root.getElementsByTagNameNS(SVG_NAMESPACE_URI, "path"))) {
+            const matrix = svg_getTransformToRoot(path, root);
+            if(!svg_isIdentityMatrix(matrix)) {
+                  const d = path.getAttribute("d");
+                  if(d) path.setAttribute("d", svg_transformPathData(d, matrix));
+            }
+      }
+      for(const text of Array.from(root.getElementsByTagNameNS(SVG_NAMESPACE_URI, "text"))) {
+            const m = svg_getTransformToRoot(text, root);
+            if(!svg_isIdentityMatrix(m)) text.setAttribute("data-tamper-baked-transform", [m.a, m.b, m.c, m.d, m.e, m.f].join(" "));
+      }
+      for(const element of Array.from(root.querySelectorAll("[transform]"))) element.removeAttribute("transform");
+      for(const text of Array.from(root.querySelectorAll("[data-tamper-baked-transform]"))) {
+            text.setAttribute("transform", "matrix(" + text.getAttribute("data-tamper-baked-transform") + ")");
+            text.removeAttribute("data-tamper-baked-transform");
+      }
+}
+
+/**
+ * Applies an affine matrix to path data exactly (lines/curves keep their type; arcs are kept for similarity transforms and
+ * converted to curves otherwise). Returns absolute path data rounded to 3 decimals.
+ * @param {string} d
+ * @param {DOMMatrix} m
+ */
+function svg_transformPathData(d, m) {
+      const point = (x, y) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f];
+      const scaleX = Math.hypot(m.a, m.b);
+      const scaleY = Math.hypot(m.c, m.d);
+      const determinant = m.a * m.d - m.b * m.c;
+      const isSimilarity = Math.abs(scaleX - scaleY) < 1e-9 && Math.abs(m.a * m.c + m.b * m.d) < 1e-9;
+      const rotationDegrees = Math.atan2(m.b, m.a) * 180 / Math.PI;
+
+      const segments = SVGPathCommander.pathToAbsolute(d);
+      const out = [];
+      let current = [0, 0], subpathStart = [0, 0];
+      for(const segment of segments) {
+            const [command, ...values] = segment;
+            switch(command) {
+                  case "M": out.push(["M", ...point(values[0], values[1])]); current = [values[0], values[1]]; subpathStart = current; break;
+                  case "L": out.push(["L", ...point(values[0], values[1])]); current = [values[0], values[1]]; break;
+                  case "H": out.push(["L", ...point(values[0], current[1])]); current = [values[0], current[1]]; break;
+                  case "V": out.push(["L", ...point(current[0], values[0])]); current = [current[0], values[0]]; break;
+                  case "C": out.push(["C", ...point(values[0], values[1]), ...point(values[2], values[3]), ...point(values[4], values[5])]); current = [values[4], values[5]]; break;
+                  case "S": out.push(["S", ...point(values[0], values[1]), ...point(values[2], values[3])]); current = [values[2], values[3]]; break;
+                  case "Q": out.push(["Q", ...point(values[0], values[1]), ...point(values[2], values[3])]); current = [values[2], values[3]]; break;
+                  case "T": out.push(["T", ...point(values[0], values[1])]); current = [values[0], values[1]]; break;
+                  case "A": {
+                        const [rx, ry, angle, largeArc, sweep, x, y] = values;
+                        if(isSimilarity) {
+                              out.push(["A", rx * scaleX, ry * scaleX, angle + rotationDegrees, largeArc, determinant < 0 ? 1 - sweep : sweep, ...point(x, y)]);
+                        } else {
+                              //non-uniform scale/skew: convert just this arc to cubic curves, then transform those
+                              const curves = SVGPathCommander.pathToCurve("M" + current[0] + " " + current[1] + "A" + [rx, ry, angle, largeArc, sweep, x, y].join(" "));
+                              for(const curve of curves) {
+                                    if(curve[0] !== "C") continue;
+                                    out.push(["C", ...point(curve[1], curve[2]), ...point(curve[3], curve[4]), ...point(curve[5], curve[6])]);
+                              }
+                        }
+                        current = [x, y];
+                        break;
+                  }
+                  case "Z": out.push(["Z"]); current = subpathStart; break;
+            }
+      }
+      return SVGPathCommander.pathToString(out, 3);
+}
+
+/**
+ * Real size from width/height vs viewBox, in this codebase's units (1 user unit = 1pt, see svg_DPI).
+ * Illustrator Large Canvas writes width/height at full size and the viewBox at 1/10 -> 10.
+ */
+function svg_detectImportScale(root) {
+      const viewBox = (root.getAttribute("viewBox") || "").split(/[\s,]+/).map(parseFloat);
+      const widthPt = svg_lengthToPoints(root.getAttribute("width"));
+      const heightPt = svg_lengthToPoints(root.getAttribute("height"));
+      if(viewBox.length !== 4 || !(viewBox[2] > 0) || !(widthPt > 0)) return {scale: 1, source: "not in the file (no width/height - e.g. Illustrator \"Responsive\" SVG)", isAmbiguous: true};
+
+      const ratioW = widthPt / viewBox[2];
+      const ratioH = heightPt > 0 && viewBox[3] > 0 ? heightPt / viewBox[3] : ratioW;
+      if(Math.abs(ratioW - ratioH) / ratioW > 0.02) return {scale: 1, source: "1 (width/height don't match the viewBox proportions - assumed actual size)"};
+      if(Math.abs(ratioW - 1) < 0.01) return {scale: 1, source: "1 (width/height match the viewBox)"};
+      if(Math.abs(ratioW - 10) / 10 < 0.02) return {scale: 10, source: "10 (Illustrator Large Canvas: width/height are 10x the viewBox)"};
+      return {scale: roundNumber(ratioW, 6), source: roundNumber(ratioW, 4) + " (from the SVG's width/height units)"};
+}
+
+/** SVG length -> points (72/in). Unitless and px count as points, like Illustrator writes them. % / em -> null. */
+function svg_lengthToPoints(value) {
+      if(value == null) return null;
+      const match = String(value).trim().match(/^([0-9]*\.?[0-9]+(?:e[+-]?\d+)?)\s*([a-z%]*)$/i);
+      if(!match) return null;
+      const number = parseFloat(match[1]);
+      const unitFactors = {"": 1, "px": 1, "pt": 1, "pc": 12, "in": 72, "cm": 72 / 2.54, "mm": 72 / 25.4};
+      const factor = unitFactors[match[2].toLowerCase()];
+      return factor == null ? null : number * factor;
+}
+
+/** Scales the artwork, moves its bounding box to 0,0 and fits the viewBox to it (paths and text). */
+function svg_fitArtworkToOrigin(root, scale) {
+      const paths = Array.from(root.getElementsByTagNameNS(SVG_NAMESPACE_URI, "path")).filter(path => path.getAttribute("d"));
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      for(const path of paths) {
+            try {
+                  const box = SVGPathCommander.getPathBBox(path.getAttribute("d"));
+                  if(!Number.isFinite(box.x) || !Number.isFinite(box.width)) continue;
+                  minX = Math.min(minX, box.x); minY = Math.min(minY, box.y);
+                  maxX = Math.max(maxX, box.x + box.width); maxY = Math.max(maxY, box.y + box.height);
+            } catch(error) {
+                  console.warn("[TamperScript] couldn't measure an SVG path", error);
+            }
+      }
+      if(!Number.isFinite(minX)) return;
+
+      const matrix = new DOMMatrix().scale(scale, scale).translate(-minX, -minY);
+      if(!svg_isIdentityMatrix(matrix)) {
+            for(const path of paths) path.setAttribute("d", svg_transformPathData(path.getAttribute("d"), matrix));
+            for(const text of Array.from(root.getElementsByTagNameNS(SVG_NAMESPACE_URI, "text"))) {
+                  const existing = text.getAttribute("transform") || "";
+                  text.setAttribute("transform", "matrix(" + [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f].join(" ") + ") " + existing);
+            }
+      }
+      root.setAttribute("viewBox", "0 0 " + roundNumber((maxX - minX) * scale, 3) + " " + roundNumber((maxY - minY) * scale, 3));
+}
+
+/**
+ * Splits path data into its subpaths (absolute, so relative "m" after "z" and lowercase "z" are handled).
+ * @returns {string[]} one path data string per subpath, each closed subpath ending in Z
+ */
+function svg_splitPathIntoSubpaths(d) {
+      const subpaths = [];
+      let currentSegments = [];
+      for(const segment of SVGPathCommander.pathToAbsolute(d)) {
+            if(segment[0] === "M" && currentSegments.length > 0) {
+                  subpaths.push(currentSegments);
+                  currentSegments = [];
+            }
+            currentSegments.push(segment);
+      }
+      if(currentSegments.length > 0) subpaths.push(currentSegments);
+      return subpaths.filter(segments => segments.length > 1).map(segments => SVGPathCommander.pathToString(segments, 3));
+}
+
+/** Polygon approximation of path data (for containment tests). */
+function svg_samplePathPolygon(d, sampleCount = 48) {
+      const length = SVGPathCommander.getTotalLength(d);
+      const points = [];
+      if(!(length > 0)) return points;
+      for(let i = 0; i < sampleCount; i++) points.push(SVGPathCommander.getPointAtLength(d, (length * i) / sampleCount));
+      return points;
+}
+
+function svg_isPointInPolygon(point, polygon) {
+      let inside = false;
+      for(let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
+            const a = polygon[i], b = polygon[j];
+            if(((a.y > point.y) !== (b.y > point.y)) && (point.x < (b.x - a.x) * (point.y - a.y) / (b.y - a.y) + a.x)) inside = !inside;
+      }
+      return inside;
+}
+
+/**
+ * Which subpaths of one compound path are holes: a subpath is a hole when it sits inside an odd number of the others
+ * (letters like "o"/"e"), and an outer shape otherwise (separate pieces such as the dot and stem of an "i").
+ * @returns {{isHole: boolean, parentIndex: number|null}[]}
+ */
+function svg_classifySubpaths(subpaths) {
+      if(subpaths.length === 1) return [{isHole: false, parentIndex: null}];
+      const boxes = subpaths.map(d => {try {return SVGPathCommander.getPathBBox(d);} catch(error) {return null;}});
+      const polygons = new Map();
+      const polygonOf = (index) => {
+            if(!polygons.has(index)) polygons.set(index, svg_samplePathPolygon(subpaths[index]));
+            return polygons.get(index);
+      };
+      const containers = subpaths.map((d, index) => {
+            const box = boxes[index];
+            if(!box) return [];
+            const start = SVGPathCommander.pathToAbsolute(d)[0];
+            const probe = {x: start[1], y: start[2]};
+            const result = [];
+            for(let other = 0; other < subpaths.length; other++) {
+                  if(other === index || !boxes[other]) continue;
+                  const otherBox = boxes[other];
+                  const boxInside = box.x >= otherBox.x - 0.01 && box.y >= otherBox.y - 0.01 && box.x + box.width <= otherBox.x + otherBox.width + 0.01 && box.y + box.height <= otherBox.y + otherBox.height + 0.01;
+                  if(!boxInside || otherBox.width * otherBox.height <= box.width * box.height) continue;
+                  if(svg_isPointInPolygon(probe, polygonOf(other))) result.push(other);
+            }
+            return result;
+      });
+      return containers.map((containing, index) => {
+            const isHole = containing.length % 2 === 1;
+            let parentIndex = null;
+            if(isHole) {
+                  //immediate container = the containing subpath that is itself inside the most others
+                  parentIndex = containing.reduce((best, candidate) => (best === null || containers[candidate].length > containers[best].length ? candidate : best), null);
+            }
+            return {isHole, parentIndex};
+      });
+}
+
 function svg_makeFromString(svgString) {
       let parser = new DOMParser();
       let parsedDocument = parser.parseFromString(svgString, "image/svg+xml");
@@ -965,46 +1484,59 @@ function svg_formatCompoundPaths(svgObject) {
             if(pathClass.contains("innerPath") || pathClass.contains("outerPath")) continue;
 
             let pathString = svgElements[i].getAttribute("d");
-            let pathStringSplitOverZ = pathString.split("Z");
             let sourcePath = svgElements[i];
             let sourceStyle = sourcePath.getAttribute("style") || "";
             let sourceFill = svg_getShapeFill(sourcePath);
             let sourceStroke = svg_getShapeStroke(sourcePath);
+
+            //Split into subpaths (handles relative "m" after "z" and lowercase "z"), then decide holes by containment.
+            //Previously every subpath after the first was treated as a hole, so separate pieces of one compound path
+            //(the stem of an "i", "%", grouped shapes) were drawn white and their area subtracted.
+            let subpaths = [];
+            let subpathRoles = [];
+            try {
+                  subpaths = svg_splitPathIntoSubpaths(pathString || "");
+                  subpathRoles = svg_classifySubpaths(subpaths);
+            } catch(error) {
+                  console.warn("[TamperScript] couldn't split compound path - kept as one shape", error);
+                  subpaths = pathString ? [pathString] : [];
+                  subpathRoles = subpaths.map(() => ({isHole: false, parentIndex: null}));
+            }
 
             //Shape Group:
             let newPathGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
             newPathGroup.id = "newPathGroup";
             pathGroup.appendChild(newPathGroup);
 
-            let outerPathParent_id;
-            for(let j = 0; j < pathStringSplitOverZ.length; j++) {
-                  if(pathStringSplitOverZ[j] == "") continue;
+            let outerPathIds = subpaths.map((subpath, j) => subpathRoles[j].isHole ? null : generateUniqueID("outerPath-"));
+            for(let j = 0; j < subpaths.length; j++) {
+                  let role = subpathRoles[j];
 
-                  //Outer Compound
-                  if(j == 0 && !pathClass.contains("innerPath")) {
+                  //Outer shape
+                  if(!role.isHole) {
                         let outerPathElement = document.createElementNS("http://www.w3.org/2000/svg", "path");
-                        outerPathElement.setAttribute("d", pathStringSplitOverZ[j] + "Z");
+                        outerPathElement.setAttribute("d", subpaths[j]);
                         svg_copyPathPresentationAttributes(sourcePath, outerPathElement);
                         outerPathElement.style.cssText += sourceStyle ? ";" + sourceStyle : "";
                         outerPathElement.style.opacity = "1";
                         outerPathElement.style.stroke = sourceStroke;
                         outerPathElement.style.fill = sourceFill;
                         outerPathElement.className.baseVal = "outerPath";
-                        outerPathParent_id = generateUniqueID("outerPath-");
-                        outerPathElement.id = outerPathParent_id;
+                        outerPathElement.id = outerPathIds[j];
                         newPathGroup.appendChild(outerPathElement);
                   }
-                  //if has Inner compound paths
+                  //Hole inside another subpath
                   else {
                         let innerPathElement = document.createElementNS("http://www.w3.org/2000/svg", "path");
-                        innerPathElement.setAttribute("d", pathStringSplitOverZ[j] + "Z");
+                        innerPathElement.setAttribute("d", subpaths[j]);
                         svg_copyPathPresentationAttributes(sourcePath, innerPathElement);
                         innerPathElement.style.cssText += sourceStyle ? ";" + sourceStyle : "";
                         innerPathElement.style.opacity = "1";
                         innerPathElement.style.stroke = sourceStroke;
                         innerPathElement.style.fill = "#fffffe";
                         innerPathElement.className.baseVal = "innerPath";
-                        innerPathElement.setAttribute("data-outerPathParent", outerPathParent_id);
+                        let parentId = role.parentIndex !== null ? outerPathIds[role.parentIndex] : null;
+                        if(parentId) innerPathElement.setAttribute("data-outerPathParent", parentId);
                         newPathGroup.appendChild(innerPathElement);
                   }
             }

@@ -68,6 +68,7 @@ class Production extends SubMenu {
 				}
 				this.updateOtherItemFields();
 			});
+			modalToggleTokens.removeOnHide = true;
 		}, this.contentContainer);
 		this.#toggleAdditionalFields.innerHTML = "&#9776 Modifiers";
 

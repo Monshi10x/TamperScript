@@ -475,7 +475,11 @@ function partInfoTick() {
 				if(canShowSvgButton && !partHeader.querySelector(".seeSVGButton")) {
 					const svgSource = previewSvgAssetData || svgAssetData || partText;
 					let btn = createButton("SVG", "height:27px;min-height:29px;width:50px;padding:0px;margin:0px 5px;font-size:11px;background-color:" + COLOUR.Orange, () => {
-						let modalSVG = new ModalSVG("SVG Modal", 1, () => { }, svgSource, null, {convertShapesToPaths: false, splitCompoundPaths: false, defaultStrokeWidth: 2, scaleStrokeOnScroll: !svgSource.includes('data-scaleStrokeOnScroll="false"')});
+						//Same shape processing as the SVG Cutfile visualiser: the overall/individual measures and areas are drawn around the
+						//#pathGroup that splitCompoundPaths builds - with it off, "Show Overall Measures" had nothing to measure.
+						//Already-processed SVGs (visualiser saves) are safe: classified paths are skipped and an existing #pathGroup is reused.
+						let modalSVG = new ModalSVG("SVG Modal", 1, () => { }, svgSource, null, {convertShapesToPaths: true, splitCompoundPaths: true, defaultStrokeWidth: 2, scaleStrokeOnScroll: !svgSource.includes('data-scaleStrokeOnScroll="false"')});
+						modalSVG.removeOnHide = true;
 					}, partHeader);
 					btn.classList.add('seeSVGButton');
 					//toggled by the single module-level 'quoteReview' listener (see registerSvgPreviewPart)
@@ -682,6 +686,7 @@ function partInfoTick() {
 				console.log(productInstance);
 				await MoveProduct(l_currentProductIndex, l_newProductIndex);
 			});
+			modal.removeOnHide = true;
 		}, partInstance);
 		btn.className = classN;
 	}
@@ -833,6 +838,7 @@ function partInfoTick() {
 
 		var addBtn = createButton("+", "width:30px;", function() {
 			let modal = new ModalWidthHeight("Enter Dimensions", 100, () => {addParts(dropdown.value, modal.width, modal.height);});
+			modal.removeOnHide = true;
 		});
 		addBtn.style = STYLE.Button + "width:30px;margin:0px;margin-left:3px;";
 		div.appendChild(addBtn);
@@ -1311,6 +1317,7 @@ function addQuickFindProducts() {
 
 			Toast.notify("done", 3000, {position: "top-right"});
 		});
+		modal.removeOnHide = true;
 		modal.setContainerSize(300, 300);
 		modal.value = 1;
 	}, footer);
@@ -1337,6 +1344,7 @@ function addQuickFindProducts() {
 
 			Toast.notify("done", 3000, {position: "top-right"});
 		});
+		modal.removeOnHide = true;
 		modal.setContainerSize(300, 300);
 		modal.value = 1;
 	}, footer);

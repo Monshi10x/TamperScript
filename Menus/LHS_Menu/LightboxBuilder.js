@@ -136,14 +136,13 @@ class LightboxMenu extends LHSMenuWindow {
                     fieldFaceType_FaceVinylRequired[0].style.display = "block";
                     fieldFaceType_LetterVinylRequired[0].disabled = false;
                     fieldFaceType_LetterVinylRequired[0].style.display = "block";
-                    showRouterBuilder(emptyContainerForRouterBuilder);
-                    //showRouterBuilder();
+                    //(showRouterBuilder/hideRouterBuilder were called here, but they only existed inside a comment in the
+                    //removed RouterBuilder.js - the calls threw and stopped lightboxUpdate() running when Face Type changed)
                 } else {
                     fieldFaceType_FaceVinylRequired[0].disabled = true;
                     fieldFaceType_FaceVinylRequired[0].style.display = "none";
                     fieldFaceType_LetterVinylRequired[0].disabled = true;
                     fieldFaceType_LetterVinylRequired[0].style.display = "none";
-                    hideRouterBuilder();
                 }
                 lightboxUpdate();
             }, c3

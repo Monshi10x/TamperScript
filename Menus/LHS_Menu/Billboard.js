@@ -441,6 +441,7 @@ class BillboardMenu extends LHSMenuWindow {
 
       openSettingsModal() {
             let modal = new Modal("Settings", () => { });
+            modal.removeOnHide = true;
             modal.setContainerSize(500, 500);
             modal.addBodyElement(this.#f_showGroundCkb[0]);
             modal.addFooterElement(createButton("Ok", "width:100px;float:right;", () => {

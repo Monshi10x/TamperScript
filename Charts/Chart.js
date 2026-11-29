@@ -77,6 +77,12 @@ class Chart {
 
             this.#settings = Object.assign(this.#settings, this.settingOptions);
 
+            //Plotly (~3.5MB) is no longer @require'd because nothing reaches the Charts menu - re-add it to LocalIncludes.txt if charts are needed again
+            if(typeof Plotly === "undefined") {
+                  this.#wrapperContainer.textContent = "Charts are unavailable: add the Plotly @require back to LocalIncludes.txt.";
+                  console.warn("[TamperScript] Plotly is not loaded - chart not drawn");
+                  return;
+            }
             Plotly.newPlot(this.#wrapperContainer, this.#data, this.#layout, this.#settings);
       }
 }

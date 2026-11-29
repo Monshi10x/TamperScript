@@ -1811,9 +1811,6 @@ var Field = {
     Product_ProvidesRealNo: function(productNo) {
         return "#ord_prod_model_item_" + productNo;
     },
-    EditPartBtn: function(productNo, partNo) {
-        return "#lbEditPart_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo);
-    },
     LinkedBtn: function(productNo, partNo) {
         var realProductNo = getRealProductNo(productNo);
         var realPartNo = getRealPartNo(productNo, partNo);
@@ -1824,9 +1821,6 @@ var Field = {
     },
     HeightField: function(productNo, partNo) {
         return "#txtHeight_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo) + "_clone";
-    },
-    NameField: function(productNo, partNo) {
-        return "#ord_prod_part_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo) + " > div.ord-prod-part-header > span:nth-child(6) > input";
     },
     NotesField: function(productNo, partNo) {
         return "#txtPartNotes_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo);
@@ -1840,9 +1834,6 @@ var Field = {
     PriceFieldEach: function(productNo, partNo) {
         return "#ord_prod_part_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo) + " #data_id_92";
     },
-    PartQtyField: function(productNo, partNo) {
-        return "#txtQuantity_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo);
-    },
     ProductQtyField: function(productNo) {
         return "#productQuantity_" + getRealProductNo(productNo);
     },
@@ -1851,18 +1842,6 @@ var Field = {
     },
     MarkupFieldEach: function(productNo, partNo) {
         return "#ord_prod_part_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo) + " #data_id_96";
-    },
-    LinkedToGroupTickbox: function(productNo, partNo) {
-        return "#ord_prod_part_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo) + " > div.ord-prod-part-header > span:nth-child(5) > input[type=checkbox]";
-    },
-    GroupBtn: function(productNo, partNo) {
-        return "#ord-prod-model-content_" + getRealProductNo(productNo) + " > div.ord-prod-header > div:nth-child(2) > span:nth-child(1) > a";
-    },
-    UnGroupBtn: function(productNo, partNo) {
-        return "#ord_prod_part_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo) + " > div.ord-prod-part-header > span:nth-child(6) > a";
-    },
-    SwitchPartBtn: function(productNo, partNo) {
-        return "#hlSwitchPart_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo);
     },
     ArtworkTimeTotal: function(productNo, partNo) {
         var realProductNo = getRealProductNo(productNo);
@@ -2015,71 +1994,8 @@ var Field = {
     },
     RouterPostJobTimeEach: function(productNo, partNo) {
         return "#ord_prod_part_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo) + " #data_id_545";
-    },
-    //--------SAVE PART-------//
-    SavePartBtn: function(productNo, partNo) {
-        return "#pnlEditModePanel_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo) + " > div:nth-child(4) > a";
-    },
-    SavePartBtn_Closed: function(productNo, partNo) {
-        if(document.querySelector("#lbEditPart_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo)).style.display != "none") return true;
-        else return false;
-    },
-    QuickProductSearchField: function(productNo, partNo) {
-        return "#txSearch";
-    },
-    AddQuickProductBtn: function(productNo, partNo) {
-        return "#hlAddQuickProduct";
-    },
-    AddQuickProduct_Closed: function(productNo, partNo) {
-        if(document.querySelector("#divPredefinedProductsSearchModal").style.display != "block") return true;//is closed;
-        else return false;//not closed
-    },
-    QuickProductSearchFirstItem: function(productNo, partNo) {
-        return "#PredefinedProducts > tbody > tr > td.sorting_1";
-    },
-    //---------ADD PART---------//
-    AddPartBtn: function(productNo, partNo) {
-        return "#ord-prod-model-content_" + getRealProductNo(productNo) + " > div.ord-prod-footer > div.lbAdd > #lnkAddPart";
-    },
-    AddPartBtn_Visible: function(productNo, partNo) {
-        if(document.querySelector("#ord-prod-model-content_" + getRealProductNo(productNo) + " > div.ord-prod-header > div:nth-child(2) > span:nth-child(1) > a") != null) return true;//is visible
-        else return false;//not visible
-    },
-    AddPartSearchField: function(productNo, partNo) {
-        return "#tblPartSearch_filter > label > input[type=text]";
-    },
-    AddPartSearchFirstItem: function(productNo, partNo) {
-        return "#tblPartSearch_loadedParts > tr:nth-child(1) > td.sorting_1";
-    },
-    AddPart_Closed: function(productNo, partNo) {
-        if(document.querySelector("#modalPartSearch").style.display != "block") return true;//is closed;
-        else return false;//not closed
-    },
-    //----------MODIFIERS----------//
-    AddModifierBtn: function(productNo, partNo) {
-        return "#pnlEditModePanel_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo) + " > div:nth-child(5) > a";
-    },
-    AddModifierBtn_Visible: function(productNo, partNo) {
-        if(document.querySelector("#pnlEditModePanel_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo) + " > div:nth-child(5) > a") != null) return true;//is visible
-        else return false;//not visible
-    },
-    AddModifierSearchField: function(productNo, partNo) {
-        return "#modalSelectAdditionalModifier > div.modalSectionBg > div:nth-child(8) > input";
-    },
-    AddModifierSearchFirstItem: function(productNo, partNo) {
-        return "body > ul:nth-child(33) > li > a";
-    },
-
+    }
 };
-function modalsOpen() {
-    var a = document.querySelector("#modalPartSearch").style.display == "block";
-    var b = document.querySelector("#divPredefinedProductsSearchModal").style.display == "block";
-    var c = document.querySelector("#modalPartSearch").style.display == "block";
-
-    if(a == true || b == true || c == true) return true;
-    else return false;
-}
-
 var executed = false;
 function resetExecuted() {
     executed = false;

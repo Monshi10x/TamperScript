@@ -287,6 +287,7 @@ class Menu3D extends LHSMenuWindow {
       #openSettingsModal() {
             Material.removeGroupMaterialCheckboxesOutsideSettings();
             let modal = new Modal("Settings", () => { });
+            modal.removeOnHide = true;
             modal.setContainerSize(500, 500);
             let groupMaterialDuringPartCreation = createCheckbox_Infield("Group material during part creation", Material.groupMaterialDuringPartCreation, "width:450px;", () => {
                   Material.groupMaterialDuringPartCreation = groupMaterialDuringPartCreation[1].checked;

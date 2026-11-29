@@ -52,6 +52,16 @@ class SVGCutfile extends SubscriptionManager {
       #f_qty;
       #f_pathLength;
       #f_svgStringChooser;
+      /** the file exactly as loaded/pasted; #f_svgFile is the normalised (cleaned + scaled) version every calculation uses */
+      #svgFileOriginal = "";
+      /** "auto" | "1" | "10" */
+      #importScaleSetting = "auto";
+      #f_importScale;
+      #f_importStatus;
+      /** original text the "which size is it?" question was last shown for (asked once per loaded file) */
+      #scaleQuestionAskedFor = null;
+      /** increments per onFileChange so an older, slower run can't overwrite a newer result */
+      #fileChangeRun = 0;
       /*
                         
       Getter            */
@@ -72,8 +82,10 @@ class SVGCutfile extends SubscriptionManager {
       set productNumber(value) {this.#productNumber = value; this.#f_productNumberLabel.innerText = value;}
       set qty(value) {$(this.#f_qty[1]).val(value).change();};
       set pathLength(value) {$(this.#f_pathLength[1]).val(value).change();};
+      /** e.g. the visualiser's "Save Changes" - already normalised markup, so the import scale goes back to Auto (no re-scaling) */
       set svgFile(value) {
-            this.#f_svgFile = value;
+            this.#svgFileOriginal = value;
+            this.#setImportScaleSetting("auto");
       }
       set typeLabel(value) {this.#f_typeLabel.innerText = value;}
       /*
@@ -120,6 +132,7 @@ class SVGCutfile extends SubscriptionManager {
 
                         this.UpdateFromFields();
                   });
+                  modal.removeOnHide = true;
                   modal.value = this.productNumber;
             }, this.#f_container);
 
@@ -172,7 +185,7 @@ class SVGCutfile extends SubscriptionManager {
             this.#f_svgStringChooser = createTextarea("SVG Text", "", "width:calc(50% - 10px);box-sizing:border-box;", async () => {
                   if(this.#f_svgStringChooser.value == "") return;
 
-                  this.#f_svgFile = this.#f_svgStringChooser.value;
+                  this.#svgFileOriginal = this.#f_svgStringChooser.value;
 
                   await this.onFileChange();
             }, f_container_fileChooser);
@@ -180,11 +193,23 @@ class SVGCutfile extends SubscriptionManager {
             this.#f_fileChooser = createFileChooserButton("", "margin:5px;min-height:40px;width:calc(50% - 10px);box-sizing:border-box;", async (fileContent) => {
                   if(!fileContent) return;
 
-                  this.#f_svgFile = fileContent;
+                  this.#svgFileOriginal = fileContent;
 
                   await this.onFileChange();
             }, f_container_fileChooser);
             this.#f_fileChooser.setAttribute("data-serialization-skip", "true");
+
+            //Import scale: Auto reads it from the SVG (Illustrator Large Canvas files are 1/10 size). Only detectable when the SVG has
+            //width/height - Illustrator's "Responsive" SVG option removes them, so pick x10 manually for those Large Canvas files.
+            this.#f_importScale = createDropdown_Infield("Import Scale", 0, "width:calc(50% - 10px);box-sizing:border-box;margin:5px;", [
+                  createDropdownOption("Auto (detect from SVG)", "auto"),
+                  createDropdownOption("x1 (actual size)", "1"),
+                  createDropdownOption("x10 (Illustrator Large Canvas)", "10")
+            ], async () => {
+                  this.#importScaleSetting = this.#f_importScale[1].value;
+                  if(this.#svgFileOriginal) await this.onFileChange();
+            }, f_container_fileChooser);
+            this.#f_importStatus = createText("", "width:calc(50% - 10px);box-sizing:border-box;margin:5px;font-size:11px;color:" + COLOUR.DarkGrey + ";", f_container_fileChooser);
 
             this.#svg3dViewer = new ModalSVG3DViewer(f_container_fileChooser, {
                   svgTextProvider: () => this.#f_svgFile
@@ -246,9 +271,66 @@ class SVGCutfile extends SubscriptionManager {
             this.UpdateFromFields();
       }
 
+      #setImportScaleSetting(value) {
+            this.#importScaleSetting = value;
+            if(this.#f_importScale?.[1]) this.#f_importScale[1].value = value;
+      }
+
+      /** Cleans and scales the original file into #f_svgFile (see svg_normalizeImportedSvg). Invalid SVG -> #f_svgFile keeps the raw text so validation fails as before. */
+      #normaliseOriginalSvg() {
+            if(!this.#svgFileOriginal) {
+                  this.#f_svgFile = this.#svgFileOriginal;
+                  setTextIfChanged(this.#f_importStatus, "");
+                  return;
+            }
+            try {
+                  const result = svg_normalizeImportedSvg(this.#svgFileOriginal, {scale: this.#importScaleSetting});
+                  this.#f_svgFile = result.svgText;
+                  let statusText = "Scale: " + result.scaleSource;
+                  if(result.scaleIsAmbiguous) statusText = "Scale: NOT CONFIRMED - " + result.scaleSource + ". Using x1 until you choose.";
+                  setTextIfChanged(this.#f_importStatus, statusText + (result.notes.length ? " | " + result.notes.join(", ") : ""));
+                  setStyleIfChanged(this.#f_importStatus, "color", result.scaleIsAmbiguous ? COLOUR.Red : COLOUR.DarkGrey);
+                  if(result.scaleIsAmbiguous) this.#askWhichScaleIsRight(result);
+            } catch(error) {
+                  console.warn("[TamperScript] SVG import failed", error);
+                  this.#f_svgFile = this.#svgFileOriginal;
+                  setTextIfChanged(this.#f_importStatus, "Couldn't read this SVG: " + (error?.message || error));
+            }
+      }
+
+      /**
+       * The SVG has no size information, so an Illustrator Large Canvas file (stored at 1/10) looks exactly like a normal one.
+       * Ask once per file instead of guessing - a 10x mistake goes straight into the quote. The answer becomes this card's
+       * explicit Import Scale (saved with the menu state, so restoring doesn't ask again).
+       */
+      #askWhichScaleIsRight(result) {
+            if(this.#scaleQuestionAskedFor === this.#svgFileOriginal) return;
+            this.#scaleQuestionAskedFor = this.#svgFileOriginal;
+            if(typeof Toast === "undefined" || typeof Toast.confirm !== "function" || !result.widthMm || !result.heightMm) return;
+
+            const formatSize = (widthMm, heightMm) => {
+                  const asText = (mm) => mm >= 1000 ? roundNumber(mm / 1000, 2) + " m" : Math.round(mm) + " mm";
+                  return asText(widthMm) + " x " + asText(heightMm);
+            };
+            Toast.confirm("SVG Cutfile: this SVG has no size information (Illustrator \"Responsive\" SVG), so a Large Canvas file can't be detected. Which is its actual size?", {
+                  yesLabel: formatSize(result.widthMm, result.heightMm) + " (x1)",
+                  noLabel: formatSize(result.widthMm * 10, result.heightMm * 10) + " (x10 Large Canvas)",
+                  type: "warn",
+                  duration: 0,
+                  position: "top-right",
+                  onYes: async () => {
+                        this.#setImportScaleSetting("1");
+                        await this.onFileChange();
+                  },
+                  onNo: async () => {
+                        this.#setImportScaleSetting("10");
+                        await this.onFileChange();
+                  }
+            });
+      }
+
       async onFileChange() {
-            console.log("svg file set to");
-            console.log(this.#f_svgFile);
+            this.#normaliseOriginalSvg();
             const isValidSvg = this.#isValidSvgText(this.#f_svgFile);
             if(isValidSvg) {
                   $(this.#f_visualiserBtn).show();
@@ -272,19 +354,20 @@ class SVGCutfile extends SubscriptionManager {
             this.#overallSize = svg_getTotalSize(this.#f_svgFile, true);
             console.log(this.#overallSize);
 
-            //path Area
+            //path Area (web worker - async). If another load/scale change started meanwhile, this run's result is stale: drop it.
+            const run = ++this.#fileChangeRun;
             let loader = new Loader(this.#f_shapeAreas[0]);
-            this.#shapeAreas = await svg_getTotalPathArea_m2(this.#f_svgFile);
-            $(this.#f_shapeAreas[1]).val(roundNumber(this.#shapeAreas, 4)).change();
+            const shapeAreas = await svg_getTotalPathArea_m2(this.#f_svgFile);
             loader.Delete();
+            if(run !== this.#fileChangeRun) return;
+            this.#shapeAreas = shapeAreas;
+            $(this.#f_shapeAreas[1]).val(roundNumber(this.#shapeAreas, 4)).change();
 
             //Bounding Rects
             let loader2 = new Loader(this.#f_totalBoundingRectAreas[0]);
             this.#totalBoundingRectAreas = svg_getTotalBoundingRectAreas_m2(this.#f_svgFile, yes);
             $(this.#f_totalBoundingRectAreas[1]).val(roundNumber(this.#totalBoundingRectAreas, 4)).change();
             loader2.Delete();
-
-            console.log("file 2:" + this.#f_svgFile);
 
             this.UpdateFromFields();
       }
@@ -381,6 +464,7 @@ class SVGCutfile extends SubscriptionManager {
 
       #openSettingsModal() {
             let modal = new Modal("Settings", () => { });
+            modal.removeOnHide = true;
             modal.setContainerSize(500, 500);
             modal.addBodyElement(this.#f_setting_IncludeSizeInDescription[0]);
             modal.addFooterElement(createButton("Ok", "width:100px;float:right;", () => {modal.hide();}));
@@ -399,8 +483,10 @@ class SVGCutfile extends SubscriptionManager {
       }
 
       getSerializedState() {
+            //the original file + chosen scale (the normalised version is rebuilt on restore - same result, half the stored size)
             return {
-                  svgFile: this.#f_svgFile || "",
+                  svgFile: this.#svgFileOriginal || "",
+                  importScale: this.#importScaleSetting,
                   includeSizeInDescription: this.#includeSizeInDescription,
                   shapeAreas: this.#shapeAreas || 0,
                   totalBoundingRectAreas: this.#totalBoundingRectAreas || 0,
@@ -409,8 +495,10 @@ class SVGCutfile extends SubscriptionManager {
       }
 
       async applySerializedState(state = {}) {
+            //svgFile = the original file; importScale is missing in older saves (-> Auto)
             if(typeof state.svgFile === "string") {
-                  this.#f_svgFile = state.svgFile;
+                  this.#svgFileOriginal = state.svgFile;
+                  this.#setImportScaleSetting(typeof state.importScale === "string" ? state.importScale : "auto");
                   this.#f_svgStringChooser.value = state.svgFile;
                   await this.onFileChange();
             }

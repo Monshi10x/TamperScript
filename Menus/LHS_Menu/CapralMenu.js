@@ -391,6 +391,7 @@ class CapralMenu extends LHSMenuWindow {
 
       showProductModal(product, category) {
             const modal = new Modal("Capral • " + (product.name || "Product") + " (Cat " + category + ")");
+            modal.removeOnHide = true;
             const body = modal.getBodyElement();
             while(body.firstChild) {
                   body.removeChild(body.firstChild);

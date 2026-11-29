@@ -152,6 +152,7 @@ class InstallSummary {
         const products = this.getCurrentProductsForModal();
 
         const modal = new Modal("Re-Order Products", () => {});
+        modal.removeOnHide = true;
         const modalHeight = Math.max(320, Math.floor(window.innerHeight * 0.8));
         modal.setContainerSize(900, modalHeight);
         this.ensureSpinnerStyle();

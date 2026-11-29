@@ -35,9 +35,10 @@ Increment `@version` by **0.001** for any functional change, in **both** `LocalI
   - The mode must match the paths currently in `LocalIncludes.txt`: `Tristan PC` paths mean `work`, `monsh` paths mean `home`. The script accepts both the `file:\\` and `file://` prefixes. It refuses to write `TamperStart.js` if nothing was replaced or any `file://` path is left (wrong mode). After regenerating, check that the `@version` lines match.
 - Tampermonkey concatenates all `@require` files **in order into one shared scope**. Load order matters: base classes before subclasses (`SubscriptionManager` → `SubMenu`/`Material` → Part_Components, `Modal` → `Modal*`, `LHSMenuWindow` → LHS menus), and `Main.js` last.
 - A new file must be added to `LocalIncludes.txt` (in the right order) and then `TamperStart.js` regenerated.
-- Other entry points with their own include lists: `TamperStartDesign*.js` / `LocalIncludesDesignBoard.txt` (design board), `TamperStartProduction.js` / `LocalIncludesProductionBoard.txt` (production board), `TamperStartQuote*.js`. Note: the `TamperStartQuote*.js` lists reference files that no longer exist.
+- Other entry points with their own include lists: `TamperStartDesign*.js` / `LocalIncludesDesignBoard.txt` (design board), `TamperStartProduction.js` / `LocalIncludesProductionBoard.txt` (production board), and `TamperStartQuote*.js` (in use by another Corebridge page; keep them).
+- Before deleting or renaming any file, grep **every** include list (`LocalIncludes*.txt`, `TamperStart*.js`), not just the quote bundle. `Polygon/Polygon.js` and `SVG_Common/SVGPathFunctions.js` are no longer in the quote bundle but are kept for the other entry points.
 - Resources (`@resource`): SVG icons, `Styles/Styles_Sales.css`, the JSON files in `External Files/`, images, `SVG_Common/SVG_WebWorker.js` and `GoogleMap/GoogleMap.js`, all read with `GM_getResourceText` / `GM_getResourceURL`.
-- `createjs` and `gsap` are `@require`d but nothing references them. `Plotly` is only used by the Charts menu (`Menus/LHS_Menu/ChartMenu.js`, `Charts/Chart.js`), which has no LHS button. All three are slated for removal. If Charts ever gets an LHS button, keep or re-add the Plotly `@require`.
+- `createjs`, `gsap` and `Plotly` are **not** `@require`d (nothing used them, and Plotly alone is ~3.5 MB). `Plotly` is only needed by the Charts menu (`Menus/LHS_Menu/ChartMenu.js`, `Charts/Chart.js`), which has no LHS button. `Chart.js` shows a message instead of crashing if Plotly is missing. If Charts gets an LHS button, re-add `// @require https://cdn.plot.ly/plotly-3.0.1.min.js` to `LocalIncludes.txt`.
 
 ## Runtime environment
 - The script runs in the Tampermonkey sandbox (`@grant`s are present). The script's **`$` is jQuery 3.4.1** (from `@require`), **not** the page's jQuery 1.7.2. Handing the script's jQuery objects to page functions works for most things, but `.click()` through the script's jQuery doesn't fire page handlers on `<a>` elements.
@@ -73,7 +74,8 @@ Increment `@version` by **0.001** for any functional change, in **both** `LocalI
 - **Data flow:** set `DATA_FOR_SUBSCRIBERS = {parent, data:[{QWHD,...}]}` → `PushToSubscribers()` → subscriber's `ReceiveSubscriptionData` → `UpdateFromFields()`, which usually pushes on down the chain. `UPDATES_PAUSED` suppresses the cascade.
 - **Menu "Create Product" path:** `AddBlankProduct()` → `createSerializedStatePart()` → each `item.Create()` → `q_AddPart_*` → `AddPart` + `set*` + `savePart` → `setProductSummary`.
 - **UI helpers** (`UI.js`) take positional args. The `*_Infield` helpers return arrays: `[0]` is the container and `[1]` is the input, hence `[1].value` everywhere. Newer classes (`TDropdown`, `TNode`, `Toast`) take options objects. Prefer options objects in new code.
-- `Modal.hide()` only hides. Modals created fresh on each click should be removed (`Delete()`) when closed.
+- `Modal.hide()` only hides by default. For a modal created fresh on each click, set **`modal.removeOnHide = true;` right after constructing it**, and `hide()` will also remove it from the page. Don't pass it to the constructor, because some modals call `hide()` while constructing. Never set it on modals that are stored and shown again (pop-outs, visualisers, `ModalSVG3DViewer`'s modal).
+- `createWindowDragZones` (the modal resize grips) only attaches `window` listeners while a drag is in progress, and `Modal` creates the grips once. Follow the same pattern for any new drag handling.
 
 ---
 
@@ -125,6 +127,20 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - The remaining fixed sleeps (trailing `sleep(sleepMS)` after waits, `setPartDescription`'s pre-sleep, and `openPart`'s 100/100/200/200 ms with a double `ModeId(1)`) look like workarounds for Corebridge render races. Only remove them after testing live.
 - Startup data: `loadStartupData()` (Main.js) starts the three requests in parallel but processes them, and fires their `loaded…` events, in the original order. The `loadedPredefinedParts` handler needs the quick products first.
 - Prefer acting on Knockout view-models / `OrderStep2.*` page functions over simulating clicks.
+
+## SVG cut files
+- **Units:** 1 SVG user unit = 1 pt (`svg_DPI = 72`; `svg_pixelToMM` / `svg_mmToPixel`).
+- **Import:** `SVGCutfile` keeps the file as loaded (`#svgFileOriginal`, which is what the menu state saves) and runs it through **`svg_normalizeImportedSvg(text, {scale})`** (SVG_Common.js) into `#f_svgFile`. The calculations, the visualiser, the 3D viewer and the created part all use `#f_svgFile`.
+  - The normaliser keeps geometry only, inlines `<style>` rules, makes paints solid, bakes transforms (ignoring `#mainGcreatedByT`, which holds view state), and moves the artwork to 0,0 with a fitted `viewBox`. Illustrator Save As and Export As then come out identical.
+  - It marks the result `data-tamper-normalized="1"` and `data-tamper-scale`, so normalising again with `scale: "auto"` is a no-op.
+- **Scale:** the real size comes from `width`/`height` vs `viewBox`. Illustrator **Large Canvas** files (artboard > 227 in / 5.77 m) are written at 1/10, with `width`/`height` 10× the `viewBox`, so Auto applies ×10.
+  - This is only detectable when the SVG has `width`/`height`. Illustrator's "Responsive" option strips them, and then a Large Canvas file is byte-for-byte indistinguishable from a normal one. The normaliser returns `scaleIsAmbiguous: true` with `widthMm`/`heightMm`, and SVG Cutfile asks once per file ("4.07 m × 1.73 m (x1)" or "40.7 m × 17.3 m (x10)"). The answer is stored as the card's explicit Import Scale. Never auto-guess this: a 10× error goes straight into the quote.
+  - `onFileChange` numbers each run (`#fileChangeRun`) so a slower, older area calculation (web worker) can't overwrite a newer one.
+  - mm/cm/in widths (e.g. Inkscape) are also converted correctly.
+- **Compound paths:** `svg_formatCompoundPaths` splits paths with `svg_splitPathIntoSubpaths`, which works on absolute data, so it handles relative `m` after `z`. `svg_classifySubpaths` makes a subpath a **hole only if it sits inside an odd number of the others**, so separate pieces such as the dot and stem of an "i" are outer shapes.
+- **Measures need `#pathGroup`:** ModalSVG's overall/individual measures, areas and stats are drawn around the `#pathGroup` that `splitCompoundPaths` builds. Any viewer of a part's SVG (e.g. the part preview in ProductComponents) must open it with `convertShapesToPaths: true, splitCompoundPaths: true`. That is safe for already-processed SVGs.
+- **ModalSVG scale:** it always opens at 1×, because the geometry is already final. "Save Changes" bakes the scale into the paths and removes `data-base-d` / `data-original-*-mm`. Never reintroduce a session-wide "last used scale".
+- To test SVG changes without the browser extension, run headless Edge through the `puppeteer` package in `../SignScheduler/node_modules`, loading the same CDN libraries as the `@require`s plus the repo files concatenated.
 
 ## Investigating the live page
 - QuickPrice: `https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice.aspx` (the bare `/QuickPrice` URL without `.aspx` errors).

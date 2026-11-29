@@ -437,7 +437,6 @@ var menu_LED;
 var menu_Lightbox;
 var menu_Billboard;
 var menu_ProductCompare;
-var menu_Router;
 var menu_Window;
 var menu_Vehicle;
 var menu_creditCardSurcharge;
@@ -476,7 +475,6 @@ async function initLHSMenu() {
     menu_Lightbox = new LightboxMenu("800px", "calc(100% - 85px)", "Lightbox", "Lightbox");
     menu_Billboard = new BillboardMenu("1200px", "calc(100% - 85px)", "Billboard", "Billboard");
     menu_ProductCompare = new ProductCompareMenu("800px", "calc(100% - 85px)", "Compare", "Compare");
-    menu_Router = new RouterMenu("800px", "calc(100% - 85px)", "Router", "Router");
     menu_Window = new WindowMenu("800px", "calc(100% - 85px)", "Window", "Window");
     menu_Vehicle = new VehicleMenu("1600px", "calc(100% - 85px)", "Vehicle", "Vehicle");
     menu_creditCardSurcharge = new CreditSurchargeMenu("400px", "calc(100% - 85px)", "CreditSurchargeMenu", "Credit Card Surcharge");
@@ -581,7 +579,6 @@ function hideAllMenu() {
     menu_Lightbox.hide();
     menu_Billboard.hide();
     menu_ProductCompare.hide();
-    menu_Router.hide();
     menu_Window.hide();
     menu_Vehicle.hide();
     menu_creditCardSurcharge.hide();
@@ -615,9 +612,6 @@ function openMenu(menu) {
         }
         if(menu == "lightbox") {
             menu_Lightbox.show();
-        }
-        if(menu == "router") {
-            menu_Router.show();
         }
         if(menu == "billboard") {
             menu_Billboard.show();
@@ -658,92 +652,6 @@ function openMenu(menu) {
         if(menu == "console") {
             menu_Console.show();
         }
-    }
-}
-
-function createDragableHeaderAndClose(parentContainer, closeFunction, minimizeFunction, maximizeFunction) {
-    var parentContainerHeader = document.createElement('div');
-    parentContainerHeader.id = parentContainer.id + "header";
-    parentContainerHeader.style = "z-index:100;background-color:" + COLOUR.Blue + ";color:white;width:100%;min-height:30px;display:block;";
-
-    var closeBtn = createButton("X", "background-color:red;width:30px;max-height:30px;min-height:30px;float:right;margin:0px;border:0px;padding:2px;", function() {deselectSelectorBars(); closeFunction();});
-    $(closeBtn).hover(function() {
-        $(this).css("background-color", "white");
-        $(this).css("color", "red");
-    }, function() {
-        $(this).css("background-color", "red");
-        $(this).css("color", "white");
-    });
-    parentContainerHeader.appendChild(closeBtn);
-
-    if(maximizeFunction) {
-        var maximizeBtn = createButton("+", "background-color:#00a8ff;width:30px;max-height:30px;min-height:30px;float:right;margin:0px;border:0px;padding:2px;", function() {maximizeFunction();});
-        maximizeBtn.innerHTML = "&#9645";
-        $(maximizeBtn).hover(function() {
-            $(this).css("background-color", "white");
-            $(this).css("color", "#00a8ff");
-        }, function() {
-            $(this).css("background-color", "#00a8ff");
-            $(this).css("color", "white");
-        });
-        parentContainerHeader.appendChild(maximizeBtn);
-    }
-
-    if(minimizeFunction) {
-        var minimizeBtn = createButton("-", "background-color:#0085ff;width:30px;max-height:30px;min-height:30px;float:right;margin:0px;border:0px;padding:2px;", function() {minimizeFunction();});
-        minimizeBtn.innerHTML = "&#9644";
-        $(minimizeBtn).hover(function() {
-            $(this).css("background-color", "white");
-            $(this).css("color", "#0085ff");
-        }, function() {
-            $(this).css("background-color", "#0085ff");
-            $(this).css("color", "white");
-        });
-        parentContainerHeader.appendChild(minimizeBtn);
-    }
-
-    parentContainer.appendChild(parentContainerHeader);
-    dragElement(parentContainer);
-}
-
-function dragElement(elmnt) {
-    var pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
-    if(document.getElementById(elmnt.id + "header")) {
-        // if present, the header is where you move the DIV from:
-        document.getElementById(elmnt.id + "header").onmousedown = dragMouseDown;
-    } else {
-        // otherwise, move the DIV from anywhere inside the DIV:
-        elmnt.onmousedown = dragMouseDown;
-    }
-
-    function dragMouseDown(e) {
-        e = e || window.event;
-        //e.preventDefault();
-        // get the mouse cursor position at startup:
-        pos3 = e.clientX;
-        pos4 = e.clientY;
-        document.onmouseup = closeDragElement;
-        // call a function whenever the cursor moves:
-        document.onmousemove = elementDrag;
-    }
-
-    function elementDrag(e) {
-        e = e || window.event;
-        e.preventDefault();
-        // calculate the new cursor position:
-        pos1 = pos3 - e.clientX;
-        pos2 = pos4 - e.clientY;
-        pos3 = e.clientX;
-        pos4 = e.clientY;
-        // set the element's new position:
-        elmnt.style.top = (elmnt.offsetTop - pos2) + "px";
-        elmnt.style.left = (elmnt.offsetLeft - pos1) + "px";
-    }
-
-    function closeDragElement() {
-        // stop moving when mouse button is released:
-        document.onmouseup = null;
-        document.onmousemove = null;
     }
 }
 

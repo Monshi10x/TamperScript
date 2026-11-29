@@ -23,6 +23,11 @@ class Modal {
       set callbackFunction(value) {this.#callbackFunction = value;}
 
       shouldHideOnEnterKeyPress = true;
+
+      /** Opt-in for modals created fresh for one use (e.g. inside a click handler): hide() also removes the modal from the page,
+       * instead of leaving a hidden overlay in <body> forever. Set it after construction - some modals call hide() while constructing.
+       * Don't use it on modals that are kept and shown again. */
+      removeOnHide = false;
       /*overrideable*/get shouldShowOnCreation() {return true;};
 
       #borrowedFields = [];
@@ -106,6 +111,7 @@ class Modal {
             this.modalOpaqueBackground.removeEventListener("resize", this.#f_windowResizeRef);
             this.modalOpaqueBackground.removeEventListener("mousemove", this.#f_mouseMoveRef);
             this.modalOpaqueBackground.removeEventListener("keyup", this.#f_keyUpRef);
+            if(this.removeOnHide) this.Delete();
       }
 
       Delete() {
