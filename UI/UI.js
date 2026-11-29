@@ -700,11 +700,6 @@ function createDropdown_Infield_Icons(text, selectedIndex, overrideCssStyles, wi
                     optionalCallback();
                 }
             });
-            $(document).click((event) => {
-                if(!$(event.target).closest(containerDiv).length) {
-                    dropdownBody.style.display = "none";
-                }
-            });
 
             var optionIcon;
             if(iconIsColour) {
@@ -727,6 +722,13 @@ function createDropdown_Infield_Icons(text, selectedIndex, overrideCssStyles, wi
         };
         nullFunc();
     }
+
+    //close when clicking outside - one listener per dropdown (was one per option)
+    $(document).click((event) => {
+        if(!$(event.target).closest(containerDiv).length) {
+            dropdownBody.style.display = "none";
+        }
+    });
 
     if(selectedIndex !== null) {
         dropdownText.innerText = containerDiv.querySelectorAll("#optionText")[selectedIndex].innerText;
@@ -838,17 +840,12 @@ function createDropdown_Infield_Icons_Search(text, selectedIndex, overrideCssSty
 
     var isMouseOver = false;
 
+    //passive: only hides, never calls preventDefault, so it must not block scrolling
     document.addEventListener("wheel", (event) => {
         if(!isMouseOver) {
             $(dropdownContainer).hide();
         }
-    });
-
-    document.addEventListener("click", (event) => {
-        if(!isMouseOver) {
-            //$(dropdownContainer).hide();
-        }
-    });
+    }, {passive: true});
 
     function toggleMenu() {
         $(dropdownContainer).toggle();
@@ -908,13 +905,6 @@ function createDropdown_Infield_Icons_Search(text, selectedIndex, overrideCssSty
                         optionalCallback();
                     }
                 });
-                $(document).click((event) => {
-                    if(!$(event.target).closest(containerDiv).length) {
-                        //dropdownBody.style.display = "none";
-                        //searchBar[0].style.display = "none";
-                        $(dropdownContainer).hide();
-                    }
-                });
 
                 var optionIcon;
                 if(iconIsColour) {
@@ -945,6 +935,14 @@ function createDropdown_Infield_Icons_Search(text, selectedIndex, overrideCssSty
     }
     createDropdownItems(options);
     createDropdownItems([["Use Custom", "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTkbiJarSPG1EXUnQ24f7kOzpi_rpAaS_wr6iEB0N4PHDyBeU5tCyGBWsZwIvYr8Cyg_ZU&usqp=CAU"]]);
+
+    //Close when clicking outside. One listener per dropdown - this used to be added once per option, so a catalogue-sized
+    //dropdown (Vinyl/Sheet) put hundreds of identical handlers on the document, all run on every click.
+    $(document).click((event) => {
+        if(!$(event.target).closest(containerDiv).length) {
+            $(dropdownContainer).hide();
+        }
+    });
     for(let i = options.length; i < options.length + 1; i++) {
         internalOptionDivs[i].style.display = "none";
     }
@@ -1723,53 +1721,26 @@ function createWindowDragZones(container, windowGrabZoneWidth = 10, callbackOnRe
     blCorner.style = "width: " + windowGrabZoneWidth + "px; height: " + windowGrabZoneWidth + "px; background-color:none;position:absolute;bottom:" + (-windowGrabZoneWidth / 2) + "px;left:" + (-windowGrabZoneWidth / 2) + "px;cursor:ne-resize;";
     brCorner.style = "width: " + windowGrabZoneWidth + "px; height: " + windowGrabZoneWidth + "px; background-color:none;position:absolute;bottom:" + (-windowGrabZoneWidth / 2) + "px;right:" + (-windowGrabZoneWidth / 2) + "px;cursor:nw-resize;";
 
-    leftZone.addEventListener("mousedown", (e) => {
-        e.preventDefault();
-        updateBoundingBox();
-        grabbedSide = "left";
-    });
-    rightZone.addEventListener("mousedown", (e) => {
-        e.preventDefault();
-        updateBoundingBox();
-        grabbedSide = "right";
-    });
-    topZone.addEventListener("mousedown", (e) => {
-        e.preventDefault();
-        updateBoundingBox();
-        grabbedSide = "top";
-    });
-    bottomZone.addEventListener("mousedown", (e) => {
-        e.preventDefault();
-        updateBoundingBox();
-        grabbedSide = "bottom";
-    });
-
-    tlCorner.addEventListener("mousedown", (e) => {
-        e.preventDefault();
-        updateBoundingBox();
-        grabbedSide = "tl";
-    });
-    trCorner.addEventListener("mousedown", (e) => {
-        e.preventDefault();
-        updateBoundingBox();
-        grabbedSide = "tr";
-    });
-    blCorner.addEventListener("mousedown", (e) => {
-        e.preventDefault();
-        updateBoundingBox();
-        grabbedSide = "bl";
-    });
-    brCorner.addEventListener("mousedown", (e) => {
-        e.preventDefault();
-        updateBoundingBox();
-        grabbedSide = "br";
-    });
-
-    window.addEventListener("mouseup", (e) => {
+    //window mousemove/mouseup are only attached while a zone is being dragged (they used to be added permanently on every call,
+    //and Modal.show() calls this each time a modal opens - so every modal ever shown kept a mousemove handler running)
+    const onDragMouseUp = () => {
         grabbedSide = null;
-    });
+        window.removeEventListener("mousemove", onDragMouseMove);
+        window.removeEventListener("mouseup", onDragMouseUp);
+    };
+    const zoneSides = [[leftZone, "left"], [rightZone, "right"], [topZone, "top"], [bottomZone, "bottom"],
+    [tlCorner, "tl"], [trCorner, "tr"], [blCorner, "bl"], [brCorner, "br"]];
+    for(const [zone, side] of zoneSides) {
+        zone.addEventListener("mousedown", (e) => {
+            e.preventDefault();
+            updateBoundingBox();
+            grabbedSide = side;
+            window.addEventListener("mousemove", onDragMouseMove);
+            window.addEventListener("mouseup", onDragMouseUp);
+        });
+    }
 
-    window.addEventListener("mousemove", (e) => {
+    function onDragMouseMove(e) {
         let mouseXY = {x: e.clientX, y: e.clientY};
         if(grabbedSide === null) return;
 
@@ -1803,7 +1774,7 @@ function createWindowDragZones(container, windowGrabZoneWidth = 10, callbackOnRe
             container.style.width = (w - (boundingBox.x + w - mouseXY.x) * 2) + "px";
         }
         callbackOnResize(e);
-    });
+    }
 
     container.appendChild(leftZone);
     container.appendChild(rightZone);

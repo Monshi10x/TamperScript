@@ -623,7 +623,13 @@ class ModalSVG extends Modal {
 
             let svgScale = this.#dragZoomSVG.scale;
 
+            //waits for the element to be laid out; gives up after ~10s or if it leaves the page (used to poll forever, e.g. zero-size paths)
+            let attemptsLeft = 100;
             let next = () => {
+                  if(!element.isConnected || --attemptsLeft <= 0) {
+                        clearInterval(timer);
+                        return;
+                  }
                   let clientRect = element.getBoundingClientRect();
                   if(clientRect.width == 0) return;
                   else clearInterval(timer);

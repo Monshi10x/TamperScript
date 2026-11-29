@@ -316,6 +316,8 @@ class ModalSVG3DViewer {
             await this.#ensureInitialized();
             this.loadSvgText(svgText);
             this.#fitRendererToCanvas();
+            //first open starts it in #ensureInitialized; later opens restart it (it stops itself while hidden)
+            this.#startAnimation();
       }
 
       #createModal() {
@@ -431,14 +433,27 @@ class ModalSVG3DViewer {
             window.addEventListener("resize", () => this.#fitRendererToCanvas(), {passive: true});
       }
 
+      #animationFrameId = null;
+
+      /** Renders every frame while the modal is visible. Stops itself once the modal is hidden (any close path) - it used to keep
+       * rendering WebGL at ~60fps for the rest of the session after the viewer was first opened. open() restarts it. */
       #startAnimation() {
+            if(this.#animationFrameId !== null) return;
             const renderLoop = () => {
+                  if(!this.#isModalVisible()) {
+                        this.#animationFrameId = null;
+                        return;
+                  }
                   this.#updateFpsCounter();
                   this.#controls?.update();
                   this.#renderer?.render(this.#scene, this.#camera);
-                  requestAnimationFrame(renderLoop);
+                  this.#animationFrameId = requestAnimationFrame(renderLoop);
             };
-            renderLoop();
+            this.#animationFrameId = requestAnimationFrame(renderLoop);
+      }
+
+      #isModalVisible() {
+            return !!this.#modal && this.#modal.modalOpaqueBackground.style.display !== "none";
       }
 
       #fitRendererToCanvas() {

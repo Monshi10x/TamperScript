@@ -11,6 +11,7 @@ class Modal {
       #f_windowResizeRef;
       #f_mouseMoveRef;
       #f_keyUpRef;
+      #dragZonesCreated = false;
 
       #bodyContainer;
       getBodyElement() {return this.#bodyContainer;}
@@ -86,7 +87,11 @@ class Modal {
             this.#f_keyUpRef = (e) => this.onKeyUp(e);
             this.modalOpaqueBackground.addEventListener("keyup", this.#f_keyUpRef, {bubbles: false});
 
-            createWindowDragZones(this.container, 10, (event) => this.onWindowResize(event));
+            //once per modal - show() used to add another 8 resize grips (+ listeners) every time a reused modal opened
+            if(!this.#dragZonesCreated) {
+                  createWindowDragZones(this.container, 10, (event) => this.onWindowResize(event));
+                  this.#dragZonesCreated = true;
+            }
 
             $("#btnGoToOrderStep2").hide();
       }

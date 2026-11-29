@@ -53,22 +53,39 @@ class Table {
                               cell.innerHTML = "";
                         }
                   }
-                  new ResizeObserver(updateHeadingSizes).observe(cell);
+                  this.#getCellResizeObserver().observe(cell);
                   row.appendChild(cell);
             }
 
             this.table.appendChild(row);
-            var tempThis = this;
 
             row.style = STYLE.TableRow;
 
-            function updateHeadingSizes() {
-                  for(var c = 0; c < columns; c++) {
-                        tempThis.headingRow.querySelectorAll("th")[c].style.width = row.querySelectorAll("td")[c].offsetWidth + "px";
-                  }
-            }
-
             return row;
+      }
+
+      //One ResizeObserver per table (was one per cell, never disconnected - tables rebuilt with deleteAllRows()/addRow() kept piling them up).
+      #cellResizeObserver = null;
+      #getCellResizeObserver() {
+            if(!this.#cellResizeObserver) this.#cellResizeObserver = new ResizeObserver(() => this.#updateHeadingSizes());
+            return this.#cellResizeObserver;
+      }
+
+      /** Header cells follow the body's column widths (every row shares them, so the first row is enough). */
+      #updateHeadingSizes() {
+            if(!this.headingRow) return;
+            let firstRow = this.table.rows[0];
+            if(!firstRow) return;
+            let headings = this.headingRow.cells;
+            let cells = firstRow.cells;
+            for(let c = 0; c < headings.length && c < cells.length; c++) {
+                  headings[c].style.width = cells[c].offsetWidth + "px";
+            }
+      }
+
+      #stopObservingRow(row) {
+            if(!this.#cellResizeObserver) return;
+            for(let cell of row.cells) this.#cellResizeObserver.unobserve(cell);
       }
 
       getRow(rowNumber) {
@@ -91,6 +108,7 @@ class Table {
             let allRows = this.table.querySelectorAll("tr");
             for(let r = 0; r < allRows.length; r++) {
                   if(rowIndex.includes(r)) {
+                        this.#stopObservingRow(allRows[r]);
                         $(allRows[r]).remove();
                   }
             }
@@ -99,6 +117,7 @@ class Table {
       deleteAllRows() {
             let allRows = this.table.querySelectorAll("tr");
             for(let row of allRows) {
+                  this.#stopObservingRow(row);
                   $(row).remove();
             }
       }
