@@ -187,7 +187,7 @@ Put a **`?` at the start of a product name** to flag it in **red** for review (e
 
 ### 3.3 Step 2: Create Products
 What you see:
-- Every new estimate starts with **Product 1 = "OTHER INFORMATION - Standard"**, which holds a $0 "Other Information - ACM" note part. The Tampermonkey tools **add new products below it; they do not fill Product 1.** Leave Product 1 as a $0 info line, or ask before deleting it. Deleting may trigger a confirm dialog.
+- Every new estimate starts with **Product 1 = "OTHER INFORMATION - Standard"**, which holds a $0 "Other Information - ACM" note part. The Tampermonkey tools **add new products below it; they do not fill Product 1.** **Keep it on every quote, and move it to be the last item** before saving (Move → **Move Last**, or Re-Order Products; Tristan, 30 Nov 2026). Never delete it. Also add the other **Other Info** items when they apply to the job (quick-add ▾ list below: Removal, Removal Vehicle Graphics, Vehicle Graphics, Vehicle Magnets, Illuminated Signage, Pylon/Post & Panel, Tenders, Wall Graphics, Window Graphics, Sign Approvals). These carry the specific conditions and special T&Cs. Keep all Other Information items together at the end.
 - Product header: **Product Name**, **Product Quantity**, **Is Vended**, **Product Category** (a category is required before some actions, so set one, e.g. "Window Graphics : Window Graphics - Oneway Vision"), Manage Product Notes, Open/Close/Move, Clone Product, Create Quick Product, Delete.
 - Each **Part** row: name, Copy / Update / Clone Part / Edit Part / ×, Part Information, Modifier Information, Pricing Information (Part Price, Modifiers, Total, Qty Discount, **Override Price**).
 - Product Summary: Parts Total, Product Setup Fee (override), Product Discount (edit), Product Retail Price, Total Cost, Total Profit, Price/Sqm.
@@ -256,7 +256,7 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 `Products` lists the quick product library with tabs **My Products / Global Products / Inactive Products**, a Search box, a Category filter (the same categories as + Add Quick Product, plus Manage Categories) and 540 global products. The Action column's red button removes or deactivates a product. **Read only: never use it, and don't edit global products.** To use a product on a quote, add it from inside the estimate with **+ Add Quick Product**.
 
 ### 3.7 Product categories (Product Category dropdown on each product)
-87 options, grouped as `Parent : Child`. Main parents: 3 Dimensional lettering (3D Acrylic signs, 3D Illuminated Signs, 3D non-illuminated Signs, ACM - routercut), Accessories, A-Frames, Awards & Plaques, Banners (Banner Mesh, Pull-up Banners, PVC Banners, Sailtrack Banners), Billboard signage (Post & Panel), Braille Signs, Business Cards, Cabinet Signs, Carved Signs, Design Art Work, Digital Signage, Dimensional Letters, Directory & Wayfinding Signs, Engraved Signs, Feather - Teardrop Pole Banners, Flags (Flag pole signs), Floor Graphics, Framed Signs, Installation (EWP), Labels & Decals, Lightboxes (new / faces / refurb), Magnetics, Menu Boards, Monument Signs, Neon Signs, Post & Panel Signs, Posters and Prints, Promotional Products, Pylon Signs (faces / refurb), RTA Cut Vinyl, RTA Digital Vinyl, Safety & Traffic Signs, Sandblasted Signs, Service (Electrical), Sign Faces (Corflute / PVC / Whiteboards), Trade Show Signage, Vehicle Graphics (Trays, Oneway Vision, …), Wall Graphics, Window Graphics (…). Pick the closest child category for each product.
+87 options, grouped as `Parent : Child`. Main parents: 3 Dimensional lettering (3D Acrylic signs, 3D Illuminated Signs, 3D non-illuminated Signs, ACM - routercut), Accessories, A-Frames, Awards & Plaques, Banners (Banner Mesh, Pull-up Banners, PVC Banners, Sailtrack Banners), Billboard signage (Post & Panel), Braille Signs, Business Cards, Cabinet Signs, Carved Signs, Design Art Work, Digital Signage, Dimensional Letters, Directory & Wayfinding Signs, Engraved Signs, Feather - Teardrop Pole Banners, Flags (Flag pole signs), Floor Graphics, Framed Signs, Installation (EWP), Labels & Decals, Lightboxes (new / faces / refurb), Magnetics, Menu Boards, Monument Signs, Neon Signs, Post & Panel Signs, Posters and Prints, Promotional Products, Pylon Signs (faces / refurb), RTA Cut Vinyl, RTA Digital Vinyl, Safety & Traffic Signs, Sandblasted Signs, Service (Electrical), Sign Faces (Corflute / PVC / Whiteboards), Trade Show Signage, Vehicle Graphics (Trays, Oneway Vision, …), Wall Graphics, Window Graphics (…). **Always assign the most relevant category from this list to every product** (Tristan, 30 Nov 2026). Pick the closest child category, e.g. 3D fabricated letters → 3 Dimensional lettering : 3D non-illuminated Signs, one-way vision → Window Graphics : Oneway Vision, EWP → Installation (EWP).
 
 ### 3.8 Naming conventions seen in real quotes
 - Tool-generated products are named `[Location] Product Type`, e.g. `[Main Fascia] ACM Panel Sign`, `[Front Wall] 3D Fabricated Non-lit Letters`, `[Reception Wall] 2D Cut ACM Letters`, `[Office Feature Wall] Vinyl Wall Graphics`. **Always fill "Product Location".** The Window tool names its product just `WINDOW GRAPHICS`, so rename it to `[Location] Window Graphics – <type>`.
@@ -441,7 +441,11 @@ Rules of thumb:
 Common rates seen in parts:
 - **Production / shop labour: $135/h** (e.g. 5 min guillotine cut = $11.25 each; 40 min = $90).
 - **Artwork: $135/h**. Templates default to **1 hour = $135** (Window tool asks for minutes; we used 30 min = $67.50).
-- **Install time is always entered manually.** It depends on too many site conditions to calculate, so never trust a template default (30 min, or the Window tool's auto value) or a pre-filled value. Ask the human for install time if you don't know it, and flag the product with `?` if you had to guess.
+- **Install time is always entered manually.** Never trust a template default (30 min, or the Window tool's auto value) or a pre-filled value. **Enter your best-guess time and number of installers** (Tristan, 30 Nov 2026), flag the product with `?`, and list the guesses for the salesperson, who checks them before sending. Base the guess on:
+  - **Sign type and size, which also sets the crew.** A 1220×1220 ACM panel is a **1-person** job; a 3050×1500 ACM panel needs **2 people** because of its size. Use 2 installers for any large or heavy panel, long fascia, or letters set that needs holding and fixing at once.
+  - **Access:** height, whether an EWP is needed (add it, 5.10), parking or traffic, after-hours.
+  - **Surface:** brick, render, glass, Colorbond or cladding, timber or posts. Harder fixing (masonry drilling, studs, spacers, templates for letters) takes longer.
+  - **Removal** of an existing sign (add the REMOVAL - IH part and the Removal Other Info).
 - Install rates: Install 1 Person (Min) $95/h, Install 2 Person (Min) $180/h, Install 1 Person for Signarama's (Min) $120/h, Install 1 Person Vehicle Graphics (Min) $135/h, **Install 1 Person (Min) $135/h** (default in panel templates), **Install 2 Persons (Min) $270/h** (default in Window tool), plus more.
 - Travel rates: Travel 1 Person $135/h, Travel 2 Person $270/h, Travel 1 Person $95/h, Travel 2 Person $135/h, Travel 1 Person Signarama $120/h, Travel 2 Person $240/h.
 - Typical markup on these products: about 2.4–2.8× cost.
@@ -616,7 +620,7 @@ Laminate options seen: 3M Vehicle Longterm 8V 3H (3M 8528), Mediumterm 8V 2H (3M
 ## 7. Gotchas checklist
 
 1. New Estimate from a customer opens a **new tab**.
-2. Product 1 "OTHER INFORMATION - Standard" is always there. Tools add Product 2+.
+2. Product 1 "OTHER INFORMATION - Standard" is always there. Tools add Product 2+. Move it to the **last** position before saving, and add any other relevant Other Info items (Removal, Sign Approvals…) next to it.
 3. Tool Product Name fields are pre-filled. Ctrl+A before typing.
 4. Always set **Product Location** so names read `[Location] …`.
 5. After **Create Product ▶**, wait 30–90 s for the script to finish adding parts before doing anything else. Confirm with the Parts Total.
@@ -624,12 +628,12 @@ Laminate options seen: 3M Vehicle Longterm 8V 3H (3M 8528), Mediumterm 8V 2H (3M
 7. The Tampermonkey **Cost Analysis Summary** panel can lag behind. Trust the CoreBridge Order Summary and each Product Summary.
 8. 3D fabricated, front-lit and halo-lit letters need face and back sheets, and they only generate from an SVG. Cut acrylic letters don't need them.
 9. Use the Illustrator SVG export as is (it's already real size). Verify path length and area.
-10. **Install time is always entered manually.** Never leave a template default. Add **Travel** (Travel tool) and EWP (**Add Spidey/Scissor**) where needed.
+10. **Install time is always entered manually.** Never leave a template default. Enter a best guess (size, access, surface → time and 1 or 2 installers), flag it `?`. Add **Travel** (Travel tool) and EWP (**Add Spidey/Scissor**) where needed.
 11. Save Estimate may need ~10 s. Check the URL before clicking again.
 12. "Update Billing Address On Account" on Step 3 writes to the customer record.
 13. Customer search is partial-match. Confirm exact names.
 14. Required-field errors show as red "required" text, not pop-ups.
-15. Product Category may be required later. Set it.
+15. Set the most relevant Product Category on every product (3.7).
 16. Screenshot masking hides values. Read them via JS when needed.
 17. Avoid Delete/Cancel buttons: they can open blocking confirm dialogs.
 18. Number boxes in tools and prompts are often pre-filled (EWP Days of Use = 1, vehicle install minutes). Select all before typing, then check the resulting part.
@@ -672,7 +676,8 @@ Laminate options seen: 3M Vehicle Longterm 8V 3H (3M 8528), Mediumterm 8V 2H (3M
    - Bought-in print / promo → **POS**
    - Simple stock items (A-frames, flags, pull-up banners, frames, corflute faces) → **+ Add Quick Product**
    - EWP → **Add Spidey / Add Scissor**
-5. Fix each product's name, location and category. **Enter install time manually** for each product, and check artwork time and quantities. Prefix anything uncertain with `?`.
+5. Fix each product's name and location, and set the **most relevant Product Category** (3.7). **Enter a best-guess install time and crew size** for each product (section 5 intro: size, access, surface), check artwork time and quantities, and prefix anything uncertain with `?`.
+5a. Add any relevant **Other Info** items (Removal, Sign Approvals, Illuminated Signage…), then move **OTHER INFORMATION - Standard** and the other Other Info items to the **end** of the quote.
 6. If installing on site, add EWP first, then the Travel tool last (Divide By $ Percentage) so it spreads over every product.
 7. Check each product's **Product Summary** (customer-facing text). Step 3 → check follow-up date, delivery method, addresses → **Save Estimate**. Use **Print Estimate** to check the PDF the customer would get (it doesn't send anything).
 8. Report back to the human: QT number, link (`Order.aspx?OrderId=…`), each product with its price, total ex/inc GST, and any assumptions. **Do not email the estimate.** The human sends it.
@@ -685,7 +690,7 @@ Answered by Tristan (27 Nov 2026):
 - **Ord. Vinyls** is being discontinued (Spandex merged with Spicers and the site doesn't work). Don't use it.
 - **Letter tools** take SVGs exported from Illustrator, already in mm. Tested: an 800 × 800 mm export reads as 800 mm.
 - **3D letters**: fabricated, front-lit and back-lit (halo) letters have face and back sheets. Cut acrylic doesn't need them.
-- **Install times are always entered manually.** They depend on too many conditions for a formula.
+- **Install times are always entered manually.** They depend on too many conditions for a formula. Agents give a best guess for the salesperson to check (30 Nov answer below).
 - **`?` prefix**: on an item name it flags red for review; on a heading it flags yellow.
 - **Easy Signs**: always check shipping and flag current pricing with Easy Signs.
 - **Customer-facing text** is the Product Summary (the modal by the product name). Basic HTML works there. Tested in 3.3a.
@@ -693,10 +698,12 @@ Answered by Tristan (27 Nov 2026):
 - **`@`**: any part text containing `@` turns the part yellow. Used mostly for headers.
 - Agents may test Clone Estimate and Create Quick Product (Testing only).
 
+Answered by Tristan (30 Nov 2026):
+- **"OTHER INFORMATION - Standard"** stays on every quote, **moved to be the last item**. Add the other Other Info items (Removal, Vehicle Graphics, Illuminated Signage, Sign Approvals and so on) when relevant; they hold specific conditions and special T&Cs (3.3).
+- **Installers and install time** depend on sign type, size, access (height, EWP) and surface. Example: ACM 1220×1220 = 1 person; ACM 3050×1500 = 2 people. Agents enter best-guess times (flagged `?`) and the salesperson checks them before sending (section 5 intro).
+- **Product Category:** always assign the most relevant category from the list (3.7).
+
 Still open:
-- Should the default $0 "OTHER INFORMATION - Standard" Product 1 be kept on every quote, or deleted?
-- When to use 1 vs 2 installers, and whether there's a minimum install charge.
-- Which Product Category to use for each tool output (3.7 lists the options).
 - Should the scissor lift get a transport part like the boom does?
 - Confirm the discount helper is installed (Tristan pastes it from the install page), and whether the v1.2 one-line look is right.
 - Billboard legs: what in-ground depth to add, and is Footing normally on?
@@ -961,6 +968,8 @@ Follow the section 8 recipe, and also:
 - Use the install address for travel (5.11) and EWP need (5.10). Enter install time manually (section 9).
 - Name each product clearly and write a customer-friendly **Product Summary** (3.3a).
 - Prefix every assumption or uncertain item with `?` (red flag for review), e.g. sizes estimated from Street View.
+- Set the most relevant **Product Category** on each product (3.7). Enter **best-guess install times and crew** (1 or 2 installers by size, access and surface), flagged `?` for the salesperson to check.
+- Add relevant **Other Info** items (e.g. Removal if an old sign comes down, Sign Approvals, Illuminated Signage), and move **OTHER INFORMATION - Standard** with them to the **end** of the quote.
 - Bought-in items: flag Easy Signs pricing and shipping for checking (guardrail).
 - Save the estimate. Check the **Print Estimate** PDF; don't email it.
 
