@@ -365,18 +365,18 @@ A vertical tool bar appears on the left of Create Estimate (Step 2) and Quick Pr
 | **Area** | m² calculator. Add Row with stats, then **drag and drop over a part** to populate its quantity. |
 | **Length** | "Linear Metre" calculator. Same drag-and-drop pattern. |
 | **LED** | LED module calculator: box width/height, depth to face, sides, LED brightness (e.g. 1.08 W standard), colour (6500K), transformer loading %, amperage allowance, voltage (12 V), dimmable. Create New Product, or drag onto a part. |
-| **Lightbox** | Full lightbox builder: qty, make in-house, box W/H/depth (e.g. 150 (S5 Acrylic)), double sided, face type (e.g. Acrylic printed translucent with laminate), spray type/finish/colour, shape, mounting, illumination (LED settings, auto-calculated LED count / transformer). Create New Lightbox Product. |
+| **Lightbox** | Full lightbox builder (see 5.15): qty, make in-house, box W/H/depth (150 or 300, SS/DS, Acrylic or Flexface), double sided, face type (e.g. Acrylic printed translucent with laminate), spray type/finish/colour, shape, mounting, illumination (LED settings, auto-calculated LED count / transformer). Create New Lightbox Product. |
 | **Billboard** | Post-and-panel / billboard builder with a live drawing (see 5.13). |
 | **Compare** | Prices an upgrade from one material to another, e.g. long-term laminate or a better vinyl (see 5.14). |
 | **Window** | Window graphics builder (see 5.2). |
 | **Panel Signs** | Flat panel/print builder with quick templates: **ACM, Aluminium, Lightbox Face - Opal Acrylic, Clear Acrylic, Foam PVC, Signwhite, Corflute, Wall Graphics** (see 5.1, 5.5). |
 | **Vehicles** | Vehicle graphics builder with outline drawings (see 5.12). |
-| **Surcharge** | "Credit Card Surcharge": balance due, order price inc GST, take 50% / 100% / remaining / custom, surcharge %, then Create Product. **Note in tool: "Do not change product name".** Only on the human's instruction. |
+| **Surcharge** | **Being discontinued (Tristan, 30 Nov 2026): Australian credit card surcharge rules have changed. Don't use it.** (It was "Credit Card Surcharge": balance due, take 50% / 100% / remaining / custom, surcharge %, Create Product.) |
 | **3D Letters** | Letter and shape builder with templates: **10mm Push-through Box, 3D Non-lit Letters, 3D Front-lit Letters, 3D Halo-lit Letters, 3D 10mm Acrylic Letters, 3D 20mm Acrylic Letters, 2D Cut ACM Letters, 2D Cut ACM Letters With Vinyl** (see 5.3, 5.4). |
 | **POS** | Bought-in print (business cards, flyers…): type, quantity, cost from supplier ex GST, markup, specs (dimensions, GSM, finish, sides, extras). Supplier links: IRS, Easy Signs, Inhouse Print, DisplayMe, Slimline Warehouse. Artwork block. Create Product. |
 | **Travel** | Works out travel and spreads it over several products (see 5.11). |
 | **Ord. Vinyls** | **Being discontinued. Don't use it.** It pulled Spandex colour cards, but Spandex has merged with Spicers and the website no longer works (hence "Token fetch failed (HTTP 302)"). |
-| **Capral** | Capral aluminium catalogue lookup (loads around 40 categories, with filters). |
+| **Capral** | Capral (our aluminium supplier) catalogue with prices from our Capral login. Use it to price **custom extrusions and channel** that aren't in our RHS or aluminium angle parts. It takes a while to load (around 40 categories); refine with the filters, then **drag onto a part** to fill it in (see 5.16). |
 | **Console** | Script log output (for debugging). A red badge number shows log/error count. |
 | **Admin** | Script configuration. **Do not change anything here.** |
 
@@ -608,6 +608,100 @@ Use it when a customer asks "how much more for long-term laminate / 3M vinyl / a
 Test: 2 m², Oraguard 215G → 3M 8528 long-term = **+$159.60**.
 Laminate options seen: 3M Vehicle Longterm 8V 3H (3M 8528), Mediumterm 8V 2H (3M 8548), Standardterm 8V 0H (3M 8518), Anti-Graffiti (3M 8993 5 yrs, Adcoat SGAG 5 yrs, Image Perfect 4 yrs, Oraguard 244G 10 yrs), Floor Non-Slip (Asian ASLMP3261370, Concept 211), Oneway Shopfront (Avery DOL6460), Oneway Vehicle (Concept 242), Polymeric Gloss / Matte / Satin (Oraguard 215G / 215M / 215S), Textures (Hexis brushed, crocodile, mottled wall, wood grain), Translucent Gloss (ImagePerfect 2810 101). Vinyls include the full 3M 1080 / 2080 wrap colour range and the print vinyls.
 
+
+### 5.15 Lightboxes (Lightbox tool) and LED: owner rules (Tristan, 30 Nov 2026)
+Tristan's left-side menus work out most of the details. Follow these rules when choosing and checking:
+
+**Two types of lightbox:**
+| | **Acrylic face** | **Flex face (banner face)** |
+|---|---|---|
+| Use when | Anything **smaller than 3050 × 2050** (the largest acrylic sheet). Keep the **acrylic height at 1500 mm or less**, because taller acrylic can bow. | Larger boxes, or when the acrylic size or height limits are exceeded |
+| Build | Welded box, acrylic face | **Our own extrusion**: main box + sailtrack + cover capping that hides the box sides. More components, so manufacture and install take **longer** |
+| Mounting | Any | **Not ideal for bottom mounting**: the sides must be accessible to tension the banner |
+
+**LED spacing:**
+- The rule is **distance between LED centres = depth from the backing to the face.** The menus calculate this.
+- So **narrow-depth boxes and LED refurbs need more LEDs** to avoid hotspots.
+- Aim for a **150 mm depth to face** for lightboxes and refurbs. It's economical and bright.
+
+**Powdercoating acrylic-face boxes (tool not finished):**
+- The boxes are welded to size, so the powdercoater charges the **full face m²** on the "coat only" option.
+- For now, **delete the powdercoat item the tool creates** and add the **powdercoating part manually**, using the full face area in m².
+
+**Welding time:** this is a best guess. Flag it `?`, and the salesperson confirms it.
+
+#### LED tool (tested 30 Nov 2026)
+Fields: Box Width, Box Height, Depth to Face (per side), Number of Sides (1 or 2), LED Brightness (1.08 W standard or 1.50 W premium), LED Colour (3000K, 6500K, 10000K, Red, Green, Blue, RGB), Transformer Loading % (default 80), Amperage Allowance, Voltage (12 or 24), Dimmable. Bottom bar: **Create New Product** or **Drag and Drop Over Part to Populate**.
+
+**LED count = floor(width ÷ depth) × floor(height ÷ depth)** per side. Each 1.08 W module counts as about 0.1125 A at 12 V and 80 % loading. The tool picks the transformer(s):
+
+| Box (mm) | Depth | LEDs | Amps | Transformer(s) |
+|---|---|---|---|---|
+| 600 × 600 | 150 | 16 | 1.8 | 1 × 5 A 60 W 12 V |
+| 1200 × 600 | 150 | 32 | 3.6 | 1 × 5 A 60 W 12 V |
+| 2400 × 1200 | 150 | 128 | 14.4 | 1 × 16.67 A 200 W 12 V |
+| 2400 × 1200 | 100 | 288 | 32.4 | 2 × 16.67 A 200 W |
+| 2400 × 1200 | 75 | 512 | 57.6 | 4 × 16.67 A 200 W |
+| 4000 × 1500 | 150 | 270 | 30.4 | 2 × 16.67 A 200 W |
+
+Halving the depth roughly quadruples the LEDs, so a 75 mm refurb costs about 4× the LEDs of a 150 mm box.
+
+#### Lightbox tool (tested on QT-22168, Testing, 30 Nov 2026)
+Sections: Total Quantity, Make Inhouse, Box Width / Height, **Box Depth** (150 SS Acrylic, 150 SS Flexface, 300 DS Acrylic, 300 DS Flexface), Double-sided, **Face Type** (Acrylic printed translucent with laminate, Acrylic blank, none (acrylic type), Flexface Banner, none (flexface type); the two ACM push-through and intracut options say NOT READY), Spray Type (Powdercoat, 2pac, No Painting), Finish (Gloss, Satin, Matte), Colour, Shape (rectangle; circular not supported), Mounting (back, bottom, side, top), Is Illuminated plus the LED settings, **WELDING PRODUCTION** (qty, mins/hours/days), **INSTALL** (rate, mins/hours/days), **ARTWORK** (mins/hours/days). Button: **Create New Lightbox Product**.
+
+- The Box Depth options share the value 150 or 300, so the box type (acrylic or flex) comes from **which option is selected**, not the number. Pick it from the dropdown. Don't type or script a value.
+- Install rates in the menu: 1 person $95, $120 (Signarama's), $135, $135 (vehicle graphics); 2 people $180, $200 (Signarama's), $270 per hour.
+
+**Test 1: acrylic face, 2400 × 1200, 150 SS Acrylic, printed translucent face, powdercoat white gloss, back mounted, LEDs 6500K.** Welding 2 h, install 2 people × 2 h ($270/h), artwork 1.5 h. Product "LIGHTBOX (Acrylic face Type) - IH":
+
+| Part | Price |
+|---|---|
+| [FACE] Opal acrylic 4.5 mm 2440×1220 (sqm) | $407 |
+| [FACE] Translucent printed vinyl + translucent gloss laminate | $162 + $77 |
+| [FACE] Production, opal 4.5 mm | $130 |
+| [BOX] Extrusion, lightbox SS 150D mill (DIR 263) | $349 |
+| [BOX] Capping, angle 25×25×1.6 | $30 |
+| Supports, RHS 25×25×3 every 600 mm (qty 3) | $54 |
+| [PAINTING] Powdercoat (tool's Custom Item, box sides only) | $100, **deleted** |
+| [LED] ACM backing panel | $231 |
+| [LED] 128 × LED module 6500K 1.08 W | $196 |
+| [LED] Transformer 16.67 A 200 W | $140 |
+| [LED] Production at 72 LED/h (about 107 min) | $240 |
+| [PRODUCTION] Welding 2 h | $270 |
+| [ARTWORK] 1.5 h | $203 |
+| [INSTALL] 2 people × 2 h | $540 |
+
+Tool total $3,129.21. After the powdercoat fix: **$3,203.83 ex GST**.
+
+**Powdercoat fix, step by step (acrylic boxes):**
+1. Delete the tool's `[PAINTING] Powdercoat` part. Its × shows an in-page "Are you sure…" box; click **Yes**. The tool only prices the box sides: (W×D×2 + H×D×2) m² × $35 + $25, × 1.6.
+2. **+ Add Part**, search `powder`, pick **Outsource - (sqm) - Powdercoating (ACE) Coat Only**. The other options are Blast & Coat, Blast & Prime & Coat, Prime & Coat, (ea) and (total).
+3. Set **Square Meters = full face area** (W × H in m; 2.4 × 1.2 = 2.88). Description `[PAINTING] Powdercoat - full face 2.88m2 (Coat Only)`, then **Save Part**. The result was $109.44 cost and **$175.10** retail.
+4. For a double-sided box, ask the salesperson whether it's one face area or two. Flag it `?`.
+
+**Test 2: flex face, 4000 × 1500, 150 SS Flexface, Flexface Banner.** Same LED, welding, install and artwork settings. Product "LIGHTBOX (Flex-face Banner Type) - IH", **$5,224.05**:
+- [FACE] banner (MMT lightbox illuminated) $952
+- [BOX] Extrusion: Flexface 150 box $877, capping $314, sailtrack $121
+- 6 supports $135; powdercoat $132 (tool's own; Tristan's full-face rule is for welded acrylic boxes)
+- [LED] ACM panel $482, 270 LEDs $413, 2 transformers $280, LED production about 225 min $506
+- Welding $270, artwork $203, install $540
+
+**Flagging guesses:**
+- Change the description in the part header box and press **Tab** (it saves on change), e.g. `? [PRODUCTION] WELDING PRODUCTION (2h best guess)`. Any `?` in a description turns the part header **red** for review.
+- **Don't click the blue "Update" button next to the description.** It's a TamperScript button that **resets the description to the part name**. It isn't a save.
+- Flex face takes longer to make and install, so give it more install time than an acrylic box of similar size, and flag it.
+
+### 5.16 Capral (custom aluminium)
+- Open **Capral** and wait for it to load. Filter by category or size to find the custom extrusion or channel. Then **drag the item onto a part** in the product to fill in its pricing.
+- Use it only for profiles that aren't already in our RHS or aluminium angle parts.
+- Prices come from our Capral login, so they're current.
+- **What you see (tested 30 Nov 2026):** the menu scans Capral categories 25–40, 1,670 items in 14 categories: Angle, U Channel, Tee Section, Flat Bar, RHS, SHS, Square Solid, Round Hollow, Round Solid, Machining Round Bar, Sheet, Plate, Treadplate, Specialties. It takes about 20 s.
+  - Filters: A, B, T, Radius, Length, Width, Height, Coating, Alloy, Temper, C, Radius2, Radius3, Radius4, T1, T2. Use **Reset Filters** to clear them and **Reload** to rescan.
+  - Each card shows the profile, Capral code, sizes, stock length (e.g. 6500 mm), alloy and temper, coating (e.g. Mill Finish) and **cost per length** (e.g. Angle 40×12×1.6 at 6.5 m costs $14.09).
+- **Dropping:** drag a card's **Drag** button onto any **part row** of the product. It adds a `Custom Item Cost-Markup` part: qty 1, cost = Capral price per length, **markup 2.5**, description `<item> (Capral)`, with the Capral details in the part notes.
+  - The price is per **stock length**, so set the qty to the number of lengths you need, and add cutting or production time separately.
+  - The drag needs a real mouse drag. Browser automation can't trigger it, so if you can't drag, add the same Custom Item Cost-Markup part by hand with the card's cost and markup 2.5.
+
 ---
 
 ## 6. Quick Price
@@ -716,10 +810,11 @@ Answered by Tristan (30 Nov 2026):
 - **Overtime install:** extra install modifiers exist for **time and a half** and **double time**. They're very rarely used: only for shopping centres where the shop isn't hoarded up, or when centre management asks for after-hours work. No weekend work as a rule. Only use them when the enquiry says so, and flag it `?`.
 - **Removal of old signage:** use the **Removal** quick product with a best-estimate time (the team reviews it). The removal item already says additional time will be on-charged. For large items or steel that must be cut up and binned, add the **JJ Richards bin** part, one per bin load.
 - **Artwork time:** usually **1.5 h** for most signage (1 h artwork including a minor change, plus 0.5 h print files). Allow more for many variations or designs. Artwork is sometimes shown as a **separate item**, so one product doesn't look too expensive.
+- **Lightboxes, LED, Capral, Surcharge:** see 5.15 / 5.16 and section 4 (Surcharge is being discontinued).
 - **Discount helper (10):** not finalised. Tristan wants a different look and will fold it into a planned invoice redesign. It is **not installed**, so don't rely on it on real quotes. Leave it as it is for now.
 
 Still open:
-- **Still to be taught by Tristan (pending):** the LED and Lightbox tools, POS, Capral, the other Panel Signs templates (aluminium, opal acrylic lightbox face, clear acrylic, foam PVC, Signwhite, corflute) and the other 3D Letters templates (front-lit, halo-lit, 10/20 mm acrylic, push-through box, cut ACM with vinyl). Until then, flag any product made with these tools `?` and tell the salesperson it needs extra checking.
+- **Still to be taught by Tristan (pending):** POS, the other Panel Signs templates (aluminium, opal acrylic lightbox face, clear acrylic, foam PVC, Signwhite, corflute) and the other 3D Letters templates (front-lit, halo-lit, 10/20 mm acrylic, push-through box, cut ACM with vinyl). Until then, flag any product made with these tools `?` and tell the salesperson it needs extra checking.
 - Ask the salesperson when a new situation isn't covered.
 
 ---
