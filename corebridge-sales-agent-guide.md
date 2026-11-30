@@ -529,7 +529,8 @@ Test: `AFRAME - 600x900 (2x Replacement Face - ACM)` = **$253.77**: ACM Primer (
 
 ### 5.10 EWP (Add Spidey / Add Scissor buttons at the bottom of Step 2)
 - **Add Spidey** asks for **Days of Use**, then adds `EWP - CTE Traccess Diesel Boom (N Days)`: part "EWP - CTE Traccess Diesel Boom (DAILY)" **$441/day** × days, plus **Transport - 10km and under $300**. Total for 1 day = $741.
-- **Add Scissor** asks for Days of Use, then adds `EWP - 26ft Scissor (N Days)`: part "Scissor Trailer Drawn 26ft (DAILY)" **$496/day** × days. **No transport part**, so check whether transport or towing should be added. 2 days = $992.
+- **Add Scissor** asks for Days of Use, then adds `EWP - 26ft Scissor (N Days)`: part "Scissor Trailer Drawn 26ft (DAILY)" **$496/day** × days. **No transport part.** That's intended for now: scissor transport is **included** in the price (Tristan, 30 Nov 2026; a travel charge will be added to the tool later). 2 days = $992.
+- **Scissor fuel:** if the job is **more than 30 km round trip**, add fuel to the scissor product. Towing the trailer roughly **doubles** the vehicle's normal fuel use, so add a second fuel amount equal to the normal vehicle fuel for the trip. Use a `Fuel - Diesel 1L` part (or the Travel tool's fuel figure as a guide) with litres = round-trip km × 11 L/100 km ÷ 100. Flag it `?` and say so to the salesperson.
 - **Gotcha:** the Days of Use box already holds **1**. Typing "1" made it 11 days ($4,851). Select all before typing. If it's wrong, **Edit Part** and fix Part Qty (= days), then rename the product to match.
 
 ### 5.11 Travel (Travel tool, spread across products)
@@ -588,7 +589,10 @@ Test (type 1a, 2000 × 1000 ACM with laminated vinyl, single-sided, defaults, in
 | Artwork and Print Files | $30.00 |
 Check before quoting:
 - **Production is $0**: enter fabrication and welding time.
-- **Leg length is only the height above ground** (2000 mm). Allow for the in-ground depth, and tick **Footing** (concrete) or **Baseplates**. Neither is included by default.
+- **Leg length is only the height above ground** (2000 mm). Add the **in-ground depth** to each leg, and tick **Footing** (concrete) or **Baseplates**. Neither is included by default. In-ground depth (Tristan, 30 Nov 2026):
+  - Normal signs: **600 mm deep, 200 mm wide** hole per leg.
+  - Signs **3–4 m tall**: **1000 mm deep, 200 mm wide**.
+  - Leg length = height above ground + in-ground depth (e.g. 2000 + 600 = 2600 mm). Concrete per footing is about π × 0.1² × depth (0.019 m³ at 600 mm, 0.031 m³ at 1 m) less the post. Use it to pick the Footing bags or truck.
 - Install time is manual. Set the rate and the number of people.
 - Rename with the location (e.g. `[Car Park Entry] Post and Panel Sign`) and set the category to Billboard signage : Post & Panel.
 
@@ -702,15 +706,18 @@ Answered by Tristan (30 Nov 2026):
 - **"OTHER INFORMATION - Standard"** stays on every quote, **moved to be the last item**. Add the other Other Info items (Removal, Vehicle Graphics, Illuminated Signage, Sign Approvals and so on) when relevant; they hold specific conditions and special T&Cs (3.3).
 - **Installers and install time** depend on sign type, size, access (height, EWP) and surface. Example: ACM 1220×1220 = 1 person; ACM 3050×1500 = 2 people. Agents enter best-guess times (flagged `?`) and the salesperson checks them before sending (section 5 intro).
 - **Product Category:** always assign the most relevant category from the list (3.7).
+- **Scissor lift:** transport is included for now (a travel charge comes to the tool later). Over 30 km round trip, add fuel, because towing about doubles normal fuel use (5.10).
+- **Billboard legs in-ground:** normally 600 mm deep × 200 mm wide; signs 3–4 m tall need 1 m deep × 200 mm wide (5.13).
+- **Discount helper (10):** not finalised. Tristan wants a different look and will fold it into a planned invoice redesign. It is **not installed**, so don't rely on it on real quotes. Leave it as it is for now.
 
 Still open:
-- Should the scissor lift get a transport part like the boom does?
-- Confirm the discount helper is installed (Tristan pastes it from the install page), and whether the v1.2 one-line look is right.
-- Billboard legs: what in-ground depth to add, and is Footing normally on?
+- None at the moment (30 Nov 2026). Ask the salesperson when a new situation isn't covered.
 
 ---
 
 ## 10. Discount info-graphic on the printed quote (Tampermonkey helper)
+
+> **Status (30 Nov 2026): not finalised and not installed.** Tristan will restyle it as part of a planned invoice redesign. Until then, don't use it on real quotes. The design below is the current prototype.
 
 **Why a helper:** Print Estimate (and Email Estimate) is a PDF made on CoreBridge's server by Microsoft SQL Server Reporting Services 2016. No HTML page exists in the browser beforehand, so we can't restyle it there. Drawing over a downloaded PDF would be fragile, and emailed quotes wouldn't get it. The customer-visible place we control is each product's **Product Summary**, and SSRS prints colour, bold, strike, centring and **font sizes in pt** there (3.3a). The helper writes a graphic block into the summary, built only from things that print.
 
