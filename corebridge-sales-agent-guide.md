@@ -708,6 +708,43 @@ Tool total $3,129.21. After the powdercoat fix: **$3,203.83 ex GST**.
   - The price is per **stock length**, so set the qty to the number of lengths you need, and add cutting or production time separately.
   - The drag needs a real mouse drag. Browser automation can't trigger it, so if you can't drag, add the same Custom Item Cost-Markup part by hand with the card's cost and markup 2.5.
 
+
+### 5.17 Panel Signs materials: owner rules (Tristan, 30 Nov 2026)
+| Template | When to use it | How it's made and installed |
+|---|---|---|
+| **ACM** | The default flat sign | See 5.1 |
+| **Aluminium** | Works the same as ACM, just a different material. Use it when the sign must be **more rigid or vandal-proof**. It costs more than ACM, so it's rarely needed. | Also used as **robust cladding on small totems and mini-pylons** |
+| **Clear acrylic** | Reception and feature signs | Usually **6 mm clear acrylic** with **reverse-printed vinyl**, laminated in **white vinyl**, applied to the underside. Now that we have the **HP R530** we may print **direct to substrate** instead, so ask the salesperson which. **Laser cut with a glass-clear polished edge.** Installed on **stand-offs** as per the menu (usually 600 mm centres, can vary), or with **double-sided tape** straight onto the surface if no stand-offs are wanted. Never glue it, because glue pulls at the vinyl. |
+| **Clear acrylic shapes and letters** (reception 3D signs) | Clear acrylic laser-cut into shapes or letters, taped to the wall | Use the **3D Letters menu**: swap the material to clear acrylic, then add vinyl, laminate, print mounting, hand trimming and so on |
+| **Signwhite** | Works the same as ACM, just a different substrate. Use it when a **magnetic** option is needed. | Signwhite is floppy. If it needs to be rigid, use **magnetic ACM sheet** instead. |
+| **Corflute** | The menu was built for vinyl applied to corflute. **That's no longer needed.** Tristan will update it for direct-to-substrate printing. | Until then, flag corflute quotes `?` |
+
+### 5.18 3D letters and push-through: owner rules (Tristan, 30 Nov 2026)
+Templates in the **3D Letters** menu: 10mm Push-through Box, 3D Non-lit Letters, 3D Front-lit Letters, 3D Halo-lit Letters, 3D 10mm Acrylic Letters, 3D 20mm Acrylic Letters, 2D Cut ACM Letters, 2D Cut ACM Letters With Vinyl. Pick the template from the **customer's budget** and whether **illumination** is needed.
+
+| Type | Use when | Build |
+|---|---|---|
+| **10 mm acrylic letters** | Common for **receptions** and **low-down** signs | Laser-cut acrylic |
+| **20 mm acrylic letters** | A **stronger 3D effect** is wanted, and/or the sign is **higher up**, where a thin edge isn't visible | Costs more than 10 mm |
+| **Push-through box** | **Lots of lettering** that must be internally lit. One lit box is cheaper than lighting every letter. | Folded **ACM box, usually 50 mm deep**, sleeved over a **welded frame**. The cladding is ACM, coloured sheet or vinyl-wrapped, then **router-cut**. Letters are **laser-cut 10 mm opal acrylic** pushed through, leaving about **7 mm visible**. A **3 mm opal acrylic backing sheet** is adhered to the back of the ACM, and the opal letters glue to it. |
+| **Front-lit letters** | **Our preference** for lit letters: bright, with the most visible lit area | Fabricated stainless, see below. Light comes out through the **opal acrylic face**. |
+| **Halo-lit letters** | **Black letters** (there's no black front-lit option), or when the customer wants the **soft back-glow** look | Fabricated stainless, see below. Light shines **out the back** onto the wall, usually stood off **20 mm**. |
+
+**Front-lit and halo-lit letters** are hand-made and usually the **most expensive** type, because of the production time:
+- Returns are bent from **stainless coil** and welded to stainless fronts or backs.
+- Painted **white inside** and in the **colour outside** (2pac or powdercoat).
+- **ACM with LEDs** stuck on is embedded inside.
+- Faces get **acrylic tabs** and are **screwed to the returns**.
+- Some get a final layer of **translucent vinyl and/or laminate** when a coloured face is needed.
+
+Until these templates have been tested on a Testing quote, flag lit letters and push-through boxes `?`. Use generous production time; the salesperson confirms it.
+
+### 5.19 Pylon signs (Tristan, 30 Nov 2026)
+- **We don't quote large pylons any more.** They're low margin and high risk, and we never win the work.
+- Quote only pylons **4.5 m tall or less**, and usually as a form of **post and panel (Billboard tool, 5.13)**.
+- Small totems and mini-pylons can use **aluminium cladding** (5.17).
+- For anything taller than 4.5 m, don't build it. Tell the salesperson.
+
 ---
 
 ## 6. Quick Price
@@ -820,7 +857,8 @@ Answered by Tristan (30 Nov 2026):
 - **Discount helper (10):** not finalised. Tristan wants a different look and will fold it into a planned invoice redesign. It is **not installed**, so don't rely on it on real quotes. Leave it as it is for now.
 
 Still open:
-- **Still to be taught by Tristan (pending):** POS, the other Panel Signs templates (aluminium, opal acrylic lightbox face, clear acrylic, foam PVC, Signwhite, corflute) and the other 3D Letters templates (front-lit, halo-lit, 10/20 mm acrylic, push-through box, cut ACM with vinyl). Until then, flag any product made with these tools `?` and tell the salesperson it needs extra checking.
+- **Taught 30 Nov 2026:** aluminium, clear acrylic, Signwhite, corflute (5.17); 10/20 mm acrylic, push-through, front-lit and halo-lit letters (5.18); pylons (5.19).
+- **Still to be taught by Tristan (pending):** POS, the Opal Acrylic Lightbox Face and Foam PVC panel templates, and 2D Cut ACM Letters With Vinyl. Until then, flag any product made with these tools `?` and tell the salesperson it needs extra checking.
 - Ask the salesperson when a new situation isn't covered.
 
 ---
@@ -1007,7 +1045,7 @@ Match each request to a product and tool (section 8 step 4 has the full list). C
 | "Light up sign", "illuminated", "lightbox" | Lightbox, front-lit or halo letters, LED | Lightbox / 3D Letters / LED | Size, power at location, on-time (timer), indoor or outdoor |
 | "Window decals", "frosting", "opening hours" | Window vinyl, one-way vision or frosting | Window | Glass sizes per pane, inside or outside application |
 | "Car / ute / van / truck signage" | Vehicle graphics | Vehicles | Make, model, year, colour, coverage (doors, rear, full wrap) |
-| "Pylon", "road sign", "sign on posts", "billboard" | Post and panel / billboard | Billboard | Size, height above ground, ground type, double-sided |
+| "Pylon", "road sign", "sign on posts", "billboard" | Post and panel / billboard (pylons only up to 4.5 m, see 5.19) | Billboard | Size, height above ground, ground type, double-sided |
 | "Banner", "fence banner", "mesh" | PVC or mesh banner | Panel Signs / POS / Quick Product | Size, eyelets or pole pockets, fixing |
 | "Pull-up banner", "flag", "A-frame", "corflute" | Stock items | + Add Quick Product (Easy Signs check) | Quantity, artwork, single or double-sided |
 | "Wall mural", "wall graphic" | Printed wall vinyl | Panel Signs → Wall Graphics | Wall size, surface (painted, textured) |
