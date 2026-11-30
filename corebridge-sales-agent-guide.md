@@ -737,7 +737,66 @@ Templates in the **3D Letters** menu: 10mm Push-through Box, 3D Non-lit Letters,
 - Faces get **acrylic tabs** and are **screwed to the returns**.
 - Some get a final layer of **translucent vinyl and/or laminate** when a coloured face is needed.
 
-Until these templates have been tested on a Testing quote, flag lit letters and push-through boxes `?`. Use generous production time; the salesperson confirms it.
+Flag lit letters and push-through boxes `?` and use generous production time; the salesperson confirms it.
+
+**Practice builds (QT-22168, Testing, 30 Nov 2026), using the word "TEST" in DejaVu Sans Bold, 300 mm cap height (1238 × 300 mm):** the SVG read as path length **5,348 mm**, shape area **0.16 m²**, bounding rects **0.304 m²**.
+
+*Push-through box (10mm Push-through Box template), 1800 × 500 face.* The template has **three SVG cards**, and each needs its own file:
+- **SVG Letters Only**: the letters, for the 10 mm opal push-through letters.
+- **Letters with Vinyl**: the letters, for the face vinyl.
+- **Sheet with Letter Cut-outs**: the face rectangle with the letters as holes. The tool read path 9,948 mm, shape 0.74 m², bounding 0.9 m².
+
+Components: 10 mm opal acrylic, vinyl, 3 mm opal acrylic, ACM folded sheet, LED, ACM for LEDs, transformer, assembly, production, artwork, install. Result **$1,312.83**:
+
+| Part | Price |
+|---|---|
+| Opal acrylic 10 mm + laser cutting | $70 + $147 |
+| Translucent cast vinyl + printer production | $42 + $26 |
+| Opal acrylic 3 mm backing + laser cutting | $40 + $147 |
+| ACM 3 mm (box cladding) + router cutting | $85 + $130 |
+| 32 LEDs + LED production | $49 + $86 |
+| ACM 2 mm for LEDs + router cutting | $72 + $139 |
+| Transformer 60 W | $78 |
+| [PRODUCTION] PRODUCTION | **$0** |
+| Artwork | $135 |
+| Install | $68 |
+
+Gaps to fix by hand:
+- The **product name comes out as "3D Fabricated Non-lit Letters"**. Rename it, e.g. `[Location] Illuminated Push-through Box`.
+- There's **no welded frame** part. Add the frame (RHS) and welding time, flagged `?`.
+- The ACM is a flat sheet. Check that it covers the **50 mm folded returns**: (W + 2×50) × (H + 2×50).
+- **PRODUCTION is $0.** Enter assembly hours, flagged `?`.
+- **Install is the template default.** Replace it with a real time and crew.
+
+*Front-lit letters (3D Front-lit Letters template), same TEST SVG.* Components: SVG cutfile, coil (returns), channel bending, **laser weld production ("Requires Your Input!", enter hours)**, stainless sheet, opal face sheet, LED (formula options include 3D letters 100D = 200/m², 80D = 250/m², 50D = 380/m²), ACM for LEDs, transformer, corflute pounce, painting ("Fabricated FRONT-LIT Letters" formula, coil and face areas), artwork, install. With **laser weld 4 h** the result was **$2,286.46**:
+
+| Part | Price |
+|---|---|
+| Stainless coil 100 × 0.9 (5,348 mm) + channel bending | $111 + $35 |
+| Laser weld production, 4 h | $540 |
+| Stainless 1.2 mm 2B backs + laser cutting | $61 + $123 |
+| Opal acrylic face **10 mm (template default)** + router cutting | $70 + $136 |
+| 32 LEDs + LED production | $49 + $86 |
+| ACM for LEDs + router cutting | $24 + $134 |
+| Transformer 60 W | $78 |
+| Corflute pounce + laser cutting | $5 + $125 |
+| 2Pac painting | $506 |
+| Artwork | $135 |
+| Install (default) | $68 |
+
+- The weld hours drive the price. Leave them blank and that part is $0. Flag your guess `?`.
+- Check the opal face thickness with the salesperson; the template defaults to 10 mm. Halo-lit has an acrylic back instead.
+- Replace the install time and crew.
+
+#### Making the SVG
+- Use the customer's vector file if they have one. Otherwise redraw it (12.6), or for plain lettering run `/mnt/project-files/corebridge/tools/text-to-svg.py "TEXT" 300 out.svg` (needs `pip install fonttools`, any `--font file.ttf`). Add `--sheet 1800 500` for a push-through face with cut-outs.
+- **Units matter.** Write the SVG like Illustrator does: **1 unit = 1 pt, no mm width/height.** An SVG with `width="1270mm"` and the viewBox in mm was read at **1/2.83 scale** (path 1,887 mm instead of 5,348 mm) by the installed script. Both project tools now write pt.
+- **Always check the read-out** (Path Length, Shape Areas, Bounding) against the real size before creating the product.
+- A browser agent can't use the file picker. Set the file input from JavaScript with a `DataTransfer` holding the SVG `File`, then fire `change`.
+
+#### After Create Product (every 3D template)
+- Look for a part still in edit mode with a **Save Part** button, usually a `CODE [Automatic]` part. A black "Waiting for a processes to finish to save part" toast means one was skipped. Click its **Save Part**.
+- **To really save the estimate:** go to **Step 3 Finalize Estimate**, pick a **Reason For Editing** (e.g. Quote Review), then click **Save Estimate**. On 30 Nov a manually added part was missing after an earlier save, but it stuck after this route. Reopen the estimate and check each product total.
 
 ### 5.19 Pylon signs (Tristan, 30 Nov 2026)
 - **We don't quote large pylons any more.** They're low margin and high risk, and we never win the work.
@@ -1106,7 +1165,7 @@ The **3D Letters** tool needs an SVG cutfile to create face, back and returns (5
 How to make it:
 1. **Get the best source:** the customer's file, then the SVG from their website, then the largest PNG/JPG (website, social media, Google listing), then a photo of the existing sign.
 2. **Trace or draw:**
-   - Simple logos (lettering and solid shapes): trace with the project tool `/mnt/project-files/corebridge/tools/logo-to-svg.py`. The command is `python logo-to-svg.py logo.png out.svg --width-mm 1200` (needs `pip install potracer pillow`). It crops to the artwork, keeps the proportions and writes the width, height and viewBox in **mm**. Use `--upscale 3000` for small images and `--invert` for light-on-dark logos. Tested on 29 Nov with a sample logo: clean letter and ring shapes, holes kept.
+   - Simple logos (lettering and solid shapes): trace with the project tool `/mnt/project-files/corebridge/tools/logo-to-svg.py`. The command is `python logo-to-svg.py logo.png out.svg --width-mm 1200` (needs `pip install potracer pillow`). It crops to the artwork, keeps the proportions and writes **Illustrator-style pt units** (1 unit = 1 pt, no mm width/height), because the installed 3D tool misread mm-unit SVGs (see 5.18). Use `--upscale 3000` for small images and `--invert` for light-on-dark logos. Tested on 29 Nov with a sample logo: clean letter and ring shapes, holes kept.
    - Lettering-only logos: rebuild the text from the matching (or nearest) font as outlined paths. That's cleaner than tracing.
    - Complex or photographic logos (gradients, fine detail): trace the shapes that would be cut, and tell the salesperson the face print would be a digital print instead.
 3. **Make it cutfile-ready:**
