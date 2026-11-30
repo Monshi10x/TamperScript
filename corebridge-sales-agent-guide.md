@@ -790,7 +790,7 @@ Gaps to fix by hand:
 
 #### Making the SVG
 - Use the customer's vector file if they have one. Otherwise redraw it (12.6), or for plain lettering run `/mnt/project-files/corebridge/tools/text-to-svg.py "TEXT" 300 out.svg` (needs `pip install fonttools`, any `--font file.ttf`). Add `--sheet 1800 500` for a push-through face with cut-outs.
-- **Units matter.** Write the SVG like Illustrator does: **1 unit = 1 pt, no mm width/height.** An SVG with `width="1270mm"` and the viewBox in mm was read at **1/2.83 scale** (path 1,887 mm instead of 5,348 mm) by the installed script. Both project tools now write pt.
+- **Units:** the current TamperScript reads both Illustrator-style SVGs (1 unit = 1 pt) and SVGs with mm `width`/`height`. On 30 Nov an mm-unit SVG was read at 1/2.83 scale, but that was because Tristan's installed copy was **out of date**, not a lasting bug. If sizes come out about 2.83× too small, the installed script is probably old, so tell the salesperson. The project tools write pt units, which work with every version.
 - **Always check the read-out** (Path Length, Shape Areas, Bounding) against the real size before creating the product.
 - A browser agent can't use the file picker. Set the file input from JavaScript with a `DataTransfer` holding the SVG `File`, then fire `change`.
 
@@ -1165,7 +1165,7 @@ The **3D Letters** tool needs an SVG cutfile to create face, back and returns (5
 How to make it:
 1. **Get the best source:** the customer's file, then the SVG from their website, then the largest PNG/JPG (website, social media, Google listing), then a photo of the existing sign.
 2. **Trace or draw:**
-   - Simple logos (lettering and solid shapes): trace with the project tool `/mnt/project-files/corebridge/tools/logo-to-svg.py`. The command is `python logo-to-svg.py logo.png out.svg --width-mm 1200` (needs `pip install potracer pillow`). It crops to the artwork, keeps the proportions and writes **Illustrator-style pt units** (1 unit = 1 pt, no mm width/height), because the installed 3D tool misread mm-unit SVGs (see 5.18). Use `--upscale 3000` for small images and `--invert` for light-on-dark logos. Tested on 29 Nov with a sample logo: clean letter and ring shapes, holes kept.
+   - Simple logos (lettering and solid shapes): trace with the project tool `/mnt/project-files/corebridge/tools/logo-to-svg.py`. The command is `python logo-to-svg.py logo.png out.svg --width-mm 1200` (needs `pip install potracer pillow`). It crops to the artwork, keeps the proportions and writes **Illustrator-style pt units** (1 unit = 1 pt), which every TamperScript version reads correctly (see 5.18). Use `--upscale 3000` for small images and `--invert` for light-on-dark logos. Tested on 29 Nov with a sample logo: clean letter and ring shapes, holes kept.
    - Lettering-only logos: rebuild the text from the matching (or nearest) font as outlined paths. That's cleaner than tracing.
    - Complex or photographic logos (gradients, fine detail): trace the shapes that would be cut, and tell the salesperson the face print would be a digital print instead.
 3. **Make it cutfile-ready:**
