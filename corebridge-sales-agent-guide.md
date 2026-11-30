@@ -627,6 +627,12 @@ Tristan's left-side menus work out most of the details. Follow these rules when 
 **Powdercoating acrylic-face boxes (tool not finished):**
 - The boxes are welded to size, so the powdercoater charges the **full face m²** on the "coat only" option.
 - For now, **delete the powdercoat item the tool creates** and add the **powdercoating part manually**, using the full face area in m².
+- **Add the cappings too.** They need powdercoating as well, usually 25×25×1.6 aluminium angle. Add the capping's **outer face area**, two 25 mm legs (0.05 m) × the capping length (the perimeter).
+- **Double-sided acrylic boxes still count one face area**, plus the cappings on both faces.
+- **Flex-face boxes:** the powdercoat area is only the **side capping (150 mm deep) × its overall length** in linear metres.
+- **Put the working in the part notes**, as Tristan does, e.g. `Face 2.4 x 1.2 = 2.88 m2 + capping 7.2 lm x 0.05 = 0.36 m2 = 3.24 m2 coat only`.
+
+**Back stays (Tristan, 30 Nov 2026):** a lightbox that sticks up **more than 600 mm above a roof** needs **50×50×3 RHS aluminium back stays, about every 1 m** of width, anchored back to the roof. Add the RHS parts (lengths to suit, flag `?`), plus fabrication and install time.
 
 **Welding time:** this is a best guess. Flag it `?`, and the salesperson confirms it.
 
@@ -676,19 +682,19 @@ Tool total $3,129.21. After the powdercoat fix: **$3,203.83 ex GST**.
 **Powdercoat fix, step by step (acrylic boxes):**
 1. Delete the tool's `[PAINTING] Powdercoat` part. Its × shows an in-page "Are you sure…" box; click **Yes**. The tool only prices the box sides: (W×D×2 + H×D×2) m² × $35 + $25, × 1.6.
 2. **+ Add Part**, search `powder`, pick **Outsource - (sqm) - Powdercoating (ACE) Coat Only**. The other options are Blast & Coat, Blast & Prime & Coat, Prime & Coat, (ea) and (total).
-3. Set **Square Meters = full face area** (W × H in m; 2.4 × 1.2 = 2.88). Description `[PAINTING] Powdercoat - full face 2.88m2 (Coat Only)`, then **Save Part**. The result was $109.44 cost and **$175.10** retail.
-4. For a double-sided box, ask the salesperson whether it's one face area or two. Flag it `?`.
+3. Set **Square Meters = full face area + capping outer face area**. In the test I entered the face only (2.4 × 1.2 = 2.88), which gave $109.44 cost and **$175.10** retail. By Tristan's rule it should be 2.88 + 7.2 lm × 0.05 = **3.24 m²**. Description e.g. `[PAINTING] Powdercoat - face + capping 3.24m2 (Coat Only)`. Put the working in **Part Notes**, then **Save Part**.
+4. Double-sided box: one face area, plus the capping on both faces (2 × perimeter × 0.05).
 
 **Test 2: flex face, 4000 × 1500, 150 SS Flexface, Flexface Banner.** Same LED, welding, install and artwork settings. Product "LIGHTBOX (Flex-face Banner Type) - IH", **$5,224.05**:
 - [FACE] banner (MMT lightbox illuminated) $952
 - [BOX] Extrusion: Flexface 150 box $877, capping $314, sailtrack $121
-- 6 supports $135; powdercoat $132 (tool's own; Tristan's full-face rule is for welded acrylic boxes)
+- 6 supports $135; powdercoat $132 (the tool's own figure). By Tristan's rule the flex area is the side capping only: 0.15 × 11 lm = **1.65 m²** coat only, so check the tool's figure against that and replace it the same way if it differs.
 - [LED] ACM panel $482, 270 LEDs $413, 2 transformers $280, LED production about 225 min $506
 - Welding $270, artwork $203, install $540
 
 **Flagging guesses:**
 - Change the description in the part header box and press **Tab** (it saves on change), e.g. `? [PRODUCTION] WELDING PRODUCTION (2h best guess)`. Any `?` in a description turns the part header **red** for review.
-- **Don't click the blue "Update" button next to the description.** It's a TamperScript button that **resets the description to the part name**. It isn't a save.
+- The blue **"Update"** button next to the description **copies the part's own name into the description** (TamperScript). It's there so parts aren't left blank. It doesn't save anything, and it **overwrites** whatever you typed, so don't click it after writing a custom description.
 - Flex face takes longer to make and install, so give it more install time than an acrylic box of similar size, and flag it.
 
 ### 5.16 Capral (custom aluminium)
