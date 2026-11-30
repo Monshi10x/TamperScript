@@ -638,6 +638,9 @@ Laminate options seen: 3M Vehicle Longterm 8V 3H (3M 8528), Mediumterm 8V 2H (3M
 13. Customer search is partial-match. Confirm exact names.
 14. Required-field errors show as red "required" text, not pop-ups.
 15. Set the most relevant Product Category on every product (3.7).
+16. **Minimum order $300 + GST.** If the total is under it, bring it up to the minimum and suggest extra quantity to the salesperson.
+17. **Artwork about 1.5 h** per sign (1 h artwork + 0.5 h print files). Adjust for many variations, and consider a separate artwork item.
+18. **Removal:** Removal quick product + best-guess time. Add a JJ Richards bin part per bin load for large or steel items.
 16. Screenshot masking hides values. Read them via JS when needed.
 17. Avoid Delete/Cancel buttons: they can open blocking confirm dialogs.
 18. Number boxes in tools and prompts are often pre-filled (EWP Days of Use = 1, vehicle install minutes). Select all before typing, then check the resulting part.
@@ -681,7 +684,8 @@ Laminate options seen: 3M Vehicle Longterm 8V 3H (3M 8528), Mediumterm 8V 2H (3M
    - Simple stock items (A-frames, flags, pull-up banners, frames, corflute faces) → **+ Add Quick Product**
    - EWP → **Add Spidey / Add Scissor**
 5. Fix each product's name and location, and set the **most relevant Product Category** (3.7). **Enter a best-guess install time and crew size** for each product (section 5 intro: size, access, surface), check artwork time and quantities, and prefix anything uncertain with `?`.
-5a. Add any relevant **Other Info** items (Removal, Sign Approvals, Illuminated Signage…), then move **OTHER INFORMATION - Standard** and the other Other Info items to the **end** of the quote.
+5a. Check the **$300 + GST minimum order** and that artwork is about **1.5 h** (or split into its own item). Add **Removal** (quick product, best-guess time, plus a JJ Richards bin per load for big or steel items) if an old sign comes down.
+5b. Add any relevant **Other Info** items (Removal, Sign Approvals, Illuminated Signage…), then move **OTHER INFORMATION - Standard** and the other Other Info items to the **end** of the quote.
 6. If installing on site, add EWP first, then the Travel tool last (Divide By $ Percentage) so it spreads over every product.
 7. Check each product's **Product Summary** (customer-facing text). Step 3 → check follow-up date, delivery method, addresses → **Save Estimate**. Use **Print Estimate** to check the PDF the customer would get (it doesn't send anything).
 8. Report back to the human: QT number, link (`Order.aspx?OrderId=…`), each product with its price, total ex/inc GST, and any assumptions. **Do not email the estimate.** The human sends it.
@@ -708,10 +712,15 @@ Answered by Tristan (30 Nov 2026):
 - **Product Category:** always assign the most relevant category from the list (3.7).
 - **Scissor lift:** transport is included for now (a travel charge comes to the tool later). Over 30 km round trip, add fuel, because towing about doubles normal fuel use (5.10).
 - **Billboard legs in-ground:** normally 600 mm deep × 200 mm wide; signs 3–4 m tall need 1 m deep × 200 mm wide (5.13).
+- **Minimum order value: $300 + GST**, whether it's one sticker or more. If a quote comes in under that, quote it at the minimum. Where it makes sense, suggest a higher quantity to make up the difference (e.g. more stickers for the same $300), and note it for the salesperson.
+- **Overtime install:** extra install modifiers exist for **time and a half** and **double time**. They're very rarely used: only for shopping centres where the shop isn't hoarded up, or when centre management asks for after-hours work. No weekend work as a rule. Only use them when the enquiry says so, and flag it `?`.
+- **Removal of old signage:** use the **Removal** quick product with a best-estimate time (the team reviews it). The removal item already says additional time will be on-charged. For large items or steel that must be cut up and binned, add the **JJ Richards bin** part, one per bin load.
+- **Artwork time:** usually **1.5 h** for most signage (1 h artwork including a minor change, plus 0.5 h print files). Allow more for many variations or designs. Artwork is sometimes shown as a **separate item**, so one product doesn't look too expensive.
 - **Discount helper (10):** not finalised. Tristan wants a different look and will fold it into a planned invoice redesign. It is **not installed**, so don't rely on it on real quotes. Leave it as it is for now.
 
 Still open:
-- None at the moment (30 Nov 2026). Ask the salesperson when a new situation isn't covered.
+- **Still to be taught by Tristan (pending):** the LED and Lightbox tools, POS, Capral, the other Panel Signs templates (aluminium, opal acrylic lightbox face, clear acrylic, foam PVC, Signwhite, corflute) and the other 3D Letters templates (front-lit, halo-lit, 10/20 mm acrylic, push-through box, cut ACM with vinyl). Until then, flag any product made with these tools `?` and tell the salesperson it needs extra checking.
+- Ask the salesperson when a new situation isn't covered.
 
 ---
 
