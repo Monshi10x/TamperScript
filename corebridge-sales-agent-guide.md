@@ -29,6 +29,7 @@ Existing sandbox records (safe to reuse or extend):
 - Estimate **QT-22169** (OrderId 19392): A-frame converted from Quick Price
 - Estimate **QT-22170** (OrderId 19393): round 2 and 3: SVG 3D letters, flag, pull-up banner, A-frame faces, EWP boom + scissor, travel split, vehicle graphics, billboard (post and panel), Compare laminate options, ACM panel with a frame
 - QT-22169 Product 3 (15% discount, multi-quantity, discount graphic) is the test bed for the discount helper (10).
+- Estimate **QT-22190** (OrderId 19414): vehicle graphics, Isuzu D-Max 2020 crew cab from a to-scale custom SVG, Orafol vs 3M option (5.12)
 - Estimate **QT-22171** (OrderId 19394): **Clone Estimate** of QT-22169 with default options, plus the test quick product.
 - The test quick product "TEST - Agent quick product (A-frame 600x900)" was **deactivated** on 28 Nov at Tristan's request (it now sits under Products → Inactive Products).
 
@@ -541,28 +542,91 @@ Test: `AFRAME - 600x900 (2x Replacement Face - ACM)` = **$253.77**: ACM Primer (
 5. **Set As Install Address** writes the install address onto the estimate. The panel then re-draws, so take a fresh look before the next click.
 6. **Create → Divide By $ Percentage** (usual) adds a `TRAVEL [Automatic]` part (Travel IH minutes) to each included product **in proportion to its price**. **Create → Split Equally** gives each product the same share. Test: about $192 of travel split as +$122.45 (3D letters), +$20.53 (flag), +$30.86 (pull-up), +$18.31 (A-frame faces), with nothing on the EWP products.
 
-### 5.12 Vehicle graphics (Vehicles tool)
-Layout: **Total Quantity**; **Vehicle Template** (Required ☑, "Use Vinyl Specifics in wording"); **Choose Template**: Standard / Custom.
-- **Vehicle Type** (Standard): Ute - Ford Ranger 2022, Mazda BT50 Double / Space / Single Cab, Toyota Hilux Double / Single Cab 2020; Sedan - Toyota Camry; SUV - Rav 4, Mazda CX3 2018, CX5 2021; Van - Toyota Hiace 2019, Ford Transit SWB 2024, LDV G10; Hatch - Toyota Corolla 2022 (plus a "test" entry, ignore it). Custom images: Carola / Ranger / Tucson.
-- **Predefined Templates**: Single Door, Double Door, Single Door + Tray Package, Double Door + Tray Package, Full Wrap. Single Door gives rows "Driver Door" and "Pass Door", 1050 × 570 each.
-- **Rectangle rows**: Description, Qty, W, H, then material. Buttons per row: **3M** (3M IJ180mC-10 wrap vinyl + 3M 8518 laminate: for curves, wraps, rivets) or **Py** (Polymeric Orafol 3651GRA + Oraguard 215G: flat areas, the cheaper option). App Tape defaults to Low Tack TransferRite. X deletes the row.
-- **Rectangle types** (right-hand toolbar): **+ Vinyl** (vinyl rectangle on the body, pink in the drawing), **+ Oneway** (one-way vision for windows), **+ Panel** (rigid panel, magenta: adds ACM Primer/Primer 3 mm + print + lam, 600 × 600 by default, App Tape None), **+ Tray Back** ("Tray Back Panel" 1800 × 300), **+ Tray Sides** ("Tray Sides Panel", qty 2, 2500 × 300), **+ Images**, **SVG Convert**, **+ Copy Template**.
-- Lower blocks: **Production** (auto time, Modifiers), **Install** (Qty, Outsourced, Install Rate default "Install 1 Person (Min) $135/h", minutes/hours/days, Quick Lookup), **Artwork** (Required, mins/hours/days, Create in New Product).
-- Display toggles at the bottom (Measurements, Quantity, Description, Background, Images, Rectangles, Handles; Layout Vertical/Horizontal split). Then **Create Product**, and wait about 60–90 s.
+### 5.12 Vehicle graphics (Vehicles tool) (rewritten 1 Dec 2026 with Tristan's rules and a full custom-template test)
 
-Test (Ford Ranger 2022, Single Door: Driver Door 3M, Pass Door Py, Panel 600×600, Tray Back 1800×300, Tray Sides 2 × 2500×300; install 120 min; artwork 30 min) → product "Vehicle Graphics" **$1,057.78**:
-| Part | Price |
-|---|---|
-| 3M IJ180mC-10 vinyl 0.5985 m² + 3M 8518 lam | $39.50 + $35.91 |
-| Polymeric 3651GRA 0.5985 m² + 215G lam | $25.50 + $15.08 |
-| ACM Primer/Primer 2.4 m² (all panels) + 3651GRA + 215G | $160.80 + $102.24 + $60.48 |
-| App tape (Medium Tack TransferRite) 1.197 m² | $10.77 |
-| Production 2 h (auto) | $270.00 |
-| Install 120 min, 1 person $135/h | $270.00 |
-| Artwork 30 min | $67.50 |
-- Like the 3D tool, parts show the side of an equal-area square (e.g. 773.63 × 773.63 for 0.5985 m²), not the real panel size.
-- **Gotcha:** the Install Minutes box already held a value (160). Typing 120 made it **160120 minutes = $360,270**. Always check the Install part after Create Product. Fix it with Edit Part → Install IH Minutes.
-- Rename the product with the vehicle and location, e.g. `[Ford Ranger 2022] Vehicle Graphics - Doors + Tray`, and set category Vehicle Graphics (or Vehicle Graphics : Trays).
+#### Owner rules (Tristan, 1 Dec 2026)
+- **Two things make or break a vehicle quote:** the **right vinyl in the right amount**, and the **install time**.
+- **Wraps = 3M.** Anything that has to contour into recesses, wrap edges, go over rivets or compound curves uses **3M cast wrap film** (3M IJ180mC-10 + 3M 8518 laminate: the **3M** button on a row). It's heated in so it stays in the recesses.
+- **Flat areas = Orafol polymeric** (Orafol 3651GRA air-release + Oraguard 215G gloss laminate: the **Py** button). It's the cheaper option, for door logos, flat panels, tailgates and flat van sides.
+- **Never mix 3M and polymeric on one vehicle.** Choose one for the whole vehicle. If any part of the job needs 3M (a wrap, a bumper, a curved panel), set **every** row to 3M.
+- **Install time is always entered by hand** (as for every product, see 5 "Install time"). Don't trust the template default.
+- **Template first:** if the Vehicles tool has no template for the vehicle, or nothing close, find one on **Signarama images** (below). Otherwise google the vehicle's **spec sheet** (length, height, wheelbase), draw an SVG to scale and import it with **+ Images**.
+
+#### What to collect from the customer
+Make, model, **year**, body (single / space / dual cab, van wheelbase and roof height, tray or tub), **colour** of the vehicle, coverage wanted (doors only, doors + tailgate, half wrap, full wrap, rear window), artwork/logo files, whether old graphics need removing, and how many identical vehicles (fleet). Add these to the one all-inclusive info request (12.5) if missing.
+
+#### Tool layout
+Open **Vehicles** in the left tool bar. The window has a left pane (settings and rows) and a right pane (drawing), plus a right-hand strip of buttons.
+- **Total Quantity**: number of identical vehicles.
+- **Vehicle Template** block: Required ☑; **Use Vinyl Specifics in wording** (adds a "Specific Materials Used" list to the customer text; off by default).
+  - **Standard or Custom.** *Standard* gives **Vehicle Type** + **Predefined Templates**. *Custom* gives **Custom Template**: `Custom Image` (blank canvas, use this with + Images), `Carola`, `Ranger`, `Tucson` (backgrounds only, no rows).
+  - Standard vehicle types (Art Station templates, true size): Ute - Ford Ranger 2022; Ute - Mazda BT50 Double Cab 2020 / Space Cab 2011 / Single Cab 2020; Ute - Toyota Hilux Double / Single Cab 2020; Sedan - Toyota Camry; Sedan - Toyota Rav 4; Sedan - Mazda CX3 2018 / CX5 2021; Van - Toyota Hiace 2019; Van - Ford Transit SWB 2024; Van - LDV G10; Hatch - Toyota Carola 2022. Ignore the `test` entry.
+  - Predefined templates: only the **Ranger** has all five (Single Door, Double Door, Single Door + Tray Package, Double Door + Tray Package, Full Wrap). Every other vehicle only has **Single Door**.
+- **Rows** (one per rectangle on the drawing): Description, Qty, Width mm, Height mm, **3M** / **Py** buttons, Vinyl, Laminate, App Tape, red **X** to delete. Panel rows also show a **Panel** tick.
+- Right-hand buttons: **+ Vinyl** (600×600, polymeric + gloss + Medium Tack app tape, red), **+ Oneway** (600×600, Vehicle Oneway 60/40 Clear Focus + 3M 8518, no app tape, green: rear and side windows), **+ Panel** (600×600 ACM Primer/Primer 3 mm + vinyl + lam, magenta), **+ Tray Back** (1800×300 panel), **+ Tray Sides** (2 × 2500×300 panels), **+ Images** (import an SVG/PNG/JPG), **SVG Convert** (opens cloudconvert.com EPS→SVG in a new tab), **+ Copy Template** (copies the rectangles as JSON to the clipboard).
+- Drawing: scroll to zoom, drag the background to pan, drag a rectangle to move it, drag its blue handles to resize it (the row's W/H follow). Right-click a rectangle for **Rectangle Options** (Target Width/Height → **Calc Scale**, **Apply Saved Scale**, Delete). Right-click an image for **Image Options** (Copy, Paste, Reset Size, **Copy Target Scale**, **Apply Copied Scale**, Delete). Right-click the background for Width/Height Scale.
+- Lower blocks: **Production** (Qty, Total/Each, Mins/Hours/Days, Modifiers), **Install** (Qty, Total/Each, Is Outsourced, **Install Rate**, Install Minutes/Hours/Days, **Quick Lookup** with a Vehicles list, Travel rate/time), **Artwork** (Required, Mins/Hours/Days, Create in New Product).
+- Display toggles at the bottom: Show Measurements / Quantity / Description / Background / Images / Rectangles / Handles, Layout (Vertical or Horizontal split). Then **Create Product**.
+
+#### How the tool prices (read from the script, confirmed in the test)
+- Coverage area per row = Qty × W × H. Rows with the **same vinyl + laminate + panel** are **grouped into one part** each (vinyl, laminate, panel sheet), sized as an equal-area square (e.g. 1.44 m² shows as 1200 × 1200 mm). The part text lists every row: `x2 @ 850mmW x 450mmH (Front doors - logo)`.
+- **App tape is one part for all rows** whose App Tape isn't `None`, always priced as Medium Tack TransferRite, whatever tape the row shows.
+- The tool prices **exactly the rectangles you draw**. It adds no bleed, wrap-around or wastage. Draw each rectangle to the **real piece you'll print**, including any wrap into door shuts or around edges.
+- The first part is an **Order Serialization** part holding the whole drawing and settings, so the drawing can be reopened later. Leave it in place.
+- Product name is set to `Vehicle Graphics`, and the **Product Summary** is written automatically: "High quality Vehicle Graphics, Coverage Includes:" (one bullet per row description), then "Vehicles must be brought in clean where graphics are applied, or an additional cleaning charge of $95/h+gst will be applied". **Write row descriptions the customer can read** (e.g. "Front doors - logo (both sides)"), because they print on the quote.
+
+#### Gotchas
+- **Defaults carry over.** The tool opens on Ford Ranger / Single Door, which sets **Production 2 h** and **Install 160 min**. Switching to Custom or another vehicle **keeps** those numbers. Always set Production and Install yourself.
+- Number fields look empty in screenshots but hold values (pre-filled). Select all before typing, then check the parts after Create Product (an earlier test turned 160 + 120 into 160120 minutes).
+- Templates' Install Rate is `Install 1 Person (Min) $135/h`. Change it to **`Install 1 Person Vehicle Graphics (Min) $135/h`** (same price, correct label), or a 2-person rate for a wrap with two installers.
+- The window **doesn't clear** after Create Product. That's handy for an option (switch 3M/Py and Create again), but clear or change the rows before starting a different vehicle.
+- Create Product takes about 30–60 s. Wait for "Done." before touching the estimate.
+- **+ Images reads an SVG's size from its `width`/`height` attributes.** They must be in **mm** (`width="5265mm" height="1790mm"`) for the image to come in at true size (96 dpi conversion back to mm). An SVG with only a viewBox, or in px/pt, comes in at the wrong size. A PNG/JPG comes in at 1 px = 1 mm and must be scaled (below).
+
+#### Path A: the tool has the vehicle (or a close one)
+1. Standard → Vehicle Type → Predefined Template (Single Door, or for a Ranger one of the packages / Full Wrap).
+2. Check every row against the job: delete rows not wanted, add rows (+ Vinyl, + Oneway, + Panel, + Tray Back/Sides) and drag/resize them over the coverage areas. Type real sizes into W/H.
+3. Press **3M** or **Py** on **every** row (one system per vehicle).
+4. Set Production, Install (rate + minutes), Artwork. Create Product.
+
+#### Path B: find a template on Signarama images (preferred when the tool has nothing close)
+- Site: **https://images.signarama.com.au** → **Template finder** (top right). Tristan's Chrome is already signed in (the account is the franchise's; the password is never written into this guide or any file).
+- Pick **Select Region**: **Mr Clipart (EU)** (has the Australian utes: Isuzu D-Max, Toyota, Ford, Hyundai and so on) or **Art Station (US)** (the same family as the tool's built-in templates). Then Brand → Model → **GO**. Results show each year/version; open one for its details page.
+- The details page gives the **spec**: views (front, top, rear, side), **scale 1:20**, formats **CDR | AI | DXF | EPS** (no SVG), build year, **length, width, height, wheelbase**, body (e.g. "Conventional Crew Cab, 4-Doors"). Example: ISUZU D-Max (2020), image ID isuzu068: L 5265, W 1870, H 1790, WB 3125 mm.
+- **The year shown is the model's release year.** A vehicle bought later uses the template of its release year (pick by body shape, wheelbase and doors, not purchase year).
+- **Download** uses the shop's franchise subscription. **Ask the salesperson before downloading** (it's a download, and it may count against the subscription). The file lands on the salesperson's PC, so they (or an agent with folder access) convert it: open the AI/EPS, **scale 2000 %** (1:20 → 1:1), export SVG with mm units (or use **SVG Convert** / cloudconvert EPS→SVG, then set the SVG's width/height to the real mm size). Then **+ Images**.
+- Even without downloading, the details page's dimensions are enough for Path C.
+
+#### Path C: spec sheet → to-scale SVG (agents can do this alone)
+1. Google the manufacturer's spec sheet (or use the Signarama images details page): overall length, height, wheelbase, overhangs, and door/tub/tray sizes if listed.
+2. Draw a simple side profile SVG **in mm with width/height in mm**, e.g. `width="5265mm" height="1790mm" viewBox="0 0 5265 1790"`: body outline, windows, door seams, wheels at the right wheelbase. Name it `<Customer>_<Quote>_<Make-Model-Year-Body>_side_<L>x<H>mm_v1.svg` and deliver it as a file (no NAS access, see 12.6). Example: `/mnt/project-files/corebridge/svg/Testing_ISUZU-DMax-2020-crewcab_side_5265x1790mm_v1.svg`.
+3. Vehicles → Standard or Custom = **Custom** → Custom Template = **Custom Image** → **+ Images** → pick the SVG. It appears at true size (check: the image is as wide as the vehicle length).
+   - An agent driving the browser can't use the Windows file dialog. Set the file on the hidden `input[type=file]` inside `#Vehicle` from page JavaScript: build a `File` from the SVG text, put it in a `DataTransfer`, assign `input.files`, and dispatch a bubbling `change` event. (Tested 1 Dec 2026.)
+4. **Scaling a raster or wrongly sized image:** draw a + Vinyl rectangle over a known dimension (e.g. the wheelbase), right-click it → Rectangle Options → type the real size in **Target Width/Height** → **Calc Scale** → right-click the image → **Apply Copied Scale**. Or right-click the background → Width/Height Scale → Apply Scale.
+5. Add rectangles for each coverage area, set W/H/Qty/Description, press 3M or Py on every row, then Production / Install / Artwork → Create Product.
+
+#### Test: Isuzu D-Max 2020 crew cab, custom SVG (QT-22190, Testing, 1 Dec 2026)
+Rows: Front doors logo 2 × 850×450, Rear doors phone/web 2 × 700×250, Tailgate 1 × 1300×250 → **1.44 m²**. Production 45 min, Install 75 min (1 person vehicle rate), Artwork 30 min.
+
+| Part | Orafol polymeric (Py) | 3M (option) |
+|---|---|---|
+| Vinyl 1.44 m² | 3651GRA $42.60/m² = $61.34 | IJ180mC-10 $66/m² = $95.04 |
+| Laminate 1.44 m² | 215G $25.20/m² = $36.29 | 3M 8518 $60/m² = $86.40 |
+| App tape (Medium Tack) 1.44 m² | $12.96 | $12.96 |
+| Production 45 min @ $135/h | $101.25 | $101.25 |
+| Install 75 min @ $135/h | $168.75 | $168.75 |
+| Artwork 30 min | $67.50 | $67.50 |
+| **Product total (ex GST)** | **$448.09** | **$531.90** |
+
+3M costs about **$58/m² more** than polymeric (vinyl + laminate). On a full wrap (often 15–25 m² of film) that difference is large, so quote 3M only where the shape needs it, and then for the whole vehicle.
+
+Earlier test (27 Nov, QT-22170): Ford Ranger 2022 Single Door, mixed rows + panels → $1,057.78. That test mixed 3M and polymeric rows, which is **not** how we quote (see owner rules).
+
+#### Finishing the vehicle product
+- Rename: `[Make Model Year Body] Vehicle Graphics - <coverage>`, e.g. `[Isuzu D-Max 2020 Crew Cab] Vehicle Graphics - Doors + Tailgate`. Prefix `?` while the install time or sizes are guesses.
+- Category: **Vehicle Graphics** (decals), **Vehicle Graphics : Vehicle Graphics wraps** (part/full wrap), **Vehicle Graphics : Trays** (tray panels), **Vehicle Graphics : Vehicle Graphics - Oneway Vision**, **Vehicle Graphics : Vehicle Graphics RTA** (cut lettering).
+- Add **Other Info → Vehicle Graphics** (and **Removal Vehicle Graphics** + Install ▾ **REMOVAL - VEHICLE GRAPHICS** if old graphics come off). Keep Other Info items last.
+- An upgrade option (3M vs polymeric, or a bigger coverage) is a second product built the same way. Name it "(option)" so the salesperson can present it.
 
 ### 5.13 Billboards / post and panel (Billboard tool)
 Left panel blocks, top to bottom:
