@@ -301,7 +301,7 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 - **+ Add Part**: SELECT PART catalogue (3.3).
 - **Artwork**: adds **"Artwork and Print Files"** with Minute / Hours / Days (8h) and Part Notes. Enter the time and click **Save Part**. 15 min = **$33.75** (same rate as Production: $135/h).
 - **Install - IH (ea) ▾ / Install - IH** + : adds an in-house install part (enter minutes by hand, always).
-- **Production (ea) ▾ / (total)** + : adds a production-time part. 15 min = $33.75. "(ea)" is multiplied by Product Quantity and "(total)" is a fixed amount for the job.
+- **Production (ea) ▾ / (total)** + : adds a production-time part. 15 min = $33.75. "(ea)" is multiplied by Product Quantity and "(total)" is a fixed amount for the job. **Default to (ea)** for install and production (see section 5 intro).
 - **Router (ea / total)** + and **Painting (ea / total)** + : same pattern for router and paint time.
 - **Vinyl combo ▾** + : adds a vinyl + laminate pair (options listed in 3.3).
 - **@**: adds a $0 "No Cost Part" named `@` (yellow heading). Rename it, e.g. `@ SIGN 2 – REAR`.
@@ -388,7 +388,7 @@ A vertical tool bar appears on the left of Create Estimate (Step 2) and Quick Pr
    - **Gotcha:** Product Name is **pre-filled** with the template name (e.g. "ACM Panel Sign", "3D Fabricated Nonlit Letters") even when it looks empty in screenshots. If you click and type, your text gets inserted into the middle ("ACM PaTEST ACM Signnel Sign"). Select all (Ctrl+A) before typing, or leave the default and only fill Location.
 4. Fill **SIZE** (Qty, Width mm, Height mm; there's an A4… preset button and a ⚙) or the **SVG CUTFILE** row.
 5. Red **"Requires Your Input!"** badges mark components that need manual values (e.g. Laser Weld Production time). Expand them and fill them in.
-6. Expand components to check defaults. Material selectors are searchable dropdowns. Each production block has Required ☑, Qty, Total-or-Each, Mins/Hours/Days (8h), and ☰ Modifiers.
+6. Expand components to check defaults. Material selectors are searchable dropdowns. Each production block has Required ☑, Qty, Total-or-Each, Mins/Hours/Days (8h), and ☰ Modifiers. Keep production and install blocks on **Each** (time per item); don't switch them to Total.
 7. Click **Create Product ▶** (bottom of window). The script then builds the CoreBridge product part by part, which **takes 30–90 seconds**. Don't click elsewhere until the Parts Total stops changing. You'll see "Save Part" buttons flash while it works.
 8. Check the result in the estimate: part list, quantities, total. Fix the product name, location and category if needed.
 9. **A part can get stuck unsaved.** If a "Waiting for a process to finish to save part" toast stays up and one part still shows its PART PROPERTIES form at **$0**, scroll to it and click its **Save Part**. In testing, the ACM sheet of a framed panel was left at $0 until this was done.
@@ -447,6 +447,9 @@ Common rates seen in parts:
   - **Access:** height, whether an EWP is needed (add it, 5.10), parking or traffic, after-hours.
   - **Surface:** brick, render, glass, Colorbond or cladding, timber or posts. Harder fixing (masonry drilling, studs, spacers, templates for letters) takes longer.
   - **Removal** of an existing sign (add the REMOVAL - IH part and the Removal Other Info).
+- **Use "each", not "total", for install and production (Tristan, 2 Dec 2026).** Wherever possible, enter install and production time **per item** (`Install - IH (ea)`, `Production (ea)`, and **Each** in a tool's Total-or-Each box), so the time scales with Product Quantity. Example: 2 sets of letters at 90 min install each, not 180 min total. Use "total" only for genuine one-off time that doesn't repeat per item (e.g. a single colour match or a one-off setup).
+  - Tool gotcha (3D Letters, 2 Dec 2026): setting the INSTALL block to **Total** produced a plain `Install - IH` part with **no install rate** ($60 instead of $810). Leave it on **Each** and check the install part's rate after Create Product.
+  - To change an existing total part: add **Install - IH (ea)** (or Production (ea)) from the product footer, set rate + minutes per item, Save Part, then remove the old total part with its × (an in-page "Are you sure" box, click **Yes**).
 - Install rates: Install 1 Person (Min) $95/h, Install 2 Person (Min) $180/h, Install 1 Person for Signarama's (Min) $120/h, Install 1 Person Vehicle Graphics (Min) $135/h, **Install 1 Person (Min) $135/h** (default in panel templates), **Install 2 Persons (Min) $270/h** (default in Window tool), plus more.
 - Travel rates: Travel 1 Person $135/h, Travel 2 Person $270/h, Travel 1 Person $95/h, Travel 2 Person $135/h, Travel 1 Person Signarama $120/h, Travel 2 Person $240/h.
 - Typical markup on these products: about 2.4–2.8× cost.
@@ -925,6 +928,7 @@ Gaps to fix by hand:
 34. Clone Estimate's **Update Pricing To Current** and **Remove all Discounts** are ticked by default. Untick them to keep old prices or discounts.
 35. Styled discount text in a Product Summary is static unless the helper is installed (10). **Clone Estimate removes discounts by default but copies the summary text**, so open Edit Estimate (with the helper) or fix the text before printing a clone.
 36. The tick **"Display discount amount on Estimate/Invoice"** is the whole quote's **Show Product Discount** print option, not a per-product setting.
+37. **Install and production: use (ea) / Each, not total**, so time scales with Product Quantity. Use total only for one-off time (section 5 intro).
 
 ---
 
@@ -946,7 +950,7 @@ Gaps to fix by hand:
    - Bought-in print / promo → **POS**
    - Simple stock items (A-frames, flags, pull-up banners, frames, corflute faces) → **+ Add Quick Product**
    - EWP → **Add Spidey / Add Scissor**
-5. Fix each product's name and location, and set the **most relevant Product Category** (3.7). **Enter a best-guess install time and crew size** for each product (section 5 intro: size, access, surface), check artwork time and quantities, and prefix anything uncertain with `?`.
+5. Fix each product's name and location, and set the **most relevant Product Category** (3.7). **Enter a best-guess install time and crew size** for each product (section 5 intro: size, access, surface), **per item (ea), not total**, check artwork time and quantities, and prefix anything uncertain with `?`.
 5a. Check the **$300 + GST minimum order** and that artwork is about **1.5 h** (or split into its own item). Add **Removal** (quick product, best-guess time, plus a JJ Richards bin per load for big or steel items) if an old sign comes down.
 5b. Add any relevant **Other Info** items (Removal, Sign Approvals, Illuminated Signage…), then move **OTHER INFORMATION - Standard** and the other Other Info items to the **end** of the quote.
 6. If installing on site, add EWP first, then the Travel tool last (Divide By $ Percentage) so it spreads over every product.
@@ -981,6 +985,9 @@ Answered by Tristan (30 Nov 2026):
 - **Artwork time:** usually **1.5 h** for most signage (1 h artwork including a minor change, plus 0.5 h print files). Allow more for many variations or designs. Artwork is sometimes shown as a **separate item**, so one product doesn't look too expensive.
 - **Lightboxes, LED, Capral, Surcharge:** see 5.15 / 5.16 and section 4 (Surcharge is being discontinued).
 - **Discount helper (10):** not finalised. Tristan wants a different look and will fold it into a planned invoice redesign. It is **not installed**, so don't rely on it on real quotes. Leave it as it is for now.
+
+Answered by Tristan (2 Dec 2026):
+- **Install and production time: use "each", not "total", wherever possible** (`Install - IH (ea)`, `Production (ea)`, Each in tool blocks), so it scales with quantity. Total is only for genuine one-off time (section 5 intro).
 
 Still open:
 - **Taught 30 Nov 2026:** aluminium, clear acrylic, Signwhite, corflute (5.17); 10/20 mm acrylic, push-through, front-lit and halo-lit letters (5.18); pylons (5.19).
