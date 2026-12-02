@@ -1161,14 +1161,43 @@ async function setTravelTypeEa(productNo, partNo, value) {
     //await sleep(sleepMS);
     return partNo;
 }
+/**
+ * A pricing-template variable's input in a part, by the template's variable id.
+ * The input's DOM id is "data_id_" + its Id: that is the template VariableId on a newly added part, but the saved value's own Id
+ * once the quote has been saved and reloaded (e.g. data_id_611269 for Litres, VariableId 112). So match on the Knockout
+ * VariableId too, not just the DOM id.
+ */
+function getPartTemplateVariableInput(productNo, partNo, variableId) {
+    let partElement = document.querySelector("#ord_prod_part_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo));
+    if(!partElement) return null;
+    let inputs = partElement.querySelectorAll("[id^='data_id_']");
+    for(let i = 0; i < inputs.length; i++) {
+        if(inputs[i].id === "data_id_" + variableId) return inputs[i];
+        let variable = ko.dataFor(inputs[i]);
+        if(variable && variable.VariableId === variableId) return inputs[i];
+    }
+    return null;
+}
+/** Template variable 112 "Litres" (pricing template 103: [Part Rate] x [Total Quantity] x [Litres]), used by fuel and ink */
+const TEMPLATE_VARIABLE_LITRES = 112;
 //FUEL
 /** "Fuel - Diesel 1L" pricing template ([Part Rate] x [Total Quantity] x [Litres]): sets the Litres variable */
 async function setFuelLitres(productNo, partNo, value) {
-    let litresField = document.querySelector(Field.FuelLitres(productNo, partNo));
-    if(!litresField) throw new Error("Fuel Litres field (" + Field.FuelLitres(productNo, partNo) + ") not found - has the fuel part's pricing template changed?");
+    let litresField = getPartTemplateVariableInput(productNo, partNo, TEMPLATE_VARIABLE_LITRES);
+    if(!litresField) throw new Error("Fuel Litres field (template variable " + TEMPLATE_VARIABLE_LITRES + ") not found in part " + partNo + " - has the fuel part's pricing template changed?");
 
     ko.contextFor(litresField).$data.Value(parseFloat(value));
     console.log("set fuel litres " + partNo + " to " + value);
+    return partNo;
+}
+//INK
+/** HP Latex ink part (DirectPrint): uses the same Litres pricing template as fuel ([Part Rate] x [Total Quantity] x [Litres]) */
+async function setInkLitres(productNo, partNo, value) {
+    let litresField = getPartTemplateVariableInput(productNo, partNo, TEMPLATE_VARIABLE_LITRES);
+    if(!litresField) throw new Error("Ink Litres field (template variable " + TEMPLATE_VARIABLE_LITRES + ") not found in part " + partNo + " - does the ink part use the Litres pricing template (103)?");
+
+    ko.contextFor(litresField).$data.Value(parseFloat(value));
+    console.log("set ink litres " + partNo + " to " + value);
     return partNo;
 }
 //PAINT
@@ -1946,11 +1975,6 @@ var Field = {
     TravelTypeTotal: function(productNo, partNo) {
         return "#ord_prod_part_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo) + " #modifierDynamicDataView_" + getRealPartNo(productNo, partNo) + "_" + 2 + " #pnlInputPanel_List0 > select";//Find better solution rather than using first index.
     },
-    //--------FUEL-------//
-    /** Template variable 112 "Litres" (pricing template 103, used by "Fuel - Diesel 1L") */
-    FuelLitres: function(productNo, partNo) {
-        return "#ord_prod_part_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo) + " #data_id_112";
-    },
     //--------PAINTING-------//
     PaintLitresEach: function(productNo, partNo) {
         return "#ord_prod_part_" + getRealProductNo(productNo) + "_" + getRealPartNo(productNo, partNo) + " #data_id_547";
@@ -2101,7 +2125,7 @@ function initializeSetFunctionRetries() {
         "setArtworkTime", "setArtworkTimeEa", "setProductionTime", "setInstallTime", "setInstallTimeEa",
         "setInstallTimeMHD", "setInstallTimeMHDEa", "setInstallPartType", "setInstallPartTypeEa",
         "setTravelTime", "setTravelTimeEa", "setTravelTimeMHD", "setTravelTimeMHDEa", "setTravelType",
-        "setTravelTypeEa", "setFuelLitres", "setPaintLitresEach", "setPaintLitresTotal", "setPaintColourMatchTimeEach",
+        "setTravelTypeEa", "setFuelLitres", "setInkLitres","setPaintLitresEach", "setPaintLitresTotal", "setPaintColourMatchTimeEach",
         "setPaintColourMatchTimeTotal", "setPaintNumberCoatsEach", "setPaintNumberCoatsTotal",
         "setPaintSetupTimeEach", "setPaintSetupTimeTotal", "setPaintFlashTimeEach", "setPaintFlashTimeTotal",
         "setPaintSprayTimeEach", "setPaintSprayTimeTotal", "setRouterSetupTimeEach", "setRouterSetupTimeTotal",

@@ -121,10 +121,24 @@ class OrderHome {
       ];
       #defaultAttachmentBaseUrl = "https://raw.githubusercontent.com/Monshi10x/TamperScript/" + this.githubBranch + "/OrderHome/EmailAttachments/";
 
+      // Quote status automation: sending an estimate email moves its items to
+      // "QUOTE : Awaiting Customer Approval", which starts Corebridge's follow-up emails.
+      static QUOTE_AWAITING_APPROVAL_TEXT = "QUOTE : Awaiting Customer Approval";
+      // Quote statuses that are past the "sent" stage and must never be changed.
+      static QUOTE_STATUSES_TO_KEEP = ["QUOTE : Awaiting Customer Approval", "QUOTE : Approved", "QUOTE : Cancelled"];
+      #markAwaitingApprovalCheckbox = null;
+      // Set when Send is clicked with the tick box on; acted on only once Corebridge reports the email sent.
+      #quoteStatusPendingSend = false;
+      #statusUpdateInProgress = false;
+
       constructor() {
             const defaultTemplateBaseUrl = "https://raw.githubusercontent.com/Monshi10x/TamperScript/" + this.githubBranch + "/OrderHome/EmailTemplates/";
             this.#templateBaseUrl = window.ORDER_HOME_TEMPLATE_BASE_URL
                   || defaultTemplateBaseUrl;
+
+            // Registered once. Capture phase runs before the Send button's inline onclick.
+            document.addEventListener("click", (e) => this.onSendEmailClickCapture(e), true);
+            this.patchSendEmailComplete();
 
             this.start();
             setInterval(() => this.tick(), 100);
@@ -212,6 +226,7 @@ class OrderHome {
                   if(this.#emailTemplateContainer) {
                         deleteElement(this.#emailTemplateContainer);
                         this.#emailTemplateContainer = null;
+                        this.#markAwaitingApprovalCheckbox = null;
                   }
             }
       }
@@ -293,6 +308,10 @@ class OrderHome {
 
             templateColumn.appendChild(header);
             templateColumn.appendChild(buttonContainer);
+            const quoteStatusContainer = this.buildQuoteStatusOption();
+            if(quoteStatusContainer) {
+                  templateColumn.appendChild(quoteStatusContainer);
+            }
             templateColumn.appendChild(effectsContainer);
 
             attachmentColumn.appendChild(attachmentsContainer);
@@ -329,6 +348,227 @@ class OrderHome {
                   contentArea.focus();
                   contentArea.dispatchEvent(event);
             }, parent);
+      }
+
+      getPageWindow() {
+            return typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
+      }
+
+      /**
+       * Reads the product status dropdowns. Only estimates offer the
+       * "QUOTE : Awaiting Customer Approval" option, so orders return isEstimate: false.
+       */
+      getQuoteStatusPlan() {
+            const items = [];
+            document.querySelectorAll("select.selectDdOrderProductStatus").forEach((select) => {
+                  const awaitingOption = Array.from(select.options).find((option) => option.text.trim() === OrderHome.QUOTE_AWAITING_APPROVAL_TEXT);
+                  if(!awaitingOption) {
+                        return;
+                  }
+                  items.push({
+                        id: select.id,
+                        awaitingValue: awaitingOption.value,
+                        currentText: select.options[select.selectedIndex]?.text.trim() || "",
+                        disabled: select.disabled
+                  });
+            });
+
+            const alreadyAwaiting = items.filter((item) => item.currentText === OrderHome.QUOTE_AWAITING_APPROVAL_TEXT);
+            const toChange = items.filter((item) => !item.disabled
+                  && item.currentText.startsWith("QUOTE :")
+                  && !OrderHome.QUOTE_STATUSES_TO_KEEP.includes(item.currentText));
+
+            return {isEstimate: items.length > 0, alreadyAwaiting, toChange};
+      }
+
+      buildQuoteStatusOption() {
+            const plan = this.getQuoteStatusPlan();
+            if(!plan.isEstimate) {
+                  return null;
+            }
+
+            const container = document.createElement("div");
+            container.style.display = "flex";
+            container.style.flexDirection = "column";
+            container.style.gap = "6px";
+            container.style.borderTop = "1px solid #1f2937";
+            container.style.paddingTop = "10px";
+
+            const title = document.createElement("div");
+            title.innerText = "Quote Status";
+            title.style.fontWeight = "600";
+            title.style.fontSize = "14px";
+
+            const row = document.createElement("label");
+            row.style.display = "flex";
+            row.style.alignItems = "flex-start";
+            row.style.gap = "8px";
+            row.style.cursor = "pointer";
+            row.style.fontSize = "12px";
+
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.checked = plan.toChange.length > 0;
+            checkbox.disabled = plan.toChange.length === 0;
+
+            const text = document.createElement("span");
+            text.innerText = "After the email is sent, set items to \"Awaiting Customer Approval\" (starts Corebridge follow-up emails)";
+
+            const summary = document.createElement("div");
+            summary.style.fontSize = "12px";
+            summary.style.color = "#9ca3af";
+            const summaryParts = [];
+            if(plan.toChange.length > 0) {
+                  summaryParts.push(`${plan.toChange.length} item${plan.toChange.length === 1 ? "" : "s"} will change`);
+            }
+            if(plan.alreadyAwaiting.length > 0) {
+                  summaryParts.push(`${plan.alreadyAwaiting.length} already awaiting approval`);
+            }
+            if(summaryParts.length === 0) {
+                  summaryParts.push("No quote items can be changed");
+            }
+            summary.innerText = summaryParts.join(", ");
+
+            row.appendChild(checkbox);
+            row.appendChild(text);
+            container.appendChild(title);
+            container.appendChild(row);
+            container.appendChild(summary);
+
+            this.#markAwaitingApprovalCheckbox = checkbox;
+            return container;
+      }
+
+      /**
+       * Send is never blocked. Clicking it only records that the statuses should change;
+       * the change happens in onEmailSent, after Corebridge reports the email sent.
+       */
+      onSendEmailClickCapture(e) {
+            const sendButton = e.target?.closest?.("#btnClientEmailFormOne");
+            if(!sendButton || sendButton.disabled) {
+                  return;
+            }
+
+            this.#quoteStatusPendingSend = Boolean(this.#markAwaitingApprovalCheckbox?.checked)
+                  && this.getQuoteStatusPlan().toChange.length > 0;
+      }
+
+      /**
+       * Wraps Corebridge's send-email success callback (looked up by name when the email is sent),
+       * so the quote status only changes once the email has really gone.
+       */
+      patchSendEmailComplete() {
+            const pageWindow = this.getPageWindow();
+            const original = pageWindow.OnSendClientEmailFormEmailComplete;
+            if(typeof original !== "function" || original.orderHomePatched) {
+                  return;
+            }
+
+            const orderHome = this;
+            const patched = function(result) {
+                  const returnValue = original.apply(this, arguments);
+                  try {
+                        orderHome.onEmailSendComplete(result);
+                  } catch(error) {
+                        console.error("[OrderHome] send-complete hook error:", error);
+                  }
+                  return returnValue;
+            };
+            patched.orderHomePatched = true;
+            pageWindow.OnSendClientEmailFormEmailComplete = patched;
+      }
+
+      onEmailSendComplete(result) {
+            const shouldUpdate = this.#quoteStatusPendingSend;
+            this.#quoteStatusPendingSend = false;
+            if(!shouldUpdate || !result?.IsSuccess || this.#statusUpdateInProgress) {
+                  return;
+            }
+            this.setQuoteStatusAfterEmailSent();
+      }
+
+      async setQuoteStatusAfterEmailSent() {
+            this.#statusUpdateInProgress = true;
+            const pageWindow = this.getPageWindow();
+            const failedItems = [];
+            let changedCount = 0;
+
+            try {
+                  // Let the email modal close and Corebridge finish its own post-send updates first.
+                  await this.waitFor(() => {
+                        const requestsInProcess = pageWindow.request_in_process;
+                        return !document.getElementById("simplemodal-container")
+                              && !(Array.isArray(requestsInProcess) && requestsInProcess.length > 0);
+                  }, {initialDelay: 500, timeout: 30000});
+
+                  // Re-read now: Corebridge may have changed statuses itself after sending.
+                  const items = this.getQuoteStatusPlan().toChange;
+                  for(const item of items) {
+                        const succeeded = await this.setProductStatus(item.id, item.awaitingValue);
+                        if(succeeded) {
+                              changedCount++;
+                        } else {
+                              failedItems.push(item.id.replace("ddlStatus_", "#"));
+                        }
+                  }
+            } finally {
+                  this.#statusUpdateInProgress = false;
+            }
+
+            if(changedCount > 0 && typeof pageWindow.jQuery?.jGrowl === "function") {
+                  pageWindow.jQuery.jGrowl(`${changedCount} item${changedCount === 1 ? "" : "s"} set to "${OrderHome.QUOTE_AWAITING_APPROVAL_TEXT}".`, {position: "managementBar"});
+            }
+            if(failedItems.length > 0) {
+                  console.warn("[OrderHome] Could not set quote status on products:", failedItems);
+                  alert(`The email was sent, but "${OrderHome.QUOTE_AWAITING_APPROVAL_TEXT}" couldn't be set on product ${failedItems.join(", ")}. Please set it manually so the follow-up emails start.`);
+            }
+      }
+
+      /**
+       * Sets one product's status through Corebridge's own dropdown handler
+       * (the inline onchange -> UpdateOrderProductStatus), then waits for it to finish.
+       */
+      async setProductStatus(selectId, value) {
+            const select = document.getElementById(selectId);
+            if(!select) {
+                  return false;
+            }
+            if(select.value === value) {
+                  return true;
+            }
+
+            select.value = value;
+            select.dispatchEvent(new Event("change", {bubbles: true}));
+
+            const pageWindow = this.getPageWindow();
+            return this.waitFor(() => {
+                  const requestsInProcess = pageWindow.request_in_process;
+                  if(Array.isArray(requestsInProcess) && requestsInProcess.length > 0) {
+                        return false;
+                  }
+                  // Corebridge may re-render the row, so look the dropdown up again.
+                  const currentSelect = document.getElementById(selectId);
+                  return currentSelect?.options[currentSelect.selectedIndex]?.text.trim() === OrderHome.QUOTE_AWAITING_APPROVAL_TEXT;
+            }, {initialDelay: 500, timeout: 30000});
+      }
+
+      async waitFor(conditionFn, {interval = 200, initialDelay = 0, timeout = 30000} = {}) {
+            const sleepFor = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            if(initialDelay > 0) {
+                  await sleepFor(initialDelay);
+            }
+            const endTime = Date.now() + timeout;
+            while(Date.now() < endTime) {
+                  try {
+                        if(conditionFn()) {
+                              return true;
+                        }
+                  } catch(error) {
+                        console.warn("[OrderHome] waitFor condition error:", error);
+                  }
+                  await sleepFor(interval);
+            }
+            return false;
       }
 
       buildTextEffects(contentArea) {

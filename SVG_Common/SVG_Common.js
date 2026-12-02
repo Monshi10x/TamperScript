@@ -548,6 +548,7 @@ function svg_prepareStoredSvgForViewer(svgText) {
             return svgText;
       }
       let changed = false;
+      let unitScale = 1;//drawing units per mm once the mm->pt scale below is baked in
 
       //1a. the viewer's own overlays (redrawn dynamically)
       const overlayIds = ["overallMeasures", "itemMeasures", "shapeAreas", "shapeAreaPolygons", "partAreas", "shapeBoundingRects", "itemPoints"];
@@ -572,6 +573,21 @@ function svg_prepareStoredSvgForViewer(svgText) {
             }
       }
 
+      //1c. Vinyl Join Helper drawings: the panel (an unfilled TSVGRectangle) is a dashed reference outline under the vinyl, and the
+      //vinyl drops (TSVGRectangle with opacity < 1) stay see-through. Older parts weren't marked; TSVGRectangle writes a use-pattern attribute.
+      for(const shape of Array.from(root.querySelectorAll("rect[use-pattern], polygon[use-pattern], path[use-pattern]"))) {
+            if(shape.closest("defs, pattern, [data-tsvg-measurement]")) continue;
+            const fill = (shape.getAttribute("fill") || "").trim().toLowerCase();
+            const opacity = parseFloat(shape.getAttribute("opacity"));
+            if(fill === "none" && !shape.hasAttribute("data-tsvg-reference")) {
+                  shape.setAttribute("data-tsvg-reference", "1");
+                  changed = true;
+            } else if(fill !== "none" && opacity > 0 && opacity < 1 && !shape.hasAttribute("data-tsvg-translucent")) {
+                  shape.setAttribute("data-tsvg-translucent", "1");
+                  changed = true;
+            }
+      }
+
       //2. mm->pt unit scale on the main group (pan/zoom transforms include translation and are left alone)
       const mainGroup = root.querySelector("[id='mainGcreatedByT']");
       const consolidated = mainGroup?.getAttribute("transform") ? mainGroup.transform?.baseVal?.consolidate() : null;
@@ -581,14 +597,15 @@ function svg_prepareStoredSvgForViewer(svgText) {
             const isPureUniformScale = near(m.b, 0) && near(m.c, 0) && near(m.e, 0) && near(m.f, 0) && m.a > 0 && Math.abs(m.a - m.d) < 1e-6 * m.a;
             if(isPureUniformScale && !near(m.a, 1)) {
                   svg_convertImportedShapesToPaths(mainGroup);
-                  const unitScale = new DOMMatrix([m.a, 0, 0, m.d, 0, 0]);
+                  unitScale = m.a;
+                  const unitScaleMatrix = new DOMMatrix([m.a, 0, 0, m.d, 0, 0]);
                   //The viewer pulls every path out of its groups, so each path gets its full transform (unit scale x any nested
                   //group/own transforms - svg_getTransformToRoot skips #mainGcreatedByT itself) baked in, and nested transforms go.
                   const bakedTexts = [];
                   for(const path of Array.from(mainGroup.getElementsByTagNameNS(SVG_NAMESPACE_URI, "path"))) {
                         const d = path.getAttribute("d");
                         if(!d) continue;
-                        path.setAttribute("d", svg_transformPathData(d, unitScale.multiply(svg_getTransformToRoot(path, root))));
+                        path.setAttribute("d", svg_transformPathData(d, unitScaleMatrix.multiply(svg_getTransformToRoot(path, root))));
                         const strokeWidth = parseFloat(path.getAttribute("stroke-width"));
                         if(Number.isFinite(strokeWidth)) path.setAttribute("stroke-width", String(strokeWidth * m.a));
                   }
@@ -601,11 +618,11 @@ function svg_prepareStoredSvgForViewer(svgText) {
                         const rotation = ownTransform.match(rotateOnly);
                         if(ownTransform && !rotation) {
                               //anything other than a plain rotate: keep the exact geometry via a full matrix
-                              const t = unitScale.multiply(svg_getTransformToRoot(text, root));
+                              const t = unitScaleMatrix.multiply(svg_getTransformToRoot(text, root));
                               bakedTexts.push([text, "matrix(" + [t.a, t.b, t.c, t.d, t.e, t.f].join(" ") + ")"]);
                               continue;
                         }
-                        const toDrawing = unitScale.multiply(svg_getTransformToRoot(text.parentElement, root));
+                        const toDrawing = unitScaleMatrix.multiply(svg_getTransformToRoot(text.parentElement, root));
                         const x = parseFloat(text.getAttribute("x")) || 0;
                         const y = parseFloat(text.getAttribute("y")) || 0;
                         const [newX, newY] = movePoint(toDrawing, x, y);
@@ -629,7 +646,139 @@ function svg_prepareStoredSvgForViewer(svgText) {
             }
       }
 
+      //2b. reference outlines: dashed and unfilled; the dash is sized from the (already baked) stroke width so it zooms with the drawing
+      const references = Array.from(root.querySelectorAll("[data-tsvg-reference]"));
+      if(references.length > 0) {
+            for(const reference of references) {
+                  const strokeWidth = parseFloat(reference.getAttribute("stroke-width")) || 1;
+                  const dash = Math.max(strokeWidth * 4, 1);
+                  reference.setAttribute("fill", "none");
+                  if(!reference.getAttribute("stroke") || reference.getAttribute("stroke") === "none") reference.setAttribute("stroke", "#000");
+                  reference.setAttribute("stroke-dasharray", roundNumber(dash, 3) + " " + roundNumber(dash * 0.75, 3));
+                  reference.style.removeProperty("stroke-dasharray");
+            }
+            changed = true;
+      }
+
+      //3. stored measures that just repeat a piece's full size (nothing split that way) - the viewer's scalable overall measure covers those
+      try {
+            if(svg_removeRedundantStoredMeasures(root, {groupingGap: 500 * unitScale})) changed = true;
+      } catch(error) {
+            console.warn("[TamperScript] svg_prepareStoredSvgForViewer: couldn't check stored measures", error);
+      }
+
       return changed ? new XMLSerializer().serializeToString(root) : svgText;
+}
+
+/**
+ * Removes stored measurement annotations ([data-tsvg-measurement]) that measure a whole piece group end to end.
+ * Pieces closer than groupingGap are one group (e.g. a 2440 x 1220 panel split into two 1220 sheets; the Vinyl Join Helper
+ * draws drops ~100mm apart, and both Join Helpers draw separate sizes 1000mm apart). A measure spanning the group's full
+ * width/height says nothing the viewer's overall / individual measures don't, so only measures of split pieces are kept.
+ * @param {SVGSVGElement} root detached root from svg_parseImportedSvgRoot
+ * @param {object} [options]
+ * @param {number} [options.groupingGap] max distance between pieces of one group, in drawing units (default 500)
+ * @returns {boolean} whether anything was removed
+ */
+function svg_removeRedundantStoredMeasures(root, options = {}) {
+      const groupingGap = options.groupingGap ?? 500;
+      const measureGroups = Array.from(root.querySelectorAll("[data-tsvg-measurement]")).filter((group) => !group.parentElement?.closest("[data-tsvg-measurement]"));
+      if(measureGroups.length === 0) return false;
+
+      const boxOf = (element) => {
+            let box = null;
+            const tag = element.localName;
+            if(tag === "path") {
+                  const d = element.getAttribute("d");
+                  if(!d) return null;
+                  const b = SVGPathCommander.getPathBBox(d);
+                  box = {x1: b.x, y1: b.y, x2: b.x + b.width, y2: b.y + b.height};
+            } else if(tag === "line") {
+                  const x1 = parseFloat(element.getAttribute("x1")) || 0, y1 = parseFloat(element.getAttribute("y1")) || 0;
+                  const x2 = parseFloat(element.getAttribute("x2")) || 0, y2 = parseFloat(element.getAttribute("y2")) || 0;
+                  box = {x1: Math.min(x1, x2), y1: Math.min(y1, y2), x2: Math.max(x1, x2), y2: Math.max(y1, y2)};
+            } else if(tag === "rect") {
+                  const x = parseFloat(element.getAttribute("x")) || 0, y = parseFloat(element.getAttribute("y")) || 0;
+                  box = {x1: x, y1: y, x2: x + (parseFloat(element.getAttribute("width")) || 0), y2: y + (parseFloat(element.getAttribute("height")) || 0)};
+            } else {
+                  return null;
+            }
+            const m = svg_getTransformToRoot(element, root);
+            const corners = [[box.x1, box.y1], [box.x2, box.y1], [box.x1, box.y2], [box.x2, box.y2]].map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]);
+            return {
+                  x1: Math.min(...corners.map((c) => c[0])), y1: Math.min(...corners.map((c) => c[1])),
+                  x2: Math.max(...corners.map((c) => c[0])), y2: Math.max(...corners.map((c) => c[1]))
+            };
+      };
+
+      //pieces: geometry outside annotations and defs/patterns
+      const pieceBoxes = [];
+      for(const element of Array.from(root.querySelectorAll("path, rect, polygon, polyline, line"))) {
+            if(svg_isMeasurementAnnotation(element)) continue;
+            if(element.closest("defs, pattern, clipPath, mask, marker, symbol")) continue;
+            const box = boxOf(element);
+            if(box && box.x2 - box.x1 > 0 && box.y2 - box.y1 > 0) pieceBoxes.push(box);
+      }
+      if(pieceBoxes.length === 0) return false;
+
+      const allX = pieceBoxes.flatMap((b) => [b.x1, b.x2]), allY = pieceBoxes.flatMap((b) => [b.y1, b.y2]);
+      const tolerance = Math.max(Math.max(...allX) - Math.min(...allX), Math.max(...allY) - Math.min(...allY)) * 0.002 + 0.01;
+
+      //group pieces that touch or sit within groupingGap of each other
+      const near = (a, b) => a.x1 <= b.x2 + groupingGap && b.x1 <= a.x2 + groupingGap && a.y1 <= b.y2 + groupingGap && b.y1 <= a.y2 + groupingGap;
+      const groups = [];
+      for(const box of pieceBoxes) {
+            const touching = groups.filter((g) => near(box, g));
+            const merged = {x1: box.x1, y1: box.y1, x2: box.x2, y2: box.y2};
+            for(const g of touching) {
+                  merged.x1 = Math.min(merged.x1, g.x1); merged.y1 = Math.min(merged.y1, g.y1);
+                  merged.x2 = Math.max(merged.x2, g.x2); merged.y2 = Math.max(merged.y2, g.y2);
+                  groups.splice(groups.indexOf(g), 1);
+            }
+            groups.push(merged);
+      }
+      //merging can make groups touch that didn't before - repeat until stable
+      for(let changedGroups = true; changedGroups;) {
+            changedGroups = false;
+            for(let i = 0; i < groups.length && !changedGroups; i++) {
+                  for(let j = i + 1; j < groups.length; j++) {
+                        const a = groups[i], b = groups[j];
+                        if(near(a, b)) {
+                              groups[i] = {x1: Math.min(a.x1, b.x1), y1: Math.min(a.y1, b.y1), x2: Math.max(a.x2, b.x2), y2: Math.max(a.y2, b.y2)};
+                              groups.splice(j, 1);
+                              changedGroups = true;
+                              break;
+                        }
+                  }
+            }
+      }
+
+      let removed = false;
+      for(const measureGroup of measureGroups) {
+            //span of the dimension line (lines/paths only: handles are circles, labels are text)
+            const boxes = Array.from(measureGroup.querySelectorAll("line, path")).map(boxOf).filter(Boolean);
+            if(boxes.length === 0) continue;
+            const span = {x1: Math.min(...boxes.map((b) => b.x1)), y1: Math.min(...boxes.map((b) => b.y1)), x2: Math.max(...boxes.map((b) => b.x2)), y2: Math.max(...boxes.map((b) => b.y2))};
+            const horizontal = span.x2 - span.x1 >= span.y2 - span.y1;
+            const [spanStart, spanEnd] = horizontal ? [span.x1, span.x2] : [span.y1, span.y2];
+
+            //the piece group this measure sits against: most overlap along the measured axis, nearest across it
+            let best = null;
+            for(const g of groups) {
+                  const [groupStart, groupEnd] = horizontal ? [g.x1, g.x2] : [g.y1, g.y2];
+                  const overlap = Math.min(spanEnd, groupEnd) - Math.max(spanStart, groupStart);
+                  if(overlap <= tolerance) continue;
+                  const distance = horizontal ? Math.max(0, g.y1 - span.y2, span.y1 - g.y2) : Math.max(0, g.x1 - span.x2, span.x1 - g.x2);
+                  if(best === null || overlap > best.overlap + tolerance || (Math.abs(overlap - best.overlap) <= tolerance && distance < best.distance)) best = {g, overlap, distance};
+            }
+            if(!best) continue;
+            const [groupStart, groupEnd] = horizontal ? [best.g.x1, best.g.x2] : [best.g.y1, best.g.y2];
+            if(Math.abs(spanStart - groupStart) <= tolerance && Math.abs(spanEnd - groupEnd) <= tolerance) {
+                  measureGroup.remove();
+                  removed = true;
+            }
+      }
+      return removed;
 }
 
 /** Parses SVG text into a detached <svg> element. Resolves DOCTYPE entities (older Illustrator files use &ns_svg; etc). Throws on invalid markup. */
@@ -1542,9 +1691,16 @@ function svg_getPathQty(svgStringOrObject) {
       return returnObject;
 }
 
-/** Is this element part of a measurement annotation (TSVGMeasurement group)? Those are drawn on top of the artwork and must never be treated as shapes. */
+/**
+ * Annotations in stored drawings: never shapes (not split, restyled, selectable, or counted in stats / overall bounds), just drawn.
+ *   [data-tsvg-measurement] - TSVGMeasurement groups (per-sheet / per-drop sizes)
+ *   [data-tsvg-reference]   - reference outlines, e.g. the panel drawn dashed under the vinyl in the Vinyl Join Helper
+ */
+const SVG_ANNOTATION_SELECTOR = "[data-tsvg-measurement], [data-tsvg-reference]";
+
+/** Is this element part of an annotation (measurement or reference outline)? Those are drawn with the artwork and must never be treated as shapes. */
 function svg_isMeasurementAnnotation(element) {
-      return !!(element && element.closest && element.closest("[data-tsvg-measurement]"));
+      return !!(element && element.closest && element.closest(SVG_ANNOTATION_SELECTOR));
 }
 
 function svg_convertShapesToPaths(svgObject) {
@@ -1618,7 +1774,8 @@ function svg_formatCompoundPaths(svgObject) {
                         outerPathElement.setAttribute("d", subpaths[j]);
                         svg_copyPathPresentationAttributes(sourcePath, outerPathElement);
                         outerPathElement.style.cssText += sourceStyle ? ";" + sourceStyle : "";
-                        outerPathElement.style.opacity = "1";
+                        //solid, except shapes drawn see-through on purpose (Vinyl Join Helper drops over the panel outline)
+                        outerPathElement.style.opacity = sourcePath.hasAttribute("data-tsvg-translucent") ? (sourcePath.getAttribute("opacity") || "0.5") : "1";
                         outerPathElement.style.stroke = sourceStroke;
                         outerPathElement.style.fill = sourceFill;
                         outerPathElement.className.baseVal = "outerPath";
@@ -1648,7 +1805,7 @@ function svg_formatCompoundPaths(svgObject) {
 
       //Delete Un-used <g> (emptied above) - but never measurement annotations, or groups holding them
       mainGroup.querySelectorAll('g:not([id])').forEach(group => {
-            if(svg_isMeasurementAnnotation(group) || group.querySelector("[data-tsvg-measurement]")) return;
+            if(svg_isMeasurementAnnotation(group) || group.querySelector(SVG_ANNOTATION_SELECTOR)) return;
             deleteElement(group);
       });
 
