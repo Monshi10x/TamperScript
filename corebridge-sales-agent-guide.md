@@ -273,7 +273,7 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 | **+📋** (Save product to clipboard) | Copies the whole product (all parts, summary) to the **Product Clipboard**. Toast: "Successfully copied to Product Clipboard". | The clipboard is stored **on the server**, so it works across quotes and customers. It's a snapshot taken when you click, so later edits to the source don't follow. |
 | **Create Quick Product** | Opens CREATE QUICK PRODUCT: **My Products / Global Products** buttons, Product Name (defaults to the product name), Assign Category checkboxes, Manage Categories, **Create**. Click **My Products** first: the category list switches to your own categories (Tristan's: ACM, A-Frame). Toast: "Predefined Products successfully created." It then shows under **+ Add Quick Product → My Products** and adds a full copy (all parts, same price). Tested 28 Nov. | Use **My Products** for personal shortcuts. **Global** adds to everyone's library, so ask first. Don't create quick products on real jobs without asking. |
 | **Clone Product** | Adds Product N+1 as a full copy (parts, summary, category). | The fastest way to quote "same sign, different size or location". Rename it, then change sizes. |
-| **Delete** | Deletes the product. | Only on Testing quotes, or when the human asks. |
+| **Delete** | Deletes the product. Shows an **in-page** CONFIRM box naming the product ("Are you sure you want to Delete Product …?") with **Yes / No**, not a browser dialog, so it's safe for automation (tested 2 Dec 2026, QT-22193). | Only on Testing quotes, or when the human asks. Check the product name in the confirm box before clicking Yes. |
 | **Group Selected Parts** | Appears once part checkboxes are ticked. Groups them (e.g. Part 3.A / 3.B vinyl + laminate). Grouped parts show **Ungroup Part** and a link icon ("height, width and depth are linked to any part within the group"). | Change a size once and it flows to the whole group. |
 | **Manage Product Notes** | PRODUCT NOTES modal: tabs **Sales / Design / Production / Customer / Vendor**, Show Deleted, then ADD PRODUCT NOTES with recipient ticks and **Add Note**. | Internal notes per product. Not the customer description (that's Product Summary). Avoid adding to real jobs unless asked. |
 | **Open / Close / ▲** | Expand or collapse the product's parts. | **Load all / Open / Close** in the left Toggle Parts panel does the same for every product. |
@@ -294,7 +294,7 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 | **Edit Part** | Qty, Part Text, Part Notes, modifiers, Save Part (see 3.3). |
 | **×** | Removes the part. |
 | **Switch Part** (in details) | Swap to a different catalogue part, keeping the slot. |
-| **Override Price** (in details) | OVERRIDE PART PRICES: Retail Each, Retail All, Cost All, Margin, Income Account, Save. Use for a supplier quote or an agreed price. |
+| **Override Price** (in details) | OVERRIDE PART PRICES: Retail Each, Retail All, Cost All, Margin, Income Account, Save. Use for a supplier quote or an agreed price. This is **the way to raise a product's price by a set amount** (see "Raising product prices" below). |
 | **Qty Discount (?)** | Information only. Shows the quantity-break point (for sheet parts it's the number of parent sheets, not counting waste). |
 
 **Product footer (quick adds in blue)**
@@ -316,7 +316,21 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
     - Options you didn't edit are recalculated after a discount. Ones you typed stay as typed.
   - **Product Discount** tab: **Percentage** (≤100%) **or Amount $** (≤ product total), the tick **"Display discount amount on Estimate/Invoice"**, then **Apply & Close**. The editor's part prices show the discounted values. It prints as a small grey line "Product Discount Applied: (10.00%) $39.90". To make it stand out, see 10.
   - The **Product Discount "edit"** link opens the same modal.
-- **Product Setup Fee "override"**: OVERRIDE PRODUCT SETUP FEE, Total $ + Save. A one-off fee on the product.
+- **Product Setup Fee "override"** (`#hlOverrideProductSetupFee_<n>`): OVERRIDE PRODUCT SETUP FEE modal with headers Name / Amount / Income Account, a **Total $** box (`#txtProductSetupFeeOverrideTotalSetupFee`) and Save (`#btnSaveProductSetupFeeOverride`).
+  - **It can't add a new fee** (investigated 2 Dec 2026 on QT-22193, with a snapshot of the modal and its Knockout view-model). The modal only lets you override setup fees that the product's parts **already carry** from the catalogue. Each one shows as a row (Name, Amount, Income Account) in the `OrderProductSetupFees` array.
+  - **Total** is a **read-only computed** value (`ko.isComputed` = true, not writable): the sum of those rows. When the product has **no setup-fee rows** (the usual case; all 4 products on QT-22193 had 0), only an empty "Total: $0.00" line shows. Typing a number there and clicking Save does nothing, with no error.
+  - Save (`SaveProductSetupFeeOverrideEvent`) copies the rows back to the product and refuses negative row amounts. Nothing else changes.
+  - So to add money to a product, use part **Override Price** (below), not the setup fee.
+
+**Raising product prices by a percentage (tested 2 Dec 2026, QT-22193)**
+Use this only when the salesperson explicitly asks for a price increase.
+1. Click **Load all** in the left Toggle Parts panel first and wait until it shows "Loaded N parts". **Gotcha:** if a product's parts haven't loaded yet, saving a part override recalculates that product's Parts Total from **only the loaded part**. In testing, a $283.69 product showed as $59.74 until the parts were loaded. (The Order Summary's New Subtotal stayed correct.)
+2. Work out each product's increase: product retail × % (e.g. 2.5%), rounded to the cent. Check that the increases add up to subtotal × %.
+3. On one part per product (a labour part such as Production, or Artwork), open **Override Price** and set **Retail All = current retail + increase**. Tab out, check the Totals row, then **Save**.
+   - The modal shows the part's **pre-discount** price. On a product with a $ discount, the part list shows discounted values (e.g. $44.26 in the list, $45.00 in the modal). Add the increase to the modal value. An amount discount stays the same.
+   - The override ids are `hlOpenPriceOverride__<product>_<partIndex>`, and partIndex counts grouped parts separately (1.A, 1.B, 1.C = 1, 2, 3). Check the part number in the modal title before typing.
+4. Check that each **Product Retail Price** rose by the right amount and that the Order Summary subtotal = old subtotal × (1 + %). Then Step 3 → Reason For Editing **Price Change** → **Save Estimate**.
+5. The part now shows **"overridden"** and holds a fixed price. Clone Estimate with **Remove Overrides**, or **Update Pricing To Current**, drops the increase. Tell the salesperson which parts carry it.
 
 **Bottom bar**
 - **Other Info ▾ / Artwork ▾ / INSTALL ▾** + : add a whole standard product (lists in 3.3).
@@ -372,7 +386,7 @@ A vertical tool bar appears on the left of Create Estimate (Step 2) and Quick Pr
 | **Window** | Window graphics builder (see 5.2). |
 | **Panel Signs** | Flat panel/print builder with quick templates: **ACM, Aluminium, Lightbox Face - Opal Acrylic, Clear Acrylic, Foam PVC, Signwhite, Corflute, Wall Graphics** (see 5.1, 5.5). |
 | **Vehicles** | Vehicle graphics builder with outline drawings (see 5.12). |
-| **Surcharge** | **Being discontinued (Tristan, 30 Nov 2026): Australian credit card surcharge rules have changed. Don't use it.** (It was "Credit Card Surcharge": balance due, take 50% / 100% / remaining / custom, surcharge %, Create Product.) |
+| **Surcharge** | **Being discontinued (Tristan, 30 Nov 2026): Australian credit card surcharge rules have changed. Don't use it.** Since 1 Oct 2026, Visa, Mastercard and eftpos surcharges are banned (RBA reform; Amex is unchanged for now). A fee charged *because* the customer pays by card counts as a surcharge whatever it's called. Raise prices only when the salesperson explicitly asks (3.9 "Raising product prices"), and remind them of the rule. (It was "Credit Card Surcharge": balance due, take 50% / 100% / remaining / custom, surcharge %, Create Product.) |
 | **3D Letters** | Letter and shape builder with templates: **10mm Push-through Box, 3D Non-lit Letters, 3D Front-lit Letters, 3D Halo-lit Letters, 3D 10mm Acrylic Letters, 3D 20mm Acrylic Letters, 2D Cut ACM Letters, 2D Cut ACM Letters With Vinyl** (see 5.3, 5.4). |
 | **POS** | Bought-in print (business cards, flyers…): type, quantity, cost from supplier ex GST, markup, specs (dimensions, GSM, finish, sides, extras). Supplier links: IRS, Easy Signs, Inhouse Print, DisplayMe, Slimline Warehouse. Artwork block. Create Product. |
 | **Travel** | Works out travel and spreads it over several products (see 5.11). |
@@ -929,6 +943,8 @@ Gaps to fix by hand:
 35. Styled discount text in a Product Summary is static unless the helper is installed (10). **Clone Estimate removes discounts by default but copies the summary text**, so open Edit Estimate (with the helper) or fix the text before printing a clone.
 36. The tick **"Display discount amount on Estimate/Invoice"** is the whole quote's **Show Product Discount** print option, not a per-product setting.
 37. **Install and production: use (ea) / Each, not total**, so time scales with Product Quantity. Use total only for one-off time (section 5 intro).
+38. **Product Setup Fee override can't add a fee.** Its Total is read-only, the sum of the setup fees the parts already have (usually none). To raise a product price, use part **Override Price** (3.9, "Raising product prices").
+39. **Click Load all before overriding part prices.** Overriding a part in a product whose parts haven't loaded makes the product total show only that part.
 
 ---
 
