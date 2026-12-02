@@ -127,7 +127,8 @@ class OrderHome {
       // Quote statuses that are past the "sent" stage and must never be changed.
       static QUOTE_STATUSES_TO_KEEP = ["QUOTE : Awaiting Customer Approval", "QUOTE : Approved", "QUOTE : Cancelled"];
       #markAwaitingApprovalCheckbox = null;
-      #bypassSendIntercept = false;
+      // Set when Send is clicked with the tick box on; acted on only once Corebridge reports the email sent.
+      #quoteStatusPendingSend = false;
       #statusUpdateInProgress = false;
 
       constructor() {
@@ -137,6 +138,7 @@ class OrderHome {
 
             // Registered once. Capture phase runs before the Send button's inline onclick.
             document.addEventListener("click", (e) => this.onSendEmailClickCapture(e), true);
+            this.patchSendEmailComplete();
 
             this.start();
             setInterval(() => this.tick(), 100);
@@ -410,7 +412,7 @@ class OrderHome {
             checkbox.disabled = plan.toChange.length === 0;
 
             const text = document.createElement("span");
-            text.innerText = "On Send, set items to \"Awaiting Customer Approval\" (starts Corebridge follow-up emails)";
+            text.innerText = "After the email is sent, set items to \"Awaiting Customer Approval\" (starts Corebridge follow-up emails)";
 
             const summary = document.createElement("div");
             summary.style.fontSize = "12px";
@@ -437,69 +439,88 @@ class OrderHome {
             return container;
       }
 
+      /**
+       * Send is never blocked. Clicking it only records that the statuses should change;
+       * the change happens in onEmailSent, after Corebridge reports the email sent.
+       */
       onSendEmailClickCapture(e) {
             const sendButton = e.target?.closest?.("#btnClientEmailFormOne");
-            if(!sendButton || this.#bypassSendIntercept) {
+            if(!sendButton || sendButton.disabled) {
                   return;
             }
 
-            // A second click while statuses are still being set must not send early.
-            if(this.#statusUpdateInProgress) {
-                  e.preventDefault();
-                  e.stopImmediatePropagation();
-                  return;
-            }
-
-            if(!this.#markAwaitingApprovalCheckbox?.checked || sendButton.disabled) {
-                  return;
-            }
-
-            const plan = this.getQuoteStatusPlan();
-            if(plan.toChange.length === 0) {
-                  return;
-            }
-
-            // Stop the inline onclick (SendClientEmailFormEmail) until the statuses are saved.
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            this.sendAfterSettingQuoteStatus(sendButton, plan.toChange);
+            this.#quoteStatusPendingSend = Boolean(this.#markAwaitingApprovalCheckbox?.checked)
+                  && this.getQuoteStatusPlan().toChange.length > 0;
       }
 
-      async sendAfterSettingQuoteStatus(sendButton, items) {
+      /**
+       * Wraps Corebridge's send-email success callback (looked up by name when the email is sent),
+       * so the quote status only changes once the email has really gone.
+       */
+      patchSendEmailComplete() {
+            const pageWindow = this.getPageWindow();
+            const original = pageWindow.OnSendClientEmailFormEmailComplete;
+            if(typeof original !== "function" || original.orderHomePatched) {
+                  return;
+            }
+
+            const orderHome = this;
+            const patched = function(result) {
+                  const returnValue = original.apply(this, arguments);
+                  try {
+                        orderHome.onEmailSendComplete(result);
+                  } catch(error) {
+                        console.error("[OrderHome] send-complete hook error:", error);
+                  }
+                  return returnValue;
+            };
+            patched.orderHomePatched = true;
+            pageWindow.OnSendClientEmailFormEmailComplete = patched;
+      }
+
+      onEmailSendComplete(result) {
+            const shouldUpdate = this.#quoteStatusPendingSend;
+            this.#quoteStatusPendingSend = false;
+            if(!shouldUpdate || !result?.IsSuccess || this.#statusUpdateInProgress) {
+                  return;
+            }
+            this.setQuoteStatusAfterEmailSent();
+      }
+
+      async setQuoteStatusAfterEmailSent() {
             this.#statusUpdateInProgress = true;
-            const originalValue = sendButton.value;
-            sendButton.value = "Setting quote status...";
+            const pageWindow = this.getPageWindow();
             const failedItems = [];
+            let changedCount = 0;
 
             try {
+                  // Let the email modal close and Corebridge finish its own post-send updates first.
+                  await this.waitFor(() => {
+                        const requestsInProcess = pageWindow.request_in_process;
+                        return !document.getElementById("simplemodal-container")
+                              && !(Array.isArray(requestsInProcess) && requestsInProcess.length > 0);
+                  }, {initialDelay: 500, timeout: 30000});
+
+                  // Re-read now: Corebridge may have changed statuses itself after sending.
+                  const items = this.getQuoteStatusPlan().toChange;
                   for(const item of items) {
                         const succeeded = await this.setProductStatus(item.id, item.awaitingValue);
-                        if(!succeeded) {
+                        if(succeeded) {
+                              changedCount++;
+                        } else {
                               failedItems.push(item.id.replace("ddlStatus_", "#"));
                         }
                   }
             } finally {
                   this.#statusUpdateInProgress = false;
-                  sendButton.value = originalValue;
-                  sendButton.disabled = false;
             }
 
-            const emailModalStillOpen = document.body.contains(sendButton) && document.getElementById("simplemodal-container");
-            if(emailModalStillOpen) {
-                  this.#bypassSendIntercept = true;
-                  try {
-                        sendButton.click();
-                  } finally {
-                        this.#bypassSendIntercept = false;
-                  }
+            if(changedCount > 0 && typeof pageWindow.jQuery?.jGrowl === "function") {
+                  pageWindow.jQuery.jGrowl(`${changedCount} item${changedCount === 1 ? "" : "s"} set to "${OrderHome.QUOTE_AWAITING_APPROVAL_TEXT}".`, {position: "managementBar"});
             }
-
             if(failedItems.length > 0) {
                   console.warn("[OrderHome] Could not set quote status on products:", failedItems);
-                  alert(`Couldn't set "${OrderHome.QUOTE_AWAITING_APPROVAL_TEXT}" on product ${failedItems.join(", ")}. Please set it manually so the follow-up emails start.`);
-            }
-            if(!emailModalStillOpen) {
-                  alert("The quote status was updated, but the email window closed before sending. Please send the email again.");
+                  alert(`The email was sent, but "${OrderHome.QUOTE_AWAITING_APPROVAL_TEXT}" couldn't be set on product ${failedItems.join(", ")}. Please set it manually so the follow-up emails start.`);
             }
       }
 
