@@ -202,13 +202,15 @@ class ModalVinylJoins extends ModalWidthHeight {
                                     let [rectWidth, rectHeight] = matrixSize[r][c];
                                     let [rectWidth_Initial, rectHeight_Initial] = matrixSize[r][c];
 
-                                    //draw matrixSize without bleeds
+                                    //draw matrixSize without bleeds: the panel, as a dashed reference outline under the vinyl
                                     let rect = this.DrawRect({
                                           x: xo,
                                           y: yo,
                                           width: rectWidth,
                                           height: rectHeight,
-                                          fill: "none"
+                                          fill: "none",
+                                          strokeDasharray: (8 / this.dragZoomSVG.scale) + " " + (6 / this.dragZoomSVG.scale),
+                                          "data-tsvg-reference": "1"
                                     });
 
                                     rectWidth += (this.bleedLeft + this.bleedRight);
@@ -293,7 +295,8 @@ class ModalVinylJoins extends ModalWidthHeight {
                                                       width: rectWidth,
                                                       height: rectHeight,
                                                       fill: COLOUR.Orange,
-                                                      opacity: 0.5
+                                                      opacity: 0.5,
+                                                      "data-tsvg-translucent": "1"
                                                 });
                                           }
                                           if(this.joinOrientation == "Vertical") {
@@ -304,7 +307,8 @@ class ModalVinylJoins extends ModalWidthHeight {
                                                       width: rectWidth,
                                                       height: rectHeight,
                                                       fill: COLOUR.Orange,
-                                                      opacity: 0.5
+                                                      opacity: 0.5,
+                                                      "data-tsvg-translucent": "1"
                                                 });
                                           }
                                     }
