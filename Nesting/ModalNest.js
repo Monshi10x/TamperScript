@@ -381,22 +381,31 @@ class ModalNest extends Modal {
       /**
        * All sheets stacked vertically, in mm. forViewer: wrapped like the stored Join Helper drawings
        * (mm geometry in #mainGcreatedByT with an mm->pt scale), so part notes and the SVG viewers can open it.
+       * storedPart (with forViewer): marked up for the part's SVG button viewer, see below.
        */
       static layoutSvg(result, parts, options = {}) {
             const partById = new Map(parts.map(p => [p.id, p]));
             const gap = ModalNest.SHEET_GAP_MM;
             let y = 0, width = 0, body = "";
+            //storedPart (Sheet.Create's part notes, opened by the part's SVG button through svg_prepareStoredSvgForViewer):
+            //the sheet outline and used-length line are reference outlines and the label an annotation (SVG_ANNOTATION_SELECTOR),
+            //so the viewer draws them but only the nested shapes count (stats, overall measures) and the sheet isn't drawn over
+            //them; no non-scaling-stroke, because that viewer sets stroke widths for the zoom itself
+            const stored = !!options.storedPart;
+            const reference = stored ? ' data-tsvg-reference="1"' : '';
             (result.sheets || []).forEach((sheet, index) => {
                   width = Math.max(width, sheet.w);
                   body += '<g data-sheet="' + (index + 1) + '" transform="translate(0 ' + y + ')">';
-                  body += '<rect x="0" y="0" width="' + sheet.w + '" height="' + sheet.h + '" fill="#f2f2f2" stroke="#333" stroke-width="2"/>';
-                  if(sheet.usedW < sheet.w) body += '<line x1="' + sheet.usedW + '" y1="0" x2="' + sheet.usedW + '" y2="' + sheet.h + '" stroke="' + COLOUR.Red + '" stroke-width="2" stroke-dasharray="12 8"/>';
-                  body += '<text x="0" y="-15" font-size="40" fill="#333">Sheet ' + (index + 1) + ' of ' + result.sheets.length + (sheet.label ? ' - ' + ModalNest.#escape(sheet.label) : '') + ' - ' + sheet.placements.length + ' parts - used ' + Math.round(sheet.usedW) + 'mm</text>';
+                  body += '<rect x="0" y="0" width="' + sheet.w + '" height="' + sheet.h + '" fill="' + (stored ? 'none' : '#f2f2f2') + '" stroke="#333" stroke-width="2"' + reference + '/>';
+                  if(sheet.usedW < sheet.w) body += '<line x1="' + sheet.usedW + '" y1="0" x2="' + sheet.usedW + '" y2="' + sheet.h + '" stroke="' + COLOUR.Red + '" stroke-width="2" stroke-dasharray="12 8"' + reference + '/>';
+                  const label = 'Sheet ' + (index + 1) + ' of ' + result.sheets.length + (sheet.label ? ' - ' + ModalNest.#escape(sheet.label) : '') + ' - ' + Math.round(sheet.w) + ' x ' + Math.round(sheet.h) + 'mm - ' + sheet.placements.length + ' parts - used ' + Math.round(sheet.usedW) + 'mm';
+                  const text = '<text x="0" y="-15" font-size="40" fill="#333">' + label + '</text>';
+                  body += stored ? '<g data-tsvg-measurement="1">' + text + '</g>' : text;
                   for(const placement of sheet.placements) {
                         const part = partById.get(placement.partId);
                         if(!part) continue;
                         const m = ModalNest.placementMatrix(placement);
-                        body += '<path d="' + part.d.join(" ") + '" fill="' + COLOUR.LightBlue + '" fill-rule="evenodd" stroke="#000" stroke-width="1" vector-effect="non-scaling-stroke" transform="matrix(' + [m.a, m.b, m.c, m.d, m.e, m.f].join(" ") + ')"/>';
+                        body += '<path d="' + part.d.join(" ") + '" fill="' + COLOUR.LightBlue + '" fill-rule="evenodd" stroke="#000" stroke-width="1"' + (stored ? '' : ' vector-effect="non-scaling-stroke"') + ' transform="matrix(' + [m.a, m.b, m.c, m.d, m.e, m.f].join(" ") + ')"/>';
                   }
                   body += "</g>";
                   y += sheet.h + gap;

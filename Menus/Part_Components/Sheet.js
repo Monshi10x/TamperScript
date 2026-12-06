@@ -1407,10 +1407,10 @@ class Sheet extends Material {
                   //nested (SVG CUTFILE Method 3): the part notes get the nested layout instead of the joins drawing
                   let svgString = this.#visualiser.unscaledSVGString;
                   if(sheetName === null) {
-                        if(this.#currentNests.length === 1) svgString = ModalNest.layoutSvg(this.#currentNests[0].result, this.#currentNests[0].parts, {forViewer: true});
+                        if(this.#currentNests.length === 1) svgString = ModalNest.layoutSvg(this.#currentNests[0].result, this.#currentNests[0].parts, {forViewer: true, storedPart: true});
                   } else {
                         const extras = this.#currentNests.filter(n => n.extra?.name === sheetName);
-                        if(extras.length === 1) svgString = ModalNest.layoutSvg(extras[0].extra.result, extras[0].parts, {forViewer: true});
+                        if(extras.length === 1) svgString = ModalNest.layoutSvg(extras[0].extra.result, extras[0].parts, {forViewer: true, storedPart: true});
                   }
                   partIndex = await this.createDimensionParts(productNo, partIndex, sheetName || partFullName, sizeEntries, {svgString: svgString});
             }
