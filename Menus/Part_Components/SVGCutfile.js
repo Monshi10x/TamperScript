@@ -45,6 +45,13 @@ class SVGCutfile extends SubscriptionManager {
       #f_shapeAreas;
       #f_sizeMethod1;
       #f_sizeMethod2;
+      /** Method 3 - nested (true shape): sheets come from the nesting engine (Nesting/), see Sheet.UpdateFromInheritedData */
+      #f_sizeMethod3;
+      #f_nestContainer;
+      #f_nestSpacing;
+      #f_nestMargin;
+      #f_nestRotation;
+      #f_nestLastSheet;
       #f_totalBoundingRectAreas;
       #f_lhsMenuWindow;
       #f_width;
@@ -257,7 +264,18 @@ class SVGCutfile extends SubscriptionManager {
             icon_shapeArea.style = "display:block;float:left;width:calc(100% - 20px);padding:10px;";
             this.#f_sizeMethod2[0].appendChild(icon_shapeArea);
 
-            checkboxesAddToSelectionGroup(true, this.#f_sizeMethod1, this.#f_sizeMethod2);
+            ///method 3 (appended after methods 1/2 so saved menu states still map onto the same fields)
+            this.#f_sizeMethod3 = createCheckbox_Infield("Method 3 - Nested (true shape)", false, "width:300px;height:auto;min-height:40px;overflow:hidden;", () => {
+                  setFieldDisabled(false, this.#f_shapeAreas[1], this.#f_shapeAreas[0]);
+                  setFieldDisabled(true, this.#f_totalBoundingRectAreas[1], this.#f_totalBoundingRectAreas[0]);
+                  this.UpdateFromFields();
+            }, f_container_materialUsage);
+            createText("Packs the real shapes onto the subscribed Sheet's sheet size (letters interlock, small parts go in holes). The Sheet card then charges whole sheets.",
+                  "display:block;float:left;width:calc(100% - 20px);padding:10px;font-size:11px;color:" + COLOUR.DarkGrey + ";", this.#f_sizeMethod3[0]);
+
+            checkboxesAddToSelectionGroup(true, this.#f_sizeMethod1, this.#f_sizeMethod2, this.#f_sizeMethod3);
+
+            this.#buildNestSettings(f_container_materialUsage);
 
             let f_container_outputSizes = createDivStyle5(null, "Output Sizes", this.#f_container)[1];
 
@@ -269,6 +287,71 @@ class SVGCutfile extends SubscriptionManager {
             setFieldDisabled(true, this.#f_height[1], this.#f_height[0]);
 
             this.UpdateFromFields();
+      }
+
+      #buildNestSettings(parent) {
+            const saved = NestEngineClient.loadSettings();
+            this.#f_nestContainer = createDiv("width:calc(100% - 20px);margin:5px 10px;", null, parent);
+            createText("Nesting (Method 3)", "width:100%;font-size:12px;font-weight:bold;", this.#f_nestContainer);
+            this.#f_nestSpacing = createInput_Infield("Gap Between Parts", saved.spacing, "width:120px;", () => {this.UpdateFromFields();}, this.#f_nestContainer, true, 1, {postfix: "mm"});
+            this.#f_nestMargin = createInput_Infield("Sheet Margin", saved.margin, "width:110px;", () => {this.UpdateFromFields();}, this.#f_nestContainer, true, 1, {postfix: "mm"});
+            const rotationIndex = Math.max(0, NestEngineClient.rotationOptions.findIndex(([v]) => v === String(saved.rotation)));
+            this.#f_nestRotation = createDropdown_Infield("Rotation", rotationIndex, "width:230px;", NestEngineClient.rotationOptions.map(([v, t]) => createDropdownOption(t, v)), () => {this.UpdateFromFields();}, this.#f_nestContainer);
+            this.#f_nestLastSheet = createDropdown_Infield("Charge Last Sheet As", saved.lastSheet === "used" ? 1 : 0, "width:200px;", [createDropdownOption("Full sheet", "full"), createDropdownOption("Used length only", "used")], () => {this.UpdateFromFields();}, this.#f_nestContainer);
+            createButton("Nest...", "width:120px;height:40px;margin:5px;background-color:" + COLOUR.Orange + ";color:white;", () => this.openNestModal(), this.#f_nestContainer);
+      }
+
+      get isNested() {return !!this.#f_sizeMethod3?.[1].checked;}
+
+      /** nesting settings for the engine (Sheet adds the sheet size and grain) */
+      get nestSettings() {
+            return {
+                  spacing: zeroIfNaNNullBlank(this.#f_nestSpacing[1].value),
+                  margin: zeroIfNaNNullBlank(this.#f_nestMargin[1].value),
+                  rotation: this.#f_nestRotation[1].value,
+                  lastSheet: this.#f_nestLastSheet[1].value
+            };
+      }
+
+      /** NestGeometry parts of the current file, or null (no/invalid SVG) */
+      getNestParts() {
+            if(!this.#f_svgFile || !this.#isValidSvgText(this.#f_svgFile)) return null;
+            try {
+                  return NestGeometry.partsFromSvg(this.#f_svgFile).parts;
+            } catch(error) {
+                  console.warn("[TamperScript nesting] couldn't read shapes", error);
+                  return null;
+            }
+      }
+
+      /** the first subscribed Sheet card (its sheet size is used for nesting) */
+      #subscribedSheet() {
+            return this.subscribers.find(subscriber => subscriber instanceof Sheet) || null;
+      }
+
+      openNestModal() {
+            const parts = this.getNestParts();
+            if(!parts || !parts.length) return Toast.error("Load an SVG with closed shapes first", 4000);
+            const options = {parts, copies: this.qty || 1, settings: this.nestSettings};
+            const sheet = this.#subscribedSheet();
+            const sheetInfo = sheet?.getNestSheetInfo?.();
+            if(sheetInfo) {
+                  options.sheetW = sheetInfo.width;
+                  options.sheetH = sheetInfo.height;
+                  options.lockSheet = true;
+                  if(sheetInfo.hasGrain && options.settings.rotation !== "none") options.settings = {...options.settings, rotation: "flip"};
+            }
+            options.onApply = (settings, result, copies) => {
+                  $(this.#f_nestSpacing[1]).val(settings.spacing);
+                  $(this.#f_nestMargin[1]).val(settings.margin);
+                  dropdownSetSelectedValue(this.#f_nestRotation[1], settings.rotation);
+                  dropdownSetSelectedValue(this.#f_nestLastSheet[1], settings.lastSheet);
+                  if(copies > 0 && copies !== this.qty) $(this.#f_qty[1]).val(copies);
+                  if(!this.isNested) this.#f_sizeMethod3[1].click();
+                  else this.UpdateFromFields();
+            };
+            const modal = new ModalNest("Nest Shapes - SVG Cutfile", options);
+            modal.removeOnHide = true;
       }
 
       #setImportScaleSetting(value) {
@@ -381,6 +464,7 @@ class SVGCutfile extends SubscriptionManager {
       }
 
       UpdateWH() {
+            //method 3 (nested) also uses shape areas here; the Sheet card nests the real shapes
             let useBoundingRectArea = this.#f_sizeMethod1[1].checked;
 
             let sqrtWidth, sqrtHeight;
@@ -409,7 +493,15 @@ class SVGCutfile extends SubscriptionManager {
             let pathQty = this.getNumberOfShapes();
             let numberOfSheets = zeroIfNaNNullBlank(this.qty);
 
+            //Method 3: subscribers that can nest (Sheet) get the real shapes; the others keep using QWHD
+            let nest = null;
+            if(this.isNested) {
+                  const parts = this.getNestParts();
+                  if(parts && parts.length) nest = {parts, copies: zeroIfNaNNullBlank(this.qty), settings: this.nestSettings};
+            }
+
             this.#dataForSubscribers.push({
+                  nest: nest,
                   overallSize: this.#overallSize,
                   pathLength: pathLength,
                   shapeAreas: shapeAreas,

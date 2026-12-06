@@ -115,6 +115,12 @@ class Sheet extends Material {
        */
       #inheritedSizes = [];
       #inheritedSizeTable;
+      /** Nesting (SVG CUTFILE Method 3): request key -> {promise} | {result} | {error}; filled asynchronously */
+      #nestJobs = new Map();
+      /** nested layouts used by the current output: [{result, parts}] */
+      #currentNests = [];
+      #f_nestStatus;
+      #f_nestLayoutBtn;
 
       /**
        * @Subscribers
@@ -584,6 +590,9 @@ class Sheet extends Material {
             this.#inheritedSizeTable.setHeading("Qty", "Width", "Height", "Depth");
             this.#inheritedSizeTable.addRow("-", "-", "-", "-");
             this.#inheritedSizeTable.container.style.cssText += "width:calc(100% - 20px);margin:10px;";
+            //nesting status (appended after the table, so saved menu states still map onto the same fields)
+            this.#f_nestStatus = createText("", "display:none;width:calc(100% - 160px);margin:0px 10px 10px;font-size:12px;", f_container_inheritedParentSizeSplits);
+            this.#f_nestLayoutBtn = createButton("Nest Layout", "display:none;width:120px;height:30px;margin:0px 10px 10px;background-color:" + COLOUR.Orange + ";color:white;", () => this.openNestLayout(), f_container_inheritedParentSizeSplits);
 
             /*
             Sheet Size*/
@@ -768,10 +777,24 @@ class Sheet extends Material {
       UpdateFromInheritedData = () => {
             this.#inheritedSizes = [];
             this.#inheritedSizeTable.deleteAllRows();
+            this.#currentNests = [];
+            let nestStatus = [];
 
             this.SUBSCRIPTION_DATA.forEach((subscription/**{parent: p, data: [{...}]}*/) => {
 
                   subscription.data.forEach((dataEntry/**{overallSize: {width, height}, QWHD: QWHD}*/) => {
+                        //SVG CUTFILE Method 3: whole sheets from the nesting engine (until it answers, the equal-area size below is used)
+                        if(dataEntry.nest) {
+                              const nested = this.#nestedSizesFor(dataEntry.nest);
+                              nestStatus.push(nested.status);
+                              if(nested.sizes) {
+                                    nested.sizes.forEach(size => {
+                                          this.#inheritedSizes.push(new QWHD(size.qty, size.width, size.height, 0));
+                                          this.#inheritedSizeTable.addRow(size.qty, size.width, size.height, 0);
+                                    });
+                                    return;
+                              }
+                        }
                         if(this.#useOverallSVGSize && dataEntry.overallSize) {
                               this.#inheritedSizes.push(new QWHD(1, dataEntry.overallSize.width, dataEntry.overallSize.height, 0));
                               this.#inheritedSizeTable.addRow(1, dataEntry.overallSize.width, dataEntry.overallSize.height, 0);
@@ -789,7 +812,87 @@ class Sheet extends Material {
                   this.#inheritedSizes.push(new QWHD(this.qty, 0, 0, 0));
                   this.#inheritedSizeTable.addRow(this.qty, 0, 0, 0);
             }
+
+            if(this.#f_nestStatus) {
+                  setTextIfChanged(this.#f_nestStatus, nestStatus.map(s => s.text).join(" | "));
+                  setStyleIfChanged(this.#f_nestStatus, "color", nestStatus.some(s => s.isError) ? COLOUR.Red : COLOUR.DarkGrey);
+                  setStyleIfChanged(this.#f_nestStatus, "display", nestStatus.length ? "block" : "none");
+                  setStyleIfChanged(this.#f_nestLayoutBtn, "display", this.#currentNests.length ? "block" : "none");
+            }
       };
+
+      /** {width, height, hasGrain} of the chosen sheet material, or null (none chosen yet) */
+      getNestSheetInfo() {
+            let width = 0, height = 0;
+            try {
+                  [width, height] = this.getSheetSizeWH();
+            } catch(error) {
+                  return null;
+            }
+            if(!(width > 0 && height > 0)) return null;
+            return {width, height, hasGrain: !!this.#hasGrain?.[1].checked};
+      }
+
+      /**
+       * Sheet sizes for one nested SVG CUTFILE entry: {sizes: [{qty,width,height}] | null, status: {text, isError}}.
+       * sizes is null while the engine is still working (or failed): the caller falls back to the entry's QWHD.
+       */
+      #nestedSizesFor(nest) {
+            const info = this.getNestSheetInfo();
+            if(!info) return {sizes: null, status: {text: "Nesting: choose a Sheet Material first.", isError: true}};
+            let settings = {...nest.settings};
+            //grain: parts may only be turned upside down
+            if(info.hasGrain && settings.rotation !== "none") settings.rotation = "flip";
+            const request = NestEngineClient.buildRequest(nest.parts, {...settings, sheetW: info.width, sheetH: info.height, copies: nest.copies});
+            if(!request.parts.length) return {sizes: [], status: {text: "Nesting: nothing to nest (qty 0).", isError: false}};
+
+            const key = NestEngineClient.requestKey(request);
+            let job = this.#nestJobs.get(key);
+            if(!job) {
+                  job = {};
+                  job.promise = NestEngineClient.nest(request).then(result => {
+                        result.request = {sheetW: request.sheets[0].w, sheetH: request.sheets[0].h, margin: request.sheets[0].margin};
+                        this.#nestJobs.set(key, {result});
+                  }).catch(error => {
+                        console.error("[TamperScript nesting]", error);
+                        this.#nestJobs.set(key, {error: String(error?.message || error)});
+                        Toast.error("Nesting failed: " + (error?.message || error), 5000);
+                  }).finally(() => {
+                        this.UpdateFromFields();
+                  });
+                  if(this.#nestJobs.size > 12) this.#nestJobs.delete(this.#nestJobs.keys().next().value);
+                  this.#nestJobs.set(key, job);
+            }
+            if(job.error) return {sizes: null, status: {text: "Nesting failed (" + job.error + ") - using the equal-area size.", isError: true}};
+            if(!job.result) return {sizes: null, status: {text: "Nesting... (sizes below are provisional)", isError: false}};
+
+            const summary = ModalNest.summarise(job.result, settings.lastSheet);
+            this.#currentNests.push({result: job.result, parts: nest.parts, settings, copies: nest.copies});
+            const unplaced = (job.result.unplaced || []).reduce((n, u) => n + u.count, 0);
+            const text = "Nested: " + summary.text + (unplaced ? " - " + unplaced + " shape(s) don't fit this sheet!" : "") + " (" + (job.result.engineLabel || "") + ")";
+            return {sizes: summary.sizes, status: {text, isError: unplaced > 0}};
+      }
+
+      /** waits for nesting jobs still running (so Create doesn't use provisional sizes) */
+      async waitForNesting() {
+            const pending = Array.from(this.#nestJobs.values()).filter(job => job.promise && !job.result && !job.error).map(job => job.promise);
+            if(pending.length) await Promise.all(pending);
+      }
+
+      openNestLayout() {
+            const nest = this.#currentNests[0];
+            if(!nest) return;
+            const modal = new ModalNest("Nest Layout - Sheet", {
+                  parts: nest.parts,
+                  copies: nest.copies,
+                  sheetW: nest.result.request?.sheetW,
+                  sheetH: nest.result.request?.sheetH,
+                  lockSheet: true,
+                  settings: nest.settings,
+                  initialResult: nest.result
+            });
+            modal.removeOnHide = true;
+      }
 
       UpdateGrainDirection() {
             let hasGrain = false;
@@ -1109,13 +1212,17 @@ class Sheet extends Material {
       }
 
       /*overrides*/ async Create(productNo, partIndex) {
+            await this.waitForNesting();
             partIndex = await super.Create(productNo, partIndex);
             var name = this.#material[1].value + " - (sqm) - " + this.#finish[1].value + " " + this.#sheetSize[1].value.replaceAll("mm", "").replaceAll(" ", "") + "x" + this.#thickness[1].value;
             //var partFullName = getPredefinedParts_Name_FromLimitedName(name);
             var partFullName = this.#sheetMaterial[1].value;
 
             let sizeEntries = this.#outputSizeTableData.map(([qty, width, height]) => ({qty, width, height}));
-            partIndex = await this.createDimensionParts(productNo, partIndex, partFullName, sizeEntries, {svgString: this.#visualiser.unscaledSVGString});
+            //nested (SVG CUTFILE Method 3): the part notes get the nested layout instead of the joins drawing
+            let svgString = this.#visualiser.unscaledSVGString;
+            if(this.#currentNests.length === 1) svgString = ModalNest.layoutSvg(this.#currentNests[0].result, this.#currentNests[0].parts, {forViewer: true});
+            partIndex = await this.createDimensionParts(productNo, partIndex, partFullName, sizeEntries, {svgString: svgString});
 
             partIndex = await this.#guillotineProduction.Create(productNo, partIndex);
             partIndex = await this.#router.Create(productNo, partIndex);

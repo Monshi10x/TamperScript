@@ -146,6 +146,20 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - **ModalSVG scale:** it always opens at 1×, because the geometry is already final. "Save Changes" bakes the scale into the paths and removes `data-base-d` / `data-original-*-mm`. Never reintroduce a session-wide "last used scale".
 - To test SVG changes without the browser extension, run headless Edge through the `puppeteer` package in `../SignScheduler/node_modules`, loading the same CDN libraries as the `@require`s plus the repo files concatenated.
 
+## SVG nesting (Nesting/)
+- **Engine:** `Nesting/engine/` is a C++17 raster nester, built two ways (see `Nesting/engine/README.md`).
+  - `./build.sh wasm` generates **`Nesting/NestWorker.js`** (`@resource NestWorker`, a Web Worker with the wasm embedded). It's committed; never edit it by hand.
+  - `nest-server.exe` is an optional local helper on `127.0.0.1:47811`. It isn't committed.
+- **Browser side** (in the quote bundle after `ModalSVG3DViewer.js`):
+  - `NestGeometry`: SVG → mm polygons (outer + holes), with identical shapes grouped.
+  - `NestEngineClient`: local helper via `GM_xmlhttpRequest` (needs `@connect 127.0.0.1`), otherwise 2–4 WASM workers. Results are cached by request.
+  - `ModalNest`: settings, preview, per-sheet cut-file download, plus `summarise()` / `layoutSvg()`.
+- **Integration:**
+  - `SVGCutfile` Material Usage **Method 3** publishes `nest: {parts, copies, settings}` in its subscriber data.
+  - `Sheet.UpdateFromInheritedData` nests those parts asynchronously at its own sheet size (0/180 only when Has Grain), then replaces that entry's inherited size with whole sheets. Until the result arrives it falls back to the equal-area QWHD.
+  - `Sheet.Create` waits for running nests and stores the nested layout in the part notes.
+- The new fields sit **after** the existing ones in their containers, so saved menu states still restore by DOM path. Keep it that way.
+
 ## Travel and fuel (Menus/LHS_Menu/MenuMap.js, the "Travel" menu)
 - **Travel:** `Create()` adds or updates an `Install - IH` part described **`TRAVEL [Automatic]`** on each included product, splitting (km × 2 × mobilisations + packing time) by Split Equally or by $ share. Products excluded by the product list, EWP/artwork, or $0 have it removed.
 - **Fuel** rides on the same per-product share: a **`Fuel - Diesel 1L`** part (id 2475) described **`FUEL [Automatic]`**, plus a calculation note in the part notes. It's added, updated or removed wherever travel is, and removed when "Add Fuel" is off.
