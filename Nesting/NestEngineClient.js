@@ -48,7 +48,12 @@ class NestEngineClient {
       }
 
       static get defaultSettings() {
-            return {spacing: 6, margin: 10, rotation: "90", resolution: 2, timeMs: NestEngineClient.DEFAULT_TIME_MS, lastSheet: "full"};
+            return {spacing: 6, margin: 10, rotation: "90", resolution: 2, timeMs: NestEngineClient.DEFAULT_TIME_MS, lastSheet: "used"};
+      }
+
+      /** ids of parts the engine couldn't place because they're bigger than the sheet (not just out of sheets) */
+      static oversizePartIds(result) {
+            return new Set((result?.unplaced || []).filter(u => /larger/i.test(u.reason || "")).map(u => u.partId));
       }
 
       /** settings remembered between jobs (GM_setValue) */

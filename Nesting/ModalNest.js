@@ -9,6 +9,9 @@
  *   lockSheet      true when the sheet size comes from a Sheet card (no preset picker)
  *   settings       {spacing, margin, rotation, resolution, timeMs, lastSheet}
  *   onApply(settings, result)  optional: shows an "Apply" button
+ *   pickLargerSheet(parts, settings)  optional: for parts too big for the sheet -> {name, label, width, height} | null
+ *   onCutPart(partId, {sheetW, sheetH, margin, rotation})  optional: shows "Cut Into Pieces..." for parts too big
+ *   initialExtra   {name, label, result}: the larger-sheet nest to show with initialResult
  * }
  */
 class ModalNest extends Modal {
@@ -21,6 +24,8 @@ class ModalNest extends Modal {
       #parts = [];
       #shapeCount = 0;
       #result = null;
+      /** oversize parts nested on a larger sheet: {name, label, result} */
+      #extra = null;
       #running = false;
 
       #f_sheetPreset;
@@ -37,6 +42,7 @@ class ModalNest extends Modal {
       #partQtyFields = new Map();
       #f_status;
       #f_stats;
+      #f_oversize;
       #previewContainer;
       #dragZoom = null;
       #f_applyBtn;
@@ -68,6 +74,7 @@ class ModalNest extends Modal {
 
             if(options.initialResult) {
                   this.#result = options.initialResult;
+                  this.#extra = options.initialExtra || null;
                   this.#showResult();
             } else if(this.#parts.length) {
                   this.run();
@@ -134,7 +141,7 @@ class ModalNest extends Modal {
             this.#f_time = createDropdown_Infield("Search Time", optionIndex(ModalNest.TIME_OPTIONS, s.timeMs), "width:150px;",
                   ModalNest.TIME_OPTIONS.map(([v, t]) => createDropdownOption(t, v)), null, box);
             this.#f_lastSheet = createDropdown_Infield("Charge Last Sheet As", s.lastSheet === "used" ? 1 : 0, "width:200px;",
-                  [createDropdownOption("Full sheet", "full"), createDropdownOption("Used length only", "used")], () => this.#showStats(), box);
+                  [createDropdownOption("Full sheet", "full"), createDropdownOption("Strip (used length)", "used")], () => this.#showStats(), box);
       }
 
       #buildParts() {
@@ -173,6 +180,7 @@ class ModalNest extends Modal {
             createButton("Nest", "width:120px;height:36px;margin:0px;background-color:" + COLOUR.Orange + ";color:white;", () => this.run(), row);
             this.#f_status = createText("", "font-size:12px;color:" + COLOUR.DarkGrey + ";", row);
             this.#f_stats = createText("", "width:calc(100% - 20px);margin:4px 10px;font-size:14px;font-weight:bold;", box);
+            this.#f_oversize = createDiv("display:none;width:calc(100% - 20px);margin:4px 10px;", null, box);
             this.#previewContainer = createDiv("width:calc(100% - 20px);height:480px;margin:6px 10px;border:1px solid #999;", null, box);
       }
 
@@ -211,6 +219,7 @@ class ModalNest extends Modal {
             try {
                   this.#result = await NestEngineClient.nest(request);
                   this.#result.request = {sheetW: request.sheets[0].w, sheetH: request.sheets[0].h, margin: request.sheets[0].margin};
+                  this.#extra = await this.#nestOversize(settings, qtyOverrides);
                   this.#showResult();
             } catch(error) {
                   console.error(error);
@@ -220,12 +229,39 @@ class ModalNest extends Modal {
             }
       }
 
+      /** parts the engine reported as bigger than the sheet */
+      #oversizeParts() {
+            const ids = NestEngineClient.oversizePartIds(this.#result);
+            return this.#parts.filter(p => ids.has(p.id));
+      }
+
+      /** nests the parts too big for the sheet on the larger sheet pickLargerSheet chooses: {name, label, result} | null */
+      async #nestOversize(settings, qtyOverrides) {
+            const oversize = this.#oversizeParts();
+            if(!oversize.length || !this.#options.pickLargerSheet) return null;
+            const sheet = this.#options.pickLargerSheet(oversize, settings);
+            if(!sheet) return null;
+            const request = NestEngineClient.buildRequest(oversize, {...settings, sheetW: sheet.width, sheetH: sheet.height, copies: this.copies, qtyOverrides});
+            if(!request.parts.length) return null;
+            const result = await NestEngineClient.nest(request);
+            result.request = {sheetW: request.sheets[0].w, sheetH: request.sheets[0].h, margin: request.sheets[0].margin};
+            return {name: sheet.name, label: sheet.label, result};
+      }
+
+      /** the standard sheets followed by the larger sheets (labelled), for the preview and downloads */
+      #combinedResult() {
+            const r = this.#result;
+            if(!r || !this.#extra?.result?.sheets?.length) return r;
+            return {...r, sheets: (r.sheets || []).concat(this.#extra.result.sheets.map(sheet => ({...sheet, label: this.#extra.label})))};
+      }
+
       #showResult() {
             const r = this.#result;
             if(!r) return;
             this.#setStatus(r.engineLabel ? r.engineLabel + " - " + r.ms + " ms, " + r.iterations + " layouts tried" : "");
             this.#showStats();
-            const svgText = ModalNest.layoutSvg(r, this.#parts, {forViewer: true});
+            this.#showOversize();
+            const svgText = ModalNest.layoutSvg(this.#combinedResult(), this.#parts, {forViewer: true});
             if(this.#dragZoom) this.#dragZoom.Close();
             this.#dragZoom = new DragZoomSVG("calc(100%)", "100%", svgText, this.#previewContainer, {
                   convertShapesToPaths: false,
@@ -239,10 +275,44 @@ class ModalNest extends Modal {
             if(!r) return;
             const summary = ModalNest.summarise(r, this.#f_lastSheet[1].value);
             let text = summary.text;
-            const unplaced = (r.unplaced || []).reduce((n, u) => n + u.count, 0);
-            if(unplaced) text += "  |  " + unplaced + " shape(s) did NOT fit: " + r.unplaced.map(u => u.reason).filter((v, i, a) => a.indexOf(v) === i).join(", ");
+            const oversizeIds = NestEngineClient.oversizePartIds(r);
+            const extra = this.#extra?.result;
+            //shapes too big for the sheet are fine when they went on the larger sheet
+            let unplaced = (r.unplaced || []).filter(u => !(extra && oversizeIds.has(u.partId))).reduce((n, u) => n + u.count, 0);
+            if(extra) {
+                  unplaced += (extra.unplaced || []).reduce((n, u) => n + u.count, 0);
+                  text += "  +  larger sheet " + this.#extra.label + ": " + ModalNest.summarise(extra, this.#f_lastSheet[1].value).text;
+            }
+            if(unplaced) text += "  |  " + unplaced + " shape(s) did NOT fit";
             this.#f_stats.textContent = text;
             this.#f_stats.style.color = unplaced ? COLOUR.Red : "black";
+      }
+
+      /** one row per shape too big for the sheet: its size, where it went (larger sheet) and Cut Into Pieces */
+      #showOversize() {
+            const box = this.#f_oversize;
+            box.innerHTML = "";
+            const oversize = this.#oversizeParts();
+            box.style.display = oversize.length ? "block" : "none";
+            if(!oversize.length) return;
+            const [sheetW, sheetH] = this.sheetSize;
+            const settings = this.settings;
+            createText(oversize.length + " shape(s) are bigger than the " + sheetW + " x " + sheetH + "mm sheet. Either cut them into pieces (joined on site), or use a larger sheet:",
+                  "width:100%;font-size:12px;color:" + COLOUR.Red + ";", box);
+            const extra = this.#extra;
+            oversize.forEach(part => {
+                  const row = createDiv("width:100%;display:flex;align-items:center;gap:10px;margin:3px 0px;font-size:12px;", null, box);
+                  row.appendChild(ModalNest.#thumbnail(part));
+                  const qty = Math.round((zeroIfNaNNullBlank(this.#partQtyFields.get(part.id)?.[1].value ?? part.qty)) * this.copies);
+                  createText(qty + " x " + Math.round(part.widthMm) + " x " + Math.round(part.heightMm) + "mm", "width:150px;flex:none;", row);
+                  if(this.#options.onCutPart) {
+                        createButton("Cut Into Pieces...", "width:150px;height:28px;margin:0px;", () => this.#options.onCutPart(part.id, {sheetW, sheetH, margin: settings.margin, rotation: settings.rotation}), row);
+                  }
+                  const placed = extra?.result && !(extra.result.unplaced || []).some(u => u.partId === part.id);
+                  const text = placed ? "or on a larger sheet: " + extra.label + " (shown below the standard sheets)" :
+                        this.#options.pickLargerSheet ? "no larger " + (extra ? "sheet fits it" : "sheet of this material fits it") : "";
+                  if(text) createText(text, "flex:1;width:auto;color:" + (placed ? COLOUR.Green : COLOUR.Red) + ";", row);
+            });
       }
 
       /** {fullSheets, lastSheetUsedW, sheetW, sheetH, text, sizes:[{qty,width,height}]} for charging */
@@ -259,7 +329,7 @@ class ModalNest extends Modal {
                   const usedLength = Math.min(sheetW, Math.ceil((lastUsed + margin) / offcutStepMm) * offcutStepMm);
                   if(count > 1) sizes.push({qty: count - 1, width: sheetW, height: sheetH});
                   sizes.push({qty: 1, width: usedLength, height: sheetH});
-                  text += " - last sheet charged at " + usedLength + "mm";
+                  text += usedLength < sheetW ? " - charged as " + (count > 1 ? (count - 1) + " full + " : "") + "1 strip " + usedLength + " x " + sheetH + "mm" : " - all full sheets";
             } else if(count) {
                   sizes.push({qty: count, width: sheetW, height: sheetH});
                   text += " - last sheet uses " + Math.round(lastUsed) + "mm of " + sheetW + "mm";
@@ -290,7 +360,7 @@ class ModalNest extends Modal {
                   body += '<g data-sheet="' + (index + 1) + '" transform="translate(0 ' + y + ')">';
                   body += '<rect x="0" y="0" width="' + sheet.w + '" height="' + sheet.h + '" fill="#f2f2f2" stroke="#333" stroke-width="2"/>';
                   if(sheet.usedW < sheet.w) body += '<line x1="' + sheet.usedW + '" y1="0" x2="' + sheet.usedW + '" y2="' + sheet.h + '" stroke="' + COLOUR.Red + '" stroke-width="2" stroke-dasharray="12 8"/>';
-                  body += '<text x="0" y="-15" font-size="40" fill="#333">Sheet ' + (index + 1) + ' of ' + result.sheets.length + ' - ' + sheet.placements.length + ' parts - used ' + Math.round(sheet.usedW) + 'mm</text>';
+                  body += '<text x="0" y="-15" font-size="40" fill="#333">Sheet ' + (index + 1) + ' of ' + result.sheets.length + (sheet.label ? ' - ' + ModalNest.#escape(sheet.label) : '') + ' - ' + sheet.placements.length + ' parts - used ' + Math.round(sheet.usedW) + 'mm</text>';
                   for(const placement of sheet.placements) {
                         const part = partById.get(placement.partId);
                         if(!part) continue;
@@ -307,6 +377,10 @@ class ModalNest extends Modal {
                         '<g id="mainGcreatedByT" transform="matrix(' + k + ' 0 0 ' + k + ' 0 0)">' + body + "</g></svg>";
             }
             return '<svg xmlns="' + SVG_NAMESPACE_URI + '" width="' + width + 'mm" height="' + (height + 60) + 'mm" viewBox="0 -60 ' + width + " " + (height + 60) + '">' + body + "</svg>";
+      }
+
+      static #escape(text) {
+            return String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       }
 
       /** One cut file per sheet: mm units, geometry baked (no transforms), sheet outline on its own layer. */
@@ -326,7 +400,7 @@ class ModalNest extends Modal {
       }
 
       downloadSheets() {
-            const r = this.#result;
+            const r = this.#combinedResult();
             if(!r || !r.sheets?.length) return;
             r.sheets.forEach((sheet, index) => {
                   const blob = new Blob([ModalNest.sheetCutFileSvg(sheet, this.#parts)], {type: "image/svg+xml"});

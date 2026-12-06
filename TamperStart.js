@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.682
+// @version      10.683
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -80,6 +80,7 @@
 // @require      https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js
 // @require      https://unpkg.com/panzoom@9.4.0/dist/panzoom.min.js
 // @require      https://cdn.jsdelivr.net/npm/svg-path-commander/dist/svg-path-commander.js
+// @require      https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js
 // @require      https://cdn.jsdelivr.net/npm/path-data-polyfill@1.0.6/path-data-polyfill.min.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Charts/Chart.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Loaders/Loader.js
@@ -143,7 +144,9 @@
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalSVG3DViewer.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Nesting/NestGeometry.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Nesting/NestEngineClient.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/Nesting/NestSheetPicker.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Nesting/ModalNest.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/Nesting/ModalNestCut.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Mouse/ContextMenu.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Estimate_Supplementals/SaveReminder.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Estimate_Supplementals/ProductComponents.js

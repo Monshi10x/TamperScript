@@ -274,4 +274,157 @@ class NestGeometry {
             }
             return {minX, minY, maxX, maxY};
       }
+
+      /** angles (degrees, 0..180) the engine may try for a rotation setting ("90", "flip", "none", "45"...) */
+      static rotationAngles(rotation) {
+            const spec = NestEngineClient.rotationSpec(rotation ?? "90");
+            if(spec.mode === "none" || spec.mode === "flip") return [0];
+            const angles = [];
+            for(let a = 0; a < 180 - 1e-9; a += spec.step) angles.push(a);
+            return angles.length ? angles : [0];
+      }
+
+      /** {w, h} of the ring's bounding box after rotating it by deg */
+      static rotatedSize(ring, deg) {
+            const rad = deg * Math.PI / 180, c = Math.cos(rad), s = Math.sin(rad);
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            for(let i = 0; i < ring.length; i += 2) {
+                  const x = ring[i] * c - ring[i + 1] * s, y = ring[i] * s + ring[i + 1] * c;
+                  if(x < minX) minX = x;
+                  if(x > maxX) maxX = x;
+                  if(y < minY) minY = y;
+                  if(y > maxY) maxY = y;
+            }
+            return {w: maxX - minX, h: maxY - minY};
+      }
+
+      /** true when the part fits a usableW x usableH area (landscape, like the engine's sheets) in an allowed rotation */
+      static fitsSheet(part, usableW, usableH, rotation) {
+            const W = Math.max(usableW, usableH), H = Math.min(usableW, usableH);
+            const tol = 0.01;
+            return NestGeometry.rotationAngles(rotation).some(angle => {
+                  const size = NestGeometry.rotatedSize(part.outer, angle);
+                  return size.w <= W + tol && size.h <= H + tol;
+            });
+      }
+
+      /** stable key for a shape (same for identical shapes in any position), used to remember its cut lines */
+      static shapeSignature(part) {
+            return part.holes.length + ":" + Math.round(part.areaMm2) + ":" + Math.round(part.widthMm) + "x" + Math.round(part.heightMm);
+      }
+
+      /**
+       * Evenly spaced straight cuts so every piece fits the usable sheet area: the fewest pieces over the allowed rotations.
+       * @returns {number[][]} lines [x1,y1,x2,y2] in mm, relative to the part's bounding box (0,0 = top left)
+       */
+      static suggestCuts(part, usableW, usableH, rotation) {
+            const W = Math.max(usableW, usableH), H = Math.min(usableW, usableH);
+            if(!(W > 0 && H > 0)) return [];
+            const w = part.widthMm, h = part.heightMm;
+            //1 mm under the usable size, so pieces don't land on the limit
+            const fitW = Math.max(1, W - 1), fitH = Math.max(1, H - 1);
+            const options = [[Math.ceil(w / fitW), Math.ceil(h / fitH)]];
+            if(NestGeometry.rotationAngles(rotation).some(a => Math.abs(a - 90) < 1e-6)) options.push([Math.ceil(w / fitH), Math.ceil(h / fitW)]);
+            options.sort((a, b) => a[0] * a[1] - b[0] * b[1] || (a[0] + a[1]) - (b[0] + b[1]));
+            const [nx, ny] = options[0];
+            const lines = [];
+            for(let i = 1; i < nx; i++) lines.push([w * i / nx, -10, w * i / nx, h + 10].map(v => Math.round(v * 10) / 10));
+            for(let j = 1; j < ny; j++) lines.push([-10, h * j / ny, w + 10, h * j / ny].map(v => Math.round(v * 10) / 10));
+            return lines;
+      }
+
+      /**
+       * Splits a part along straight cut lines (each extended right across the part). Needs polygonClipping (@require).
+       * @param {object} part NestGeometry part
+       * @param {number[][]} lines [x1,y1,x2,y2] in mm relative to the part's bounding box
+       * @returns {object[]} pieces: NestGeometry parts (id part.id + "c" + n, qty = part.qty, cutFrom = part.id), largest first
+       */
+      static splitPart(part, lines) {
+            if(typeof polygonClipping === "undefined") throw new Error("the polygon-clipping library didn't load");
+            const b = NestGeometry.ringBounds(part.outer);
+            const toPts = ring => {
+                  const pts = [];
+                  for(let i = 0; i < ring.length; i += 2) pts.push([ring[i], ring[i + 1]]);
+                  return pts;
+            };
+            let pieces = [[toPts(part.outer)].concat(part.holes.map(toPts))];
+            const reach = (b.maxX - b.minX + b.maxY - b.minY) * 4 + 1000;
+            for(const line of lines || []) {
+                  const x1 = line[0] + b.minX, y1 = line[1] + b.minY, x2 = line[2] + b.minX, y2 = line[3] + b.minY;
+                  const len = Math.hypot(x2 - x1, y2 - y1);
+                  if(!(len > 1e-6)) continue;
+                  //the line, extended, and the two half planes either side of it (as big rectangles)
+                  const ux = (x2 - x1) / len, uy = (y2 - y1) / len, nx = -uy, ny = ux;
+                  const ax = x1 - ux * reach, ay = y1 - uy * reach, bx = x1 + ux * reach, by = y1 + uy * reach;
+                  const side = s => [[[ax, ay], [bx, by], [bx + nx * reach * s, by + ny * reach * s], [ax + nx * reach * s, ay + ny * reach * s], [ax, ay]]];
+                  const next = [];
+                  for(const piece of pieces) {
+                        for(const s of [1, -1]) {
+                              for(const polygon of polygonClipping.intersection(piece, side(s))) next.push(polygon);
+                        }
+                  }
+                  pieces = next;
+            }
+            const k = NestGeometry.unitToMm;
+            const flat = pts => {
+                  const ring = [];
+                  const n = pts.length > 1 && pts[0][0] === pts[pts.length - 1][0] && pts[0][1] === pts[pts.length - 1][1] ? pts.length - 1 : pts.length;
+                  for(let i = 0; i < n; i++) ring.push(pts[i][0], pts[i][1]);
+                  return ring;
+            };
+            const toD = ring => {
+                  let d = "";
+                  for(let i = 0; i < ring.length; i += 2) d += (i ? "L" : "M") + roundNumber(ring[i] / k, 4) + " " + roundNumber(ring[i + 1] / k, 4);
+                  return d + "Z";
+            };
+            const out = [];
+            for(const polygon of pieces) {
+                  const outer = flat(polygon[0]);
+                  const holes = polygon.slice(1).map(flat).filter(r => r.length >= 6);
+                  if(outer.length < 6) continue;
+                  let area = Math.abs(NestGeometry.ringArea(outer));
+                  for(const h of holes) area -= Math.abs(NestGeometry.ringArea(h));
+                  if(area < 1) continue; //slivers under 1 mm²
+                  const bounds = NestGeometry.ringBounds(outer);
+                  out.push({
+                        qty: part.qty,
+                        outer,
+                        holes,
+                        d: [toD(outer)].concat(holes.map(toD)),
+                        areaMm2: area,
+                        widthMm: bounds.maxX - bounds.minX,
+                        heightMm: bounds.maxY - bounds.minY,
+                        cutFrom: part.id
+                  });
+            }
+            out.sort((p, q) => q.areaMm2 - p.areaMm2);
+            out.forEach((piece, index) => {piece.id = part.id + "c" + index;});
+            return out;
+      }
+
+      /**
+       * Applies stored cut lines to parts: each cut part is replaced by its pieces.
+       * @param {object[]} parts NestGeometry parts
+       * @param {object} cuts {shapeSignature: [[x1,y1,x2,y2],...]}
+       */
+      static applyCuts(parts, cuts) {
+            if(!cuts || !Object.keys(cuts).length) return parts;
+            const out = [];
+            for(const part of parts) {
+                  const lines = cuts[NestGeometry.shapeSignature(part)];
+                  if(!lines || !lines.length) {
+                        out.push(part);
+                        continue;
+                  }
+                  try {
+                        const pieces = NestGeometry.splitPart(part, lines);
+                        if(pieces.length) out.push(...pieces);
+                        else out.push(part);
+                  } catch(error) {
+                        console.warn("[TamperScript nesting] couldn't cut part " + part.id, error);
+                        out.push(part);
+                  }
+            }
+            return out;
+      }
 }

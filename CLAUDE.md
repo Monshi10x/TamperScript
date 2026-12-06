@@ -158,6 +158,12 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
   - `SVGCutfile` Material Usage **Method 3** publishes `nest: {parts, copies, settings}` in its subscriber data.
   - `Sheet.UpdateFromInheritedData` nests those parts asynchronously at its own sheet size (0/180 only when Has Grain), then replaces that entry's inherited size with whole sheets. Until the result arrives it falls back to the equal-area QWHD.
   - `Sheet.Create` waits for running nests and stores the nested layout in the part notes.
+- **Sheet choice and oversize shapes** (`Nesting/NestSheetPicker.js`, over `predefinedParts_obj`):
+  - Sheet's **Auto-pick sheet** tick (on by default; a trusted click on the material dropdown or filters turns it off) runs `NestSheetPicker.baseSheet`. With a Vinyl card under the Sheet, that picks the cheapest stocked sheet of the same material/thickness/size, any finish (ACM 3 mm → Primer 2440×1220). Otherwise it only swaps unstocked → stocked, same finish.
+  - Parts the engine reports as `"larger than every sheet"` go on `NestSheetPicker.largerSheetFor` (same material/thickness; any finish if Vinyl/Painting covers it or the sheet is Primer, else the same colour family). That's a second nest job, and its QWHD rows carry `sheetOverride {name, width, height}`. `UpdateOutput` cuts those rows against that sheet, `#outputSizeTableData[i][7]` holds its part name, and `Create` makes one material line per sheet.
+  - Ranking: stocked, then $/m² (`NestSheetPicker.PRICE_KEYS`; the real PartGridEntries price key isn't confirmed yet), then Primer < white < black < others, then the smaller sheet.
+  - **Cut into pieces:** `ModalNestCut` draws straight cut lines (each extended across the part). `NestGeometry.splitPart` splits with **polygon-clipping** (`@require` from jsdelivr). Lines are stored per shape signature in SVGCutfile's hidden `#f_nestCuts` (JSON, saved with the menu state), and `getNestParts()` returns the pieces (ids `p3c0`, `p3c1`...).
+  - The last sheet is charged as a strip by default (`lastSheet: "used"`).
 - The new fields sit **after** the existing ones in their containers, so saved menu states still restore by DOM path. Keep it that way.
 
 ## Travel and fuel (Menus/LHS_Menu/MenuMap.js, the "Travel" menu)

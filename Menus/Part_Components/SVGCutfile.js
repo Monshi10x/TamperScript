@@ -52,6 +52,11 @@ class SVGCutfile extends SubscriptionManager {
       #f_nestMargin;
       #f_nestRotation;
       #f_nestLastSheet;
+      /** hidden: cut lines for parts too big for the sheet, JSON {shapeSignature: [[x1,y1,x2,y2],...]} (see ModalNestCut) */
+      #f_nestCuts;
+      #f_nestCutsStatus;
+      #f_nestCutsClearBtn;
+      #nestPartsCache = {key: null, parts: null};
       #f_totalBoundingRectAreas;
       #f_lhsMenuWindow;
       #f_width;
@@ -297,8 +302,38 @@ class SVGCutfile extends SubscriptionManager {
             this.#f_nestMargin = createInput_Infield("Sheet Margin", saved.margin, "width:110px;", () => {this.UpdateFromFields();}, this.#f_nestContainer, true, 1, {postfix: "mm"});
             const rotationIndex = Math.max(0, NestEngineClient.rotationOptions.findIndex(([v]) => v === String(saved.rotation)));
             this.#f_nestRotation = createDropdown_Infield("Rotation", rotationIndex, "width:230px;", NestEngineClient.rotationOptions.map(([v, t]) => createDropdownOption(t, v)), () => {this.UpdateFromFields();}, this.#f_nestContainer);
-            this.#f_nestLastSheet = createDropdown_Infield("Charge Last Sheet As", saved.lastSheet === "used" ? 1 : 0, "width:200px;", [createDropdownOption("Full sheet", "full"), createDropdownOption("Used length only", "used")], () => {this.UpdateFromFields();}, this.#f_nestContainer);
+            this.#f_nestLastSheet = createDropdown_Infield("Charge Last Sheet As", saved.lastSheet === "used" ? 1 : 0, "width:200px;", [createDropdownOption("Full sheet", "full"), createDropdownOption("Strip (used length)", "used")], () => {this.UpdateFromFields();}, this.#f_nestContainer);
             createButton("Nest...", "width:120px;height:40px;margin:5px;background-color:" + COLOUR.Orange + ";color:white;", () => this.openNestModal(), this.#f_nestContainer);
+            //cut lines (Method 1 for oversize parts) - appended last so saved menu states still map onto the fields above
+            this.#f_nestCuts = createInput("Nest Cuts", "", "display:none;", () => {this.#updateCutsStatus(); this.UpdateFromFields();}, this.#f_nestContainer);
+            this.#f_nestCutsStatus = createText("", "display:none;font-size:12px;margin:5px;", this.#f_nestContainer);
+            this.#f_nestCutsClearBtn = createButton("Remove Cuts", "display:none;width:120px;height:30px;margin:5px;", () => this.setNestCuts({}), this.#f_nestContainer);
+      }
+
+      /** {shapeSignature: lines} cut lines for oversize parts */
+      get nestCuts() {
+            try {
+                  const cuts = JSON.parse(this.#f_nestCuts?.value || "{}");
+                  return cuts && typeof cuts === "object" ? cuts : {};
+            } catch(error) {
+                  return {};
+            }
+      }
+
+      setNestCuts(cuts) {
+            const clean = {};
+            for(const [key, lines] of Object.entries(cuts || {})) if(Array.isArray(lines) && lines.length) clean[key] = lines;
+            this.#f_nestCuts.value = Object.keys(clean).length ? JSON.stringify(clean) : "";
+            this.#updateCutsStatus();
+            this.UpdateFromFields();
+      }
+
+      #updateCutsStatus() {
+            if(!this.#f_nestCutsStatus) return;
+            const count = Object.keys(this.nestCuts).length;
+            setTextIfChanged(this.#f_nestCutsStatus, count ? count + " oversize shape(s) cut into pieces for nesting" : "");
+            setStyleIfChanged(this.#f_nestCutsStatus, "display", count ? "inline-block" : "none");
+            setStyleIfChanged(this.#f_nestCutsClearBtn, "display", count ? "inline-block" : "none");
       }
 
       get isNested() {return !!this.#f_sizeMethod3?.[1].checked;}
@@ -313,15 +348,59 @@ class SVGCutfile extends SubscriptionManager {
             };
       }
 
-      /** NestGeometry parts of the current file, or null (no/invalid SVG) */
-      getNestParts() {
+      /**
+       * NestGeometry parts of the current file, or null (no/invalid SVG).
+       * Parts with stored cut lines are replaced by their pieces (options.uncut: the original parts).
+       */
+      getNestParts(options = {}) {
             if(!this.#f_svgFile || !this.#isValidSvgText(this.#f_svgFile)) return null;
+            let parts;
             try {
-                  return NestGeometry.partsFromSvg(this.#f_svgFile).parts;
+                  parts = NestGeometry.partsFromSvg(this.#f_svgFile).parts;
             } catch(error) {
                   console.warn("[TamperScript nesting] couldn't read shapes", error);
                   return null;
             }
+            if(options.uncut) return parts;
+            const cutsText = this.#f_nestCuts?.value || "";
+            if(!cutsText) return parts;
+            //cutting is slower than reading the file: cache by file + cuts
+            const key = cutsText + "|" + this.#f_svgFile.length + "|" + parts.length;
+            if(this.#nestPartsCache.key === key && this.#nestPartsCache.svg === this.#f_svgFile) return this.#nestPartsCache.parts;
+            const cut = NestGeometry.applyCuts(parts, this.nestCuts);
+            this.#nestPartsCache = {key, svg: this.#f_svgFile, parts: cut};
+            return cut;
+      }
+
+      /**
+       * Opens the cut-into-pieces modal for a part (a piece id like "p3c1" opens its original part "p3").
+       * @param {string} partId
+       * @param {{sheetW:number, sheetH:number, margin?:number, rotation?:string, onApplied?:function}} sheet the sheet the pieces must fit
+       */
+      openCutModal(partId, sheet) {
+            const originalId = String(partId).replace(/c\d+$/, "");
+            const part = (this.getNestParts({uncut: true}) || []).find(p => p.id === originalId);
+            if(!part) return Toast.error("That shape is no longer in the SVG", 4000);
+            if(!(sheet?.sheetW > 0 && sheet?.sheetH > 0)) return Toast.error("Choose a sheet first", 4000);
+            const signature = NestGeometry.shapeSignature(part);
+            const modal = new ModalNestCut("Cut Into Pieces - " + Math.round(part.widthMm) + " x " + Math.round(part.heightMm) + "mm shape" + (part.qty > 1 ? " (x" + part.qty + ")" : ""), {
+                  part,
+                  lines: this.nestCuts[signature] || null,
+                  sheetW: sheet.sheetW,
+                  sheetH: sheet.sheetH,
+                  margin: sheet.margin ?? this.nestSettings.margin,
+                  rotation: sheet.rotation ?? this.nestSettings.rotation,
+                  onApply: (lines) => {
+                        const cuts = this.nestCuts;
+                        if(lines.length) cuts[signature] = lines;
+                        else delete cuts[signature];
+                        this.setNestCuts(cuts);
+                        if(lines.length) Toast.notify("Shape cut into " + NestGeometry.splitPart(part, lines).length + " pieces - re-nesting", 4000);
+                        sheet.onApplied?.();
+                  }
+            });
+            modal.removeOnHide = true;
+            return modal;
       }
 
       /** the first subscribed Sheet card (its sheet size is used for nesting) */
@@ -340,7 +419,17 @@ class SVGCutfile extends SubscriptionManager {
                   options.sheetH = sheetInfo.height;
                   options.lockSheet = true;
                   if(sheetInfo.hasGrain && options.settings.rotation !== "none") options.settings = {...options.settings, rotation: "flip"};
+                  //shapes too big for the sheet: the Sheet card's larger sheet (Method 2)
+                  if(sheet.nestAutoPick) options.pickLargerSheet = (oversizeParts, settings) => sheet.pickLargerSheet(oversizeParts, settings);
             }
+            //...or cut them into pieces (Method 1); the modal reopens with the pieces
+            let modal = null;
+            options.onCutPart = (partId, sheetSize) => {
+                  this.openCutModal(partId, {...sheetSize, onApplied: () => {
+                        modal?.hide();
+                        this.openNestModal();
+                  }});
+            };
             options.onApply = (settings, result, copies) => {
                   $(this.#f_nestSpacing[1]).val(settings.spacing);
                   $(this.#f_nestMargin[1]).val(settings.margin);
@@ -350,7 +439,7 @@ class SVGCutfile extends SubscriptionManager {
                   if(!this.isNested) this.#f_sizeMethod3[1].click();
                   else this.UpdateFromFields();
             };
-            const modal = new ModalNest("Nest Shapes - SVG Cutfile", options);
+            modal = new ModalNest("Nest Shapes - SVG Cutfile", options);
             modal.removeOnHide = true;
       }
 

@@ -524,17 +524,24 @@ Paste the artwork's SVG markup into **SVG Text**, or **Choose file** to upload a
 
 Test: four 250 × 300 mm blocks (path 4400 mm, area 0.30 m²), location "Reception Wall". Result **$483.87**: ACM 2440×1220×3 White Satin/Gloss $28.20; Router Cutting $124.41; Corflute 3 mm Matte White (composite pounce, likely the install pattern) $4.14; Router Cutting $124.62; Artwork 1 h $135; Install 30 min $67.50.
 
-### 5.4a SVG nesting (SVG CUTFILE → Material Usage → Method 3) (added 6 Dec 2026, script v10.682, not yet tested live)
+### 5.4a SVG nesting (SVG CUTFILE → Material Usage → Method 3) (added 6 Dec 2026, script v10.682; sheet choice and oversize shapes v10.683; not yet tested live)
 Method 3 - Nested (true shape) packs the real shapes onto the subscribed Sheet card's sheet size. Letters interlock, and small parts can sit inside counters and rings. It replaces the equal-area square of Methods 1 and 2.
 - **How to use:**
   - Tick **Method 3** on the SVG CUTFILE card.
-  - Set **Gap Between Parts** (default 6 mm), **Sheet Margin** (10 mm), **Rotation**, and **Charge Last Sheet As** (Full sheet, or Used length only, which rounds up to 50 mm).
-  - The Sheet card's Inherited table then shows whole sheets, e.g. `1 × 2440 × 1220`, with a **Nested:** status line.
+  - Set **Gap Between Parts** (default 6 mm), **Sheet Margin** (10 mm), **Rotation**, and **Charge Last Sheet As**. The default (from v10.683) is **Strip (used length)**: full sheets, then the leftovers in one strip of used length × sheet height, rounded up to 50 mm. **Full sheet** is the other option.
+  - The Sheet card's Inherited table then shows the sheets, e.g. `1 × 2440 × 1220` + `1 × 2100 × 1220`, with a **Nested:** status line.
   - **Nest Layout** on the Sheet card shows the layout. **Nest...** on the SVG card opens the same modal with a sheet-size picker and per-shape quantities. Its **Download Sheet SVGs** button gives one mm-scale cut file per sheet.
+- **Sheet choice (v10.683): Auto-pick sheet** (Sheet card, ticked by default; it turns off as soon as you pick a sheet or filter by hand):
+  - Stocked sheets come before unstocked, then the cheaper one.
+  - **Vinyl on** (a Vinyl card under the Sheet): the cheapest stocked sheet of the same material, thickness and size, whatever its finish. For ACM 3 mm that's **Primer/Primer 2440×1220×3**, the cheapest, and only made in that size.
+  - **No vinyl:** the chosen finish stays (white or black ACM). An unstocked sheet is only swapped for a stocked one of the same size and finish.
+  - Price comes from the sheet part if its price field is known. Until then the order is Primer, then white, then black, then other finishes.
+- **Shapes bigger than the sheet** (listed in red):
+  - **Method 2, larger sheet:** with Auto-pick on, they go on the best larger sheet of the same material and thickness (any finish if vinyl or paint covers it, otherwise the same colour). The rest stay on the standard sheet, so the product gets **two material lines** (e.g. Primer 2440×1220 + White 3050×1500), each with its own layout in the notes.
+  - **Method 1, cut into pieces:** **Cut Oversize Shapes...** (Sheet card), or **Cut Into Pieces...** in the Nest modal. Draw straight cut lines over the shape; a suggested cut is drawn to start with. Pieces that still don't fit show red. Apply re-nests the pieces. The cuts are saved with the menu, and **Remove Cuts** on the SVG card restores the shape.
 - **Grain:** if the Sheet has **Has Grain** ticked, parts are only turned 0/180°.
 - **Speed:** about 0.2–1.5 s in the browser (WebAssembly, several workers).
   - If `nest-server.exe` is running on the PC (http://127.0.0.1:47811), the script uses it instead. It's faster and multi-threaded, and the status says "Local engine".
-  - Shapes that don't fit the sheet are reported in red.
 - **Accuracy:** about 2 mm, always on the safe side. The engine never overlaps parts, but it may leave a little more room than needed.
 - Until nesting finishes, the Sheet card briefly shows the old equal-area size ("provisional"). **Create Product** waits for nesting to finish.
 
