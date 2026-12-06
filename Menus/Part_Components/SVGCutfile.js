@@ -289,6 +289,7 @@ class SVGCutfile extends SubscriptionManager {
             checkboxesAddToSelectionGroup(true, this.#f_sizeMethod1, this.#f_sizeMethod2, this.#f_sizeMethod3);
 
             this.#buildNestSettings(f_container_materialUsage);
+            this.#updateNestVisibility();
 
             let f_container_outputSizes = createDivStyle5(null, "Output Sizes", this.#f_container)[1];
 
@@ -412,6 +413,11 @@ class SVGCutfile extends SubscriptionManager {
       }
 
       get isNested() {return !!this.#f_sizeMethod3?.[1].checked;}
+
+      /** the Nesting (Method 3) settings and buttons only show while Method 3 is ticked */
+      #updateNestVisibility() {
+            if(this.#f_nestContainer) setStyleIfChanged(this.#f_nestContainer, "display", this.isNested ? "block" : "none");
+      }
 
       /** nesting settings for the engine (Sheet adds the sheet size and grain) */
       get nestSettings() {
@@ -629,6 +635,7 @@ class SVGCutfile extends SubscriptionManager {
       }
 
       /*overrides*/UpdateFromFields() {
+            this.#updateNestVisibility();
             super.UpdateFromFields();
 
             this.UpdateWH();
