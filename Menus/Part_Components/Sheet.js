@@ -1089,16 +1089,12 @@ class Sheet extends Material {
             let y = 0, width = 0, body = "";
             for(const {size, matrix} of pounces) {
                   const W = size.width, H = size.height;
-                  const {overallSize, border} = size.pounce;
+                  const {border} = size.pounce;
                   const outer = size.pounce.getOuterMostShapes() || {rings: [], count: 0, totalLengthMm: 0, bounds: null};
-                  //artwork centred inside the border (its outlines are in SVG position)
-                  const b = outer.bounds;
-                  const dx = b ? border + (overallSize.width - (b.maxX - b.minX)) / 2 - b.minX : border;
-                  const dy = b ? border + (overallSize.height - (b.maxY - b.minY)) / 2 - b.minY : border;
                   let d = "M0 0H" + f(W) + "V" + f(H) + "H0Z";
-                  for(const ring of outer.rings) {
-                        d += "M" + f(ring[0] + dx) + " " + f(ring[1] + dy);
-                        for(let i = 2; i < ring.length; i += 2) d += "L" + f(ring[i] + dx) + " " + f(ring[i + 1] + dy);
+                  for(const ring of Sheet.#pounceCutOutRings(size)) {
+                        d += "M" + f(ring[0]) + " " + f(ring[1]);
+                        for(let i = 2; i < ring.length; i += 2) d += "L" + f(ring[i]) + " " + f(ring[i + 1]);
                         d += "Z";
                   }
                   body += '<g data-pounce="1" transform="translate(0 ' + f(y) + ')">';
@@ -1127,6 +1123,23 @@ class Sheet extends Material {
             const k = svg_mmToPixel(1);
             return '<svg xmlns="' + SVG_NAMESPACE_URI + '" width="' + f(width * k) + '" height="' + f((height + 60) * k) + '" viewBox="0 ' + f(-60 * k) + " " + f(width * k) + " " + f((height + 60) * k) + '">' +
                   '<g id="mainGcreatedByT" transform="matrix(' + k + " 0 0 " + k + ' 0 0)">' + body + "</g></svg>";
+      }
+
+      /**
+       * A pounce's cut-outs in pounce coordinates (mm, 0,0 = the pounce's top left): the artwork's outer-most outlines,
+       * centred inside the border. Cached on the size entry (rebuilt with the inherited sizes).
+       * @param {QWHD} size an inherited size with .pounce
+       * @returns {number[][]} rings [x0,y0,x1,y1,...]
+       */
+      static #pounceCutOutRings(size) {
+            if(size.pounce.cutOutRings) return size.pounce.cutOutRings;
+            const {overallSize, border} = size.pounce;
+            const outer = size.pounce.getOuterMostShapes() || {rings: [], bounds: null};
+            const b = outer.bounds;
+            const dx = b ? border + (overallSize.width - (b.maxX - b.minX)) / 2 - b.minX : border;
+            const dy = b ? border + (overallSize.height - (b.maxY - b.minY)) / 2 - b.minY : border;
+            size.pounce.cutOutRings = outer.rings.map(ring => ring.map((value, i) => value + (i % 2 ? dy : dx)));
+            return size.pounce.cutOutRings;
       }
 
       /** the pounce drawing in the SVG viewer, as the created part's SVG button will show it */
@@ -1503,6 +1516,8 @@ class Sheet extends Material {
 
       UpdateVisualizer() {
             if(this.#visualiser) {
+                  //install-template pounce: the Join Helper draws the letters/logos cut out of the panels, as the part's drawing does
+                  this.#visualiser.setCutOuts(this.#inheritedSizes.map(size => size.pounce ? Sheet.#pounceCutOutRings(size) : null));
                   this.#visualiser.setSizeArrays(this.#matrixSizes);
                   this.#visualiser.UpdateFromFields();
             }

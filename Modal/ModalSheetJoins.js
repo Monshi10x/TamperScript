@@ -15,6 +15,57 @@ class ModalSheetJoins extends ModalWidthHeight {
 
       //An array of multiple parents matrixSizes
       #sizeArrays = [];
+
+      /**
+       * Optional cut-outs (e.g. an install-template pounce's letters), per sheet subscription matrix of the first size array:
+       * cutOuts[j] = rings [x0,y0,...] in mm relative to that matrix's whole panel (0,0 = its top left), or null.
+       * Each sheet piece draws the part of each cut-out inside it (split at the joins), white over the sheet.
+       */
+      #cutOuts = [];
+      #cutOutPathCache = new Map();
+      setCutOuts(cutOuts) {
+            const next = Array.isArray(cutOuts) ? cutOuts : [];
+            const same = next.length === this.#cutOuts.length && next.every((rings, j) => rings === this.#cutOuts[j]);
+            if(!same) this.#cutOutPathCache.clear();
+            this.#cutOuts = next;
+      }
+
+      /** path data (mm, relative to the piece) for the cut-outs inside one sheet piece; cached, as draw() runs on every pan/zoom */
+      #cutOutPathData(rings, sx, sy, w, h) {
+            const key = rings.length + "|" + sx + "|" + sy + "|" + w + "|" + h;
+            const cache = this.#cutOutPathCache.get(rings) || new Map();
+            this.#cutOutPathCache.set(rings, cache);
+            if(cache.has(key)) return cache.get(key);
+            const f = (value) => roundNumber(value, 3);
+            const pathOf = (points) => "M" + points.map(([x, y]) => f(x - sx) + " " + f(y - sy)).join("L") + "Z";
+            const box = [[sx, sy], [sx + w, sy], [sx + w, sy + h], [sx, sy + h], [sx, sy]];
+            let d = "";
+            for(const ring of rings) {
+                  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+                  const points = [];
+                  for(let i = 0; i < ring.length; i += 2) {
+                        points.push([ring[i], ring[i + 1]]);
+                        minX = Math.min(minX, ring[i]); maxX = Math.max(maxX, ring[i]);
+                        minY = Math.min(minY, ring[i + 1]); maxY = Math.max(maxY, ring[i + 1]);
+                  }
+                  if(maxX <= sx || minX >= sx + w || maxY <= sy || minY >= sy + h) continue;
+                  if(minX >= sx && maxX <= sx + w && minY >= sy && maxY <= sy + h) {
+                        d += pathOf(points);
+                        continue;
+                  }
+                  //crosses a join: only the part on this piece
+                  if(typeof polygonClipping === "undefined") continue;
+                  try {
+                        for(const polygon of polygonClipping.intersection([points.concat([points[0]])], [box])) {
+                              for(const polygonRing of polygon) d += pathOf(polygonRing.slice(0, -1));
+                        }
+                  } catch(error) {
+                        console.warn("[TamperScript] couldn't split a cut-out at a sheet join", error);
+                  }
+            }
+            cache.set(key, d);
+            return d;
+      }
       setSizeArrays(...sizeArrays) {
             this.#sizeArrays = sizeArrays;
             this.UpdateFromFields();
@@ -205,11 +256,14 @@ class ModalSheetJoins extends ModalWidthHeight {
             for(let i = 0; i < this.#sizeArrays.length; i++) {//per parent subscriptions matrix (i.e. Sheet or Size Matrix)
                   for(let j = 0; j < this.#sizeArrays[i].length; j++) {//per sheet subscription matrix
                         let matrixSize = this.#sizeArrays[i][j];
+                        const cutOuts = i === 0 ? this.#cutOuts[j] : null;
+                        let sourceY = 0;//this piece's position in the whole panel (the cut-outs' coordinates), without the view gaps
 
                         let isFirstRow, isFirstColumn, isLastRow, isLastColumn = false;
 
                         for(let r = 0; r < matrixSize.length; r++) {//per matrix row
                               xo = 0;
+                              let sourceX = 0;
                               isFirstRow = r == 0;
                               isLastRow = r == matrixSize.length - 1;
 
@@ -231,6 +285,21 @@ class ModalSheetJoins extends ModalWidthHeight {
                                           patternType: ((this.flipped && this.grainDirection == "With Short Side") || (!this.flipped && this.grainDirection == "With Long Side")) ? 'hatchHorizontal' : 'hatchVertical'
 
                                     });
+                                    if(cutOuts?.length) {
+                                          const d = this.#cutOutPathData(cutOuts, sourceX, sourceY, rectWidth, rectHeight);
+                                          if(d) {
+                                                const cutOut = document.createElementNS(SVG_NAMESPACE_URI, "path");
+                                                cutOut.setAttribute("d", d);
+                                                cutOut.setAttribute("transform", "translate(" + xo + " " + yo + ")");
+                                                cutOut.setAttribute("fill", "white");
+                                                cutOut.setAttribute("fill-rule", "evenodd");
+                                                cutOut.setAttribute("stroke", "black");
+                                                cutOut.setAttribute("stroke-width", String(2 / this.dragZoomSVG.scale));
+                                                this.dragZoomSVG.svgG.appendChild(cutOut);
+                                                this.shapes.push({Delete: () => cutOut.remove()});
+                                          }
+                                    }
+                                    sourceX += rectWidth;
                                     this.shapes.push(createCenteredRectangleNumber(this.dragZoomSVG.svgG, sheetNumber++, xo, yo, rectWidth, rectHeight));
 
                                     if(isFirstRow) {
@@ -358,6 +427,7 @@ class ModalSheetJoins extends ModalWidthHeight {
 
                                     xo += rectWidth_Initial + this.#gapBetweenX;
                               }
+                              sourceY += matrixSize[r][0][1];
                               yo += matrixSize[r][0][1] + this.#gapBetweenY;
                         }
                         yo += this.#distanceBetweenParentDraws;
