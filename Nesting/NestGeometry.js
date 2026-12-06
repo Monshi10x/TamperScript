@@ -89,6 +89,76 @@ class NestGeometry {
             return result;
       }
 
+      static #outerMostCache = new Map();
+
+      /**
+       * The outer-most outlines of an SVG: each shape's outside edge, without its holes and without shapes that sit inside
+       * another shape (islands in a counter). Used for install-template pounces, where each letter/logo is cut out of the
+       * pounce by its outside edge only.
+       * @param {string} svgText normalised SVG text (SVGCutfile's #f_svgFile)
+       * @returns {{rings: number[][], lengthsMm: number[], totalLengthMm: number, count: number, bounds: object|null}}
+       *   rings in mm ([x0,y0,x1,y1,...], SVG position), lengths from the exact path (curves included)
+       */
+      static outerMostShapes(svgText) {
+            const empty = {rings: [], lengthsMm: [], totalLengthMm: 0, count: 0, bounds: null};
+            if(!svgText) return empty;
+            if(NestGeometry.#outerMostCache.has(svgText)) return NestGeometry.#outerMostCache.get(svgText);
+            let parts;
+            try {
+                  parts = NestGeometry.partsFromSvg(svgText, {groupIdentical: false}).parts;
+            } catch(error) {
+                  console.warn("[TamperScript] couldn't read the SVG's outer paths", error);
+                  return empty;
+            }
+            const shapes = parts.map(part => ({part, bounds: NestGeometry.ringBounds(part.outer), area: Math.abs(NestGeometry.ringArea(part.outer))}));
+            const insideAnother = (shape) => shapes.some(other => {
+                  if(other === shape || other.area <= shape.area) return false;
+                  const a = shape.bounds, b = other.bounds;
+                  if(a.minX < b.minX || a.minY < b.minY || a.maxX > b.maxX || a.maxY > b.maxY) return false;
+                  //the outline is inside the other's outside edge when its points are (two points, for points on the edge)
+                  const ring = shape.part.outer;
+                  const half = Math.floor(ring.length / 4) * 2;
+                  return NestGeometry.pointInRing(ring[0], ring[1], other.part.outer) && NestGeometry.pointInRing(ring[half], ring[half + 1], other.part.outer);
+            });
+            const k = NestGeometry.unitToMm;
+            const kept = shapes.filter(shape => !insideAnother(shape));
+            const rings = kept.map(shape => shape.part.outer);
+            const lengthsMm = kept.map(shape => {
+                  try {
+                        const length = SVGPathCommander.getTotalLength(shape.part.d[0]) * k;
+                        if(Number.isFinite(length) && length > 0) return length;
+                  } catch(error) { /* fall back to the polygon */ }
+                  return NestGeometry.ringPerimeter(shape.part.outer);
+            });
+            let bounds = null;
+            for(const shape of kept) {
+                  const b = shape.bounds;
+                  bounds = bounds ? {minX: Math.min(bounds.minX, b.minX), minY: Math.min(bounds.minY, b.minY), maxX: Math.max(bounds.maxX, b.maxX), maxY: Math.max(bounds.maxY, b.maxY)} : {...b};
+            }
+            const result = {rings, lengthsMm, totalLengthMm: lengthsMm.reduce((sum, length) => sum + length, 0), count: rings.length, bounds};
+            if(NestGeometry.#outerMostCache.size > 10) NestGeometry.#outerMostCache.clear();
+            NestGeometry.#outerMostCache.set(svgText, result);
+            return result;
+      }
+
+      /** even-odd point in polygon ([x0,y0,...]) */
+      static pointInRing(x, y, ring) {
+            let inside = false;
+            const n = ring.length / 2;
+            for(let i = 0, j = n - 1; i < n; j = i++) {
+                  const xi = ring[i * 2], yi = ring[i * 2 + 1], xj = ring[j * 2], yj = ring[j * 2 + 1];
+                  if((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+            }
+            return inside;
+      }
+
+      static ringPerimeter(ring) {
+            let length = 0;
+            const n = ring.length / 2;
+            for(let i = 0, j = n - 1; i < n; j = i++) length += Math.hypot(ring[i * 2] - ring[j * 2], ring[i * 2 + 1] - ring[j * 2 + 1]);
+            return length;
+      }
+
       static #makePart(index, outerRing, holeRings, outerD, holeDs, area, bbox) {
             return {
                   id: "p" + index,

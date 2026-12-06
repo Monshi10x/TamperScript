@@ -165,10 +165,10 @@ window.addEventListener('quoteReview', () => {
 			continue;
 		}
 		if(!entry.svgViewer) {
-			//nested sheet layouts (Sheet.Create, SVG CUTFILE Method 3) stored before v10.689 need the same marking as the SVG button
-			//viewer, or their non-scaling strokes blow up here; other stored drawings are shown as stored, as before
+			//nested sheet layouts (Sheet.Create, SVG CUTFILE Method 3) and pounce drawings get the same preparation as the SVG button
+			//viewer (older nested layouts' non-scaling strokes blow up otherwise); other stored drawings are shown as stored, as before
 			let previewSvg = entry.svgSource;
-			if(previewSvg.includes("data-sheet=")) {
+			if(previewSvg.includes("data-sheet=") || previewSvg.includes("data-pounce=")) {
 				try {previewSvg = svg_prepareStoredSvgForViewer(previewSvg);} catch(error) {console.warn("[TamperScript] nested layout preview prep failed - showing as stored", error);}
 			}
 			entry.svgViewer = new DragZoomSVG("100%", "250px", previewSvg, entry.partHeader, {overrideCssStyles: "outline:none;"});

@@ -368,6 +368,7 @@ class Menu3D extends LHSMenuWindow {
                                     sheetMaterial: "Corflute - (sqm) - 2440x1220x3 Matte White (Mulfords)",
                                     joinMethod: Sheet.joinMethod["Full Sheet + Offcut"],
                                     useOverallSVGSize: true,
+                                    pounce: true,
                                     typeLabel: "CORFLUTE POUNCE",
                               }
                         });
@@ -456,6 +457,7 @@ class Menu3D extends LHSMenuWindow {
                                     sheetMaterial: "Corflute - (sqm) - 2440x1220x3 Matte White (Mulfords)",
                                     joinMethod: Sheet.joinMethod["Full Sheet + Offcut"],
                                     useOverallSVGSize: true,
+                                    pounce: true,
                                     typeLabel: "CORFLUTE POUNCE"
                               }
                         });
@@ -545,6 +547,7 @@ class Menu3D extends LHSMenuWindow {
                                     sheetMaterial: "Corflute - (sqm) - 2440x1220x3 Matte White (Mulfords)",
                                     joinMethod: Sheet.joinMethod["Full Sheet + Offcut"],
                                     useOverallSVGSize: true,
+                                    pounce: true,
                                     typeLabel: "CORFLUTE POUNCE",
                               }
                         });
@@ -595,6 +598,7 @@ class Menu3D extends LHSMenuWindow {
                                     sheetMaterial: "Corflute - (sqm) - 2440x1220x3 Matte White (Mulfords)",
                                     joinMethod: Sheet.joinMethod["Full Sheet + Offcut"],
                                     useOverallSVGSize: true,
+                                    pounce: true,
                                     typeLabel: "CORFLUTE POUNCE"
                               }
                         });
@@ -645,6 +649,7 @@ class Menu3D extends LHSMenuWindow {
                                     sheetMaterial: "Corflute - (sqm) - 2440x1220x3 Matte White (Mulfords)",
                                     joinMethod: Sheet.joinMethod["Full Sheet + Offcut"],
                                     useOverallSVGSize: true,
+                                    pounce: true,
                                     typeLabel: "CORFLUTE POUNCE"
                               }
                         });
@@ -693,6 +698,7 @@ class Menu3D extends LHSMenuWindow {
                                     sheetMaterial: "Corflute - (sqm) - 2440x1220x3 Matte White (Mulfords)",
                                     joinMethod: Sheet.joinMethod["Full Sheet + Offcut"],
                                     useOverallSVGSize: true,
+                                    pounce: true,
                                     typeLabel: "CORFLUTE POUNCE"
                               }
                         });
@@ -734,6 +740,7 @@ class Menu3D extends LHSMenuWindow {
                                     sheetMaterial: "Corflute - (sqm) - 2440x1220x3 Matte White (Mulfords)",
                                     joinMethod: Sheet.joinMethod["Full Sheet + Offcut"],
                                     useOverallSVGSize: true,
+                                    pounce: true,
                                     typeLabel: "CORFLUTE POUNCE"
                               }
                         });

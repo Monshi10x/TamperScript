@@ -52,6 +52,12 @@ class Sheet extends Material {
 
       #sheetPerimeterIsCut = true;
       #useOverallSVGSize = false;
+      /** install-template pounce (true/false), or null = decide from the card label (menus saved before v10.691) */
+      #pounce = null;
+      /** border added on every side of an install-template pounce, mm */
+      static pounceBorderMm = 20;
+      static pounceTypeLabel = "CORFLUTE POUNCE";
+      #f_viewPounceBtn;
       #finalOutputSizesHeader;
       /**
        * @Updated on table changes
@@ -413,6 +419,38 @@ class Sheet extends Material {
             this.UpdateFromFields();
       }
 
+      /**
+       * Install-template pounce (Menu3D's CORFLUTE POUNCE): the whole artwork's overall size plus pounceBorderMm on every side
+       * (never nested), with each shape's outer-most outline cut out (the letters/logos are glued into the cut-outs, so
+       * holes and shapes inside other shapes aren't cut). Laser cut by default; the cut-outs count in the laser time.
+       */
+      set pounce(value) {
+            this.#pounce = !!value;
+            this.UpdateFromFields();
+      }
+      get isPounce() {
+            if(this.#pounce !== null) return this.#pounce;
+            return (this.typeLabel?.innerText || "").trim().toUpperCase() === Sheet.pounceTypeLabel;
+      }
+
+      /** settings the menus set when they build the card (saved with the menu state, so a reloaded card keeps them) */
+      getSerializedState() {
+            return {
+                  pounce: this.#pounce,
+                  useOverallSVGSize: this.#useOverallSVGSize,
+                  sheetPerimeterIsCut: this.#sheetPerimeterIsCut,
+                  preferredCuttingMachine: this.preferredCuttingMachine
+            };
+      }
+
+      applySerializedState(state = {}) {
+            if(typeof state.pounce === "boolean") this.#pounce = state.pounce;
+            if(typeof state.useOverallSVGSize === "boolean") this.#useOverallSVGSize = state.useOverallSVGSize;
+            if(typeof state.sheetPerimeterIsCut === "boolean") this.#sheetPerimeterIsCut = state.sheetPerimeterIsCut;
+            if(state.preferredCuttingMachine === null || typeof state.preferredCuttingMachine === "string") this.preferredCuttingMachine = state.preferredCuttingMachine;
+            this.UpdateFromFields();
+      }
+
       setSheetMaterial(value, triggerChange = true) {
             dropdownSetSelectedText(this.#material[1], value, triggerChange);
             this.setFilters(triggerChange);
@@ -608,6 +646,8 @@ class Sheet extends Material {
             this.#f_nestLayoutBtn = createButton("Nest Layout", "display:none;width:120px;height:30px;margin:0px 10px 10px;background-color:" + COLOUR.Orange + ";color:white;", () => this.openNestLayout(), f_container_inheritedParentSizeSplits);
             this.#f_nestCutBtn = createButton("Cut Oversize Shapes...", "display:none;width:180px;height:30px;margin:0px 10px 10px;", () => this.openNestCut(), f_container_inheritedParentSizeSplits);
             this.#f_nestAutoPick = createCheckbox_Infield("Auto-pick sheet (vinyl on: Primer; stocked first; larger sheet for oversize shapes)", true, "display:none;width:calc(100% - 20px);height:auto;min-height:30px;margin:0px 10px 10px;", () => this.UpdateFromFields(), f_container_inheritedParentSizeSplits);
+            //install-template pounce: the drawing that goes on the created part (after the fields above, for saved menu states)
+            this.#f_viewPounceBtn = createButton("View Pounce", "display:none;width:120px;height:30px;margin:0px 10px 10px;background-color:" + COLOUR.Orange + ";color:white;", () => this.openPounceView(), f_container_inheritedParentSizeSplits);
 
             /*
             Sheet Size*/
@@ -805,7 +845,8 @@ class Sheet extends Material {
                   subscription.data.forEach((dataEntry/**{overallSize: {width, height}, QWHD: QWHD}*/) => {
                         //SVG CUTFILE Method 3: whole sheets from the nesting engine (until it answers, the equal-area size below is used).
                         //Not for useOverallSVGSize sheets (e.g. the corflute pounce, an install template): they need the whole overall size.
-                        if(dataEntry.nest && !(this.#useOverallSVGSize && dataEntry.overallSize)) {
+                        const useOverallSize = (this.#useOverallSVGSize || this.isPounce) && dataEntry.overallSize;
+                        if(dataEntry.nest && !useOverallSize) {
                               const nested = this.#nestedSizesFor(dataEntry.nest, subscription.parent);
                               nestStatus.push(nested.status);
                               if(nested.sizes) {
@@ -819,9 +860,13 @@ class Sheet extends Material {
                                     return;
                               }
                         }
-                        if(this.#useOverallSVGSize && dataEntry.overallSize) {
-                              this.#inheritedSizes.push(new QWHD(1, dataEntry.overallSize.width, dataEntry.overallSize.height, 0));
-                              this.#inheritedSizeTable.addRow(1, dataEntry.overallSize.width, dataEntry.overallSize.height, 0);
+                        if(useOverallSize) {
+                              //install-template pounce: a border on every side, and the artwork's outer-most outlines cut out
+                              const border = this.isPounce ? Sheet.pounceBorderMm : 0;
+                              const qwhd = new QWHD(1, dataEntry.overallSize.width + border * 2, dataEntry.overallSize.height + border * 2, 0);
+                              if(this.isPounce) qwhd.pounce = {overallSize: dataEntry.overallSize, border, getOuterMostShapes: dataEntry.getOuterMostShapes || (() => null)};
+                              this.#inheritedSizes.push(qwhd);
+                              this.#inheritedSizeTable.addRow(1, roundNumber(qwhd.width, 2), roundNumber(qwhd.height, 2), 0);
                               return;
                         }
                         else if(dataEntry.QWHD) {
@@ -846,6 +891,7 @@ class Sheet extends Material {
                   setStyleIfChanged(this.#f_nestCutBtn, "display", this.#nestOversize.length ? "inline-block" : "none");
                   setStyleIfChanged(this.#f_nestAutoPick[0], "display", nestStatus.length ? "block" : "none");
             }
+            if(this.#f_viewPounceBtn) setStyleIfChanged(this.#f_viewPounceBtn, "display", this.#inheritedSizes.some(size => size.pounce) ? "inline-block" : "none");
       };
 
       /** the loading spinner beside the nesting status, while a nest is running */
@@ -1029,6 +1075,70 @@ class Sheet extends Material {
             if(pending.length) await Promise.all(pending);
       }
 
+      /**
+       * Install-template pounce drawing for the created part's notes (and View Pounce): each pounce panel outline with the
+       * artwork's outer-most outlines as holes, the sheet joins as dashed reference lines and a label - in mm, wrapped like the
+       * stored Join Helper drawings (#mainGcreatedByT with an mm->pt scale) so the part's SVG viewer opens it. null = no pounce.
+       */
+      pounceSvg() {
+            const pounces = [];
+            this.#inheritedSizes.forEach((size, index) => {if(size.pounce) pounces.push({size, matrix: this.#matrixSizes[index] || null});});
+            if(!pounces.length) return null;
+            const gap = 300;
+            const f = (value) => roundNumber(value, 3);
+            let y = 0, width = 0, body = "";
+            for(const {size, matrix} of pounces) {
+                  const W = size.width, H = size.height;
+                  const {overallSize, border} = size.pounce;
+                  const outer = size.pounce.getOuterMostShapes() || {rings: [], count: 0, totalLengthMm: 0, bounds: null};
+                  //artwork centred inside the border (its outlines are in SVG position)
+                  const b = outer.bounds;
+                  const dx = b ? border + (overallSize.width - (b.maxX - b.minX)) / 2 - b.minX : border;
+                  const dy = b ? border + (overallSize.height - (b.maxY - b.minY)) / 2 - b.minY : border;
+                  let d = "M0 0H" + f(W) + "V" + f(H) + "H0Z";
+                  for(const ring of outer.rings) {
+                        d += "M" + f(ring[0] + dx) + " " + f(ring[1] + dy);
+                        for(let i = 2; i < ring.length; i += 2) d += "L" + f(ring[i] + dx) + " " + f(ring[i + 1] + dy);
+                        d += "Z";
+                  }
+                  body += '<g data-pounce="1" transform="translate(0 ' + f(y) + ')">';
+                  //see-through (data-tsvg-translucent keeps the opacity in the viewer), so the join lines show: the viewer draws shapes over annotations
+                  body += '<path d="' + d + '" fill="' + COLOUR.LightBlue + '" fill-rule="evenodd" stroke="#000" stroke-width="1" opacity="0.55" data-tsvg-translucent="1"/>';
+                  //sheet joins (Join Helper matrix: rows of [width, height])
+                  if(matrix?.length) {
+                        let x = 0;
+                        for(let c = 0; c < matrix[0].length - 1; c++) {
+                              x += Number(matrix[0][c]?.[0]) || 0;
+                              if(x > 0 && x < W) body += '<line x1="' + f(x) + '" y1="0" x2="' + f(x) + '" y2="' + f(H) + '" stroke="' + COLOUR.Red + '" stroke-width="4" data-tsvg-reference="1"/>';
+                        }
+                        let yy = 0;
+                        for(let r = 0; r < matrix.length - 1; r++) {
+                              yy += Number(matrix[r]?.[0]?.[1]) || 0;
+                              if(yy > 0 && yy < H) body += '<line x1="0" y1="' + f(yy) + '" x2="' + f(W) + '" y2="' + f(yy) + '" stroke="' + COLOUR.Red + '" stroke-width="4" data-tsvg-reference="1"/>';
+                        }
+                  }
+                  const label = "Pounce (install template) - " + Math.round(W) + " x " + Math.round(H) + "mm incl. " + border + "mm border - " + outer.count + " cut-outs (outside edges only), " + roundNumber(outer.totalLengthMm / 1000, 2) + "m";
+                  body += '<g data-tsvg-measurement="1"><text x="0" y="-15" font-size="40" fill="#333">' + label + "</text></g>";
+                  body += "</g>";
+                  width = Math.max(width, W);
+                  y += H + gap;
+            }
+            const height = Math.max(0, y - gap);
+            const k = svg_mmToPixel(1);
+            return '<svg xmlns="' + SVG_NAMESPACE_URI + '" width="' + f(width * k) + '" height="' + f((height + 60) * k) + '" viewBox="0 ' + f(-60 * k) + " " + f(width * k) + " " + f((height + 60) * k) + '">' +
+                  '<g id="mainGcreatedByT" transform="matrix(' + k + " 0 0 " + k + ' 0 0)">' + body + "</g></svg>";
+      }
+
+      /** the pounce drawing in the SVG viewer, as the created part's SVG button will show it */
+      openPounceView() {
+            const svgText = this.pounceSvg();
+            if(!svgText) return;
+            let previewSvg = svgText;
+            try {previewSvg = svg_prepareStoredSvgForViewer(svgText);} catch(error) {console.warn("[TamperScript] pounce preview prep failed", error);}
+            const modal = new ModalSVG("Pounce (install template)", 1, () => { }, previewSvg, null, {convertShapesToPaths: true, splitCompoundPaths: true, defaultStrokeWidth: 2});
+            modal.removeOnHide = true;
+      }
+
       openNestLayout() {
             const nest = this.#currentNests[0];
             if(!nest) return;
@@ -1187,10 +1297,12 @@ class Sheet extends Material {
                         //[7]: the larger sheet's part name (null = this card's Sheet Material)
                         this.#outputSizeTableData.push([qty, roundNumber(w, 2), roundNumber(h, 2), numberCutsPerSheet, cuttingTypeDropDown[1], totalNumberCuts, this.#totalPerimeter, sheetOverride ? sheetOverride.name : null]);
 
-                        if(this.preferredCuttingMachine == null) dropdownSetSelectedIndexToNextAvailable(cuttingTypeDropDown[1], yes);
-                        if(this.preferredCuttingMachine == "router") dropdownSetSelectedValue(cuttingTypeDropDown[1], this.#cuttingOptions.Router.value);
-                        if(this.preferredCuttingMachine == "laser") dropdownSetSelectedValue(cuttingTypeDropDown[1], this.#cuttingOptions.Laser.value);
-                        if(this.preferredCuttingMachine == "guillotine") dropdownSetSelectedValue(cuttingTypeDropDown[1], this.#cuttingOptions.Guillotine.value);
+                        //a pounce's cut-outs are lasered, so the pounce is too unless the menu says otherwise
+                        const preferredMachine = this.preferredCuttingMachine ?? (this.isPounce ? "laser" : null);
+                        if(preferredMachine == null) dropdownSetSelectedIndexToNextAvailable(cuttingTypeDropDown[1], yes);
+                        if(preferredMachine == "router") dropdownSetSelectedValue(cuttingTypeDropDown[1], this.#cuttingOptions.Router.value);
+                        if(preferredMachine == "laser") dropdownSetSelectedValue(cuttingTypeDropDown[1], this.#cuttingOptions.Laser.value);
+                        if(preferredMachine == "guillotine") dropdownSetSelectedValue(cuttingTypeDropDown[1], this.#cuttingOptions.Guillotine.value);
                   }
             }
       };
@@ -1209,12 +1321,23 @@ class Sheet extends Material {
             let penMarkingLength = 0;
             let pathLength = 0;
             let boundingPerimeter = 0;
+            let pounceCutOuts = 0;
 
             let overallSVGSizes = [];
 
             this.SUBSCRIPTION_DATA.forEach((subscription/**{parent: p, data: [{...}]}*/) => {
 
                   subscription.data.forEach((dataEntry/**{pathLength:{},pathQty: {}}*/) => {
+
+                        //install-template pounce: only the artwork's outer-most outlines are cut (see set pounce)
+                        if(this.isPounce && subscription.parent instanceof SVGCutfile && dataEntry.overallSize) {
+                              const outer = dataEntry.getOuterMostShapes?.();
+                              if(outer) {
+                                    pounceCutOuts += outer.count;
+                                    pathLength += outer.totalLengthMm;
+                                    return;
+                              }
+                        }
 
                         if(dataEntry.cutData?.numberOfCutPaths != null) {
                               numberOfPaths += Number(dataEntry.cutData.numberOfCutPaths) || 0;
@@ -1331,6 +1454,8 @@ class Sheet extends Material {
             let sheetMaterialDetails = this.getSheetMaterialDetails();
             let totalCncShapes = this.#totalRouterNumberOfShapes + this.#totalLaserNumberOfShapes;
             let effectiveNumberOfPaths = numberOfPaths == 0 ? totalCncShapes : numberOfPaths;
+            //pounce: each cut-out plus each panel's outside edge
+            if(pounceCutOuts > 0) effectiveNumberOfPaths = numberOfPaths + pounceCutOuts + totalCncShapes;
             let totalCncPerimeter = this.#sheetPerimeterIsCut ? this.#totalRouterPerimeter + this.#totalLaserPerimeter : 0;
             let cutPathLengthForCnc = totalCncPerimeter + pathLength;
 
@@ -1340,7 +1465,7 @@ class Sheet extends Material {
                   thickness: sheetMaterialDetails.thickness,
                   cutData: {
                         cutPathLength: cutPathLengthForCnc,
-                        numberOfCutPaths: this.#sheetPerimeterIsCut ? effectiveNumberOfPaths : 0,
+                        numberOfCutPaths: this.#sheetPerimeterIsCut ? effectiveNumberOfPaths : pounceCutOuts,
                         numberOfSheets: totalCncShapes,
                         lengthOfGroovesToCut: lengthOfGroovesToCut,
                         numberOfGroovePaths: numberOfGroovePaths,
@@ -1407,7 +1532,10 @@ class Sheet extends Material {
             for(const [sheetName, sizeEntries] of rowsBySheet) {
                   //nested (SVG CUTFILE Method 3): the part notes get the nested layout instead of the joins drawing
                   let svgString = this.#visualiser.unscaledSVGString;
-                  if(sheetName === null) {
+                  const pounceSvg = sheetName === null ? this.pounceSvg() : null;
+                  if(pounceSvg) {
+                        svgString = pounceSvg;
+                  } else if(sheetName === null) {
                         if(this.#currentNests.length === 1) svgString = ModalNest.layoutSvg(this.#currentNests[0].result, this.#currentNests[0].parts, {forViewer: true, storedPart: true});
                   } else {
                         const extras = this.#currentNests.filter(n => n.extra?.name === sheetName);

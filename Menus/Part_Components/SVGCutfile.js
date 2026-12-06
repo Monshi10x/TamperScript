@@ -690,6 +690,8 @@ class SVGCutfile extends SubscriptionManager {
                   overallHeightMM: overallHeightMM,
                   paintedArea: shapeAreas,
                   pathQty: pathQty,
+                  //outer-most outlines only (install-template pounce cut-outs); worked out when a subscriber asks for them
+                  getOuterMostShapes: () => this.outerMostShapes,
                   QWHD: this.getQWHD(),
                   cutData: {
                         cutPathLength: pathLength,
@@ -710,6 +712,11 @@ class SVGCutfile extends SubscriptionManager {
                   parent: this,
                   data: this.#dataForSubscribers
             };
+      }
+
+      /** the outer-most outlines of the artwork (NestGeometry.outerMostShapes, cached per file) */
+      get outerMostShapes() {
+            return NestGeometry.outerMostShapes(this.#f_svgFile || "");
       }
 
       getNumberOfShapes() {
