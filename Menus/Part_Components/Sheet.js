@@ -120,6 +120,9 @@ class Sheet extends Material {
       /** nested layouts used by the current output: [{result, parts}] */
       #currentNests = [];
       #f_nestStatus;
+      #f_nestStatusText;
+      #f_nestBusy;
+      #nestLoader = null;
       #f_nestLayoutBtn;
       #f_nestCutBtn;
       /** nesting picks the sheets (vinyl -> Primer, stocked first, larger sheet for shapes too big); off once the user picks a sheet */
@@ -597,6 +600,11 @@ class Sheet extends Material {
             this.#inheritedSizeTable.container.style.cssText += "width:calc(100% - 20px);margin:10px;";
             //nesting status (appended after the table, so saved menu states still map onto the same fields)
             this.#f_nestStatus = createText("", "display:none;width:calc(100% - 160px);margin:0px 10px 10px;font-size:12px;", f_container_inheritedParentSizeSplits);
+            //loading spinner (spans: they don't shift the saved DOM paths of the fields after this)
+            this.#f_nestBusy = document.createElement("span");
+            this.#f_nestBusy.style.cssText = "display:none;width:30px;height:30px;vertical-align:middle;margin-right:8px;";
+            this.#f_nestStatusText = document.createElement("span");
+            this.#f_nestStatus.append(this.#f_nestBusy, this.#f_nestStatusText);
             this.#f_nestLayoutBtn = createButton("Nest Layout", "display:none;width:120px;height:30px;margin:0px 10px 10px;background-color:" + COLOUR.Orange + ";color:white;", () => this.openNestLayout(), f_container_inheritedParentSizeSplits);
             this.#f_nestCutBtn = createButton("Cut Oversize Shapes...", "display:none;width:180px;height:30px;margin:0px 10px 10px;", () => this.openNestCut(), f_container_inheritedParentSizeSplits);
             this.#f_nestAutoPick = createCheckbox_Infield("Auto-pick sheet (vinyl on: Primer; stocked first; larger sheet for oversize shapes)", true, "display:none;width:calc(100% - 20px);height:auto;min-height:30px;margin:0px 10px 10px;", () => this.UpdateFromFields(), f_container_inheritedParentSizeSplits);
@@ -829,7 +837,8 @@ class Sheet extends Material {
             }
 
             if(this.#f_nestStatus) {
-                  setTextIfChanged(this.#f_nestStatus, nestStatus.map(s => s.text).join(" | "));
+                  setTextIfChanged(this.#f_nestStatusText, nestStatus.map(s => s.text).join(" | "));
+                  this.#setNestBusy(nestStatus.some(s => s.busy));
                   setStyleIfChanged(this.#f_nestStatus, "color", nestStatus.some(s => s.isError) ? COLOUR.Red : COLOUR.DarkGrey);
                   setStyleIfChanged(this.#f_nestStatus, "display", nestStatus.length ? "block" : "none");
                   setStyleIfChanged(this.#f_nestLayoutBtn, "display", this.#currentNests.length ? "inline-block" : "none");
@@ -837,6 +846,18 @@ class Sheet extends Material {
                   setStyleIfChanged(this.#f_nestAutoPick[0], "display", nestStatus.length ? "block" : "none");
             }
       };
+
+      /** the loading spinner beside the nesting status, while a nest is running */
+      #setNestBusy(busy) {
+            if(busy && !this.#nestLoader) {
+                  this.#f_nestBusy.style.display = "inline-block";
+                  this.#nestLoader = new Loader(this.#f_nestBusy);
+            } else if(!busy && this.#nestLoader) {
+                  this.#nestLoader.Delete();
+                  this.#nestLoader = null;
+                  this.#f_nestBusy.style.display = "none";
+            }
+      }
 
       get nestAutoPick() {return !!this.#f_nestAutoPick?.[1].checked;}
 
@@ -942,7 +963,7 @@ class Sheet extends Material {
 
             const job = this.#nestJob(request);
             if(job.error) return {sizes: null, status: {text: "Nesting failed (" + job.error + ") - using the equal-area size.", isError: true}};
-            if(!job.result) return {sizes: null, status: {text: "Nesting... (sizes below are provisional)", isError: false}};
+            if(!job.result) return {sizes: null, status: {text: "Nesting... (sizes below are provisional)", isError: false, busy: true}};
 
             const result = job.result;
             const summary = ModalNest.summarise(result, settings.lastSheet);
@@ -951,6 +972,7 @@ class Sheet extends Material {
             this.#currentNests.push(entry);
             let text = "Nested: " + summary.text;
             let isError = false;
+            let busy = false;
 
             //shapes too big for this sheet: Method 2 (larger sheet) when auto-picking, Method 1 (cut into pieces) always offered
             const oversizeIds = NestEngineClient.oversizePartIds(result);
@@ -980,6 +1002,7 @@ class Sheet extends Material {
                         } else {
                               text += " + nesting " + oversizeCount + " oversize shape(s) on " + larger.label + "...";
                               handled = true;
+                              busy = true;
                         }
                   } else if(larger) {
                         text += " - " + oversizeCount + " shape(s) too big for this sheet: cut them into pieces, or use " + larger.label + " (tick Auto-pick sheet)";
@@ -996,7 +1019,7 @@ class Sheet extends Material {
                   isError = true;
             }
             text += " (" + (result.engineLabel || "") + ")";
-            return {sizes, status: {text, isError}};
+            return {sizes, status: {text, isError, busy}};
       }
 
       /** waits for nesting jobs still running (so Create doesn't use provisional sizes) */

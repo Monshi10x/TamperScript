@@ -41,6 +41,8 @@ class ModalNest extends Modal {
       #f_partsSummary;
       #partQtyFields = new Map();
       #f_status;
+      #f_busy;
+      #loader = null;
       #f_stats;
       #f_oversize;
       #previewContainer;
@@ -152,8 +154,10 @@ class ModalNest extends Modal {
             const maxListed = 200;
             this.#parts.slice(0, maxListed).forEach((part, index) => {
                   const label = "#" + (index + 1) + "  " + Math.round(part.widthMm) + " x " + Math.round(part.heightMm) + "mm";
-                  const field = createInput_Infield(label, part.qty, "width:150px;", null, list, false, 1);
-                  field[0].prepend(ModalNest.#thumbnail(part));
+                  //thumbnail beside the field, not inside it (the field's up/down arrows sit on its right edge)
+                  const tile = createDiv("display:inline-flex;align-items:center;vertical-align:top;margin:0px 4px 0px 0px;", null, list);
+                  tile.appendChild(ModalNest.#thumbnail(part));
+                  const field = createInput_Infield(label, part.qty, "width:150px;", null, tile, false, 1);
                   this.#partQtyFields.set(part.id, field);
             });
             if(this.#parts.length > maxListed) createText("(" + (this.#parts.length - maxListed) + " more not listed - they use their quantity from the file)", "font-size:11px;", list);
@@ -164,7 +168,7 @@ class ModalNest extends Modal {
             const k = NestGeometry.unitToMm;
             const svg = document.createElementNS(SVG_NAMESPACE_URI, "svg");
             svg.setAttribute("viewBox", [b.minX, b.minY, Math.max(1, b.maxX - b.minX), Math.max(1, b.maxY - b.minY)].join(" "));
-            svg.setAttribute("style", "float:right;width:28px;height:28px;margin:2px 4px;");
+            svg.setAttribute("style", "flex:none;width:30px;height:30px;margin:2px 2px 2px 6px;");
             const path = document.createElementNS(SVG_NAMESPACE_URI, "path");
             path.setAttribute("d", part.d.join(" "));
             path.setAttribute("transform", "scale(" + k + ")");
@@ -178,6 +182,7 @@ class ModalNest extends Modal {
             const box = createDivStyle5(null, "Result", this.getBodyElement())[1];
             const row = createDiv("width:100%;display:flex;align-items:center;gap:10px;margin:6px 10px;", null, box);
             createButton("Nest", "width:120px;height:36px;margin:0px;background-color:" + COLOUR.Orange + ";color:white;", () => this.run(), row);
+            this.#f_busy = createDiv("display:none;flex:none;width:30px;height:30px;margin:0px;padding:0px;border:none;box-shadow:none;background:none;", null, row);
             this.#f_status = createText("", "font-size:12px;color:" + COLOUR.DarkGrey + ";", row);
             this.#f_stats = createText("", "width:calc(100% - 20px);margin:4px 10px;font-size:14px;font-weight:bold;", box);
             this.#f_oversize = createDiv("display:none;width:calc(100% - 20px);margin:4px 10px;", null, box);
@@ -206,6 +211,24 @@ class ModalNest extends Modal {
             return qty;
       }
 
+      /** loading spinner beside the Nest button, and the preview dimmed, while the engine works */
+      #setBusy(busy) {
+            if(busy && !this.#loader) {
+                  this.#f_busy.style.display = "block";
+                  this.#loader = new Loader(this.#f_busy);
+            } else if(!busy && this.#loader) {
+                  this.#loader.Delete();
+                  this.#loader = null;
+                  this.#f_busy.style.display = "none";
+            }
+            this.#previewContainer.style.opacity = busy ? "0.4" : "";
+            //Apply waits for the result it would apply
+            if(this.#f_applyBtn) {
+                  this.#f_applyBtn.disabled = busy;
+                  this.#f_applyBtn.style.opacity = busy ? "0.5" : "";
+            }
+      }
+
       #setStatus(text, colour) {
             this.#f_status.textContent = text;
             this.#f_status.style.color = colour || COLOUR.DarkGrey;
@@ -221,6 +244,7 @@ class ModalNest extends Modal {
             if(!request.parts.length) return this.#setStatus("Nothing to nest (all quantities are 0).", COLOUR.Red);
 
             this.#running = true;
+            this.#setBusy(true);
             this.#setStatus("Nesting...");
             try {
                   this.#result = await NestEngineClient.nest(request);
@@ -232,6 +256,7 @@ class ModalNest extends Modal {
                   this.#setStatus("Nesting failed: " + (error?.message || error), COLOUR.Red);
             } finally {
                   this.#running = false;
+                  this.#setBusy(false);
             }
       }
 

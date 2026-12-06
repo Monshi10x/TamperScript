@@ -274,13 +274,17 @@ class SVGCutfile extends SubscriptionManager {
             this.#f_sizeMethod2[0].appendChild(icon_shapeArea);
 
             ///method 3 (appended after methods 1/2 so saved menu states still map onto the same fields)
-            this.#f_sizeMethod3 = createCheckbox_Infield("Method 3 - Nested (true shape)", false, "width:300px;height:auto;min-height:40px;overflow:hidden;", () => {
+            this.#f_sizeMethod3 = createCheckbox_Infield("Method 3 - Nested (true shape)", false, "width:300px;", () => {
                   setFieldDisabled(false, this.#f_shapeAreas[1], this.#f_shapeAreas[0]);
                   setFieldDisabled(true, this.#f_totalBoundingRectAreas[1], this.#f_totalBoundingRectAreas[0]);
                   this.UpdateFromFields();
             }, f_container_materialUsage);
-            createText("Packs the real shapes onto the subscribed Sheet's sheet size (letters interlock, small parts go in holes). The Sheet card then charges whole sheets.",
-                  "display:block;float:left;width:calc(100% - 20px);padding:10px;font-size:11px;color:" + COLOUR.DarkGrey + ";", this.#f_sizeMethod3[0]);
+            this.#f_sizeMethod3[0].title = "Packs the real shapes onto the Sheet card's sheet (letters interlock, small parts go in holes). The Sheet charges full sheets, then a strip for the last one.";
+
+            let icon_nested = document.createElement('img');
+            icon_nested.src = GM_getResourceURL("Icon_Nested");
+            icon_nested.style = "display:block;float:left;width:calc(100% - 20px);padding:10px;";
+            this.#f_sizeMethod3[0].appendChild(icon_nested);
 
             checkboxesAddToSelectionGroup(true, this.#f_sizeMethod1, this.#f_sizeMethod2, this.#f_sizeMethod3);
 
