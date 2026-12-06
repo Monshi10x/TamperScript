@@ -56,6 +56,10 @@ class SVGCutfile extends SubscriptionManager {
       #f_nestCuts;
       #f_nestCutsStatus;
       #f_nestCutsClearBtn;
+      /** hidden: what the Nest window's Apply sets that has no visible field here, JSON {qty: {"id|shapeSignature": n}, resolution, timeMs} */
+      #f_nestExtra;
+      #f_nestQtyStatus;
+      #f_nestQtyResetBtn;
       #nestPartsCache = {key: null, parts: null};
       #f_totalBoundingRectAreas;
       #f_lhsMenuWindow;
@@ -308,6 +312,73 @@ class SVGCutfile extends SubscriptionManager {
             this.#f_nestCuts = createInput("Nest Cuts", "", "display:none;", () => {this.#updateCutsStatus(); this.UpdateFromFields();}, this.#f_nestContainer);
             this.#f_nestCutsStatus = createText("", "display:none;font-size:12px;margin:5px;", this.#f_nestContainer);
             this.#f_nestCutsClearBtn = createButton("Remove Cuts", "display:none;width:120px;height:30px;margin:5px;", () => this.setNestCuts({}), this.#f_nestContainer);
+            //shape quantities / accuracy / search time from the Nest window (appended after the cut fields, for the same reason)
+            this.#f_nestExtra = createInput("Nest Extra", "", "display:none;", () => {this.#updateQtyStatus(); this.UpdateFromFields();}, this.#f_nestContainer);
+            this.#f_nestQtyStatus = createText("", "display:none;font-size:12px;margin:5px;", this.#f_nestContainer);
+            this.#f_nestQtyResetBtn = createButton("Reset Shape Quantities", "display:none;width:180px;height:30px;margin:5px;", () => {
+                  this.#setNestExtra({...this.#nestExtra, qty: {}});
+                  this.UpdateFromFields();
+            }, this.#f_nestContainer);
+      }
+
+      /** {qty: {"partId|shapeSignature": n}, resolution?, timeMs?} */
+      get #nestExtra() {
+            try {
+                  const extra = JSON.parse(this.#f_nestExtra?.value || "{}");
+                  return extra && typeof extra === "object" ? extra : {};
+            } catch(error) {
+                  return {};
+            }
+      }
+
+      #setNestExtra(extra) {
+            const clean = {};
+            if(extra.qty && Object.keys(extra.qty).length) clean.qty = extra.qty;
+            if(extra.resolution > 0) clean.resolution = extra.resolution;
+            if(extra.timeMs > 0) clean.timeMs = extra.timeMs;
+            this.#f_nestExtra.value = Object.keys(clean).length ? JSON.stringify(clean) : "";
+            this.#updateQtyStatus();
+      }
+
+      static #qtyKey(part) {return part.id + "|" + NestGeometry.shapeSignature(part);}
+
+      #updateQtyStatus() {
+            if(!this.#f_nestQtyStatus) return;
+            const count = Object.keys(this.#nestExtra.qty || {}).length;
+            setTextIfChanged(this.#f_nestQtyStatus, count ? count + " shape quantit" + (count === 1 ? "y" : "ies") + " changed in the Nest window" : "");
+            setStyleIfChanged(this.#f_nestQtyStatus, "display", count ? "inline-block" : "none");
+            setStyleIfChanged(this.#f_nestQtyResetBtn, "display", count ? "inline-block" : "none");
+      }
+
+      /**
+       * Saves what the Nest window's Apply sets, so the Sheet card nests exactly what the window showed
+       * (same request -> the cached result is reused, no re-nest).
+       * @param {object} settings {spacing, margin, rotation, lastSheet, resolution, timeMs}
+       * @param {{copies?: number, qtyOverrides?: object}} options qtyOverrides {partId: qty} (parts as getNestParts() returns them)
+       */
+      applyNestSettings(settings, options = {}) {
+            $(this.#f_nestSpacing[1]).val(settings.spacing);
+            $(this.#f_nestMargin[1]).val(settings.margin);
+            //grain forces 0/180 in the window: keep the card's own rotation then (the Sheet applies grain itself)
+            if(!options.keepRotation) dropdownSetSelectedValue(this.#f_nestRotation[1], settings.rotation);
+            dropdownSetSelectedValue(this.#f_nestLastSheet[1], settings.lastSheet);
+            if(options.copies > 0 && options.copies !== this.qty) $(this.#f_qty[1]).val(options.copies);
+
+            const qty = {};
+            const parts = this.getNestParts({originalQty: true}) || [];
+            for(const part of parts) {
+                  const value = options.qtyOverrides?.[part.id];
+                  if(value == null || !(value >= 0)) continue;
+                  if(Math.round(value) !== part.qty) qty[SVGCutfile.#qtyKey(part)] = Math.round(value);
+            }
+            const saved = NestEngineClient.defaultSettings;
+            this.#setNestExtra({
+                  qty,
+                  resolution: Number(settings.resolution) !== saved.resolution ? Number(settings.resolution) : 0,
+                  timeMs: Number(settings.timeMs) !== saved.timeMs ? Number(settings.timeMs) : 0
+            });
+            if(!this.isNested) this.#f_sizeMethod3[1].click();
+            else this.UpdateFromFields();
       }
 
       /** {shapeSignature: lines} cut lines for oversize parts */
@@ -344,15 +415,29 @@ class SVGCutfile extends SubscriptionManager {
                   spacing: zeroIfNaNNullBlank(this.#f_nestSpacing[1].value),
                   margin: zeroIfNaNNullBlank(this.#f_nestMargin[1].value),
                   rotation: this.#f_nestRotation[1].value,
-                  lastSheet: this.#f_nestLastSheet[1].value
+                  lastSheet: this.#f_nestLastSheet[1].value,
+                  resolution: this.#nestExtra.resolution || NestEngineClient.defaultSettings.resolution,
+                  timeMs: this.#nestExtra.timeMs || NestEngineClient.defaultSettings.timeMs
             };
       }
 
       /**
        * NestGeometry parts of the current file, or null (no/invalid SVG).
-       * Parts with stored cut lines are replaced by their pieces (options.uncut: the original parts).
+       * Parts with stored cut lines are replaced by their pieces (options.uncut: the original parts), and quantities
+       * changed in the Nest window are applied (options.originalQty: the file's quantities).
        */
       getNestParts(options = {}) {
+            const parts = this.#getNestPartsCut(options);
+            if(!parts || options.uncut || options.originalQty) return parts;
+            const qty = this.#nestExtra.qty;
+            if(!qty || !Object.keys(qty).length) return parts;
+            return parts.map(part => {
+                  const value = qty[SVGCutfile.#qtyKey(part)];
+                  return value != null && value !== part.qty ? {...part, qty: value} : part;
+            });
+      }
+
+      #getNestPartsCut(options = {}) {
             if(!this.#f_svgFile || !this.#isValidSvgText(this.#f_svgFile)) return null;
             let parts;
             try {
@@ -430,14 +515,9 @@ class SVGCutfile extends SubscriptionManager {
                         this.openNestModal();
                   }});
             };
-            options.onApply = (settings, result, copies) => {
-                  $(this.#f_nestSpacing[1]).val(settings.spacing);
-                  $(this.#f_nestMargin[1]).val(settings.margin);
-                  dropdownSetSelectedValue(this.#f_nestRotation[1], settings.rotation);
-                  dropdownSetSelectedValue(this.#f_nestLastSheet[1], settings.lastSheet);
-                  if(copies > 0 && copies !== this.qty) $(this.#f_qty[1]).val(copies);
-                  if(!this.isNested) this.#f_sizeMethod3[1].click();
-                  else this.UpdateFromFields();
+            const grainForced = !!sheetInfo?.hasGrain;
+            options.onApply = (settings, result, copies, qtyOverrides) => {
+                  this.applyNestSettings(settings, {copies, qtyOverrides, keepRotation: grainForced && settings.rotation === "flip"});
             };
             modal = new ModalNest("Nest Shapes - SVG Cutfile", options);
             modal.removeOnHide = true;

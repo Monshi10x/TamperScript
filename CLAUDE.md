@@ -164,6 +164,7 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
   - Ranking: stocked, then $/m² (`NestSheetPicker.PRICE_KEYS`; the real PartGridEntries price key isn't confirmed yet), then Primer < white < black < others, then the smaller sheet.
   - **Cut into pieces:** `ModalNestCut` draws straight cut lines (each extended across the part). `NestGeometry.splitPart` splits with **polygon-clipping** (`@require` from jsdelivr). Lines are stored per shape signature in SVGCutfile's hidden `#f_nestCuts` (JSON, saved with the menu state), and `getNestParts()` returns the pieces (ids `p3c0`, `p3c1`...).
   - The last sheet is charged as a strip by default (`lastSheet: "used"`).
+- **Nest window Apply** (`SVGCutfile.applyNestSettings`, also from the Sheet's Nest Layout) saves everything the window used: the visible settings, copies (`#f_qty`), plus the hidden `#f_nestExtra` JSON `{qty: {"partId|shapeSignature": n}, resolution, timeMs}`. `getNestParts()` applies those quantities. The Sheet then builds the identical request, so `NestEngineClient`'s cache returns the window's own result instead of re-nesting. Anything the window changes must go through here, or the card will nest something different from what the window showed.
 - The new fields sit **after** the existing ones in their containers, so saved menu states still restore by DOM path. Keep it that way.
 
 ## Travel and fuel (Menus/LHS_Menu/MenuMap.js, the "Travel" menu)

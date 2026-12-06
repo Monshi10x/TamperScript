@@ -8,7 +8,7 @@
  *   sheetW, sheetH sheet size in mm (preset list is used when not given)
  *   lockSheet      true when the sheet size comes from a Sheet card (no preset picker)
  *   settings       {spacing, margin, rotation, resolution, timeMs, lastSheet}
- *   onApply(settings, result)  optional: shows an "Apply" button
+ *   onApply(settings, result, copies, qtyOverrides)  optional: shows an "Apply" button; qtyOverrides {partId: qty} from the shape list
  *   pickLargerSheet(parts, settings)  optional: for parts too big for the sheet -> {name, label, width, height} | null
  *   onCutPart(partId, {sheetW, sheetH, margin, rotation})  optional: shows "Cut Into Pieces..." for parts too big
  *   initialExtra   {name, label, result}: the larger-sheet nest to show with initialResult
@@ -191,13 +191,20 @@ class ModalNest extends Modal {
                   this.#f_applyBtn = this.addFooterElement(createButton("Apply", "width:100px;float:right;", () => {
                         const settings = this.settings;
                         NestEngineClient.saveSettings(settings);
-                        this.#options.onApply(settings, this.#result, this.copies);
+                        this.#options.onApply(settings, this.#result, this.copies, this.qtyOverrides);
                         this.hide();
                   }));
             }
       }
 
       get copies() {return zeroIfNaNNullBlank(this.#f_copies[1].value);}
+
+      /** {partId: qty} as typed in the shape list */
+      get qtyOverrides() {
+            const qty = {};
+            this.#partQtyFields.forEach((field, id) => {qty[id] = zeroIfNaNNullBlank(field[1].value);});
+            return qty;
+      }
 
       #setStatus(text, colour) {
             this.#f_status.textContent = text;
@@ -209,8 +216,7 @@ class ModalNest extends Modal {
             const [sheetW, sheetH] = this.sheetSize;
             if(!(sheetW > 0 && sheetH > 0)) return this.#setStatus("Enter a sheet size.", COLOUR.Red);
             const settings = this.settings;
-            const qtyOverrides = {};
-            this.#partQtyFields.forEach((field, id) => {qtyOverrides[id] = zeroIfNaNNullBlank(field[1].value);});
+            const qtyOverrides = this.qtyOverrides;
             const request = NestEngineClient.buildRequest(this.#parts, {...settings, sheetW, sheetH, copies: this.copies, qtyOverrides});
             if(!request.parts.length) return this.#setStatus("Nothing to nest (all quantities are 0).", COLOUR.Red);
 

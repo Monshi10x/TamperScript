@@ -1020,6 +1020,11 @@ class Sheet extends Material {
                   pickLargerSheet: this.nestAutoPick ? (parts, settings) => this.pickLargerSheet(parts, settings) : null,
                   onCutPart: nest.source?.openCutModal ? (partId, sheet) => {
                         nest.source.openCutModal(partId, {...sheet, onApplied: () => modal.hide()});
+                  } : null,
+                  //quantities / settings changed here go back to the SVG CUTFILE card, like its own Nest... window
+                  onApply: nest.source?.applyNestSettings ? (settings, result, copies, qtyOverrides) => {
+                        const grain = !!this.getNestSheetInfo()?.hasGrain;
+                        nest.source.applyNestSettings(settings, {copies, qtyOverrides, keepRotation: grain && settings.rotation === "flip"});
                   } : null
             });
             modal.removeOnHide = true;

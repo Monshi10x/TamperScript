@@ -530,6 +530,7 @@ Method 3 - Nested (true shape) packs the real shapes onto the subscribed Sheet c
   - Tick **Method 3** on the SVG CUTFILE card.
   - Set **Gap Between Parts** (default 6 mm), **Sheet Margin** (10 mm), **Rotation**, and **Charge Last Sheet As**. The default (from v10.683) is **Strip (used length)**: full sheets, then the leftovers in one strip of used length × sheet height, rounded up to 50 mm. **Full sheet** is the other option.
   - The Sheet card's Inherited table then shows the sheets, e.g. `1 × 2440 × 1220` + `1 × 2100 × 1220`, with a **Nested:** status line.
+  - **Apply** in the Nest window (v10.684, also on the Sheet's Nest Layout) keeps everything the window used: shape quantities, copies, accuracy and search time. The card then charges exactly the layout shown. Changed quantities show as "N shape quantities changed in the Nest window", with **Reset Shape Quantities** on the SVG card.
   - **Nest Layout** on the Sheet card shows the layout. **Nest...** on the SVG card opens the same modal with a sheet-size picker and per-shape quantities. Its **Download Sheet SVGs** button gives one mm-scale cut file per sheet.
 - **Sheet choice (v10.683): Auto-pick sheet** (Sheet card, ticked by default; it turns off as soon as you pick a sheet or filter by hand):
   - Stocked sheets come before unstocked, then the cheaper one.
