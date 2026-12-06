@@ -803,8 +803,9 @@ class Sheet extends Material {
             this.SUBSCRIPTION_DATA.forEach((subscription/**{parent: p, data: [{...}]}*/) => {
 
                   subscription.data.forEach((dataEntry/**{overallSize: {width, height}, QWHD: QWHD}*/) => {
-                        //SVG CUTFILE Method 3: whole sheets from the nesting engine (until it answers, the equal-area size below is used)
-                        if(dataEntry.nest) {
+                        //SVG CUTFILE Method 3: whole sheets from the nesting engine (until it answers, the equal-area size below is used).
+                        //Not for useOverallSVGSize sheets (e.g. the corflute pounce, an install template): they need the whole overall size.
+                        if(dataEntry.nest && !(this.#useOverallSVGSize && dataEntry.overallSize)) {
                               const nested = this.#nestedSizesFor(dataEntry.nest, subscription.parent);
                               nestStatus.push(nested.status);
                               if(nested.sizes) {

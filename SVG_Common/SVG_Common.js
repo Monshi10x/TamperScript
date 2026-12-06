@@ -588,6 +588,30 @@ function svg_prepareStoredSvgForViewer(svgText) {
             }
       }
 
+      //1d. nested sheet layouts (ModalNest.layoutSvg, one <g data-sheet="N"> per sheet) stored before v10.689 weren't marked: the
+      //grey sheet was drawn over the parts and counted as a shape, the label was dropped, and the parts' non-scaling stroke
+      //became huge once the viewer set stroke widths for the zoom. Mark them as ModalNest.layoutSvg's storedPart option does.
+      for(const sheetGroup of Array.from(root.querySelectorAll("g[data-sheet]"))) {
+            for(const child of Array.from(sheetGroup.children)) {
+                  const tag = child.localName;
+                  if((tag === "rect" || tag === "line") && !child.hasAttribute("data-tsvg-reference")) {
+                        child.setAttribute("data-tsvg-reference", "1");
+                        if(tag === "rect") child.setAttribute("fill", "none");
+                        changed = true;
+                  } else if(tag === "text") {
+                        const label = root.ownerDocument.createElementNS(SVG_NAMESPACE_URI, "g");
+                        label.setAttribute("data-tsvg-measurement", "1");
+                        sheetGroup.insertBefore(label, child);
+                        label.appendChild(child);
+                        changed = true;
+                  }
+            }
+            for(const path of Array.from(sheetGroup.querySelectorAll("[vector-effect]"))) {
+                  path.removeAttribute("vector-effect");
+                  changed = true;
+            }
+      }
+
       //2. mm->pt unit scale on the main group (pan/zoom transforms include translation and are left alone)
       const mainGroup = root.querySelector("[id='mainGcreatedByT']");
       const consolidated = mainGroup?.getAttribute("transform") ? mainGroup.transform?.baseVal?.consolidate() : null;
