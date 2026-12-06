@@ -273,7 +273,7 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 | **+📋** (Save product to clipboard) | Copies the whole product (all parts, summary) to the **Product Clipboard**. Toast: "Successfully copied to Product Clipboard". | The clipboard is stored **on the server**, so it works across quotes and customers. It's a snapshot taken when you click, so later edits to the source don't follow. |
 | **Create Quick Product** | Opens CREATE QUICK PRODUCT: **My Products / Global Products** buttons, Product Name (defaults to the product name), Assign Category checkboxes, Manage Categories, **Create**. Click **My Products** first: the category list switches to your own categories (Tristan's: ACM, A-Frame). Toast: "Predefined Products successfully created." It then shows under **+ Add Quick Product → My Products** and adds a full copy (all parts, same price). Tested 28 Nov. | Use **My Products** for personal shortcuts. **Global** adds to everyone's library, so ask first. Don't create quick products on real jobs without asking. |
 | **Clone Product** | Adds Product N+1 as a full copy (parts, summary, category). | The fastest way to quote "same sign, different size or location". Rename it, then change sizes. |
-| **Delete** | Deletes the product. | Only on Testing quotes, or when the human asks. |
+| **Delete** | Deletes the product. Shows an **in-page** CONFIRM box naming the product ("Are you sure you want to Delete Product …?") with **Yes / No**, not a browser dialog, so it's safe for automation (tested 2 Dec 2026, QT-22193). | Only on Testing quotes, or when the human asks. Check the product name in the confirm box before clicking Yes. |
 | **Group Selected Parts** | Appears once part checkboxes are ticked. Groups them (e.g. Part 3.A / 3.B vinyl + laminate). Grouped parts show **Ungroup Part** and a link icon ("height, width and depth are linked to any part within the group"). | Change a size once and it flows to the whole group. |
 | **Manage Product Notes** | PRODUCT NOTES modal: tabs **Sales / Design / Production / Customer / Vendor**, Show Deleted, then ADD PRODUCT NOTES with recipient ticks and **Add Note**. | Internal notes per product. Not the customer description (that's Product Summary). Avoid adding to real jobs unless asked. |
 | **Open / Close / ▲** | Expand or collapse the product's parts. | **Load all / Open / Close** in the left Toggle Parts panel does the same for every product. |
@@ -294,14 +294,14 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 | **Edit Part** | Qty, Part Text, Part Notes, modifiers, Save Part (see 3.3). |
 | **×** | Removes the part. |
 | **Switch Part** (in details) | Swap to a different catalogue part, keeping the slot. |
-| **Override Price** (in details) | OVERRIDE PART PRICES: Retail Each, Retail All, Cost All, Margin, Income Account, Save. Use for a supplier quote or an agreed price. |
+| **Override Price** (in details) | OVERRIDE PART PRICES: Retail Each, Retail All, Cost All, Margin, Income Account, Save. Use for a supplier quote or an agreed price. This is **the way to raise a product's price by a set amount** (see "Raising product prices" below). |
 | **Qty Discount (?)** | Information only. Shows the quantity-break point (for sheet parts it's the number of parent sheets, not counting waste). |
 
 **Product footer (quick adds in blue)**
 - **+ Add Part**: SELECT PART catalogue (3.3).
 - **Artwork**: adds **"Artwork and Print Files"** with Minute / Hours / Days (8h) and Part Notes. Enter the time and click **Save Part**. 15 min = **$33.75** (same rate as Production: $135/h).
 - **Install - IH (ea) ▾ / Install - IH** + : adds an in-house install part (enter minutes by hand, always).
-- **Production (ea) ▾ / (total)** + : adds a production-time part. 15 min = $33.75. "(ea)" is multiplied by Product Quantity and "(total)" is a fixed amount for the job.
+- **Production (ea) ▾ / (total)** + : adds a production-time part. 15 min = $33.75. "(ea)" is multiplied by Product Quantity and "(total)" is a fixed amount for the job. **Default to (ea)** for install and production (see section 5 intro).
 - **Router (ea / total)** + and **Painting (ea / total)** + : same pattern for router and paint time.
 - **Vinyl combo ▾** + : adds a vinyl + laminate pair (options listed in 3.3).
 - **@**: adds a $0 "No Cost Part" named `@` (yellow heading). Rename it, e.g. `@ SIGN 2 – REAR`.
@@ -316,7 +316,21 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
     - Options you didn't edit are recalculated after a discount. Ones you typed stay as typed.
   - **Product Discount** tab: **Percentage** (≤100%) **or Amount $** (≤ product total), the tick **"Display discount amount on Estimate/Invoice"**, then **Apply & Close**. The editor's part prices show the discounted values. It prints as a small grey line "Product Discount Applied: (10.00%) $39.90". To make it stand out, see 10.
   - The **Product Discount "edit"** link opens the same modal.
-- **Product Setup Fee "override"**: OVERRIDE PRODUCT SETUP FEE, Total $ + Save. A one-off fee on the product.
+- **Product Setup Fee "override"** (`#hlOverrideProductSetupFee_<n>`): OVERRIDE PRODUCT SETUP FEE modal with headers Name / Amount / Income Account, a **Total $** box (`#txtProductSetupFeeOverrideTotalSetupFee`) and Save (`#btnSaveProductSetupFeeOverride`).
+  - **It can't add a new fee** (investigated 2 Dec 2026 on QT-22193, with a snapshot of the modal and its Knockout view-model). The modal only lets you override setup fees that the product's parts **already carry** from the catalogue. Each one shows as a row (Name, Amount, Income Account) in the `OrderProductSetupFees` array.
+  - **Total** is a **read-only computed** value (`ko.isComputed` = true, not writable): the sum of those rows. When the product has **no setup-fee rows** (the usual case; all 4 products on QT-22193 had 0), only an empty "Total: $0.00" line shows. Typing a number there and clicking Save does nothing, with no error.
+  - Save (`SaveProductSetupFeeOverrideEvent`) copies the rows back to the product and refuses negative row amounts. Nothing else changes.
+  - So to add money to a product, use part **Override Price** (below), not the setup fee.
+
+**Raising product prices by a percentage (tested 2 Dec 2026, QT-22193)**
+Use this only when the salesperson explicitly asks for a price increase.
+1. Click **Load all** in the left Toggle Parts panel first and wait until it shows "Loaded N parts". **Gotcha:** if a product's parts haven't loaded yet, saving a part override recalculates that product's Parts Total from **only the loaded part**. In testing, a $283.69 product showed as $59.74 until the parts were loaded. (The Order Summary's New Subtotal stayed correct.)
+2. Work out each product's increase: product retail × % (e.g. 2.5%), rounded to the cent. Check that the increases add up to subtotal × %.
+3. On one part per product (a labour part such as Production, or Artwork), open **Override Price** and set **Retail All = current retail + increase**. Tab out, check the Totals row, then **Save**.
+   - The modal shows the part's **pre-discount** price. On a product with a $ discount, the part list shows discounted values (e.g. $44.26 in the list, $45.00 in the modal). Add the increase to the modal value. An amount discount stays the same.
+   - The override ids are `hlOpenPriceOverride__<product>_<partIndex>`, and partIndex counts grouped parts separately (1.A, 1.B, 1.C = 1, 2, 3). Check the part number in the modal title before typing.
+4. Check that each **Product Retail Price** rose by the right amount and that the Order Summary subtotal = old subtotal × (1 + %). Then Step 3 → Reason For Editing **Price Change** → **Save Estimate**.
+5. The part now shows **"overridden"** and holds a fixed price. Clone Estimate with **Remove Overrides**, or **Update Pricing To Current**, drops the increase. Tell the salesperson which parts carry it.
 
 **Bottom bar**
 - **Other Info ▾ / Artwork ▾ / INSTALL ▾** + : add a whole standard product (lists in 3.3).
@@ -372,7 +386,7 @@ A vertical tool bar appears on the left of Create Estimate (Step 2) and Quick Pr
 | **Window** | Window graphics builder (see 5.2). |
 | **Panel Signs** | Flat panel/print builder with quick templates: **ACM, Aluminium, Lightbox Face - Opal Acrylic, Clear Acrylic, Foam PVC, Signwhite, Corflute, Wall Graphics** (see 5.1, 5.5). |
 | **Vehicles** | Vehicle graphics builder with outline drawings (see 5.12). |
-| **Surcharge** | **Being discontinued (Tristan, 30 Nov 2026): Australian credit card surcharge rules have changed. Don't use it.** (It was "Credit Card Surcharge": balance due, take 50% / 100% / remaining / custom, surcharge %, Create Product.) |
+| **Surcharge** | **Being discontinued (Tristan, 30 Nov 2026): Australian credit card surcharge rules have changed. Don't use it.** Since 1 Oct 2026, Visa, Mastercard and eftpos surcharges are banned (RBA reform; Amex is unchanged for now). A fee charged *because* the customer pays by card counts as a surcharge whatever it's called. Raise prices only when the salesperson explicitly asks (3.9 "Raising product prices"), and remind them of the rule. (It was "Credit Card Surcharge": balance due, take 50% / 100% / remaining / custom, surcharge %, Create Product.) |
 | **3D Letters** | Letter and shape builder with templates: **10mm Push-through Box, 3D Non-lit Letters, 3D Front-lit Letters, 3D Halo-lit Letters, 3D 10mm Acrylic Letters, 3D 20mm Acrylic Letters, 2D Cut ACM Letters, 2D Cut ACM Letters With Vinyl** (see 5.3, 5.4). |
 | **POS** | Bought-in print (business cards, flyers…): type, quantity, cost from supplier ex GST, markup, specs (dimensions, GSM, finish, sides, extras). Supplier links: IRS, Easy Signs, Inhouse Print, DisplayMe, Slimline Warehouse. Artwork block. Create Product. |
 | **Travel** | Works out travel and spreads it over several products (see 5.11). |
@@ -388,7 +402,7 @@ A vertical tool bar appears on the left of Create Estimate (Step 2) and Quick Pr
    - **Gotcha:** Product Name is **pre-filled** with the template name (e.g. "ACM Panel Sign", "3D Fabricated Nonlit Letters") even when it looks empty in screenshots. If you click and type, your text gets inserted into the middle ("ACM PaTEST ACM Signnel Sign"). Select all (Ctrl+A) before typing, or leave the default and only fill Location.
 4. Fill **SIZE** (Qty, Width mm, Height mm; there's an A4… preset button and a ⚙) or the **SVG CUTFILE** row.
 5. Red **"Requires Your Input!"** badges mark components that need manual values (e.g. Laser Weld Production time). Expand them and fill them in.
-6. Expand components to check defaults. Material selectors are searchable dropdowns. Each production block has Required ☑, Qty, Total-or-Each, Mins/Hours/Days (8h), and ☰ Modifiers.
+6. Expand components to check defaults. Material selectors are searchable dropdowns. Each production block has Required ☑, Qty, Total-or-Each, Mins/Hours/Days (8h), and ☰ Modifiers. Keep production and install blocks on **Each** (time per item); don't switch them to Total.
 7. Click **Create Product ▶** (bottom of window). The script then builds the CoreBridge product part by part, which **takes 30–90 seconds**. Don't click elsewhere until the Parts Total stops changing. You'll see "Save Part" buttons flash while it works.
 8. Check the result in the estimate: part list, quantities, total. Fix the product name, location and category if needed.
 9. **A part can get stuck unsaved.** If a "Waiting for a process to finish to save part" toast stays up and one part still shows its PART PROPERTIES form at **$0**, scroll to it and click its **Save Part**. In testing, the ACM sheet of a framed panel was left at $0 until this was done.
@@ -447,6 +461,9 @@ Common rates seen in parts:
   - **Access:** height, whether an EWP is needed (add it, 5.10), parking or traffic, after-hours.
   - **Surface:** brick, render, glass, Colorbond or cladding, timber or posts. Harder fixing (masonry drilling, studs, spacers, templates for letters) takes longer.
   - **Removal** of an existing sign (add the REMOVAL - IH part and the Removal Other Info).
+- **Use "each", not "total", for install and production (Tristan, 2 Dec 2026).** Wherever possible, enter install and production time **per item** (`Install - IH (ea)`, `Production (ea)`, and **Each** in a tool's Total-or-Each box), so the time scales with Product Quantity. Example: 2 sets of letters at 90 min install each, not 180 min total. Use "total" only for genuine one-off time that doesn't repeat per item (e.g. a single colour match or a one-off setup).
+  - Tool gotcha (3D Letters, 2 Dec 2026): setting the INSTALL block to **Total** produced a plain `Install - IH` part with **no install rate** ($60 instead of $810). Leave it on **Each** and check the install part's rate after Create Product.
+  - To change an existing total part: add **Install - IH (ea)** (or Production (ea)) from the product footer, set rate + minutes per item, Save Part, then remove the old total part with its × (an in-page "Are you sure" box, click **Yes**).
 - Install rates: Install 1 Person (Min) $95/h, Install 2 Person (Min) $180/h, Install 1 Person for Signarama's (Min) $120/h, Install 1 Person Vehicle Graphics (Min) $135/h, **Install 1 Person (Min) $135/h** (default in panel templates), **Install 2 Persons (Min) $270/h** (default in Window tool), plus more.
 - Travel rates: Travel 1 Person $135/h, Travel 2 Person $270/h, Travel 1 Person $95/h, Travel 2 Person $135/h, Travel 1 Person Signarama $120/h, Travel 2 Person $240/h.
 - Typical markup on these products: about 2.4–2.8× cost.
@@ -506,6 +523,28 @@ Paste the artwork's SVG markup into **SVG Text**, or **Choose file** to upload a
 - Output Sizes show the side of an equal-area square (e.g. 547.7 mm for 0.3 m²), not the real artwork width. That's normal.
 
 Test: four 250 × 300 mm blocks (path 4400 mm, area 0.30 m²), location "Reception Wall". Result **$483.87**: ACM 2440×1220×3 White Satin/Gloss $28.20; Router Cutting $124.41; Corflute 3 mm Matte White (composite pounce, likely the install pattern) $4.14; Router Cutting $124.62; Artwork 1 h $135; Install 30 min $67.50.
+
+### 5.4a SVG nesting (SVG CUTFILE → Material Usage → Method 3) (added 6 Dec 2026, script v10.682; sheet choice and oversize shapes v10.683; not yet tested live)
+Method 3 - Nested (true shape) packs the real shapes onto the subscribed Sheet card's sheet size. Letters interlock, and small parts can sit inside counters and rings. It replaces the equal-area square of Methods 1 and 2.
+- **How to use:**
+  - Tick **Method 3** on the SVG CUTFILE card.
+  - Set **Gap Between Parts** (default 6 mm), **Sheet Margin** (10 mm), **Rotation**, and **Charge Last Sheet As**. The default (from v10.683) is **Strip (used length)**: full sheets, then the leftovers in one strip of used length × sheet height, rounded up to 50 mm. **Full sheet** is the other option.
+  - The Sheet card's Inherited table then shows the sheets, e.g. `1 × 2440 × 1220` + `1 × 2100 × 1220`, with a **Nested:** status line.
+  - **Apply** in the Nest window (v10.684, also on the Sheet's Nest Layout) keeps everything the window used: shape quantities, copies, accuracy and search time. The card then charges exactly the layout shown. Changed quantities show as "N shape quantities changed in the Nest window", with **Reset Shape Quantities** on the SVG card.
+  - **Nest Layout** on the Sheet card shows the layout. **Nest...** on the SVG card opens the same modal with a sheet-size picker and per-shape quantities. Its **Download Sheet SVGs** button gives one mm-scale cut file per sheet.
+- **Sheet choice (v10.683): Auto-pick sheet** (Sheet card, ticked by default; it turns off as soon as you pick a sheet or filter by hand):
+  - Stocked sheets come before unstocked, then the cheaper one.
+  - **Vinyl on** (a Vinyl card under the Sheet): the cheapest stocked sheet of the same material, thickness and size, whatever its finish. For ACM 3 mm that's **Primer/Primer 2440×1220×3**, the cheapest, and only made in that size.
+  - **No vinyl:** the chosen finish stays (white or black ACM). An unstocked sheet is only swapped for a stocked one of the same size and finish.
+  - Price comes from the sheet part if its price field is known. Until then the order is Primer, then white, then black, then other finishes.
+- **Shapes bigger than the sheet** (listed in red):
+  - **Method 2, larger sheet:** with Auto-pick on, they go on the best larger sheet of the same material and thickness (any finish if vinyl or paint covers it, otherwise the same colour). The rest stay on the standard sheet, so the product gets **two material lines** (e.g. Primer 2440×1220 + White 3050×1500), each with its own layout in the notes.
+  - **Method 1, cut into pieces:** **Cut Oversize Shapes...** (Sheet card), or **Cut Into Pieces...** in the Nest modal. Draw straight cut lines over the shape; a suggested cut is drawn to start with. Pieces that still don't fit show red. Apply re-nests the pieces. The cuts are saved with the menu, and **Remove Cuts** on the SVG card restores the shape.
+- **Grain:** if the Sheet has **Has Grain** ticked, parts are only turned 0/180°.
+- **Speed:** about 0.2–1.5 s in the browser (WebAssembly, several workers).
+  - If `nest-server.exe` is running on the PC (http://127.0.0.1:47811), the script uses it instead. It's faster and multi-threaded, and the status says "Local engine".
+- **Accuracy:** about 2 mm, always on the safe side. The engine never overlaps parts, but it may leave a little more room than needed.
+- Until nesting finishes, the Sheet card briefly shows the old equal-area size ("provisional"). **Create Product** waits for nesting to finish.
 
 ### 5.5 Wall graphics (Panel Signs → Wall Graphics)
 Components: PRODUCT DETAILS, SIZE, VINYL, LAMINATE, HAND TRIMMING, ARTWORK, INSTALL. Default vinyl is High Tac Air-Release (Image Perfect IP2572PA), with bleeds preset "Wall Graphics". Sizes over the roll width flag **Needs Joins = yes**. Use the Visualiser to check join positions and overlap.
@@ -925,6 +964,9 @@ Gaps to fix by hand:
 34. Clone Estimate's **Update Pricing To Current** and **Remove all Discounts** are ticked by default. Untick them to keep old prices or discounts.
 35. Styled discount text in a Product Summary is static unless the helper is installed (10). **Clone Estimate removes discounts by default but copies the summary text**, so open Edit Estimate (with the helper) or fix the text before printing a clone.
 36. The tick **"Display discount amount on Estimate/Invoice"** is the whole quote's **Show Product Discount** print option, not a per-product setting.
+37. **Install and production: use (ea) / Each, not total**, so time scales with Product Quantity. Use total only for one-off time (section 5 intro).
+38. **Product Setup Fee override can't add a fee.** Its Total is read-only, the sum of the setup fees the parts already have (usually none). To raise a product price, use part **Override Price** (3.9, "Raising product prices").
+39. **Click Load all before overriding part prices.** Overriding a part in a product whose parts haven't loaded makes the product total show only that part.
 
 ---
 
@@ -946,7 +988,7 @@ Gaps to fix by hand:
    - Bought-in print / promo → **POS**
    - Simple stock items (A-frames, flags, pull-up banners, frames, corflute faces) → **+ Add Quick Product**
    - EWP → **Add Spidey / Add Scissor**
-5. Fix each product's name and location, and set the **most relevant Product Category** (3.7). **Enter a best-guess install time and crew size** for each product (section 5 intro: size, access, surface), check artwork time and quantities, and prefix anything uncertain with `?`.
+5. Fix each product's name and location, and set the **most relevant Product Category** (3.7). **Enter a best-guess install time and crew size** for each product (section 5 intro: size, access, surface), **per item (ea), not total**, check artwork time and quantities, and prefix anything uncertain with `?`.
 5a. Check the **$300 + GST minimum order** and that artwork is about **1.5 h** (or split into its own item). Add **Removal** (quick product, best-guess time, plus a JJ Richards bin per load for big or steel items) if an old sign comes down.
 5b. Add any relevant **Other Info** items (Removal, Sign Approvals, Illuminated Signage…), then move **OTHER INFORMATION - Standard** and the other Other Info items to the **end** of the quote.
 6. If installing on site, add EWP first, then the Travel tool last (Divide By $ Percentage) so it spreads over every product.
@@ -981,6 +1023,9 @@ Answered by Tristan (30 Nov 2026):
 - **Artwork time:** usually **1.5 h** for most signage (1 h artwork including a minor change, plus 0.5 h print files). Allow more for many variations or designs. Artwork is sometimes shown as a **separate item**, so one product doesn't look too expensive.
 - **Lightboxes, LED, Capral, Surcharge:** see 5.15 / 5.16 and section 4 (Surcharge is being discontinued).
 - **Discount helper (10):** not finalised. Tristan wants a different look and will fold it into a planned invoice redesign. It is **not installed**, so don't rely on it on real quotes. Leave it as it is for now.
+
+Answered by Tristan (2 Dec 2026):
+- **Install and production time: use "each", not "total", wherever possible** (`Install - IH (ea)`, `Production (ea)`, Each in tool blocks), so it scales with quantity. Total is only for genuine one-off time (section 5 intro).
 
 Still open:
 - **Taught 30 Nov 2026:** aluminium, clear acrylic, Signwhite, corflute (5.17); 10/20 mm acrylic, push-through, front-lit and halo-lit letters (5.18); pylons (5.19).

@@ -115,6 +115,20 @@ class Sheet extends Material {
        */
       #inheritedSizes = [];
       #inheritedSizeTable;
+      /** Nesting (SVG CUTFILE Method 3): request key -> {promise} | {result} | {error}; filled asynchronously */
+      #nestJobs = new Map();
+      /** nested layouts used by the current output: [{result, parts}] */
+      #currentNests = [];
+      #f_nestStatus;
+      #f_nestStatusText;
+      #f_nestBusy;
+      #nestLoader = null;
+      #f_nestLayoutBtn;
+      #f_nestCutBtn;
+      /** nesting picks the sheets (vinyl -> Primer, stocked first, larger sheet for shapes too big); off once the user picks a sheet */
+      #f_nestAutoPick;
+      /** shapes too big for the sheet in the current nests: [{source, partId}] */
+      #nestOversize = [];
 
       /**
        * @Subscribers
@@ -584,6 +598,16 @@ class Sheet extends Material {
             this.#inheritedSizeTable.setHeading("Qty", "Width", "Height", "Depth");
             this.#inheritedSizeTable.addRow("-", "-", "-", "-");
             this.#inheritedSizeTable.container.style.cssText += "width:calc(100% - 20px);margin:10px;";
+            //nesting status (appended after the table, so saved menu states still map onto the same fields)
+            this.#f_nestStatus = createText("", "display:none;width:calc(100% - 160px);margin:0px 10px 10px;font-size:12px;", f_container_inheritedParentSizeSplits);
+            //loading spinner (spans: they don't shift the saved DOM paths of the fields after this)
+            this.#f_nestBusy = document.createElement("span");
+            this.#f_nestBusy.style.cssText = "display:none;width:30px;height:30px;vertical-align:middle;margin-right:8px;";
+            this.#f_nestStatusText = document.createElement("span");
+            this.#f_nestStatus.append(this.#f_nestBusy, this.#f_nestStatusText);
+            this.#f_nestLayoutBtn = createButton("Nest Layout", "display:none;width:120px;height:30px;margin:0px 10px 10px;background-color:" + COLOUR.Orange + ";color:white;", () => this.openNestLayout(), f_container_inheritedParentSizeSplits);
+            this.#f_nestCutBtn = createButton("Cut Oversize Shapes...", "display:none;width:180px;height:30px;margin:0px 10px 10px;", () => this.openNestCut(), f_container_inheritedParentSizeSplits);
+            this.#f_nestAutoPick = createCheckbox_Infield("Auto-pick sheet (vinyl on: Primer; stocked first; larger sheet for oversize shapes)", true, "display:none;width:calc(100% - 20px);height:auto;min-height:30px;margin:0px 10px 10px;", () => this.UpdateFromFields(), f_container_inheritedParentSizeSplits);
 
             /*
             Sheet Size*/
@@ -602,6 +626,10 @@ class Sheet extends Material {
             this.#finish = createDropdown_Infield("Finish", 0, "width:100px;", [], () => {this.setFilters();}, sheetFilterContainer[1]);
 
             this.#sheetMaterial = createDropdown_Infield_Icons_Search("Sheet Material", 0, "width:calc(100% - 12px);", 40, false, this.getSheetDropdownOptions(), () => {this.UpdateFromFields();}, f_container_sheetSize[1], false);
+            //a sheet the user picks themselves is kept: nesting stops auto-picking
+            //(capture phase: before the dropdown's own handler runs UpdateFromFields)
+            this.#sheetMaterial[3].addEventListener("click", (event) => {if(event.isTrusted) this.#sheetPickedByUser();}, true);
+            [this.#material, this.#sheetSize, this.#thickness, this.#finish].forEach(field => field[1].addEventListener("change", (event) => {if(event.isTrusted) this.#sheetPickedByUser();}, true));
 
             /*
             Folded*/
@@ -768,10 +796,28 @@ class Sheet extends Material {
       UpdateFromInheritedData = () => {
             this.#inheritedSizes = [];
             this.#inheritedSizeTable.deleteAllRows();
+            this.#currentNests = [];
+            this.#nestOversize = [];
+            let nestStatus = [];
 
             this.SUBSCRIPTION_DATA.forEach((subscription/**{parent: p, data: [{...}]}*/) => {
 
                   subscription.data.forEach((dataEntry/**{overallSize: {width, height}, QWHD: QWHD}*/) => {
+                        //SVG CUTFILE Method 3: whole sheets from the nesting engine (until it answers, the equal-area size below is used)
+                        if(dataEntry.nest) {
+                              const nested = this.#nestedSizesFor(dataEntry.nest, subscription.parent);
+                              nestStatus.push(nested.status);
+                              if(nested.sizes) {
+                                    nested.sizes.forEach(size => {
+                                          const qwhd = new QWHD(size.qty, size.width, size.height, 0);
+                                          //oversize shapes on a larger sheet: {name, width, height}
+                                          if(size.sheet) qwhd.sheetOverride = size.sheet;
+                                          this.#inheritedSizes.push(qwhd);
+                                          this.#inheritedSizeTable.addRow(size.sheet ? size.qty + " (" + size.sheet.width + "x" + size.sheet.height + " sheet)" : size.qty, size.width, size.height, 0);
+                                    });
+                                    return;
+                              }
+                        }
                         if(this.#useOverallSVGSize && dataEntry.overallSize) {
                               this.#inheritedSizes.push(new QWHD(1, dataEntry.overallSize.width, dataEntry.overallSize.height, 0));
                               this.#inheritedSizeTable.addRow(1, dataEntry.overallSize.width, dataEntry.overallSize.height, 0);
@@ -789,7 +835,237 @@ class Sheet extends Material {
                   this.#inheritedSizes.push(new QWHD(this.qty, 0, 0, 0));
                   this.#inheritedSizeTable.addRow(this.qty, 0, 0, 0);
             }
+
+            if(this.#f_nestStatus) {
+                  setTextIfChanged(this.#f_nestStatusText, nestStatus.map(s => s.text).join(" | "));
+                  this.#setNestBusy(nestStatus.some(s => s.busy));
+                  setStyleIfChanged(this.#f_nestStatus, "color", nestStatus.some(s => s.isError) ? COLOUR.Red : COLOUR.DarkGrey);
+                  setStyleIfChanged(this.#f_nestStatus, "display", nestStatus.length ? "block" : "none");
+                  setStyleIfChanged(this.#f_nestLayoutBtn, "display", this.#currentNests.length ? "inline-block" : "none");
+                  setStyleIfChanged(this.#f_nestCutBtn, "display", this.#nestOversize.length ? "inline-block" : "none");
+                  setStyleIfChanged(this.#f_nestAutoPick[0], "display", nestStatus.length ? "block" : "none");
+            }
       };
+
+      /** the loading spinner beside the nesting status, while a nest is running */
+      #setNestBusy(busy) {
+            if(busy && !this.#nestLoader) {
+                  this.#f_nestBusy.style.display = "inline-block";
+                  this.#nestLoader = new Loader(this.#f_nestBusy);
+            } else if(!busy && this.#nestLoader) {
+                  this.#nestLoader.Delete();
+                  this.#nestLoader = null;
+                  this.#f_nestBusy.style.display = "none";
+            }
+      }
+
+      get nestAutoPick() {return !!this.#f_nestAutoPick?.[1].checked;}
+
+      /** the user chose a sheet (dropdown or filters): keep it, stop auto-picking */
+      #sheetPickedByUser() {
+            if(!this.nestAutoPick || this.#f_nestAutoPick[0].style.display === "none") return;
+            setCheckboxChecked(false, this.#f_nestAutoPick[1]);
+            Toast.notify("Auto-pick sheet is off for this card - your sheet choice is kept", 4000);
+      }
+
+      /** a card that covers the sheet's finish (Vinyl, Painting) takes this sheet's output, directly or further down */
+      #finishIsCovered(options = {}) {
+            const covering = [typeof Vinyl !== "undefined" ? Vinyl : null];
+            if(!options.vinylOnly && typeof Painting !== "undefined") covering.push(Painting);
+            const seen = new Set();
+            const walk = (node, depth) => {
+                  if(!node || depth > 3 || seen.has(node)) return false;
+                  seen.add(node);
+                  return (node.subscribers || []).some(sub => covering.some(type => type && sub instanceof type) || walk(sub, depth + 1));
+            };
+            return walk(this, 0);
+      }
+
+      /** vinyl on: the standard sheet becomes the cheapest stocked one (ACM 3mm -> Primer 2440x1220); see NestSheetPicker */
+      #autoPickBaseSheet() {
+            const current = this.#sheetMaterial[1].value;
+            const pick = NestSheetPicker.baseSheet(current, {vinyl: this.#finishIsCovered({vinylOnly: true})});
+            if(!pick || pick.entry.Name === current) return;
+            //set without the dropdown's callback: this runs inside UpdateFromFields
+            this.#sheetMaterial[6]();
+            $(this.#sheetMaterial[1]).val(pick.entry.Name).change();
+            this.#sheetMaterial[7]();
+            this.UpdateGrainDirection();
+            Toast.notify("Sheet set to " + NestSheetPicker.label(pick.entry) + " - " + pick.reason, 5000);
+      }
+
+      /**
+       * A larger sheet of the same material for shapes too big for the chosen sheet: {name, label, width, height} | null.
+       * Any finish when vinyl/paint covers it (or the sheet is Primer), otherwise the same colour.
+       */
+      pickLargerSheet(parts, settings = {}) {
+            const base = NestSheetPicker.entry(this.#sheetMaterial[1].value);
+            if(!base) return null;
+            const finishFree = this.#finishIsCovered() || NestSheetPicker.isPrimer(base);
+            const entry = NestSheetPicker.largerSheetFor(parts, base, {finishFree, rotation: settings.rotation, margin: settings.margin});
+            if(!entry) return null;
+            return {
+                  name: entry.Name,
+                  label: NestSheetPicker.label(entry),
+                  width: Math.max(entry.SheetWidth, entry.SheetHeight),
+                  height: Math.min(entry.SheetWidth, entry.SheetHeight)
+            };
+      }
+
+      /** a nesting job for this request: {promise} while running, then {result} or {error}; re-runs UpdateFromFields when done */
+      #nestJob(request) {
+            const key = NestEngineClient.requestKey(request);
+            let job = this.#nestJobs.get(key);
+            if(job) return job;
+            job = {};
+            job.promise = NestEngineClient.nest(request).then(result => {
+                  result.request = {sheetW: request.sheets[0].w, sheetH: request.sheets[0].h, margin: request.sheets[0].margin};
+                  this.#nestJobs.set(key, {result});
+            }).catch(error => {
+                  console.error("[TamperScript nesting]", error);
+                  this.#nestJobs.set(key, {error: String(error?.message || error)});
+                  Toast.error("Nesting failed: " + (error?.message || error), 5000);
+            }).finally(() => {
+                  this.UpdateFromFields();
+            });
+            if(this.#nestJobs.size > 16) this.#nestJobs.delete(this.#nestJobs.keys().next().value);
+            this.#nestJobs.set(key, job);
+            return job;
+      }
+
+      /** {width, height, hasGrain} of the chosen sheet material, or null (none chosen yet) */
+      getNestSheetInfo() {
+            let width = 0, height = 0;
+            try {
+                  [width, height] = this.getSheetSizeWH();
+            } catch(error) {
+                  return null;
+            }
+            if(!(width > 0 && height > 0)) return null;
+            return {width, height, hasGrain: !!this.#hasGrain?.[1].checked};
+      }
+
+      /**
+       * Sheet sizes for one nested SVG CUTFILE entry: {sizes: [{qty,width,height,sheet?}] | null, status: {text, isError}}.
+       * Full sheets, then the last sheet as a strip (or full, per the card's setting). Shapes too big for the sheet go on a
+       * larger sheet of the same material (size.sheet = {name, width, height}) when Auto-pick is on, or must be cut.
+       * sizes is null while the engine is still working (or failed): the caller falls back to the entry's QWHD.
+       */
+      #nestedSizesFor(nest, source) {
+            if(this.nestAutoPick) this.#autoPickBaseSheet();
+            const info = this.getNestSheetInfo();
+            if(!info) return {sizes: null, status: {text: "Nesting: choose a Sheet Material first.", isError: true}};
+            let settings = {...nest.settings};
+            //grain: parts may only be turned upside down
+            if(info.hasGrain && settings.rotation !== "none") settings.rotation = "flip";
+            const request = NestEngineClient.buildRequest(nest.parts, {...settings, sheetW: info.width, sheetH: info.height, copies: nest.copies});
+            if(!request.parts.length) return {sizes: [], status: {text: "Nesting: nothing to nest (qty 0).", isError: false}};
+
+            const job = this.#nestJob(request);
+            if(job.error) return {sizes: null, status: {text: "Nesting failed (" + job.error + ") - using the equal-area size.", isError: true}};
+            if(!job.result) return {sizes: null, status: {text: "Nesting... (sizes below are provisional)", isError: false, busy: true}};
+
+            const result = job.result;
+            const summary = ModalNest.summarise(result, settings.lastSheet);
+            const sizes = summary.sizes.slice();
+            const entry = {result, parts: nest.parts, settings, copies: nest.copies, source, extra: null};
+            this.#currentNests.push(entry);
+            let text = "Nested: " + summary.text;
+            let isError = false;
+            let busy = false;
+
+            //shapes too big for this sheet: Method 2 (larger sheet) when auto-picking, Method 1 (cut into pieces) always offered
+            const oversizeIds = NestEngineClient.oversizePartIds(result);
+            const oversizeCount = (result.unplaced || []).filter(u => oversizeIds.has(u.partId)).reduce((n, u) => n + u.count, 0);
+            const otherUnplaced = (result.unplaced || []).filter(u => !oversizeIds.has(u.partId)).reduce((n, u) => n + u.count, 0);
+            if(oversizeIds.size) {
+                  const oversizeParts = nest.parts.filter(p => oversizeIds.has(p.id));
+                  const larger = this.pickLargerSheet(oversizeParts, settings);
+                  let handled = false;
+                  if(larger && this.nestAutoPick) {
+                        const request2 = NestEngineClient.buildRequest(oversizeParts, {...settings, sheetW: larger.width, sheetH: larger.height, copies: nest.copies});
+                        const job2 = this.#nestJob(request2);
+                        if(job2.result) {
+                              const summary2 = ModalNest.summarise(job2.result, settings.lastSheet);
+                              summary2.sizes.forEach(size => sizes.push({...size, sheet: {name: larger.name, width: larger.width, height: larger.height}}));
+                              entry.extra = {name: larger.name, label: larger.label, result: job2.result};
+                              const stillUnplaced = (job2.result.unplaced || []).reduce((n, u) => n + u.count, 0);
+                              text += " + " + oversizeCount + " shape(s) too big for it on " + larger.label + ": " + summary2.text;
+                              if(stillUnplaced) {
+                                    text += " - " + stillUnplaced + " still don't fit!";
+                                    isError = true;
+                              }
+                              handled = !stillUnplaced;
+                        } else if(job2.error) {
+                              text += " - " + oversizeCount + " shape(s) too big; nesting them on " + larger.label + " failed";
+                              isError = true;
+                        } else {
+                              text += " + nesting " + oversizeCount + " oversize shape(s) on " + larger.label + "...";
+                              handled = true;
+                              busy = true;
+                        }
+                  } else if(larger) {
+                        text += " - " + oversizeCount + " shape(s) too big for this sheet: cut them into pieces, or use " + larger.label + " (tick Auto-pick sheet)";
+                        isError = true;
+                  } else {
+                        text += " - " + oversizeCount + " shape(s) too big for any " + (NestSheetPicker.entry(this.#sheetMaterial[1].value)?.Material || "") + " sheet: cut them into pieces";
+                        isError = true;
+                  }
+                  //cutting is always offered for shapes too big for the standard sheet
+                  oversizeParts.forEach(part => this.#nestOversize.push({source, partId: part.id, handled}));
+            }
+            if(otherUnplaced) {
+                  text += " - " + otherUnplaced + " shape(s) couldn't be placed!";
+                  isError = true;
+            }
+            text += " (" + (result.engineLabel || "") + ")";
+            return {sizes, status: {text, isError, busy}};
+      }
+
+      /** waits for nesting jobs still running (so Create doesn't use provisional sizes) */
+      async waitForNesting() {
+            const pending = Array.from(this.#nestJobs.values()).filter(job => job.promise && !job.result && !job.error).map(job => job.promise);
+            if(pending.length) await Promise.all(pending);
+      }
+
+      openNestLayout() {
+            const nest = this.#currentNests[0];
+            if(!nest) return;
+            const modal = new ModalNest("Nest Layout - Sheet", {
+                  parts: nest.parts,
+                  copies: nest.copies,
+                  sheetW: nest.result.request?.sheetW,
+                  sheetH: nest.result.request?.sheetH,
+                  lockSheet: true,
+                  settings: nest.settings,
+                  initialResult: nest.result,
+                  initialExtra: nest.extra,
+                  pickLargerSheet: this.nestAutoPick ? (parts, settings) => this.pickLargerSheet(parts, settings) : null,
+                  onCutPart: nest.source?.openCutModal ? (partId, sheet) => {
+                        nest.source.openCutModal(partId, {...sheet, onApplied: () => modal.hide()});
+                  } : null,
+                  //quantities / settings changed here go back to the SVG CUTFILE card, like its own Nest... window
+                  onApply: nest.source?.applyNestSettings ? (settings, result, copies, qtyOverrides) => {
+                        const grain = !!this.getNestSheetInfo()?.hasGrain;
+                        nest.source.applyNestSettings(settings, {copies, qtyOverrides, keepRotation: grain && settings.rotation === "flip"});
+                  } : null
+            });
+            modal.removeOnHide = true;
+      }
+
+      /** Method 1 for shapes too big for the sheet: cut the first one into pieces (the button shows while any remain) */
+      openNestCut() {
+            const oversize = this.#nestOversize[0];
+            const info = this.getNestSheetInfo();
+            if(!oversize || !info || !oversize.source?.openCutModal) return;
+            const nest = this.#currentNests.find(n => n.source === oversize.source);
+            oversize.source.openCutModal(oversize.partId, {
+                  sheetW: info.width,
+                  sheetH: info.height,
+                  margin: nest?.settings.margin,
+                  rotation: nest?.settings.rotation
+            });
+      }
 
       UpdateGrainDirection() {
             let hasGrain = false;
@@ -855,6 +1131,10 @@ class Sheet extends Material {
                   let subscriptionQty = this.#inheritedSizes[i].qty;
                   let rowWidth = this.#inheritedSizes[i].width;
                   let rowHeight = this.#inheritedSizes[i].height;
+                  //nested shapes too big for the chosen sheet are on a larger sheet of the same material
+                  const sheetOverride = this.#inheritedSizes[i].sheetOverride || null;
+                  const rowSheetWidth = sheetOverride ? sheetOverride.width : sheetSizeWidth;
+                  const rowSheetHeight = sheetOverride ? sheetOverride.height : sheetSizeHeight;
 
                   if(this.#isFolded[1].checked) {
                         if(this.#foldedTop[1].checked)
@@ -867,12 +1147,12 @@ class Sheet extends Material {
                               rowHeight += parseFloat(this.#f_returnDepth[1].value); //this.#inheritedSizes[i].depth;
                   }
 
-                  let uniqueSizes = Sheet.cutResultsByMethod(this.currentJoinMethod, rowWidth, rowHeight, sheetSizeWidth, sheetSizeHeight, this.#flipSheet, true);
+                  let uniqueSizes = Sheet.cutResultsByMethod(this.currentJoinMethod, rowWidth, rowHeight, rowSheetWidth, rowSheetHeight, this.#flipSheet, true);
 
-                  this.#matrixSizes.push(Sheet.getMatrixSizes(this.currentJoinMethod, rowWidth, rowHeight, sheetSizeWidth, sheetSizeHeight, this.#flipSheet));
+                  this.#matrixSizes.push(Sheet.getMatrixSizes(this.currentJoinMethod, rowWidth, rowHeight, rowSheetWidth, rowSheetHeight, this.#flipSheet));
                   this.#dataForSubscribers.push({
                         matrixSizes: this.#matrixSizes,
-                        sheetMaterial: sheetMaterialDetails.sheetMaterial,
+                        sheetMaterial: sheetOverride ? sheetOverride.name : sheetMaterialDetails.sheetMaterial,
                         material: sheetMaterialDetails.material,
                         thickness: sheetMaterialDetails.thickness
                   });
@@ -888,11 +1168,11 @@ class Sheet extends Material {
                               2 * mmToM(d) * mmToM(w) * qty +
                               2 * mmToM(d) * mmToM(h) * qty;
 
-                        let numberCutsPerSheet = Sheet.getNumberOfGuillotineCuts(w, h, sheetSizeWidth, sheetSizeHeight);
+                        let numberCutsPerSheet = Sheet.getNumberOfGuillotineCuts(w, h, rowSheetWidth, rowSheetHeight);
                         let totalNumberCuts = numberCutsPerSheet * qty;
 
                         this.#totalPerimeter = roundNumber((w * 2 + h * 2) * qty, 2);
-                        let options = this.createCuttingOptions(w, h, d, sheetSizeWidth, sheetSizeHeight, currentMaterial);
+                        let options = this.createCuttingOptions(w, h, d, rowSheetWidth, rowSheetHeight, currentMaterial);
 
                         let cuttingTypeDropDown = createDropdown_Infield("Panel Cutting Type", 0, ";width:-webkit-fill-available;", options, () => {
                               this.UpdateOutputTable();
@@ -902,8 +1182,9 @@ class Sheet extends Material {
 
                         this.#dataForSubscribers.push({QWHD: new QWHD(qty, w, h, d), paintedArea: paintedArea});
 
-                        this.#outputSizeTable.addRow(qty, roundNumber(w, 2), roundNumber(h, 2), numberCutsPerSheet, cuttingTypeDropDown[0], totalNumberCuts, this.#totalPerimeter);
-                        this.#outputSizeTableData.push([qty, roundNumber(w, 2), roundNumber(h, 2), numberCutsPerSheet, cuttingTypeDropDown[1], totalNumberCuts, this.#totalPerimeter]);
+                        this.#outputSizeTable.addRow(sheetOverride ? qty + " (" + sheetOverride.width + "x" + sheetOverride.height + " sheet)" : qty, roundNumber(w, 2), roundNumber(h, 2), numberCutsPerSheet, cuttingTypeDropDown[0], totalNumberCuts, this.#totalPerimeter);
+                        //[7]: the larger sheet's part name (null = this card's Sheet Material)
+                        this.#outputSizeTableData.push([qty, roundNumber(w, 2), roundNumber(h, 2), numberCutsPerSheet, cuttingTypeDropDown[1], totalNumberCuts, this.#totalPerimeter, sheetOverride ? sheetOverride.name : null]);
 
                         if(this.preferredCuttingMachine == null) dropdownSetSelectedIndexToNextAvailable(cuttingTypeDropDown[1], yes);
                         if(this.preferredCuttingMachine == "router") dropdownSetSelectedValue(cuttingTypeDropDown[1], this.#cuttingOptions.Router.value);
@@ -1109,13 +1390,30 @@ class Sheet extends Material {
       }
 
       /*overrides*/ async Create(productNo, partIndex) {
+            await this.waitForNesting();
             partIndex = await super.Create(productNo, partIndex);
             var name = this.#material[1].value + " - (sqm) - " + this.#finish[1].value + " " + this.#sheetSize[1].value.replaceAll("mm", "").replaceAll(" ", "") + "x" + this.#thickness[1].value;
             //var partFullName = getPredefinedParts_Name_FromLimitedName(name);
             var partFullName = this.#sheetMaterial[1].value;
 
-            let sizeEntries = this.#outputSizeTableData.map(([qty, width, height]) => ({qty, width, height}));
-            partIndex = await this.createDimensionParts(productNo, partIndex, partFullName, sizeEntries, {svgString: this.#visualiser.unscaledSVGString});
+            //rows on this card's sheet, then rows on larger sheets (nested shapes too big for it), one material line each
+            const rowsBySheet = new Map([[null, []]]);
+            this.#outputSizeTableData.forEach(([qty, width, height, , , , , sheetName]) => {
+                  const key = sheetName || null;
+                  if(!rowsBySheet.has(key)) rowsBySheet.set(key, []);
+                  rowsBySheet.get(key).push({qty, width, height});
+            });
+            for(const [sheetName, sizeEntries] of rowsBySheet) {
+                  //nested (SVG CUTFILE Method 3): the part notes get the nested layout instead of the joins drawing
+                  let svgString = this.#visualiser.unscaledSVGString;
+                  if(sheetName === null) {
+                        if(this.#currentNests.length === 1) svgString = ModalNest.layoutSvg(this.#currentNests[0].result, this.#currentNests[0].parts, {forViewer: true});
+                  } else {
+                        const extras = this.#currentNests.filter(n => n.extra?.name === sheetName);
+                        if(extras.length === 1) svgString = ModalNest.layoutSvg(extras[0].extra.result, extras[0].parts, {forViewer: true});
+                  }
+                  partIndex = await this.createDimensionParts(productNo, partIndex, sheetName || partFullName, sizeEntries, {svgString: svgString});
+            }
 
             partIndex = await this.#guillotineProduction.Create(productNo, partIndex);
             partIndex = await this.#router.Create(productNo, partIndex);

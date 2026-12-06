@@ -149,6 +149,28 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - **ModalSVG scale:** it always opens at 1×, because the geometry is already final. "Save Changes" bakes the scale into the paths and removes `data-base-d` / `data-original-*-mm`. Never reintroduce a session-wide "last used scale".
 - To test SVG changes without the browser extension, run headless Edge through the `puppeteer` package in `../SignScheduler/node_modules`, loading the same CDN libraries as the `@require`s plus the repo files concatenated.
 
+## SVG nesting (Nesting/)
+- **Engine:** `Nesting/engine/` is a C++17 raster nester, built two ways (see `Nesting/engine/README.md`).
+  - `./build.sh wasm` generates **`Nesting/NestWorker.js`** (`@resource NestWorker`, a Web Worker with the wasm embedded). It's committed; never edit it by hand.
+  - `nest-server.exe` is an optional local helper on `127.0.0.1:47811`. It isn't committed.
+- **Browser side** (in the quote bundle after `ModalSVG3DViewer.js`):
+  - `NestGeometry`: SVG → mm polygons (outer + holes), with identical shapes grouped.
+  - `NestEngineClient`: local helper via `GM_xmlhttpRequest` (needs `@connect 127.0.0.1`), otherwise 2–4 WASM workers. Results are cached by request.
+  - `ModalNest`: settings, preview, per-sheet cut-file download, plus `summarise()` / `layoutSvg()`.
+- **Integration:**
+  - `SVGCutfile` Material Usage **Method 3** publishes `nest: {parts, copies, settings}` in its subscriber data.
+  - `Sheet.UpdateFromInheritedData` nests those parts asynchronously at its own sheet size (0/180 only when Has Grain), then replaces that entry's inherited size with whole sheets. Until the result arrives it falls back to the equal-area QWHD.
+  - `Sheet.Create` waits for running nests and stores the nested layout in the part notes.
+- **Sheet choice and oversize shapes** (`Nesting/NestSheetPicker.js`, over `predefinedParts_obj`):
+  - Sheet's **Auto-pick sheet** tick (on by default; a trusted click on the material dropdown or filters turns it off) runs `NestSheetPicker.baseSheet`. With a Vinyl card under the Sheet, that picks the cheapest stocked sheet of the same material/thickness/size, any finish (ACM 3 mm → Primer 2440×1220). Otherwise it only swaps unstocked → stocked, same finish.
+  - Parts the engine reports as `"larger than every sheet"` go on `NestSheetPicker.largerSheetFor` (same material/thickness; any finish if Vinyl/Painting covers it or the sheet is Primer, else the same colour family). That's a second nest job, and its QWHD rows carry `sheetOverride {name, width, height}`. `UpdateOutput` cuts those rows against that sheet, `#outputSizeTableData[i][7]` holds its part name, and `Create` makes one material line per sheet.
+  - Ranking: stocked, then $/m² (`NestSheetPicker.PRICE_KEYS`; the real PartGridEntries price key isn't confirmed yet), then Primer < white < black < others, then the smaller sheet.
+  - **Cut into pieces:** `ModalNestCut` draws straight cut lines (each extended across the part). `NestGeometry.splitPart` splits with **polygon-clipping** (`@require` from jsdelivr). Lines are stored per shape signature in SVGCutfile's hidden `#f_nestCuts` (JSON, saved with the menu state), and `getNestParts()` returns the pieces (ids `p3c0`, `p3c1`...).
+  - The last sheet is charged as a strip by default (`lastSheet: "used"`).
+- **Nest window Apply** (`SVGCutfile.applyNestSettings`, also from the Sheet's Nest Layout) saves everything the window used: the visible settings, copies (`#f_qty`), plus the hidden `#f_nestExtra` JSON `{qty: {"partId|shapeSignature": n}, resolution, timeMs}`. `getNestParts()` applies those quantities. The Sheet then builds the identical request, so `NestEngineClient`'s cache returns the window's own result instead of re-nesting. Anything the window changes must go through here, or the card will nest something different from what the window showed.
+- **UI:** the Nesting (Method 3) settings box (`#f_nestContainer`) only shows while Method 3 is ticked (`#updateNestVisibility`, run from `UpdateFromFields`). The Method 3 tick shows `Images/Icon-Nested.svg` (`@resource Icon_Nested`, the A/B/C letters of Icon-BoundingArea laid out by the engine, with the offcut hatched red; it only loads once it's on GitHub `main`, like every icon). While a nest runs, the Sheet's status and the Nest window show the `Loader` spinner, and the window's Apply is disabled. The Sheet's spinner is a `<span>` inside the status `<p>`, so it doesn't shift the saved DOM paths of the fields after it.
+- The new fields sit **after** the existing ones in their containers, so saved menu states still restore by DOM path. Keep it that way.
+
 ## Travel and fuel (Menus/LHS_Menu/MenuMap.js, the "Travel" menu)
 - **Travel:** `Create()` adds or updates an `Install - IH` part described **`TRAVEL [Automatic]`** on each included product, splitting (km × 2 × mobilisations + packing time) by Split Equally or by $ share. Products excluded by the product list, EWP/artwork, or $0 have it removed.
 - **Fuel** rides on the same per-product share: a **`Fuel - Diesel 1L`** part (id 2475) described **`FUEL [Automatic]`**, plus a calculation note in the part notes. It's added, updated or removed wherever travel is, and removed when "Add Fuel" is off.

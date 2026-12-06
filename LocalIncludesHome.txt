@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.685
+// @version      10.687
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -17,6 +17,8 @@
 // @grant        GM_info
 // @grant        GM_xmlhttpRequest
 // @connect      api-shop.spandex.com
+// @connect      127.0.0.1
+// @connect      localhost
 // @grant        GM_getResourceText
 // @grant        GM_getResourceURL
 // @grant        GM_addElement
@@ -28,6 +30,7 @@
 // @downloadURL  file://C:\Users\monsh\Documents\TamperScript\TamperStart.js
 // @resource     Icon_BoundingArea https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-BoundingArea.svg
 // @resource     Icon_ShapeArea https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-ShapeArea.svg
+// @resource     Icon_Nested https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Nested.svg
 // @resource     Icon_Download https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Download.svg
 // @resource     Icon_M2 https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-M2.svg
 // @resource     Icon_Lnm https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Lnm.svg
@@ -72,6 +75,7 @@
 // @resource     Image_SpiderBoom file://C:\Users\monsh\Documents\TamperScript\Images/SpiderBoomImage.png
 // @resource     Image_Scissor file://C:\Users\monsh\Documents\TamperScript\Images/ScissorImage.png
 // @resource     SVGWebWorker file://C:\Users\monsh\Documents\TamperScript\SVG_Common/SVG_WebWorker.js
+// @resource     NestWorker file://C:\Users\monsh\Documents\TamperScript\Nesting/NestWorker.js
 // @resource     GoogleScript file://C:\Users\monsh\Documents\TamperScript\GoogleMap/GoogleMap.js
 // @resource     Local_GitHead file://C:\Users\monsh\Documents\TamperScript\.git/HEAD
 // @resource     Local_GitLog file://C:\Users\monsh\Documents\TamperScript\.git/logs/HEAD
@@ -80,6 +84,7 @@
 // @require      https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js
 // @require      https://unpkg.com/panzoom@9.4.0/dist/panzoom.min.js
 // @require      https://cdn.jsdelivr.net/npm/svg-path-commander/dist/svg-path-commander.js
+// @require      https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js
 // @require      https://cdn.jsdelivr.net/npm/path-data-polyfill@1.0.6/path-data-polyfill.min.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Charts\Chart.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Loaders\Loader.js
@@ -141,6 +146,11 @@
 // @require      file://C:\Users\monsh\Documents\TamperScript\Modal\ModalVinylJoins.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Modal\ModalSVG.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Modal\ModalSVG3DViewer.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\Nesting\NestGeometry.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\Nesting\NestEngineClient.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\Nesting\NestSheetPicker.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\Nesting\ModalNest.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\Nesting\ModalNestCut.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Mouse\ContextMenu.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Estimate_Supplementals\SaveReminder.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Estimate_Supplementals\ProductComponents.js
