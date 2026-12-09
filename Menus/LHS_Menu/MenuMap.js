@@ -30,6 +30,8 @@ class MenuMap extends LHSMenuWindow {
       #f_addFuel;
       #f_fuelUsagePer100km;
       #f_fuelSummary;
+      #f_dumpItems;
+      #f_dumpRemainingTravelBtn;
 
       static TRAVEL_PART_DESCRIPTION = "TRAVEL [Automatic]";
       /** Fuel for the trip, added/updated/removed alongside every TRAVEL [Automatic] part.
@@ -155,6 +157,16 @@ class MenuMap extends LHSMenuWindow {
                   await this.Create("Divide By $ Percentage");
             });
             this.footer.appendChild(this.#f_createParts_DivideBy$Percentage);
+
+            ///DUMP REMAINING TRAVEL (items added after the customer agreed the travel: only these items change)
+            this.#f_dumpItems = createInput_Infield("Item No(s) for remaining travel, e.g. 6,7 or 6-8", "", "float:left;width:calc(40% - 10px);margin:5px;box-sizing:border-box;", null, this.footer, false, null);
+            this.#f_dumpItems[1].style.cssText += "width:100%;";
+            this.#f_dumpItems[1].addEventListener("keydown", async (event) => {
+                  if(event.key === "Enter") await this.openDumpRemainingTravel();
+            });
+            this.#f_dumpRemainingTravelBtn = createButton("Dump Remaining Travel Into Item(s)", "margin:5px;width:calc(60% - 10px);background-color:" + COLOUR.Orange + ";border-color:" + COLOUR.Orange + ";", async () => {
+                  await this.openDumpRemainingTravel();
+            }, this.footer);
       }
 
       onGoogleMapHasLoaded() {
@@ -572,6 +584,187 @@ class MenuMap extends LHSMenuWindow {
             Toast.notify("Done", 3000, {position: "top-right"});
       }
 
+      //DUMP REMAINING TRAVEL INTO ITEM(S)
+      //Travel already agreed with the customer stays on its items: only the shortfall (trip needs - quote has) is added, to the items typed in.
+
+      /** "6, 7, 9-11" -> [6, 7, 9, 10, 11] (sorted, unique); {numbers, invalid} where invalid lists anything that isn't an item on the quote */
+      static parseItemNumbers(text, numProducts) {
+            const numbers = new Set();
+            const invalid = [];
+            for(const token of String(text || "").split(/[,;\s]+/).filter(Boolean)) {
+                  const range = token.match(/^(\d+)\s*-\s*(\d+)$/);
+                  const from = range ? Number(range[1]) : Number(token);
+                  const to = range ? Number(range[2]) : Number(token);
+                  if(!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from || to > numProducts) {
+                        invalid.push(token);
+                        continue;
+                  }
+                  for(let n = from; n <= to; n++) numbers.add(n);
+            }
+            return {numbers: [...numbers].sort((a, b) => a - b), invalid};
+      }
+
+      /**
+       * Splits minutes across items: "even" or "dollar" (by each item's value excluding travel and fuel; even if they're all $0).
+       * Rounded to 0.01 min, with the rounding left on the last item so the total is exact.
+       * @param {{productNo:number, value:number}[]} items
+       * @returns {number[]} minutes per item, same order
+       */
+      static splitMinutes(totalMins, items, method) {
+            if(!items.length) return [];
+            const totalValue = items.reduce((sum, item) => sum + Math.max(0, item.value), 0);
+            const byDollar = method === "dollar" && totalValue > 0;
+            const shares = items.map(item => byDollar ? Math.max(0, item.value) / totalValue : 1 / items.length);
+            const mins = shares.map(share => roundNumber(totalMins * share, 2));
+            const assigned = mins.slice(0, -1).reduce((sum, m) => sum + m, 0);
+            mins[mins.length - 1] = roundNumber(totalMins - assigned, 2);
+            return mins;
+      }
+
+      /** Trip minutes from the menu's fields: (one-way x 2 x mobilisations) + packing/setup */
+      #requiredTravelMinsFromFields() {
+            return zeroIfNaNNullBlank(this.#f_travelTimeMins[1].value) * 2 * zeroIfNaNNullBlank(this.#f_numberOfMobilisations[1].value)
+                  + zeroIfNaNNullBlank(this.#f_truckPackingAndSetupTime[1].value);
+      }
+
+      /** Stores the menu's travel figures on the quote (as Create does) without touching the stored install address */
+      #storeTravelFigures() {
+            const stored = getKOStorageVariable();
+            if(!stored) return;
+            stored.travelDistance = this.#f_travelDistanceMeters[1].value || 0;
+            stored.travelTime = this.#f_travelTimeMins[1].value || 0;
+            stored.numberOfMobilisations = this.#f_numberOfMobilisations[1].value || 0;
+            stored.truckPackingAndSetupTime = this.#f_truckPackingAndSetupTime[1].value || 0;
+            setKOStorageVariable(stored);
+      }
+
+      /** Knockout part view-model (1-based numbers) */
+      #koPart(productNo, partNo) {
+            const product = ko.contextFor(document.querySelector(Field.Product(productNo)))?.$data;
+            return product && typeof product.Parts === "function" ? product.Parts()[partNo - 1] : null;
+      }
+
+      /** {productNo, name, value (excl. travel + fuel parts), travelMins (all travel already on it)} */
+      #dumpItemInfo(productNo) {
+            const domProduct = document.getElementsByClassName("ord-prod-model-item")[productNo - 1];
+            const partNames = getPartNamesInProduct(productNo);
+            let value = getProductPrice(productNo);
+            let travelMins = 0;
+            for(let j = 0; j < partNames.length; j++) {
+                  if(partNames[j] == MenuMap.TRAVEL_PART_DESCRIPTION || partNames[j] == MenuMap.FUEL_PART_DESCRIPTION) value -= this.#getPartHeaderPrice(domProduct, j);
+                  travelMins += MenuMap.#getPartTravelMins(this.#koPart(productNo, j + 1));
+            }
+            return {productNo, name: getProductNames()[productNo - 1] || "", value, travelMins};
+      }
+
+      /** Footer button: checks the item numbers and the shortfall, then shows the split options */
+      async openDumpRemainingTravel() {
+            const numProducts = getNumProducts();
+            const {numbers, invalid} = MenuMap.parseItemNumbers(this.#f_dumpItems[1].value, numProducts);
+            if(invalid.length) {
+                  Toast.error("Not an item on this quote: " + invalid.join(", ") + " (items are 1 to " + numProducts + ")", 6000, {position: "top-right"});
+                  return;
+            }
+            if(!numbers.length) {
+                  Toast.error("Type the item number(s) to put the remaining travel into, e.g. 6,7 or 6-8", 6000, {position: "top-right"});
+                  return;
+            }
+            const requiredMins = this.#requiredTravelMinsFromFields();
+            if(!(zeroIfNaNNullBlank(this.#f_travelTimeMins[1].value) > 0)) {
+                  Toast.error("No travel time yet: set the install address first.", 6000, {position: "top-right"});
+                  return;
+            }
+            const quoteMins = MenuMap.getQuoteTravelMins();
+            const remainingMins = roundNumber(requiredMins - quoteMins, 2);
+            if(!(remainingMins > 0)) {
+                  Toast.notify("Nothing to add: the quote already has " + roundNumber(quoteMins, 0) + " mins of travel and the trip needs " + roundNumber(requiredMins, 0) + " mins.", 6000, {position: "top-right"});
+                  return;
+            }
+
+            const items = numbers.map(productNo => this.#dumpItemInfo(productNo));
+            this.#showDumpModal(items, {requiredMins, quoteMins, remainingMins});
+      }
+
+      #showDumpModal(items, figures) {
+            const modal = new Modal("Dump Remaining Travel Into Item(s)", () => { });
+            modal.removeOnHide = true;
+            modal.setContainerSize(760, Math.min(window.innerHeight - 220, 260 + items.length * 32));
+
+            const body = modal.getBodyElement();
+            const even = MenuMap.splitMinutes(figures.remainingMins, items, "even");
+            const dollar = MenuMap.splitMinutes(figures.remainingMins, items, "dollar");
+            const allZero = items.every(item => !(item.value > 0));
+
+            createText("The trip needs " + roundNumber(figures.requiredMins, 2) + " mins of travel and the quote has " + roundNumber(figures.quoteMins, 2)
+                  + " mins, so " + roundNumber(figures.remainingMins, 2) + " mins are missing. They're added to the item(s) below only: travel on every other item is left as it is.",
+                  "width:calc(100% - 20px);margin:10px;font-size:13px;", body);
+
+            const table = document.createElement("table");
+            table.style = "width:calc(100% - 20px);margin:0px 10px;border-collapse:collapse;font-size:13px;color:#000;";
+            const cell = (row, text, isHeader, extra = "") => {
+                  const td = document.createElement(isHeader ? "th" : "td");
+                  td.innerText = text;
+                  td.style = "border:1px solid #bbb;padding:4px 6px;text-align:" + (isHeader ? "center" : "left") + ";" + (isHeader ? "background-color:" + COLOUR.LightBlue + ";" : "") + extra;
+                  row.appendChild(td);
+            };
+            const header = table.insertRow();
+            ["Item", "Product", "Value excl. travel", "Travel now", "+ Split Evenly", "+ By $ Percentage"].forEach(text => cell(header, text, true));
+            items.forEach((item, i) => {
+                  const row = table.insertRow();
+                  cell(row, "#" + item.productNo, false);
+                  cell(row, item.name, false, "max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;");
+                  cell(row, "$" + roundNumber(item.value, 2).toFixed(2), false, "text-align:right;");
+                  cell(row, roundNumber(item.travelMins, 2) + " mins", false, "text-align:right;" + (item.travelMins > 0 ? "color:" + COLOUR.Orange + ";font-weight:bold;" : ""));
+                  cell(row, even[i] + " mins", false, "text-align:right;");
+                  cell(row, dollar[i] + " mins", false, "text-align:right;");
+            });
+            body.appendChild(table);
+
+            const notes = [];
+            if(items.some(item => item.travelMins > 0)) notes.push("Items that already have travel keep it: the new minutes are added on top of their " + MenuMap.TRAVEL_PART_DESCRIPTION + " part (or a new one is added).");
+            if(allZero) notes.push("None of these items has a value yet, so By $ Percentage splits evenly.");
+            notes.push("Fuel isn't changed. Using Create later re-splits travel across the whole quote.");
+            createText(notes.join(" "), "width:calc(100% - 20px);margin:10px;font-size:12px;color:#444;", body);
+
+            const apply = async (mins) => {
+                  modal.hide();
+                  await this.#dumpTravel(items, mins);
+            };
+            modal.addFooterElement(createButton("Split Evenly", "width:180px;margin:7px 10px;", () => apply(even)));
+            modal.addFooterElement(createButton("Split By $ Percentage", "width:200px;margin:7px 10px;", () => apply(dollar)));
+            modal.addFooterElement(createButton("Cancel", "width:120px;margin:7px 10px;float:right;background-color:" + COLOUR.Orange + ";border-color:" + COLOUR.Orange + ";", () => modal.hide()));
+      }
+
+      /** Adds each item's minutes to its TRAVEL [Automatic] part, adding the part (Install - IH, this menu's travel rate) if it has none */
+      async #dumpTravel(items, minsPerItem) {
+            this.minimize();
+            this.#storeTravelFigures();
+
+            for(let i = 0; i < items.length; i++) {
+                  const mins = minsPerItem[i];
+                  if(!(mins > 0)) continue;
+                  const productNo = items[i].productNo;
+                  let partNo = this.#findPartByDescription(productNo, MenuMap.TRAVEL_PART_DESCRIPTION);
+
+                  if(partNo == null) {
+                        await AddPart("Install - IH", productNo);
+                        partNo = getNumPartsInProduct(productNo);
+                        await setPartDescription(productNo, partNo, MenuMap.TRAVEL_PART_DESCRIPTION);
+                        setPartDescriptionDisabled(productNo, partNo, true);
+                        await setTravelTimeMHD(productNo, partNo, mins, 0, 0);
+                        if(this.travelRate) await setTravelType(productNo, partNo, this.travelRate);
+                  } else {
+                        //keep what's on it (as minutes, whatever mix of minutes/hours/days it was in) and its rate
+                        const existingMins = MenuMap.#getPartTravelMins(this.#koPart(productNo, partNo), true);
+                        await openPart(productNo, partNo);
+                        await setTravelTimeMHD(productNo, partNo, roundNumber(existingMins + mins, 2), 0, 0);
+                  }
+                  await savePart(productNo, partNo);
+            }
+
+            Toast.notify("Added " + roundNumber(minsPerItem.reduce((sum, m) => sum + m, 0), 2) + " mins of travel to item(s) " + items.map(item => "#" + item.productNo).join(", "), 4000, {position: "top-right"});
+      }
+
       /** Price shown in a part's header (.partPrice, written by partInfoTick) */
       #getPartHeaderPrice(domProduct, partIndexZeroBased) {
             const header = domProduct.getElementsByClassName("ord-prod-part-header")[partIndexZeroBased];
@@ -674,7 +867,8 @@ class MenuMap extends LHSMenuWindow {
             return total;
       }
 
-      static #getPartTravelMins(part) {
+      /** totalOnly: just the part's "Travel IH" (total) minutes, leaving out "Travel IH (ea)" */
+      static #getPartTravelMins(part, totalOnly = false) {
             const unwrap = ko.utils.unwrapObservable;
             const modifiers = Array.isArray(part?.ProductPartModifiers) ? part.ProductPartModifiers : [];
             let partMins = 0;
@@ -684,6 +878,7 @@ class MenuMap extends LHSMenuWindow {
                   const name = String(unwrap(modifier?.Name) || "").split("_").pop().trim();
                   const isEach = name === "Travel IH (ea)";
                   if(name !== "Travel IH" && !isEach) continue;
+                  if(isEach && totalOnly) continue;
 
                   const variables = unwrap(modifier.Variables) || [];
                   let modifierMins = 0;
