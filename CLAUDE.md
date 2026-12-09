@@ -190,6 +190,7 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
   - The $/L is the part's own **Part Rate**, set in Corebridge. The menu has no price box. L/100km (default 11, Ford Ranger 3.2L real-world loaded) and the Add Fuel tick are remembered with `GM_setValue` (`travelFuel_*` keys).
 - "Price excluding travel" (for the $ split and the $0 check) excludes **both** the travel and fuel part prices.
 - `ProductComponents.partInfoTick` renders both `TRAVEL [Automatic]` and `FUEL [Automatic]` descriptions locked and blue.
+- **Coverage warning:** `MenuMap.coverageTick()` (a `tick()` step) shows a pulsing yellow triangle (`.lhsMenuTravelWarning`, CSS in `Styles_Sales.css`) on the LHS "Travel" item when the quote's travel is short of the trip by `TRAVEL_SHORTFALL_ALLOWANCE_MINS` (10) or more. Needed = (stored one-way mins × 2 × mobilisations) + packing, from the KO storage the menu writes on Set As Install Address / Create; no stored travel time = no warning. Quote travel = every part's "Travel IH" modifier (+ "Travel IH (ea)" × part qty), read from the part VMs' `ProductPartModifiers[].Variables()` (Minutes/Hours/Days (8h)), not the DOM, so collapsed parts count. Too much travel doesn't warn. The tooltip gives the figures.
 
 ## Investigating the live page
 - QuickPrice: `https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice.aspx` (the bare `/QuickPrice` URL without `.aspx` errors).

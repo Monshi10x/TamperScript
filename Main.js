@@ -145,6 +145,7 @@ function tick() {
   runTickStep("summaryHelperTick", summaryHelperTick);
   runTickStep("installSummary.update", () => installSummary.update());
   runTickStep("consoleTick", consoleTick);
+  runTickStep("travelCoverageTick", () => MenuMap.coverageTick());
 }
 
 //Each tick step is isolated so one failure doesn't skip the others; each distinct error is logged once (not every 800ms).

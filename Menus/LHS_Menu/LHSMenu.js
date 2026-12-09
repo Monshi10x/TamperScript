@@ -500,7 +500,8 @@ async function initLHSMenu() {
     addItem(GM_getResourceURL("Icon_CreditCard"), "Surcharge", "surcharge");
     addItem(GM_getResourceURL("Icon_3D"), "3D Letters", "3D", {unlockListenEvent: "loadedPredefinedParts"});
     addItem(GM_getResourceURL("Icon_POS"), "POS", "POS");
-    addItem(GM_getResourceURL("Icon_Map"), "Travel", "Travel");
+    const travelItem = addItem(GM_getResourceURL("Icon_Map"), "Travel", "Travel", {badgeType: "travelCoverage"});
+    MenuMap.registerCoverageWarningIcon(travelItem.querySelector(".lhsMenuTravelWarning"));
     addItem("https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Roll.svg", "Ord. Vinyls", "OrderedVinyls");
     addItem(GM_getResourceURL("Icon_Capral"), "Capral", "Capral");
     const consoleItem = addItem(GM_getResourceURL("Icon_Find"), "Console", "console", {badgeType: "consoleErrors"});
@@ -550,6 +551,18 @@ async function initLHSMenu() {
             badge.className = "lhsMenuBadge";
             badge.style = "position:absolute;top:8px;right:8px;min-width:18px;height:18px;padding:0 6px;border-radius:9px;background-color:" + COLOUR.Red + ";color:white;font-size:11px;display:none;align-items:center;justify-content:center;";
             itemContainer.appendChild(badge);
+        }
+
+        //yellow warning triangle, shown (pulsing) by MenuMap.coverageTick while the quote's travel is short
+        if(badgeType === "travelCoverage") {
+            const warningIcon = document.createElement("div");
+            warningIcon.className = "lhsMenuTravelWarning";
+            warningIcon.style = "position:absolute;top:13px;right:6px;width:24px;height:24px;display:none;";
+            warningIcon.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24" style="display:block;">'
+                + '<path d="M12 2 L23 21.5 H1 Z" fill="#ffd400" stroke="#000" stroke-width="1.2" stroke-linejoin="round"/>'
+                + '<rect x="10.9" y="8" width="2.2" height="7.5" rx="1" fill="#000"/>'
+                + '<circle cx="12" cy="18.3" r="1.3" fill="#000"/></svg>';
+            itemContainer.appendChild(warningIcon);
         }
 
         if(unlockListenEvent) {

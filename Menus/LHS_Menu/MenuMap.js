@@ -39,6 +39,10 @@ class MenuMap extends LHSMenuWindow {
       /** Ford Ranger 3.2L diesel: official combined ~8.3-9.2 L/100km, real-world loaded work use ~11 */
       static DEFAULT_FUEL_USAGE_PER_100KM = 11;
 
+      /** The LHS "Travel" item's warning icon shows when the quote's travel is short of the trip by this many minutes or more */
+      static TRAVEL_SHORTFALL_ALLOWANCE_MINS = 10;
+      static #coverageWarningIcon = null;
+
       get travelRate() {
             return this.#f_travelRate[1].value;
       }
@@ -628,4 +632,98 @@ class MenuMap extends LHSMenuWindow {
       Description() {
             return "";
       }
-} 
+
+      //TRAVEL COVERAGE WARNING (LHS menu "Travel" item)
+
+      /** Called once by initLHSMenu with the Travel item's warning icon */
+      static registerCoverageWarningIcon(iconElement) {
+            MenuMap.#coverageWarningIcon = iconElement;
+      }
+
+      /**
+       * Travel the whole trip needs: (one-way mins x 2 x mobilisations) + packing/setup, as last stored by the Travel menu
+       * (Set As Install Address / Create). null if travel hasn't been set up on this quote.
+       */
+      static getRequiredTravelMins() {
+            let stored;
+            try {
+                  stored = getKOStorageVariable();
+            } catch(error) {
+                  return null;
+            }
+            if(!stored) return null;
+
+            const oneWayMins = zeroIfNaNNullBlank(stored.travelTime);
+            if(!(oneWayMins > 0)) return null;
+
+            return oneWayMins * 2 * zeroIfNaNNullBlank(stored.numberOfMobilisations) + zeroIfNaNNullBlank(stored.truckPackingAndSetupTime);
+      }
+
+      /** Travel minutes across every part of the quote ("Travel IH" modifiers, plus "Travel IH (ea)" x part qty), read from the Knockout view-models */
+      static getQuoteTravelMins() {
+            const productBody = document.querySelector(".ord-prod-body");
+            if(!productBody) return 0;
+            const orderVM = ko.contextFor(productBody)?.$parent;
+            const products = orderVM && typeof orderVM.OrderProducts === "function" ? orderVM.OrderProducts() : [];
+
+            let total = 0;
+            for(const product of products) {
+                  const parts = typeof product.Parts === "function" ? product.Parts() : [];
+                  for(const part of parts) total += MenuMap.#getPartTravelMins(part);
+            }
+            return total;
+      }
+
+      static #getPartTravelMins(part) {
+            const unwrap = ko.utils.unwrapObservable;
+            const modifiers = Array.isArray(part?.ProductPartModifiers) ? part.ProductPartModifiers : [];
+            let partMins = 0;
+
+            for(const modifier of modifiers) {
+                  //Corebridge prefixes some modifier names ("x_Travel IH"): the shown name is the last piece
+                  const name = String(unwrap(modifier?.Name) || "").split("_").pop().trim();
+                  const isEach = name === "Travel IH (ea)";
+                  if(name !== "Travel IH" && !isEach) continue;
+
+                  const variables = unwrap(modifier.Variables) || [];
+                  let modifierMins = 0;
+                  for(let i = 0; i < variables.length; i++) {
+                        const variable = variables[i];
+                        const label = String(unwrap(variable.Label) || unwrap(variable.BaseTemplateVariable?.Label) || "").toLowerCase();
+                        const value = zeroIfNaNNullBlank(parseFloat(unwrap(variable.Value)));
+                        //Minutes / Hours / Days (8h), in that order if the label isn't readable
+                        const unit = label.startsWith("min") ? 0 : label.startsWith("hour") ? 1 : label.startsWith("day") ? 2 : i;
+                        if(unit === 0) modifierMins += value;
+                        else if(unit === 1) modifierMins += value * 60;
+                        else if(unit === 2) modifierMins += value * dayHours * 60;
+                  }
+
+                  partMins += isEach ? modifierMins * zeroIfNaNNullBlank(unwrap(part.Quantity)) : modifierMins;
+            }
+            return partMins;
+      }
+
+      /** {requiredMins, quoteMins, shortMins}, or null if travel hasn't been set up on this quote */
+      static getTravelCoverage() {
+            const requiredMins = MenuMap.getRequiredTravelMins();
+            if(requiredMins == null) return null;
+            const quoteMins = MenuMap.getQuoteTravelMins();
+            return {requiredMins, quoteMins, shortMins: requiredMins - quoteMins};
+      }
+
+      /** Tick step: shows the pulsing warning icon on the Travel item while the quote's travel is short by the allowance or more */
+      static coverageTick() {
+            const icon = MenuMap.#coverageWarningIcon;
+            if(!icon) return;
+
+            const coverage = MenuMap.getTravelCoverage();
+            const isShort = coverage != null && roundNumber(coverage.shortMins, 2) >= MenuMap.TRAVEL_SHORTFALL_ALLOWANCE_MINS;
+
+            setStyleIfChanged(icon, "display", isShort ? "block" : "none");
+            if(!isShort) return;
+
+            const tooltip = "Travel not fully covered: the quote has " + roundNumber(coverage.quoteMins, 0) + " mins of travel, the trip needs "
+                  + roundNumber(coverage.requiredMins, 0) + " mins (short by " + roundNumber(coverage.shortMins, 0) + " mins). Open Travel and Create to update it.";
+            if(icon.title !== tooltip) icon.title = tooltip;
+      }
+}
