@@ -47,9 +47,12 @@ class NestEngineClient {
             ];
       }
 
+      /** Sheet margin 0: cut pieces / joins may use the full sheet (the engine places a part that exactly fills it) */
       static get defaultSettings() {
-            return {spacing: 6, margin: 10, rotation: "90", resolution: 2, timeMs: NestEngineClient.DEFAULT_TIME_MS, lastSheet: "used"};
+            return {spacing: 6, margin: 0, rotation: "90", resolution: 2, timeMs: NestEngineClient.DEFAULT_TIME_MS, lastSheet: "used"};
       }
+      /** the margin before v10.696: a remembered 10 is moved to the new 0 once (marginV2 marks it done) */
+      static #OLD_DEFAULT_MARGIN = 10;
 
       /** ids of parts the engine couldn't place because they're bigger than the sheet (not just out of sheets) */
       static oversizePartIds(result) {
@@ -62,12 +65,18 @@ class NestEngineClient {
             try {
                   saved = JSON.parse(GM_getValue("nesting_settings", "{}")) || {};
             } catch(error) {saved = {};}
+            if(!saved.marginV2) {
+                  if(Number(saved.margin) === NestEngineClient.#OLD_DEFAULT_MARGIN) saved.margin = 0;
+                  saved.marginV2 = true;
+                  NestEngineClient.saveSettings(saved);
+            }
             return {...NestEngineClient.defaultSettings, ...saved};
       }
 
       static saveSettings(settings) {
             try {
-                  GM_setValue("nesting_settings", JSON.stringify(settings));
+                  //marginV2: a margin saved from now on is the user's own choice, never reset
+                  GM_setValue("nesting_settings", JSON.stringify({...settings, marginV2: true}));
             } catch(error) { }
       }
 

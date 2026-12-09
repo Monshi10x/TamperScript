@@ -60,6 +60,9 @@ class SVGCutfile extends SubscriptionManager {
       #f_nestExtra;
       #f_nestQtyStatus;
       #f_nestQtyResetBtn;
+      /** hidden: other sheet sizes ticked for this job in the cut window, JSON [[width, height], ...] (mm). The Sheet card nests shapes
+       *  too big for its own sheet on the smallest of these that fits them. */
+      #f_nestJobSheets;
       #nestPartsCache = {key: null, parts: null};
       #f_totalBoundingRectAreas;
       #f_lhsMenuWindow;
@@ -324,6 +327,24 @@ class SVGCutfile extends SubscriptionManager {
                   this.#setNestExtra({...this.#nestExtra, qty: {}});
                   this.UpdateFromFields();
             }, this.#f_nestContainer);
+            //job sheet sizes from the cut window (appended last, for the same reason)
+            this.#f_nestJobSheets = createInput("Nest Job Sheets", "", "display:none;", () => {this.#updateCutsStatus(); this.UpdateFromFields();}, this.#f_nestContainer);
+      }
+
+      /** other sheet sizes ticked for this job: [[width, height], ...] (mm) */
+      get nestJobSheets() {
+            try {
+                  const sizes = JSON.parse(this.#f_nestJobSheets?.value || "[]");
+                  return Array.isArray(sizes) ? sizes.filter(s => Array.isArray(s) && s[0] > 0 && s[1] > 0) : [];
+            } catch(error) {
+                  return [];
+            }
+      }
+
+      setNestJobSheets(sizes) {
+            const clean = (sizes || []).filter(s => Array.isArray(s) && s[0] > 0 && s[1] > 0).map(([w, h]) => [Math.round(w), Math.round(h)]);
+            this.#f_nestJobSheets.value = clean.length ? JSON.stringify(clean) : "";
+            this.#updateCutsStatus();
       }
 
       /** {qty: {"partId|shapeSignature": n}, resolution?, timeMs?} */
@@ -407,8 +428,11 @@ class SVGCutfile extends SubscriptionManager {
       #updateCutsStatus() {
             if(!this.#f_nestCutsStatus) return;
             const count = Object.keys(this.nestCuts).length;
-            setTextIfChanged(this.#f_nestCutsStatus, count ? count + " oversize shape(s) cut into pieces for nesting" : "");
-            setStyleIfChanged(this.#f_nestCutsStatus, "display", count ? "inline-block" : "none");
+            const jobSheets = this.nestJobSheets;
+            const sheetsText = jobSheets.length ? "too-big pieces/shapes go on " + jobSheets.map(([w, h]) => w + "x" + h).join(" / ") : "";
+            const text = count ? count + " oversize shape(s) cut into pieces for nesting" + (sheetsText ? " - " + sheetsText : "") : sheetsText ? "Sheet sizes for this job: " + sheetsText : "";
+            setTextIfChanged(this.#f_nestCutsStatus, text);
+            setStyleIfChanged(this.#f_nestCutsStatus, "display", text ? "inline-block" : "none");
             setStyleIfChanged(this.#f_nestCutsClearBtn, "display", count ? "inline-block" : "none");
       }
 
@@ -483,12 +507,16 @@ class SVGCutfile extends SubscriptionManager {
                   lines: this.nestCuts[signature] || null,
                   sheetW: sheet.sheetW,
                   sheetH: sheet.sheetH,
+                  //other sizes of the Sheet card's material that can be ticked for the job
+                  sheetSizes: this.#subscribedSheet()?.getJobSheetSizes?.() || [],
+                  jobSheets: this.nestJobSheets,
                   margin: sheet.margin ?? this.nestSettings.margin,
                   rotation: sheet.rotation ?? this.nestSettings.rotation,
-                  onApply: (lines) => {
+                  onApply: (lines, jobSheets) => {
                         const cuts = this.nestCuts;
                         if(lines.length) cuts[signature] = lines;
                         else delete cuts[signature];
+                        if(jobSheets) this.setNestJobSheets(jobSheets);
                         this.setNestCuts(cuts);
                         if(lines.length) Toast.notify("Shape cut into " + NestGeometry.splitPart(part, lines).length + " pieces - re-nesting", 4000);
                         sheet.onApplied?.();
@@ -515,7 +543,9 @@ class SVGCutfile extends SubscriptionManager {
                   options.lockSheet = true;
                   if(sheetInfo.hasGrain && options.settings.rotation !== "none") options.settings = {...options.settings, rotation: "flip"};
                   //shapes too big for the sheet: the Sheet card's larger sheet (Method 2)
-                  if(sheet.nestAutoPick) options.pickLargerSheet = (oversizeParts, settings) => sheet.pickLargerSheet(oversizeParts, settings);
+                  //...or a size ticked for the job in the cut window (used even with Auto-pick off)
+                  const jobSheets = this.nestJobSheets;
+                  if(sheet.nestAutoPick || jobSheets.length) options.pickLargerSheet = (oversizeParts, settings) => sheet.pickLargerSheet(oversizeParts, settings, {jobSheets, tickedOnly: !sheet.nestAutoPick});
             }
             //...or cut them into pieces (Method 1); the modal reopens with the pieces
             let modal = null;
@@ -677,7 +707,7 @@ class SVGCutfile extends SubscriptionManager {
             let nest = null;
             if(this.isNested) {
                   const parts = this.getNestParts();
-                  if(parts && parts.length) nest = {parts, copies: zeroIfNaNNullBlank(this.qty), settings: this.nestSettings};
+                  if(parts && parts.length) nest = {parts, copies: zeroIfNaNNullBlank(this.qty), settings: this.nestSettings, jobSheets: this.nestJobSheets};
             }
 
             this.#dataForSubscribers.push({

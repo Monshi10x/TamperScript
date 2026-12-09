@@ -945,9 +945,19 @@ class Sheet extends Material {
        * A larger sheet of the same material for shapes too big for the chosen sheet: {name, label, width, height} | null.
        * Any finish when vinyl/paint covers it (or the sheet is Primer), otherwise the same colour.
        */
-      pickLargerSheet(parts, settings = {}) {
+      pickLargerSheet(parts, settings = {}, options = {}) {
             const base = NestSheetPicker.entry(this.#sheetMaterial[1].value);
             if(!base) return null;
+            //sizes ticked for the job in the cut window come first: the smallest that fits all of them
+            const info = options.jobSheets?.length ? this.getNestSheetInfo() : null;
+            if(info) {
+                  const margin = Number(settings.margin) || 0;
+                  const ticked = this.#jobSheetEntries(options.jobSheets, info).sheets
+                        .find(s => parts.every(part => NestGeometry.fitsSheet(part, s.width - margin * 2, s.height - margin * 2, settings.rotation)));
+                  if(ticked) return ticked;
+            }
+            //Auto-pick off: only a ticked size may be used
+            if(options.tickedOnly) return null;
             const finishFree = this.#finishIsCovered() || NestSheetPicker.isPrimer(base);
             const entry = NestSheetPicker.largerSheetFor(parts, base, {finishFree, rotation: settings.rotation, margin: settings.margin});
             if(!entry) return null;
@@ -957,6 +967,54 @@ class Sheet extends Material {
                   width: Math.max(entry.SheetWidth, entry.SheetHeight),
                   height: Math.min(entry.SheetWidth, entry.SheetHeight)
             };
+      }
+
+      /** sheets of this card's material (any finish when vinyl/paint covers it or it's Primer, else the same colour): {base, finishFree, pool} */
+      #materialSheets() {
+            const base = NestSheetPicker.entry(this.#sheetMaterial[1].value);
+            if(!base) return null;
+            const finishFree = this.#finishIsCovered() || NestSheetPicker.isPrimer(base);
+            return {base, finishFree, pool: NestSheetPicker.candidates(base, {finishFree})};
+      }
+
+      /** the sheet sizes of this material, for ticking in the cut window: [{width, height, stocked}] (mm, landscape) */
+      getJobSheetSizes() {
+            const material = this.#materialSheets();
+            if(!material) return [];
+            const sizes = new Map();
+            for(const entry of material.pool) {
+                  const width = Math.max(entry.SheetWidth, entry.SheetHeight), height = Math.min(entry.SheetWidth, entry.SheetHeight);
+                  const key = width + "x" + height;
+                  const size = sizes.get(key) || {width, height, stocked: false};
+                  size.stocked = size.stocked || !!entry.IsStocked;
+                  sizes.set(key, size);
+            }
+            return [...sizes.values()].sort((a, b) => a.width * a.height - b.width * b.height);
+      }
+
+      /**
+       * The sizes ticked for the job in the cut window, as this material's sheet parts (the best of each size), smallest first.
+       * The card's own size is left out (it's the main nest). missing = ticked sizes this material doesn't come in.
+       * @returns {{sheets: {name, label, width, height}[], missing: string[]}}
+       */
+      #jobSheetEntries(jobSheets, info) {
+            const out = {sheets: [], missing: []};
+            if(!jobSheets?.length) return out;
+            const material = this.#materialSheets();
+            const ownW = Math.max(info.width, info.height), ownH = Math.min(info.width, info.height);
+            for(const [w, h] of jobSheets) {
+                  const width = Math.max(w, h), height = Math.min(w, h);
+                  if(Math.round(width) === Math.round(ownW) && Math.round(height) === Math.round(ownH)) continue;
+                  const pool = (material?.pool || []).filter(p => Math.round(Math.max(p.SheetWidth, p.SheetHeight)) === Math.round(width) && Math.round(Math.min(p.SheetWidth, p.SheetHeight)) === Math.round(height));
+                  if(!pool.length) {
+                        out.missing.push(width + "x" + height);
+                        continue;
+                  }
+                  pool.sort((a, b) => NestSheetPicker.compare(a, b, {preferFinish: material.finishFree ? null : material.base.Finish}));
+                  out.sheets.push({name: pool[0].Name, label: NestSheetPicker.label(pool[0]), width, height});
+            }
+            out.sheets.sort((a, b) => a.width * a.height - b.width * b.height);
+            return out;
       }
 
       /** a nesting job for this request: {promise} while running, then {result} or {error}; re-runs UpdateFromFields when done */
@@ -1027,39 +1085,71 @@ class Sheet extends Material {
             const otherUnplaced = (result.unplaced || []).filter(u => !oversizeIds.has(u.partId)).reduce((n, u) => n + u.count, 0);
             if(oversizeIds.size) {
                   const oversizeParts = nest.parts.filter(p => oversizeIds.has(p.id));
-                  const larger = this.pickLargerSheet(oversizeParts, settings);
-                  let handled = false;
+                  const unplacedCount = parts => {
+                        const ids = new Set(parts.map(p => p.id));
+                        return (result.unplaced || []).filter(u => ids.has(u.partId)).reduce((n, u) => n + u.count, 0);
+                  };
+                  //each larger sheet and the shapes nested on it: [{sheet: {name, label, width, height}, parts}]
+                  const groups = [];
+                  const addToGroup = (sheet, part) => {
+                        let group = groups.find(g => g.sheet.name === sheet.name);
+                        if(!group) groups.push(group = {sheet, parts: []});
+                        group.parts.push(part);
+                  };
+                  //1. sizes ticked for this job in the cut window (whether or not Auto-pick is on): each shape on the smallest that fits it
+                  const job = this.#jobSheetEntries(nest.jobSheets, info);
+                  const margin = Number(settings.margin) || 0;
+                  let rest = [];
+                  for(const part of oversizeParts) {
+                        const sheet = job.sheets.find(s => NestGeometry.fitsSheet(part, s.width - margin * 2, s.height - margin * 2, settings.rotation));
+                        if(sheet) addToGroup(sheet, part);
+                        else rest.push(part);
+                  }
+                  if(job.missing.length) text += " - ticked sheet size(s) " + job.missing.join(", ") + " aren't available in this material";
+                  //2. the rest: the larger sheet Auto-pick chooses
+                  const larger = rest.length ? this.pickLargerSheet(rest, settings) : null;
                   if(larger && this.nestAutoPick) {
-                        const request2 = NestEngineClient.buildRequest(oversizeParts, {...settings, sheetW: larger.width, sheetH: larger.height, copies: nest.copies});
+                        rest.forEach(part => addToGroup(larger, part));
+                        rest = [];
+                  }
+
+                  const handledIds = new Set();
+                  const extras = [];
+                  for(const {sheet, parts} of groups) {
+                        const count = unplacedCount(parts);
+                        const request2 = NestEngineClient.buildRequest(parts, {...settings, sheetW: sheet.width, sheetH: sheet.height, copies: nest.copies});
                         const job2 = this.#nestJob(request2);
                         if(job2.result) {
                               const summary2 = ModalNest.summarise(job2.result, settings.lastSheet);
-                              summary2.sizes.forEach(size => sizes.push({...size, sheet: {name: larger.name, width: larger.width, height: larger.height}}));
-                              entry.extra = {name: larger.name, label: larger.label, result: job2.result};
+                              summary2.sizes.forEach(size => sizes.push({...size, sheet: {name: sheet.name, width: sheet.width, height: sheet.height}}));
+                              extras.push({name: sheet.name, label: sheet.label, result: job2.result});
                               const stillUnplaced = (job2.result.unplaced || []).reduce((n, u) => n + u.count, 0);
-                              text += " + " + oversizeCount + " shape(s) too big for it on " + larger.label + ": " + summary2.text;
+                              text += " + " + count + " shape(s) too big for it on " + sheet.label + ": " + summary2.text;
                               if(stillUnplaced) {
                                     text += " - " + stillUnplaced + " still don't fit!";
                                     isError = true;
+                              } else {
+                                    parts.forEach(part => handledIds.add(part.id));
                               }
-                              handled = !stillUnplaced;
                         } else if(job2.error) {
-                              text += " - " + oversizeCount + " shape(s) too big; nesting them on " + larger.label + " failed";
+                              text += " - " + count + " shape(s) too big; nesting them on " + sheet.label + " failed";
                               isError = true;
                         } else {
-                              text += " + nesting " + oversizeCount + " oversize shape(s) on " + larger.label + "...";
-                              handled = true;
+                              text += " + nesting " + count + " oversize shape(s) on " + sheet.label + "...";
+                              parts.forEach(part => handledIds.add(part.id));
                               busy = true;
                         }
-                  } else if(larger) {
-                        text += " - " + oversizeCount + " shape(s) too big for this sheet: cut them into pieces, or use " + larger.label + " (tick Auto-pick sheet)";
-                        isError = true;
-                  } else {
-                        text += " - " + oversizeCount + " shape(s) too big for any " + (NestSheetPicker.entry(this.#sheetMaterial[1].value)?.Material || "") + " sheet: cut them into pieces";
+                  }
+                  entry.extras = extras;
+                  entry.extra = extras[0] || null;
+                  if(rest.length) {
+                        const count = unplacedCount(rest);
+                        if(larger) text += " - " + count + " shape(s) too big for this sheet: cut them into pieces, or use " + larger.label + " (tick Auto-pick sheet, or tick its size in the cut window)";
+                        else text += " - " + count + " shape(s) too big for any " + (NestSheetPicker.entry(this.#sheetMaterial[1].value)?.Material || "") + " sheet: cut them into pieces";
                         isError = true;
                   }
                   //cutting is always offered for shapes too big for the standard sheet
-                  oversizeParts.forEach(part => this.#nestOversize.push({source, partId: part.id, handled}));
+                  oversizeParts.forEach(part => this.#nestOversize.push({source, partId: part.id, handled: handledIds.has(part.id)}));
             }
             if(otherUnplaced) {
                   text += " - " + otherUnplaced + " shape(s) couldn't be placed!";
@@ -1164,7 +1254,7 @@ class Sheet extends Material {
                   settings: nest.settings,
                   initialResult: nest.result,
                   initialExtra: nest.extra,
-                  pickLargerSheet: this.nestAutoPick ? (parts, settings) => this.pickLargerSheet(parts, settings) : null,
+                  pickLargerSheet: this.nestAutoPick || nest.source?.nestJobSheets?.length ? (parts, settings) => this.pickLargerSheet(parts, settings, {jobSheets: nest.source?.nestJobSheets, tickedOnly: !this.nestAutoPick}) : null,
                   onCutPart: nest.source?.openCutModal ? (partId, sheet) => {
                         nest.source.openCutModal(partId, {...sheet, onApplied: () => modal.hide()});
                   } : null,
@@ -1553,7 +1643,8 @@ class Sheet extends Material {
                   } else if(sheetName === null) {
                         if(this.#currentNests.length === 1) svgString = ModalNest.layoutSvg(this.#currentNests[0].result, this.#currentNests[0].parts, {forViewer: true, storedPart: true});
                   } else {
-                        const extras = this.#currentNests.filter(n => n.extra?.name === sheetName);
+                        //a nest can put its oversize shapes on several larger sheets (sizes ticked in the cut window)
+                        const extras = this.#currentNests.flatMap(n => (n.extras || (n.extra ? [n.extra] : [])).filter(e => e.name === sheetName).map(extra => ({extra, parts: n.parts})));
                         if(extras.length === 1) svgString = ModalNest.layoutSvg(extras[0].extra.result, extras[0].parts, {forViewer: true, storedPart: true});
                   }
                   partIndex = await this.createDimensionParts(productNo, partIndex, sheetName || partFullName, sizeEntries, {svgString: svgString});

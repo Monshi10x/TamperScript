@@ -383,24 +383,110 @@ class NestGeometry {
             return part.holes.length + ":" + Math.round(part.areaMm2) + ":" + Math.round(part.widthMm) + "x" + Math.round(part.heightMm);
       }
 
+      static SUGGEST_METHODS = [["even", "Even joins"], ["offcut", "Full sheet + offcut"]];
+
       /**
-       * Evenly spaced straight cuts so every piece fits the usable sheet area: the fewest pieces over the allowed rotations.
+       * Straight cuts (a grid: every cut runs right across the part) so each piece fits one of the sheets.
+       * Picks the fewest pieces, then the least sheet area (smaller sheets), then the fewest cuts.
+       * @param {number} usableW, usableH the usable sheet area (used when options.sheets is empty)
+       * @param {{sheets?: {w:number, h:number}[], method?: "even"|"offcut"}} options
+       *   sheets: usable sizes that may be mixed (e.g. 2440x1220 and 3050x1500, less margins); each piece may go on any of them
+       *   method: "even" = equal pieces each way; "offcut" = full-sheet pieces, then what's left over as the last piece
        * @returns {number[][]} lines [x1,y1,x2,y2] in mm, relative to the part's bounding box (0,0 = top left)
        */
-      static suggestCuts(part, usableW, usableH, rotation) {
-            const W = Math.max(usableW, usableH), H = Math.min(usableW, usableH);
-            if(!(W > 0 && H > 0)) return [];
+      static suggestCuts(part, usableW, usableH, rotation, options = {}) {
+            const given = options.sheets?.length ? options.sheets : [{w: usableW, h: usableH}];
+            //right up to the usable size (the engine places a piece that exactly fills it); landscape like the engine's sheets
+            const sheets = given.map(s => ({W: Math.max(s.w, s.h), H: Math.min(s.w, s.h)})).filter(s => s.W > 0 && s.H > 0);
+            if(!sheets.length) return [];
+            const allow90 = NestGeometry.rotationAngles(rotation).some(a => Math.abs(a - 90) < 1e-6);
+            const method = options.method === "offcut" ? "offcut" : "even";
             const w = part.widthMm, h = part.heightMm;
-            //1 mm under the usable size, so pieces don't land on the limit
-            const fitW = Math.max(1, W - 1), fitH = Math.max(1, H - 1);
-            const options = [[Math.ceil(w / fitW), Math.ceil(h / fitH)]];
-            if(NestGeometry.rotationAngles(rotation).some(a => Math.abs(a - 90) < 1e-6)) options.push([Math.ceil(w / fitH), Math.ceil(h / fitW)]);
-            options.sort((a, b) => a[0] * a[1] - b[0] * b[1] || (a[0] + a[1]) - (b[0] + b[1]));
-            const [nx, ny] = options[0];
+
+            //the area of the smallest sheet a cw x ch cell fits, or Infinity (each piece nests on its own, so may turn 90 on its own)
+            const cellArea = (cw, ch) => {
+                  let best = Infinity;
+                  for(const s of sheets) {
+                        if((cw <= s.W + 0.01 && ch <= s.H + 0.01) || (allow90 && cw <= s.H + 0.01 && ch <= s.W + 0.01)) best = Math.min(best, s.W * s.H);
+                  }
+                  return best;
+            };
+            const capsX = new Set(sheets.map(s => s.W)), capsY = new Set(sheets.map(s => s.H));
+            if(allow90) sheets.forEach(s => {capsX.add(s.H); capsY.add(s.W);});
+            const colOptions = NestGeometry.#splitLength(w, [...capsX], method);
+            const rowOptions = NestGeometry.#splitLength(h, [...capsY], method);
+
+            let best = null;
+            for(const rows of rowOptions) {
+                  for(const cols of colOptions) {
+                        const pieces = rows.length * cols.length;
+                        if(best && pieces > best.pieces) continue;
+                        let area = 0;
+                        for(const rh of rows) {
+                              for(const cw of cols) {
+                                    area += cellArea(cw, rh);
+                                    if(area === Infinity) break;
+                              }
+                              if(area === Infinity) break;
+                        }
+                        if(area === Infinity) continue;
+                        const cuts = rows.length + cols.length;
+                        if(!best || pieces < best.pieces || (pieces === best.pieces && (area < best.area - 1 || (Math.abs(area - best.area) <= 1 && cuts < best.cuts)))) {
+                              best = {pieces, area, cuts, rows, cols};
+                        }
+                  }
+            }
+            if(!best) return [];
+
+            //to 0.01 mm, so a piece cut right at the sheet size stays within fitsSheet's tolerance
+            const round = v => Math.round(v * 100) / 100;
             const lines = [];
-            for(let i = 1; i < nx; i++) lines.push([w * i / nx, -10, w * i / nx, h + 10].map(v => Math.round(v * 10) / 10));
-            for(let j = 1; j < ny; j++) lines.push([-10, h * j / ny, w + 10, h * j / ny].map(v => Math.round(v * 10) / 10));
+            let x = 0;
+            for(let i = 0; i < best.cols.length - 1; i++) {
+                  x += best.cols[i];
+                  lines.push([x, -10, x, h + 10].map(round));
+            }
+            let y = 0;
+            for(let j = 0; j < best.rows.length - 1; j++) {
+                  y += best.rows[j];
+                  lines.push([-10, y, w + 10, y].map(round));
+            }
             return lines;
+      }
+
+      /**
+       * Ways to split a length into segments that each fit one of the capacities: [[segment, ...], ...].
+       * even: n equal segments (every n that fits). offcut: full-capacity segments (largest first), then the remainder.
+       */
+      static #splitLength(total, caps, method) {
+            caps = caps.filter(c => c > 0).sort((a, b) => b - a);
+            if(!caps.length || !(total > 0)) return [];
+            const maxCap = caps[0], minCap = caps[caps.length - 1];
+            const maxPieces = Math.min(60, Math.ceil(total / minCap) + 1);
+            const out = [];
+            if(total <= maxCap) out.push([total]);
+            if(method === "even") {
+                  for(let n = Math.max(2, Math.ceil(total / maxCap)); n <= maxPieces; n++) out.push(new Array(n).fill(total / n));
+                  return out;
+            }
+            //offcut: multisets of full segments (non-increasing), each followed by the remainder (which must fit a capacity)
+            const limit = 4000;
+            const walk = (start, used, segments) => {
+                  if(out.length >= limit || segments.length >= maxPieces) return;
+                  for(let i = start; i < caps.length; i++) {
+                        const sum = used + caps[i];
+                        if(sum >= total - 0.5) {
+                              //(nearly) exactly full: no offcut piece
+                              if(sum <= total + 0.5 && segments.length) out.push(segments.concat([total - used]));
+                              continue;
+                        }
+                        const next = segments.concat([caps[i]]);
+                        if(total - sum <= maxCap) out.push(next.concat([total - sum]));
+                        walk(i, sum, next);
+                  }
+            };
+            walk(0, 0, []);
+            return out;
       }
 
       /**

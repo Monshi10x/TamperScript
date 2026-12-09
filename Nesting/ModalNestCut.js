@@ -6,29 +6,56 @@
  * options = {
  *   part             NestGeometry part (the uncut original)
  *   lines            existing cut lines [[x1,y1,x2,y2],...] (mm, relative to the part's bounding box) or null
- *   sheetW, sheetH   sheet the pieces must fit (mm)
+ *   sheetW, sheetH   the Sheet card's own sheet (mm): pieces that fit it nest there
+ *   sheetSizes       other sheet sizes of the same material that may be ticked for the job: [{width, height, stocked}] (mm)
+ *   jobSheets        the sizes ticked so far: [[width, height], ...]
  *   margin           sheet margin (mm)
  *   rotation         nesting rotation setting ("90", "flip", ...)
- *   onApply(lines)   lines = [] removes the cuts
+ *   onApply(lines, jobSheets)   lines = [] removes the cuts; jobSheets = the ticked sizes (saved for the whole SVG card)
  * }
+ * A piece goes on the card's sheet when it fits, else on the smallest ticked size that fits (the Sheet card nests it there).
  */
 class ModalNestCut extends Modal {
       static SNAP_DEGREES = 3;
+      /** On-screen sizes (px), kept the same at any zoom */
+      static LABEL_PX = 13;
+      static MIN_LABEL_PX = 7;
+      static SHEET_LABEL_PX = 12;
+      static HANDLE_PX = 6;
+      /** zoom range, relative to the fitted view */
+      static MAX_ZOOM_IN = 50;
+      static MAX_ZOOM_OUT = 4;
+
+      static MEASURE_GAP_PX = 22;
+      static METHOD_SETTING = "nestCut_suggestMethod";
+      /** piece fills: on the card's sheet / on a larger ticked sheet / fits no ticked sheet */
+      static FILL_CARD_SHEET = "#bfe3bf";
+      static FILL_OTHER_SHEET = "#bcd6f5";
+      static FILL_TOO_BIG = "#f3b5b5";
 
       #options;
       #part;
       #lines = [];
       #selected = -1;
       #svg;
+      #layerSheets;
+      #layerMeasures;
       #layerPieces;
       #layerLines;
       #f_status;
+      #f_method;
       #bounds;
-      #usableW = 0;
-      #usableH = 0;
+      /** [{width, height, usableW, usableH, isCard, stocked, ticked}]: the card's sheet first, then the others by area */
+      #sheets = [];
       #drag = null;
+      #pan = null;
       #lastDown = null;
       #onKeyDown = null;
+      /** viewBox: the fitted view and the current (zoomed/panned) one, in drawing units */
+      #fitView;
+      #view;
+      #resizeObserver = null;
+      #redrawFrame = 0;
 
       get lines() {return this.#lines.map(l => l.slice());}
 
@@ -41,15 +68,13 @@ class ModalNestCut extends Modal {
             this.container.style.height = "85%";
             this.modalOpaqueBackground.style.zIndex = "1006";
 
-            const margin = Number(options.margin) || 0;
-            this.#usableW = Math.max(options.sheetW, options.sheetH) - margin * 2;
-            this.#usableH = Math.min(options.sheetW, options.sheetH) - margin * 2;
+            this.#sheets = ModalNestCut.#sheetList(options);
             const b = NestGeometry.ringBounds(this.#part.outer);
             this.#bounds = {x: b.minX, y: b.minY, w: b.maxX - b.minX, h: b.maxY - b.minY};
 
             this.#buildBody();
             this.#buildFooter();
-            this.#lines = (options.lines && options.lines.length ? options.lines : NestGeometry.suggestCuts(this.#part, this.#usableW, this.#usableH, options.rotation)).map(l => l.slice());
+            this.#lines = (options.lines && options.lines.length ? options.lines : this.#suggest()).map(l => l.slice());
             this.#redraw();
 
             this.#onKeyDown = (event) => {
@@ -63,15 +88,93 @@ class ModalNestCut extends Modal {
             document.addEventListener("keydown", this.#onKeyDown);
       }
 
+      /** the card's sheet, then the other sizes of the material (deduplicated, by area), with their usable size and tick */
+      static #sheetList(options) {
+            const margin = Number(options.margin) || 0;
+            const key = (w, h) => Math.round(Math.max(w, h)) + "x" + Math.round(Math.min(w, h));
+            const ticked = new Set((options.jobSheets || []).map(([w, h]) => key(w, h)));
+            const make = (width, height, extra) => ({
+                  width: Math.max(width, height),
+                  height: Math.min(width, height),
+                  usableW: Math.max(width, height) - margin * 2,
+                  usableH: Math.min(width, height) - margin * 2,
+                  ...extra
+            });
+            const list = [make(options.sheetW, options.sheetH, {isCard: true, stocked: true, ticked: true})];
+            const seen = new Set([key(options.sheetW, options.sheetH)]);
+            const others = (options.sheetSizes || []).filter(s => s.width > 0 && s.height > 0).slice().sort((a, b) => a.width * a.height - b.width * b.height);
+            for(const size of others) {
+                  const k = key(size.width, size.height);
+                  if(seen.has(k)) continue;
+                  seen.add(k);
+                  list.push(make(size.width, size.height, {isCard: false, stocked: size.stocked !== false, ticked: ticked.has(k)}));
+            }
+            return list;
+      }
+
+      get #tickedSheets() {return this.#sheets.filter(s => s.ticked && s.usableW > 0 && s.usableH > 0);}
+
+      /** the ticked sizes other than the card's own: [[width, height], ...] */
+      get jobSheets() {return this.#sheets.filter(s => s.ticked && !s.isCard).map(s => [s.width, s.height]);}
+
+      get #method() {return this.#f_method?.[1]?.value === "offcut" ? "offcut" : "even";}
+
+      #suggest() {
+            const card = this.#sheets[0];
+            return NestGeometry.suggestCuts(this.#part, card.usableW, card.usableH, this.#options.rotation, {
+                  sheets: this.#tickedSheets.map(s => ({w: s.usableW, h: s.usableH})),
+                  method: this.#method
+            });
+      }
+
+      /** the sheet a piece goes on: the card's sheet if it fits, else the smallest ticked one that fits, else null */
+      #sheetFor(piece) {
+            for(const sheet of this.#tickedSheets) {
+                  if(NestGeometry.fitsSheet(piece, sheet.usableW, sheet.usableH, this.#options.rotation)) return sheet;
+            }
+            return null;
+      }
+
+      static #sizeText(sheet) {return Math.round(sheet.width) + "x" + Math.round(sheet.height);}
+
+      static #readSetting(key, fallback) {
+            try {
+                  return typeof GM_getValue === "function" ? GM_getValue(key, fallback) : fallback;
+            } catch(error) {
+                  return fallback;
+            }
+      }
+
       #buildBody() {
             const body = this.getBodyElement();
             const info = createDivStyle5(null, "Cut Lines", body)[1];
-            createText("Part " + Math.round(this.#bounds.w) + " x " + Math.round(this.#bounds.h) + "mm. The sheet fits " + Math.round(this.#usableW) + " x " + Math.round(this.#usableH) + "mm (after margins). " +
+            const card = this.#sheets[0];
+            createText("Part " + Math.round(this.#bounds.w) + " x " + Math.round(this.#bounds.h) + "mm. The card's sheet fits " + Math.round(card.usableW) + " x " + Math.round(card.usableH) + "mm (after margins). " +
                   "Drag across the part to add a cut (hold Shift for any angle; otherwise it snaps level/upright). Drag a cut's ends to move them, drag its middle to slide it, double-click (or select + Delete) to remove it. " +
-                  "Each cut runs right across the part.", "width:calc(100% - 20px);margin:6px 10px;font-size:12px;", info);
+                  "Each cut runs right across the part. Scroll to zoom, right- or middle-drag to pan.", "width:calc(100% - 20px);margin:6px 10px;font-size:12px;", info);
+
+            //sheet sizes for the job: the card's sheet always, plus any ticked sizes of the same material (pieces too big for the card's sheet go on them)
+            const sheetRow = createDiv("width:calc(100% - 20px);display:flex;align-items:center;gap:6px 14px;margin:6px 10px;flex-wrap:wrap;font-size:12px;", null, info);
+            createText("Sheet sizes for this job:", "font-weight:bold;", sheetRow);
+            this.#sheets.forEach(sheet => {
+                  const label = ModalNestCut.#sizeText(sheet) + (sheet.isCard ? " (card's sheet)" : sheet.stocked ? "" : " (not stocked)");
+                  const tick = createCheckbox_Infield(label, sheet.ticked, "width:auto;margin:0px;", () => {
+                        sheet.ticked = tick[1].checked;
+                        this.#redraw();
+                  }, sheetRow);
+                  //the card's own sheet is always used
+                  if(sheet.isCard) tick[1].disabled = true;
+            });
+            if(this.#sheets.length === 1) createText("(no other sizes of this material)", "color:#666;", sheetRow);
+
             const row = createDiv("width:calc(100% - 20px);display:flex;align-items:center;gap:10px;margin:6px 10px;flex-wrap:wrap;", null, info);
+            const savedMethod = ModalNestCut.#readSetting(ModalNestCut.METHOD_SETTING, "even");
+            const methodIndex = Math.max(0, NestGeometry.SUGGEST_METHODS.findIndex(([value]) => value === savedMethod));
+            this.#f_method = createDropdown_Infield("Suggest Method", methodIndex, "width:190px;margin:0px;", NestGeometry.SUGGEST_METHODS.map(([value, text]) => createDropdownOption(text, value)), () => {
+                  try {if(typeof GM_setValue === "function") GM_setValue(ModalNestCut.METHOD_SETTING, this.#method);} catch(error) { }
+            }, row);
             createButton("Suggest Cuts", "width:130px;height:32px;margin:0px;", () => {
-                  this.#lines = NestGeometry.suggestCuts(this.#part, this.#usableW, this.#usableH, this.#options.rotation);
+                  this.#lines = this.#suggest();
                   this.#selected = -1;
                   this.#redraw();
             }, row);
@@ -82,58 +185,198 @@ class ModalNestCut extends Modal {
                   this.#selected = -1;
                   this.#redraw();
             }, row);
+            createButton("Fit", "width:60px;height:32px;margin:0px;", () => this.#setView({...this.#fitView}), row);
+            createButton("+", "width:36px;height:32px;margin:0px;", () => this.#zoomBy(1.4), row);
+            createButton("-", "width:36px;height:32px;margin:0px;", () => this.#zoomBy(1 / 1.4), row);
             this.#f_status = createText("", "font-size:14px;font-weight:bold;", row);
 
-            const holder = createDiv("width:calc(100% - 20px);height:calc(100% - 150px);min-height:380px;margin:6px 10px;border:1px solid #999;background:#fafafa;", null, body);
-            const pad = Math.max(this.#bounds.w, this.#bounds.h) * 0.06 + 20;
+            const holder = createDiv("width:calc(100% - 20px);height:calc(100% - 200px);min-height:380px;margin:6px 10px;border:1px solid #999;background:#fafafa;overflow:hidden;", null, body);
+            //room round the part for the sheet labels and the overall measures
+            const pad = Math.max(this.#bounds.w, this.#bounds.h) * 0.09 + 20;
             const svg = document.createElementNS(SVG_NAMESPACE_URI, "svg");
-            svg.setAttribute("viewBox", [this.#bounds.x - pad, this.#bounds.y - pad, this.#bounds.w + pad * 2, this.#bounds.h + pad * 2].join(" "));
+            this.#svg = svg;
+            //fit the part and the largest sheet outline (drawn from the part's top left)
+            const fitW = Math.max(this.#bounds.w, ...this.#sheets.map(s => s.usableW));
+            const fitH = Math.max(this.#bounds.h, ...this.#sheets.map(s => s.usableH));
+            this.#fitView = {x: this.#bounds.x - pad, y: this.#bounds.y - pad, w: fitW + pad * 2, h: fitH + pad * 2};
+            this.#view = {...this.#fitView};
+            svg.setAttribute("viewBox", [this.#view.x, this.#view.y, this.#view.w, this.#view.h].join(" "));
             svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
             svg.setAttribute("style", "width:100%;height:100%;cursor:crosshair;user-select:none;touch-action:none;");
             holder.appendChild(svg);
-            this.#svg = svg;
 
-            //the usable sheet area, for scale
-            const sheet = document.createElementNS(SVG_NAMESPACE_URI, "rect");
-            sheet.setAttribute("x", this.#bounds.x);
-            sheet.setAttribute("y", this.#bounds.y);
-            sheet.setAttribute("width", this.#usableW);
-            sheet.setAttribute("height", this.#usableH);
-            sheet.setAttribute("fill", "none");
-            sheet.setAttribute("stroke", "#888");
-            sheet.setAttribute("stroke-dasharray", "20 12");
-            sheet.setAttribute("vector-effect", "non-scaling-stroke");
-            svg.appendChild(sheet);
-            const sheetLabel = document.createElementNS(SVG_NAMESPACE_URI, "text");
-            sheetLabel.setAttribute("x", this.#bounds.x + 4);
-            sheetLabel.setAttribute("y", this.#bounds.y - pad * 0.25);
-            sheetLabel.setAttribute("font-size", pad * 0.4);
-            sheetLabel.setAttribute("fill", "#888");
-            sheetLabel.textContent = "usable sheet " + Math.round(this.#usableW) + " x " + Math.round(this.#usableH);
-            svg.appendChild(sheetLabel);
-
+            //the ticked sheets' usable areas (for scale) and the overall measures: drawn by #drawSheets / #drawMeasures
+            this.#layerSheets = document.createElementNS(SVG_NAMESPACE_URI, "g");
+            this.#layerMeasures = document.createElementNS(SVG_NAMESPACE_URI, "g");
+            this.#layerMeasures.setAttribute("pointer-events", "none");
             this.#layerPieces = document.createElementNS(SVG_NAMESPACE_URI, "g");
             this.#layerLines = document.createElementNS(SVG_NAMESPACE_URI, "g");
+            svg.appendChild(this.#layerSheets);
             svg.appendChild(this.#layerPieces);
+            svg.appendChild(this.#layerMeasures);
             svg.appendChild(this.#layerLines);
 
             svg.addEventListener("pointerdown", (event) => this.#pointerDown(event));
             svg.addEventListener("pointermove", (event) => this.#pointerMove(event));
             svg.addEventListener("pointerup", (event) => this.#pointerUp(event));
             svg.addEventListener("pointercancel", (event) => this.#pointerUp(event));
+            svg.addEventListener("wheel", (event) => this.#onWheel(event), {passive: false});
+            //right-drag pans, so no context menu
+            svg.addEventListener("contextmenu", (event) => event.preventDefault());
+
+            //labels are sized in screen pixels: re-size them when the viewer's size changes (including when the modal first shows)
+            if(typeof ResizeObserver === "function") {
+                  this.#resizeObserver = new ResizeObserver(() => this.#applyViewScale());
+                  this.#resizeObserver.observe(svg);
+            }
+      }
+
+      //ZOOM / PAN (the viewBox; #toLocal uses the screen CTM, so cutting works at any zoom)
+
+      #setView(view) {
+            const minW = this.#fitView.w / ModalNestCut.MAX_ZOOM_IN;
+            const maxW = this.#fitView.w * ModalNestCut.MAX_ZOOM_OUT;
+            if(view.w < minW || view.w > maxW) return;
+            this.#view = view;
+            this.#svg.setAttribute("viewBox", [view.x, view.y, view.w, view.h].join(" "));
+            this.#applyViewScale();
+      }
+
+      /** factor > 1 zooms in, about a point in drawing units (default: the middle of the view) */
+      #zoomBy(factor, point = null) {
+            const v = this.#view;
+            const p = point || {x: v.x + v.w / 2, y: v.y + v.h / 2};
+            const s = 1 / factor;
+            //keeps p at the same place on screen (also with "meet" letterboxing: the offset doesn't change)
+            this.#setView({x: p.x - (p.x - v.x) * s, y: p.y - (p.y - v.y) * s, w: v.w * s, h: v.h * s});
+      }
+
+      #onWheel(event) {
+            event.preventDefault();
+            const [lx, ly] = this.#toLocal(event);
+            this.#zoomBy(Math.exp(-event.deltaY * 0.0015), {x: lx + this.#bounds.x, y: ly + this.#bounds.y});
+      }
+
+      /** drawing units per screen pixel at the current zoom */
+      #unitsPerPx() {
+            const ctm = this.#svg.getScreenCTM?.();
+            const pxPerUnit = ctm ? Math.hypot(ctm.a, ctm.b) : 0;
+            if(pxPerUnit > 0 && Number.isFinite(pxPerUnit)) return 1 / pxPerUnit;
+            //not laid out yet (modal not shown): guess from the box; the ResizeObserver corrects it once it shows
+            const width = this.#svg.clientWidth || 900;
+            const height = this.#svg.clientHeight || 500;
+            return Math.max(this.#view.w / width, this.#view.h / height);
+      }
+
+      /**
+       * Sizes the text and handles for the current zoom: a fixed size on screen, and piece labels also shrink to fit
+       * inside their own piece (so they never overlap) and are hidden when that's too small to read - zoom in to see them.
+       */
+      #applyViewScale() {
+            if(!this.#svg) return;
+            const upp = this.#unitsPerPx();
+
+            this.#drawSheets(upp);
+            this.#drawMeasures(upp);
+
+            const labels = this.#layerPieces.querySelectorAll("text[data-fit-w]");
+            for(const label of labels) {
+                  const chars = Math.max(1, label.textContent.length);
+                  const fitW = Number(label.dataset.fitW), fitH = Number(label.dataset.fitH);
+                  const maxSize = ModalNestCut.LABEL_PX * upp;
+                  //the biggest size that fits the piece, written across it or (tall, thin pieces) up it
+                  const across = Math.min(maxSize, fitW * 0.9 / (chars * 0.6), fitH * 0.5);
+                  const upwards = Math.min(maxSize, fitH * 0.9 / (chars * 0.6), fitW * 0.5);
+                  const rotate = upwards > across;
+                  const size = rotate ? upwards : across;
+                  label.setAttribute("font-size", size);
+                  label.setAttribute("stroke-width", size * 0.2);
+                  if(rotate) label.setAttribute("transform", "rotate(-90 " + label.getAttribute("x") + " " + label.getAttribute("y") + ")");
+                  else label.removeAttribute("transform");
+                  label.style.display = size >= ModalNestCut.MIN_LABEL_PX * upp ? "" : "none";
+            }
+
+            const handles = this.#layerLines.querySelectorAll("circle[data-handle]");
+            for(const handle of handles) handle.setAttribute("r", ModalNestCut.HANDLE_PX * upp);
+      }
+
+      #svgElement(tag, attributes, parent, text = null) {
+            const element = document.createElementNS(SVG_NAMESPACE_URI, tag);
+            for(const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+            if(text !== null) element.textContent = text;
+            parent.appendChild(element);
+            return element;
+      }
+
+      /** each ticked sheet's usable area from the part's top left (dashed), labelled at its top right (the card's sheet at its top left) */
+      #drawSheets(upp) {
+            const layer = this.#layerSheets;
+            layer.textContent = "";
+            const {x, y} = this.#bounds;
+            for(const sheet of this.#tickedSheets) {
+                  const colour = sheet.isCard ? "#888" : "#3b78c4";
+                  this.#svgElement("rect", {x, y, width: sheet.usableW, height: sheet.usableH, fill: "none", stroke: colour,
+                        "stroke-dasharray": (8 * upp) + " " + (5 * upp), "vector-effect": "non-scaling-stroke", "pointer-events": "none"}, layer);
+                  this.#svgElement("text", {x: sheet.isCard ? x : x + sheet.usableW, y: y - 5 * upp, "text-anchor": sheet.isCard ? "start" : "end",
+                        "font-size": ModalNestCut.SHEET_LABEL_PX * upp, fill: colour, "pointer-events": "none"}, layer,
+                        "usable " + ModalNestCut.#sizeText(sheet) + " sheet: " + Math.round(sheet.usableW) + " x " + Math.round(sheet.usableH));
+            }
+      }
+
+      /** the part's overall width (below it) and height (left of it), sized and placed for the zoom */
+      #drawMeasures(upp) {
+            const layer = this.#layerMeasures;
+            layer.textContent = "";
+            const {x, y, w, h} = this.#bounds;
+            const gap = ModalNestCut.MEASURE_GAP_PX * upp, tick = 5 * upp, font = ModalNestCut.LABEL_PX * upp;
+            const colour = "#333";
+            const line = (x1, y1, x2, y2) => this.#svgElement("line", {x1, y1, x2, y2, stroke: colour, "stroke-width": 1, "vector-effect": "non-scaling-stroke"}, layer);
+            const text = (tx, ty, content, extra = {}) => this.#svgElement("text", {x: tx, y: ty, "font-size": font, fill: colour, stroke: "#fafafa", "stroke-width": font * 0.25,
+                  "paint-order": "stroke", "text-anchor": "middle", ...extra}, layer, content);
+
+            //overall width: below the part and below any sheet outline that reaches further down
+            const lowest = Math.max(h, ...this.#tickedSheets.map(s => s.usableH));
+            const my = y + lowest + gap;
+            line(x, y + h + 3 * upp, x, my + tick);
+            line(x + w, y + h + 3 * upp, x + w, my + tick);
+            line(x, my, x + w, my);
+            line(x - tick, my + tick, x + tick, my - tick);
+            line(x + w - tick, my + tick, x + w + tick, my - tick);
+            text(x + w / 2, my + 4 * upp, Math.round(w) + " mm", {"dominant-baseline": "hanging"});
+
+            //overall height
+            const mx = x - gap;
+            line(x - 3 * upp, y, mx - tick, y);
+            line(x - 3 * upp, y + h, mx - tick, y + h);
+            line(mx, y, mx, y + h);
+            line(mx - tick, y + tick, mx + tick, y - tick);
+            line(mx - tick, y + h + tick, mx + tick, y + h - tick);
+            const ty = y + h / 2, tx = mx - 4 * upp;
+            text(tx, ty, Math.round(h) + " mm", {transform: "rotate(-90 " + tx + " " + ty + ")"});
+      }
+
+      /** full redraw (pieces + labels) at most once a frame, for live updates while dragging */
+      #scheduleRedraw() {
+            if(this.#redrawFrame) return;
+            this.#redrawFrame = requestAnimationFrame(() => {
+                  this.#redrawFrame = 0;
+                  this.#redraw();
+            });
       }
 
       #buildFooter() {
             this.addFooterElement(createButton("Cancel", "width:100px;float:right;", () => this.hide()));
             this.addFooterElement(createButton("Apply Cuts", "width:130px;float:right;background-color:" + COLOUR.Orange + ";color:white;", () => {
                   const lines = this.lines;
+                  const jobSheets = this.jobSheets;
                   this.hide();
-                  if(this.#options.onApply) this.#options.onApply(lines);
+                  if(this.#options.onApply) this.#options.onApply(lines, jobSheets);
             }));
             if(this.#options.lines && this.#options.lines.length) {
                   this.addFooterElement(createButton("Don't Cut (restore part)", "width:200px;float:right;", () => {
+                        const jobSheets = this.jobSheets;
                         this.hide();
-                        if(this.#options.onApply) this.#options.onApply([]);
+                        if(this.#options.onApply) this.#options.onApply([], jobSheets);
                   }));
             }
       }
@@ -168,6 +411,14 @@ class ModalNestCut extends Modal {
       }
 
       #pointerDown(event) {
+            //right or middle button: pan
+            if(event.button === 1 || event.button === 2) {
+                  this.#pan = {clientX: event.clientX, clientY: event.clientY, view: {...this.#view}, upp: this.#unitsPerPx()};
+                  this.#svg.setPointerCapture?.(event.pointerId);
+                  this.#svg.style.cursor = "grabbing";
+                  event.preventDefault();
+                  return;
+            }
             if(event.button !== 0) return;
             const [x, y] = this.#toLocal(event);
             const target = event.target;
@@ -199,6 +450,12 @@ class ModalNestCut extends Modal {
       }
 
       #pointerMove(event) {
+            const pan = this.#pan;
+            if(pan) {
+                  const v = pan.view;
+                  this.#setView({x: v.x - (event.clientX - pan.clientX) * pan.upp, y: v.y - (event.clientY - pan.clientY) * pan.upp, w: v.w, h: v.h});
+                  return;
+            }
             const drag = this.#drag;
             if(!drag) return;
             const [x, y] = this.#toLocal(event);
@@ -217,10 +474,17 @@ class ModalNestCut extends Modal {
                   const o = drag.original;
                   this.#lines[drag.index] = [o[0] + dx, o[1] + dy, o[2] + dx, o[3] + dy];
             }
+            //the line follows the pointer straight away; the pieces and their labels catch up once a frame
             this.#redraw({linesOnly: true});
+            this.#scheduleRedraw();
       }
 
       #pointerUp(event) {
+            if(this.#pan) {
+                  this.#pan = null;
+                  this.#svg.style.cursor = "crosshair";
+                  return;
+            }
             const drag = this.#drag;
             if(!drag) return;
             this.#drag = null;
@@ -286,7 +550,7 @@ class ModalNestCut extends Modal {
                         const dot = document.createElementNS(ns, "circle");
                         dot.setAttribute("cx", x);
                         dot.setAttribute("cy", y);
-                        dot.setAttribute("r", scale * 0.012 + 2);
+                        dot.setAttribute("r", ModalNestCut.HANDLE_PX * this.#unitsPerPx());
                         dot.setAttribute("fill", selected ? COLOUR.Orange : "white");
                         dot.setAttribute("stroke", COLOUR.Red);
                         dot.setAttribute("vector-effect", "non-scaling-stroke");
@@ -296,20 +560,31 @@ class ModalNestCut extends Modal {
                         this.#layerLines.appendChild(dot);
                   }
             });
-            if(options.linesOnly) return;
+            if(options.linesOnly) {
+                  this.#applyViewScale();
+                  return;
+            }
+            //this full redraw covers any one still waiting for a frame
+            if(this.#redrawFrame) {
+                  cancelAnimationFrame(this.#redrawFrame);
+                  this.#redrawFrame = 0;
+            }
 
-            //pieces: green when they fit the sheet, red when they still don't
+            //pieces: green on the card's sheet, blue on a larger ticked sheet, red when no ticked sheet fits
             const {pieces, error} = this.#pieces();
             this.#layerPieces.innerHTML = "";
             let tooBig = 0;
+            const perSheet = new Map();
             const k = NestGeometry.unitToMm;
             pieces.forEach(piece => {
-                  const fits = NestGeometry.fitsSheet(piece, this.#usableW, this.#usableH, this.#options.rotation);
-                  if(!fits) tooBig++;
+                  const sheet = this.#sheetFor(piece);
+                  if(sheet) perSheet.set(sheet, (perSheet.get(sheet) || 0) + 1);
+                  else tooBig++;
+                  const fill = !sheet ? ModalNestCut.FILL_TOO_BIG : sheet.isCard ? ModalNestCut.FILL_CARD_SHEET : ModalNestCut.FILL_OTHER_SHEET;
                   const path = document.createElementNS(ns, "path");
                   path.setAttribute("d", piece.d.join(" "));
                   path.setAttribute("transform", "scale(" + k + ")");
-                  path.setAttribute("fill", fits ? "#bfe3bf" : "#f3b5b5");
+                  path.setAttribute("fill", fill);
                   path.setAttribute("fill-rule", "evenodd");
                   path.setAttribute("stroke", "#222");
                   path.setAttribute("stroke-width", "1");
@@ -319,18 +594,27 @@ class ModalNestCut extends Modal {
                   const label = document.createElementNS(ns, "text");
                   label.setAttribute("x", (b.minX + b.maxX) / 2);
                   label.setAttribute("y", (b.minY + b.maxY) / 2);
-                  label.setAttribute("font-size", Math.max(10, scale * 0.025));
                   label.setAttribute("text-anchor", "middle");
+                  label.setAttribute("dominant-baseline", "central");
                   label.setAttribute("fill", "#222");
+                  //a light halo so the size reads over the cut lines
+                  label.setAttribute("stroke", fill);
+                  label.setAttribute("paint-order", "stroke");
                   label.setAttribute("pointer-events", "none");
-                  label.textContent = Math.round(piece.widthMm) + " x " + Math.round(piece.heightMm);
+                  //the room the label has: #applyViewScale sizes it to fit inside its piece
+                  label.dataset.fitW = b.maxX - b.minX;
+                  label.dataset.fitH = b.maxY - b.minY;
+                  label.textContent = Math.round(piece.widthMm) + " x " + Math.round(piece.heightMm) + (sheet && !sheet.isCard ? " on " + ModalNestCut.#sizeText(sheet) : "");
                   this.#layerPieces.appendChild(label);
             });
+            this.#applyViewScale();
             if(error) {
                   this.#f_status.textContent = "Can't cut: " + error;
                   this.#f_status.style.color = COLOUR.Red;
             } else {
-                  this.#f_status.textContent = pieces.length + " piece" + (pieces.length === 1 ? "" : "s") + (tooBig ? " - " + tooBig + " still too big for the sheet" : " - all fit the sheet");
+                  const onSheets = this.#tickedSheets.filter(s => perSheet.has(s)).map(s => perSheet.get(s) + " on " + ModalNestCut.#sizeText(s)).join(", ");
+                  this.#f_status.textContent = pieces.length + " piece" + (pieces.length === 1 ? "" : "s") + (onSheets ? " - " + onSheets : "") +
+                        (tooBig ? " - " + tooBig + " too big for every ticked sheet" : "");
                   this.#f_status.style.color = tooBig ? COLOUR.Red : COLOUR.Green;
             }
       }
@@ -340,6 +624,10 @@ class ModalNestCut extends Modal {
                   document.removeEventListener("keydown", this.#onKeyDown);
                   this.#onKeyDown = null;
             }
+            this.#resizeObserver?.disconnect();
+            this.#resizeObserver = null;
+            if(this.#redrawFrame) cancelAnimationFrame(this.#redrawFrame);
+            this.#redrawFrame = 0;
             super.hide();
       }
 }
