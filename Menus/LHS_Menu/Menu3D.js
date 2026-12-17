@@ -169,6 +169,7 @@ class Menu3D extends LHSMenuWindow {
 
             return {
                   ...await super.buildSerializablePayload(),
+                  uiState: [], //never read when a 3D drawing is restored (each item saves its own fields) - must stay after ...super
                   viewMode: this.#viewMode?.[1]?.value || null,
                   groupMaterialDuringPartCreation: Material.groupMaterialDuringPartCreation,
                   items: serializedItems

@@ -209,6 +209,9 @@ class SVGCutfile extends SubscriptionManager {
                   await this.onFileChange();
             }, f_container_fileChooser);
 
+            //already saved once as svgFile in getSerializedState(), which also refills this box on restore
+            this.#f_svgStringChooser.setAttribute("data-serialization-skip", "true");
+
             this.#f_fileChooser = createFileChooserButton("", "margin:5px;min-height:40px;width:calc(50% - 10px);box-sizing:border-box;", async (fileContent) => {
                   if(!fileContent) return;
 

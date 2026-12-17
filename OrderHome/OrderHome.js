@@ -131,6 +131,14 @@ class OrderHome {
       #quoteStatusPendingSend = false;
       #statusUpdateInProgress = false;
 
+      // Email Estimate opens with Corebridge's own copy of the quote wording, whose green ticks show as ">" and "?".
+      // It is replaced once per opening with this template, the same as clicking its button.
+      static AUTO_TEMPLATE_KEY = "QuoteWording";
+      static ESTIMATE_EMAIL_REASON = "CUST_ORDER_ESTIMATE";
+      // Set while waiting to apply the template: {contentArea, customerFirstName, quoteNumber, originalHtml}
+      #pendingAutoTemplate = null;
+      #startupLoadsFinished = false;
+
       constructor() {
             const defaultTemplateBaseUrl = "https://raw.githubusercontent.com/Monshi10x/TamperScript/" + this.githubBranch + "/OrderHome/EmailTemplates/";
             this.#templateBaseUrl = window.ORDER_HOME_TEMPLATE_BASE_URL
@@ -146,6 +154,7 @@ class OrderHome {
 
       async start() {
             await Promise.all([this.fetchEmailTemplates(), this.fetchCurrentUser()]);
+            this.#startupLoadsFinished = true;
             this.initPaymentModal();
       }
 
@@ -219,8 +228,10 @@ class OrderHome {
                         this.#emailModalIsOpen = true;
                         this.renderTemplatePanel(overlayContainer);
                   }
+                  this.applyPendingAutoTemplate();
             } else {
                   this.#emailModalIsOpen = false;
+                  this.#pendingAutoTemplate = null;
                   this.#pendingAttachmentLoads = 0;
                   this.updateSendButtonLoadingState();
                   if(this.#emailTemplateContainer) {
@@ -322,31 +333,72 @@ class OrderHome {
             overlayContainer.appendChild(this.#emailTemplateContainer);
 
             this.ensureDefaultAttachments();
+            this.queueAutoTemplate(contentArea, customerFirstName, quoteNumber);
+      }
+
+      /** Only for Email Estimate - other emails (invoices, proofs...) keep Corebridge's wording. */
+      queueAutoTemplate(contentArea, customerFirstName, quoteNumber) {
+            const emailReason = document.querySelector("#hfClientEmailCbEmailReason")?.value;
+            if(emailReason !== OrderHome.ESTIMATE_EMAIL_REASON) {
+                  return;
+            }
+
+            this.#pendingAutoTemplate = {contentArea, customerFirstName, quoteNumber, originalHtml: contentArea.innerHTML};
+            this.applyPendingAutoTemplate();
+      }
+
+      /** Called from the tick as well, because the window can be opened before the templates have loaded. */
+      applyPendingAutoTemplate() {
+            const pending = this.#pendingAutoTemplate;
+            if(!pending || !this.#startupLoadsFinished) {
+                  return;
+            }
+            this.#pendingAutoTemplate = null;
+
+            // Already edited, or another template button was clicked, while waiting.
+            if(pending.contentArea.innerHTML !== pending.originalHtml) {
+                  return;
+            }
+            // These details are filled in by the template, so without them Corebridge's own wording is the safer email.
+            if(!this.#userInfo || this.calculateAmountDue() === null) {
+                  console.warn("[OrderHome] Quote Wording not applied automatically: salesperson or deposit amount not found.");
+                  return;
+            }
+
+            const template = this.#templateDefinitions.find((definition) => definition.key === OrderHome.AUTO_TEMPLATE_KEY);
+            this.applyTemplate(template, pending.customerFirstName, pending.quoteNumber, pending.contentArea, {focusEditor: false});
+      }
+
+      /** Puts the template in the email body and subject. Returns false if the template didn't load. */
+      applyTemplate(template, customerFirstName, quoteNumber, contentArea, {focusEditor = true} = {}) {
+            const templateContent = this.#emailTemplates[template.key];
+            if(!templateContent) {
+                  return false;
+            }
+
+            const personalizedContent = this.personalizeTemplate(templateContent, customerFirstName, quoteNumber);
+            contentArea.innerHTML = personalizedContent;
+            this.applyTemplateEmailSubject(template, customerFirstName, quoteNumber);
+
+            // Trigger a synthetic keyup event because it wasn't saving
+            const event = new KeyboardEvent('keyup', {
+                  key: 'Enter',
+                  code: 'Enter',
+                  keyCode: 13,
+                  which: 13,
+                  bubbles: true
+            });
+            if(focusEditor) {
+                  contentArea.focus();
+            }
+            contentArea.dispatchEvent(event);
+            return true;
       }
 
       createTemplateButton(template, customerFirstName, quoteNumber, contentArea, parent) {
             createButton(template.label, "width:calc(100% - 20px);", (e) => {
                   e.preventDefault();
-
-                  const templateContent = this.#emailTemplates[template.key];
-                  if(!templateContent) {
-                        return;
-                  }
-
-                  const personalizedContent = this.personalizeTemplate(templateContent, customerFirstName, quoteNumber);
-                  contentArea.innerHTML = personalizedContent;
-                  this.applyTemplateEmailSubject(template, customerFirstName, quoteNumber);
-
-                  // Trigger a synthetic keyup event because it wasn't saving
-                  const event = new KeyboardEvent('keyup', {
-                        key: 'Enter',
-                        code: 'Enter',
-                        keyCode: 13,
-                        which: 13,
-                        bubbles: true
-                  });
-                  contentArea.focus();
-                  contentArea.dispatchEvent(event);
+                  this.applyTemplate(template, customerFirstName, quoteNumber, contentArea);
             }, parent);
       }
 
