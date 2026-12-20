@@ -35,6 +35,11 @@
       opacity: 0;
       pointer-events: none;
 }
+/* Board column a card is being dragged over: an inset shadow darkens the column's own colour, behind the cards */
+.boardColumnDragOver{
+      /* the second shadow is the column's normal drop shadow (STYLE.Div3), kept while highlighted */
+      box-shadow: inset 0 0 0 100vmax rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.8) 3px 4px 10px 0px !important;
+}
 .sortable-ghost, .sortable-chosen {
     cursor: grabbing !important;
 }

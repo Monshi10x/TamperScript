@@ -136,16 +136,33 @@ class JobBoard {
                   fallbackOnBody: true,
                   fallbackTolerance: 3,//a few px of wobble is still a click (opens the job)
 
+                  onStart: (event) => this.#highlightColumn(event.from),
                   onEnd: function(event) {
+                        _this.#highlightColumn(null);
                         _this.OnMoveEnd(event);
                   },
-                  onMove: (evt, originalEvent) => _this.OnMove(evt, originalEvent),
+                  onMove: (evt, originalEvent) => {
+                        this.#highlightColumn(evt.to);
+                        return _this.OnMove(evt, originalEvent);
+                  },
             });
             this.columnContainers.push({title: title, containerObject: container});
 
             for(let x = 0; x < container.headingContainer.children.length; x++) {
                   container.headingContainer.children[x].classList.add("x-scrollable");
             }
+      }
+
+      #highlightedColumn = null;
+
+      /** Darkens the column a dragged card is over (.boardColumnDragOver); null clears it. */
+      #highlightColumn(list) {
+            let column = this.columnContainers.find((column) => column.containerObject.contentContainer === list)?.containerObject.container ?? null;
+            if(column === this.#highlightedColumn) return;
+
+            this.#highlightedColumn?.classList.remove("boardColumnDragOver");
+            column?.classList.add("boardColumnDragOver");
+            this.#highlightedColumn = column;
       }
 
       OnMoveEnd(event) {/*Override*/}

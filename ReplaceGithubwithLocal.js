@@ -23,12 +23,11 @@ const baseLocalPath = mode === 'work' ? baseLocalPath_Work : baseLocalPath_Home;
 // Read and replace
 const content = fs.readFileSync(inputFile, 'utf8');
 
+// Each GitHub URL becomes a local path with backslashes throughout. Done per URL, because the work path
+// contains a space ("Tristan PC"), so a later "file://\S+" pass would stop there and leave forward slashes.
 const replaced = content.replace(
-      new RegExp(baseGitHubUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'),
-      baseLocalPath
-).replace(
-      /file:\/\/[^\s]+/g,
-      (match) => match.replace(/\//g, '\\')
+      new RegExp(baseGitHubUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(\\S+)', 'g'),
+      (match, rest) => (baseLocalPath + rest).replace(/\//g, '\\')
 );
 
 // Output
