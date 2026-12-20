@@ -130,7 +130,10 @@ class JobBoard {
                   ghostClass: 'sortable-ghost',
                   direction: 'vertical',
 
+                  onChoose: (event) => this.#rememberDragOffset(event),
+                  setData: (dataTransfer, dragEl) => this.#setDragImage(dataTransfer, dragEl),
                   onEnd: function(event) {
+                        _this.#removeDragImage();
                         _this.OnMoveEnd(event);
                   },
                   onMove: (evt, originalEvent) => _this.OnMove(evt, originalEvent),
@@ -140,6 +143,48 @@ class JobBoard {
             for(let x = 0; x < container.headingContainer.children.length; x++) {
                   container.headingContainer.children[x].classList.add("x-scrollable");
             }
+      }
+
+      #dragImage = null;
+      #dragOffset = {x: 0, y: 0};
+
+      #rememberDragOffset(event) {
+            let pointer = event.originalEvent?.touches?.[0] ?? event.originalEvent;
+            let rect = event.item.getBoundingClientRect();
+            this.#dragOffset = pointer ? {x: pointer.clientX - rect.left, y: pointer.clientY - rect.top} : {x: 0, y: 0};
+      }
+
+      /*
+       * The card itself turns transparent (.sortable-ghost) once the drag starts. Chrome now snapshots the
+       * native drag image late enough to catch it transparent, so the card following the mouse vanished.
+       * Hand the browser a visible copy instead; it stays in the page (off screen) until the drag ends.
+       */
+      #setDragImage(dataTransfer, dragEl) {
+            dataTransfer.setData('Text', dragEl.textContent);
+            this.#removeDragImage();
+
+            let rect = dragEl.getBoundingClientRect();
+            let image = dragEl.cloneNode(true);
+            image.classList.remove('sortable-ghost', 'sortable-chosen');
+            image.removeAttribute('id');
+            image.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
+            image.style.position = 'fixed';
+            image.style.top = '-10000px';
+            image.style.left = '-10000px';
+            image.style.width = rect.width + 'px';
+            image.style.height = rect.height + 'px';
+            image.style.margin = '0';
+            image.style.opacity = '1';
+            image.style.pointerEvents = 'none';
+            document.body.appendChild(image);
+            this.#dragImage = image;
+
+            dataTransfer.setDragImage(image, this.#dragOffset.x, this.#dragOffset.y);
+      }
+
+      #removeDragImage() {
+            this.#dragImage?.remove();
+            this.#dragImage = null;
       }
 
       OnMoveEnd(event) {/*Override*/}
