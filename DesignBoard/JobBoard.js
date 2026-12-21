@@ -1,4 +1,217 @@
 
+// Shared by Design and Production boards. Empty selection means all customers;
+// selected companies are OR-ed together, then intersected with the text search.
+class BoardCustomerFilter {
+      static #nextId = 0;
+      #getJobs;
+      #onChange;
+      #customers = [];
+      #selected = new Set();
+      #input;
+      #toggle;
+      #panel;
+      #search;
+      #list;
+      #clear;
+      #open = false;
+      element;
+
+      static key(value) {
+            return String(value ?? "").trim().toLowerCase();
+      }
+
+      static customers(jobs) {
+            let names = new Map();
+            for(let job of jobs) {
+                  let name = String(job.CompanyName ?? "").trim();
+                  let key = this.key(name);
+                  if(key && !names.has(key)) names.set(key, name);
+            }
+            return Array.from(names, ([key, name]) => ({key, name}))
+                  .sort((a, b) => a.name.localeCompare(b.name, undefined, {sensitivity: "base", numeric: true}));
+      }
+
+      constructor({getJobs, onChange, lightTheme = false}) {
+            this.#getJobs = getJobs;
+            this.#onChange = onChange;
+            let id = "board-customer-filter-" + (++BoardCustomerFilter.#nextId);
+
+            this.element = document.createElement("div");
+            this.element.className = "boardCustomerFilter";
+            let label = document.createElement("label");
+            label.htmlFor = id;
+            label.textContent = "Company Name";
+            this.element.appendChild(label);
+
+            this.#input = document.createElement("input");
+            this.#input.id = id;
+            this.#input.type = "search";
+            this.#input.autocomplete = "off";
+            this.#input.placeholder = "Search companies";
+            this.#input.addEventListener("input", () => this.#onChange());
+            this.element.appendChild(this.#input);
+
+            this.#toggle = document.createElement("button");
+            this.#toggle.type = "button";
+            this.#toggle.className = "boardCustomerFilterToggle";
+            this.#toggle.setAttribute("aria-expanded", "false");
+            this.#toggle.setAttribute("aria-controls", id + "-panel");
+            this.#toggle.setAttribute("aria-label", "Choose board customers (all customers)");
+            this.#toggle.title = "Choose board customers";
+            this.#toggle.addEventListener("click", () => this.#open ? this.close() : this.open());
+            this.element.appendChild(this.#toggle);
+
+            // The header clips its fields and sits next to a scrollable board.
+            // Mount the popup on body so neither the header nor lanes clip it.
+            this.#panel = document.createElement("div");
+            this.#panel.id = id + "-panel";
+            this.#panel.className = "boardCustomerFilterPanel" + (lightTheme ? " boardCustomerFilterLight" : "");
+            this.#panel.setAttribute("role", "group");
+            this.#panel.setAttribute("aria-label", "Choose board customers");
+            this.#panel.hidden = true;
+
+            let bar = document.createElement("div");
+            bar.className = "boardCustomerFilterBar";
+            let title = document.createElement("strong");
+            title.textContent = "Customers";
+            bar.appendChild(title);
+
+            this.#clear = document.createElement("button");
+            this.#clear.type = "button";
+            this.#clear.className = "boardCustomerFilterClear";
+            this.#clear.textContent = "Clear selection";
+            this.#clear.addEventListener("click", () => {
+                  this.#selected.clear();
+                  this.#renderList();
+                  this.#updateSummary();
+                  this.#onChange();
+            });
+            bar.appendChild(this.#clear);
+            this.#panel.appendChild(bar);
+
+            this.#search = document.createElement("input");
+            this.#search.type = "search";
+            this.#search.placeholder = "Find a customer…";
+            this.#search.setAttribute("aria-label", "Find a customer in the list");
+            this.#search.autocomplete = "off";
+            this.#search.addEventListener("input", () => this.#renderList());
+            this.#panel.appendChild(this.#search);
+
+            this.#list = document.createElement("div");
+            this.#list.className = "boardCustomerFilterList";
+            this.#panel.appendChild(this.#list);
+            document.body.appendChild(this.#panel);
+
+            document.addEventListener("pointerdown", (event) => {
+                  if(this.#open && !this.element.contains(event.target) && !this.#panel.contains(event.target)) this.close();
+            }, true);
+            document.addEventListener("focusin", (event) => {
+                  if(this.#open && !this.element.contains(event.target) && !this.#panel.contains(event.target)) this.close();
+            });
+            document.addEventListener("keydown", (event) => {
+                  if(this.#open && event.key === "Escape") {
+                        event.preventDefault();
+                        this.close(true);
+                  }
+            });
+            window.addEventListener("resize", () => {if(this.#open) this.#position();});
+            window.addEventListener("scroll", (event) => {
+                  if(this.#open && (event.target === window || !this.#panel.contains(event.target))) this.#position();
+            }, true);
+            this.#updateSummary();
+      }
+
+      matches(companyName) {
+            let key = BoardCustomerFilter.key(companyName);
+            return (!this.#selected.size || this.#selected.has(key)) &&
+                  key.includes(BoardCustomerFilter.key(this.#input.value));
+      }
+
+      refresh() {
+            this.#customers = BoardCustomerFilter.customers(this.#getJobs());
+            let available = new Set(this.#customers.map(customer => customer.key));
+            let oldSize = this.#selected.size;
+            for(let key of this.#selected) if(!available.has(key)) this.#selected.delete(key);
+            if(this.#open) this.#renderList();
+            this.#updateSummary();
+            if(oldSize !== this.#selected.size) this.#onChange();
+      }
+
+      open() {
+            if(this.#open) return;
+            this.#open = true;
+            this.#search.value = "";
+            this.refresh();
+            this.#panel.hidden = false;
+            this.#toggle.setAttribute("aria-expanded", "true");
+            this.#position();
+            this.#search.focus({preventScroll: true});
+      }
+
+      close(returnFocus = false) {
+            if(!this.#open) return;
+            this.#open = false;
+            this.#panel.hidden = true;
+            this.#toggle.setAttribute("aria-expanded", "false");
+            if(returnFocus) this.#toggle.focus({preventScroll: true});
+      }
+
+      #position() {
+            let rect = this.element.getBoundingClientRect();
+            let width = Math.max(0, Math.min(Math.max(rect.width, 300), window.innerWidth - 16));
+            let below = window.innerHeight - rect.bottom - 14;
+            let above = rect.top - 14;
+            let placeAbove = below < 260 && above > below;
+            let available = Math.max(0, placeAbove ? above : below);
+            let height = Math.min(380, available);
+            this.#panel.style.width = width + "px";
+            this.#panel.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8)) + "px";
+            this.#panel.style.maxHeight = height + "px";
+            this.#panel.style.top = placeAbove ? "auto" : (rect.bottom + 6) + "px";
+            this.#panel.style.bottom = placeAbove ? (window.innerHeight - rect.top + 6) + "px" : "auto";
+      }
+
+      #updateSummary() {
+            let count = this.#selected.size;
+            this.#toggle.textContent = count ? count + " selected" : "All";
+            this.#toggle.setAttribute("aria-label", "Choose board customers (" +
+                  (count ? count + " selected" : "all customers") + ")");
+            this.#toggle.classList.toggle("hasSelection", count > 0);
+            this.#clear.disabled = !count;
+      }
+
+      #renderList() {
+            let query = BoardCustomerFilter.key(this.#search.value);
+            this.#list.replaceChildren();
+            for(let customer of this.#customers) {
+                  if(!customer.key.includes(query)) continue;
+                  let row = document.createElement("label");
+                  row.className = "boardCustomerFilterRow";
+                  let tick = document.createElement("input");
+                  tick.type = "checkbox";
+                  tick.checked = this.#selected.has(customer.key);
+                  tick.addEventListener("change", () => {
+                        if(tick.checked) this.#selected.add(customer.key);
+                        else this.#selected.delete(customer.key);
+                        this.#updateSummary();
+                        this.#onChange();
+                  });
+                  row.appendChild(tick);
+                  let name = document.createElement("span");
+                  name.textContent = customer.name;
+                  row.appendChild(name);
+                  this.#list.appendChild(row);
+            }
+            if(!this.#list.children.length) {
+                  let empty = document.createElement("div");
+                  empty.className = "boardCustomerFilterEmpty";
+                  empty.textContent = this.#customers.length ? "No matching customers" : "No customers on this board";
+                  this.#list.appendChild(empty);
+            }
+      }
+}
+
+
 class JobBoard {
       // BACKEND APPEARANCE OPTION (applies to both Design and Production boards):
       // "light" = modern colour lanes; "legacy" = original board and stage controls.

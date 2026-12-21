@@ -334,8 +334,12 @@ class DesignBoard2 extends JobBoard {
             this.AddToHeader(this.#f_designerFilter[0]);
 
             //Company
-            this.#f_companyFilter = createInput_Infield("Company Name", "", "box-shadow:none;", () => {this.FilterJobs();}, null, false, null);
-            this.AddToHeader(this.#f_companyFilter[0]);
+            this.#f_companyFilter = new BoardCustomerFilter({
+                  getJobs: () => this.#jobObjects.filter(job => job.containerObject?.container?.isConnected),
+                  onChange: () => this.FilterJobs(),
+                  lightTheme: JobBoard.boardTheme === "light"
+            });
+            this.AddToHeader(this.#f_companyFilter.element);
 
             //Job No
             this.#f_jobNoFilter = createInput_Infield("Job Number", "", "box-shadow:none;", () => {this.FilterJobs();}, null, false, null);
@@ -376,9 +380,7 @@ class DesignBoard2 extends JobBoard {
                   }
 
                   //Company
-                  filterValue = this.#f_companyFilter[1].value;
-                  let companyName = this.#jobObjects[j].CompanyName;
-                  if(!companyName.toLowerCase().includes(filterValue.toLowerCase())) {
+                  if(!this.#f_companyFilter.matches(this.#jobObjects[j].CompanyName)) {
                         $(this.#jobObjects[j].containerObject.container).hide();
                   }
 
@@ -416,6 +418,7 @@ class DesignBoard2 extends JobBoard {
 
                   if(lowestWIPStatusBoard == null) {
                         deleteElement(jobContainer);
+                        self.#f_companyFilter.refresh();
                         await self.UpdateJobsInContainer(currentParentContainer);
                         return;
                   }
