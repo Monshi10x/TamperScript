@@ -213,10 +213,28 @@ class BoardCustomerFilter {
 
 
 class JobBoard {
-      // BACKEND APPEARANCE OPTION (applies to both Design and Production boards):
-      // "light" = modern colour lanes; "legacy" = original board and stage controls.
-      // Change this value and reload the board to switch styles.
+      // Keep the legacy layout available for troubleshooting. Light/dark mode is
+      // a separate presentation preference and never changes queue behaviour.
       static boardTheme = "light";
+      static #appearanceKey = "tamperScript.boardAppearance";
+
+      // The CoreBridge queue colours are identifiers as well as visual colours.
+      // Use them unchanged in the data layer; use deeper display accents in CSS.
+      static displayStageColour(colour) {
+            let accents = {
+                  "#a5a5a5": "#536174", "#ff0000": "#b91f38",
+                  "#4472c4": "#2458a6", "#ed7d31": "#ac4a12",
+                  "#a9d08e": "#337442", "#d9e1f2": "#526a9a",
+                  "#47ad8b": "#16745a", "#ffc000": "#95620b",
+                  "#ff9999": "#b34357", "#be32ed": "#7534ad",
+                  "#84f5cf": "#087d83", "#d984f5": "#983c9a"
+            };
+            return accents[String(colour).toLowerCase()] ?? "#536174";
+      }
+
+      #darkMode = false;
+      #themeToggle;
+      #headerFilters;
 
       #isLightTheme = false;
       currentUser;
@@ -240,6 +258,18 @@ class JobBoard {
             this.#isLightTheme = JobBoard.boardTheme === "light";
             if(this.#isLightTheme) {
                   this.#scrollableContainer.classList.add("boardLightTheme");
+                  document.body.classList.add("boardModernPage");
+                  try {
+                        this.#darkMode = window.localStorage.getItem(JobBoard.#appearanceKey) === "dark";
+                  } catch(error) { /* Storage may be blocked; keep the default light mode. */ }
+                  this.#applyAppearance();
+                  // Both boards share the same origin. Keep other open board tabs in sync.
+                  window.addEventListener("storage", event => {
+                        if(event.key === JobBoard.#appearanceKey || event.key === null) {
+                              this.#darkMode = event.newValue === "dark";
+                              this.#applyAppearance();
+                        }
+                  });
                   JobBoard.#loadLightFonts();
             }
             this.MakeSideScrollable(this.#scrollableContainer);
@@ -303,7 +333,27 @@ class JobBoard {
       CreateOptionsHeader() {
             this.optionsHeader = document.createElement("div");
             this.optionsHeader.style = "width:100%;height:75px;display:block;float: left;background-color:" + COLOUR.DarkGrey;
-            if(this.#isLightTheme) this.optionsHeader.classList.add("boardLightOptions");
+            this.#headerFilters = this.optionsHeader;
+            if(this.#isLightTheme) {
+                  this.optionsHeader.classList.add("boardLightOptions");
+                  this.#headerFilters = document.createElement("div");
+                  this.#headerFilters.className = "boardHeaderFilters";
+                  this.optionsHeader.appendChild(this.#headerFilters);
+
+                  this.#themeToggle = document.createElement("button");
+                  this.#themeToggle.className = "boardThemeToggle";
+                  this.#themeToggle.type = "button";
+                  this.#themeToggle.setAttribute("aria-label", "Dark mode");
+                  this.#themeToggle.addEventListener("click", () => {
+                        this.#darkMode = !this.#darkMode;
+                        this.#applyAppearance();
+                        try {
+                              window.localStorage.setItem(JobBoard.#appearanceKey, this.#darkMode ? "dark" : "light");
+                        } catch(error) { /* The toggle still works if persistence is unavailable. */ }
+                  });
+                  this.optionsHeader.appendChild(this.#themeToggle);
+                  this.#applyAppearance();
+            }
 
             let existingJobBoard = document.querySelector("#MainContent");
             let existingJobBoardFooter = document.querySelector("#divFooterLogoWrapper");
@@ -327,7 +377,7 @@ class JobBoard {
                               $(existingJobBoardFooter).show();
                               $(this.#scrollableContainer).show();
                         }
-                  }, this.optionsHeader);
+                  }, this.#headerFilters);
 
             switch(this.#defaultView) {
                   case "List View":
@@ -352,8 +402,18 @@ class JobBoard {
             }
       }
 
+      #applyAppearance() {
+            if(this.#darkMode) document.body.classList.add("boardDarkMode");
+            else document.body.classList.remove("boardDarkMode");
+            if(this.#themeToggle) {
+                  this.#themeToggle.textContent = this.#darkMode ? "☾  Dark" : "☀  Light";
+                  this.#themeToggle.setAttribute("aria-pressed", String(this.#darkMode));
+                  this.#themeToggle.title = this.#darkMode ? "Switch to light mode" : "Switch to dark mode";
+            }
+      }
+
       AddToHeader(element) {
-            this.optionsHeader.appendChild(element);
+            this.#headerFilters.appendChild(element);
       }
 
       CreateBoard(title = "", colour = "#ff0000", CBQueueID, CBStateId, WIPStatus) {
@@ -478,9 +538,10 @@ class JobBoard {
 
       #styleLightStage(container, colour) {
             // Keep the real queue colour unchanged for drag-and-drop and CoreBridge saves;
-            // the lighter lane surface is purely a CSS presentation of that colour.
+            // the richer lane surface is purely a CSS presentation of that colour.
             container.container.classList.add("boardLightStage");
             container.container.style.setProperty("--board-stage-colour", colour);
+            container.container.style.setProperty("--board-stage-accent", JobBoard.displayStageColour(colour));
             container.headingContainer.classList.add("boardLightStageHeading");
             container.contentContainer.classList.add("boardLightStageContent");
 

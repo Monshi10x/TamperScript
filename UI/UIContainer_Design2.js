@@ -727,36 +727,12 @@ class UIContainer_Design2 {
                   this.addHeadingButtons(this.#f_proofLink);
                   BoardProofActions.bind(this.#f_proofLink, "../../ShowImage.aspx?LoadLocalProof=" + encodeURIComponent(proofFileName));
             }
-            /*
-            Visit Buttons*/
-            let buttonsContainer = this.#createDetailSection("VISIT", "visit");
-            createLink("display: block; float: left; width: 200px; background-color: " + COLOUR.Blue + "; color:white;min-height: 35px; margin: 10px; border:4px solid " + COLOUR.Blue + ";cursor: pointer;font-size:14px;text-align:center;line-height:35px;", "UPLOAD PROOF", "/DesignModule/DesignProductEdit.aspx?OrderProductId=" + this.#jobObject.Id + "&OrderId=" + this.#jobObject.OrderId, "new window", buttonsContainer);
-            createLink("display: block; float: left; width: 200px; background-color: " + COLOUR.Blue + "; color:white;min-height: 35px; margin: 10px; border:4px solid " + COLOUR.Blue + ";cursor: pointer;font-size:14px;text-align:center;line-height:35px;", "see ORDER", "/DesignModule/DesignOrderView.aspx?OrderId=" + this.#jobObject.OrderId, "new window", buttonsContainer);
-            createLink("display: block; float: left; width: 200px; background-color: " + COLOUR.Blue + "; color:white;min-height: 35px; margin: 10px; border:4px solid " + COLOUR.Blue + ";cursor: pointer;font-size:14px;text-align:center;line-height:35px;", "see ITEM", "/DesignModule/DesignProductEdit.aspx?OrderProductId=" + this.#jobObject.Id + "&OrderId=" + this.#jobObject.OrderId, "new window", buttonsContainer);
-            if(this.userCanSeeCosting)
-                  createLink("display: block; float: left; width: 200px; background-color: " + COLOUR.Blue + "; color:white;min-height: 35px; margin: 10px; border:4px solid " + COLOUR.Blue + ";cursor: pointer;font-size:14px;text-align:center;line-height:35px;", "open in SALES", "/SalesModule/Orders/Order.aspx?OrderId=" + this.#jobObject.OrderId, "new window", buttonsContainer);
-            /*
-            Description*/
-            this.#f_descriptionFieldContainer = this.#createDetailSection("DESCRIPTION", "description");
-            this.#f_descriptionFieldContainer.style.cssText += "min-height:200px;max-height:200px;overflow-y:scroll;";
-
-            this.#f_lineItemDescriptionText = createText("", "width:100%;height: 100%;padding:10px;", this.#f_descriptionFieldContainer);
-
-            this.#f_descriptionLoader = new Loader(this.#f_descriptionFieldContainer);
-            /*
-            About*/
-            let inhouseDiv = this.#createDetailSection("ABOUT", "about");
-
-            //Product Qty
-            this.#f_productQty = createInput_Infield("product Qty", null, null, null, inhouseDiv, false, null);
-            setFieldDisabled(true, this.#f_productQty[1], this.#f_productQty[0]);
-            this.#f_productQtyLoader = new Loader(this.#f_productQty[0]);
-
-            //Designer
+            // Designer assignment is a primary workflow, separate from About.
+            let designerSection = this.#createDetailSection("DESIGNER", "designer");
             let designerRow = document.createElement("div");
             designerRow.classList.add("boardDetailDesignerRow");
             designerRow.style = "display:flex;align-items:center;gap:8px;width:100%;";
-            inhouseDiv.appendChild(designerRow);
+            designerSection.appendChild(designerRow);
 
             this.#f_designer = createDropdown_Infield("Designer", 2, "",
                   [createDropdownOption("Darren Frankish", "20"),
@@ -793,6 +769,31 @@ class UIContainer_Design2 {
                         break;
                   }
             }
+
+            /*
+            Visit Buttons*/
+            let buttonsContainer = this.#createDetailSection("VISIT", "visit");
+            createLink("display: block; float: left; width: 200px; background-color: " + COLOUR.Blue + "; color:white;min-height: 35px; margin: 10px; border:4px solid " + COLOUR.Blue + ";cursor: pointer;font-size:14px;text-align:center;line-height:35px;", "UPLOAD PROOF", "/DesignModule/DesignProductEdit.aspx?OrderProductId=" + this.#jobObject.Id + "&OrderId=" + this.#jobObject.OrderId, "new window", buttonsContainer);
+            createLink("display: block; float: left; width: 200px; background-color: " + COLOUR.Blue + "; color:white;min-height: 35px; margin: 10px; border:4px solid " + COLOUR.Blue + ";cursor: pointer;font-size:14px;text-align:center;line-height:35px;", "see ORDER", "/DesignModule/DesignOrderView.aspx?OrderId=" + this.#jobObject.OrderId, "new window", buttonsContainer);
+            createLink("display: block; float: left; width: 200px; background-color: " + COLOUR.Blue + "; color:white;min-height: 35px; margin: 10px; border:4px solid " + COLOUR.Blue + ";cursor: pointer;font-size:14px;text-align:center;line-height:35px;", "see ITEM", "/DesignModule/DesignProductEdit.aspx?OrderProductId=" + this.#jobObject.Id + "&OrderId=" + this.#jobObject.OrderId, "new window", buttonsContainer);
+            if(this.userCanSeeCosting)
+                  createLink("display: block; float: left; width: 200px; background-color: " + COLOUR.Blue + "; color:white;min-height: 35px; margin: 10px; border:4px solid " + COLOUR.Blue + ";cursor: pointer;font-size:14px;text-align:center;line-height:35px;", "open in SALES", "/SalesModule/Orders/Order.aspx?OrderId=" + this.#jobObject.OrderId, "new window", buttonsContainer);
+            /*
+            Description*/
+            this.#f_descriptionFieldContainer = this.#createDetailSection("DESCRIPTION", "description");
+            this.#f_descriptionFieldContainer.style.cssText += "min-height:200px;max-height:200px;overflow-y:scroll;";
+
+            this.#f_lineItemDescriptionText = createText("", "width:100%;height: 100%;padding:10px;", this.#f_descriptionFieldContainer);
+
+            this.#f_descriptionLoader = new Loader(this.#f_descriptionFieldContainer);
+            /*
+            About*/
+            let inhouseDiv = this.#createDetailSection("ABOUT", "about");
+
+            //Product Qty
+            this.#f_productQty = createInput_Infield("product Qty", null, null, null, inhouseDiv, false, null);
+            setFieldDisabled(true, this.#f_productQty[1], this.#f_productQty[0]);
+            this.#f_productQtyLoader = new Loader(this.#f_productQty[0]);
 
             //WIP
             let dropdownOptions = [];
@@ -1124,7 +1125,7 @@ class UIContainer_Design2 {
                         heroNodes: [this.#f_installAddressMissingBadge, this.#f_headingContainer,
                               this.#f_customerNameHeadingContainer, this.#f_jobNameHeadingContainer],
                         stageName: stageName || this.#jobObject.OrderProductStatusTextWithOrderStatus,
-                        stageColour: this.#f_jobColour.style.backgroundColor
+                        stageColour: stage.style.getPropertyValue("--board-stage-accent") || this.#f_jobColour.style.backgroundColor
                   });
             }
 
@@ -1674,7 +1675,7 @@ class BoardExpandedLayout {
             primary.className = "boardLightExpandedColumn";
             secondary.className = "boardLightExpandedColumn";
             this.grid.append(primary, secondary);
-            content.append(sections.visit, this.grid);
+            content.append(sections.designer, sections.visit, this.grid);
             for(let key of ["description", "notes", "parts"]) primary.appendChild(sections[key]);
             for(let key of ["about", "customer", "address", "qr"]) secondary.appendChild(sections[key]);
 

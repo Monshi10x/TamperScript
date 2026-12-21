@@ -766,7 +766,7 @@
       border-radius: 7px;
       background: var(--detail-well) !important;
       box-shadow: inset 0 1px 3px rgba(25, 46, 77, .075) !important;
-      color: var(--detail-text);
+      color: var(--detail-text) !important;
       font-size: 12px !important;
 }
 .boardLightExpandedModal .boardDetailAddNote {
@@ -1089,24 +1089,282 @@
 .boardProofActivityBand[data-tone="waiting"] {background: #ffebbd !important; color: #925000 !important; border-top-color: #ebc66d !important;}
 .boardProofActivityBand[data-tone="stale"] {background: #ffe0df !important; color: #a12020 !important; border-top-color: #e8aca9 !important;}
 
-/* Modern colour lanes (JobBoard.boardTheme = "light").
-   Every selector is opt-in; no legacy or native CoreBridge queue styles are replaced. */
-.boardLightOptions {
-      height: 75px !important;
-      padding: 10px 8px;
-      box-sizing: border-box;
-      background: #f3f6fa !important;
-      border-bottom: 1px solid #dce3eb;
+/* Shared presentation tokens for both modern boards and their body-mounted
+   popups. No global styles are applied to CoreBridge's native list view. */
+.boardModernPage {
+      --board-plane: #d1d8e1;
+      --board-card: #e9edf2;
+      --board-field: #e2e8ef;
+      --board-border: #a5b1c0;
+      --board-ink: #172536;
+      --board-muted: #455971;
+      --board-accent: #2458a6;
+      --board-accent-text: #234b84;
+      --board-accent-soft: #c9d9ec;
+      --board-hover: #d8e2ef;
+      --board-lane-base: #a5b0be;
+      --board-lane-strength: 72%;
+      --board-scroll: #72839a;
+      --board-card-shadow: 0 4px 10px #0f172a24, inset 0 0 0 1px #0f172a09;
+      --board-card-hover-shadow: 0 6px 15px #0f172a35, inset 0 0 0 1px #0f172a0a;
 }
-.boardLightOptions > div {
-      background: #fff !important;
-      border: 1px solid #d5dce6 !important;
+.boardModernPage.boardDarkMode {
+      --board-plane: #131b26;
+      --board-card: #253140;
+      --board-field: #1b2634;
+      --board-border: #48596c;
+      --board-ink: #f0f3f7;
+      --board-muted: #bac9d9;
+      --board-accent: #2967b7;
+      --board-accent-text: #c8e0ff;
+      --board-accent-soft: #29486b;
+      --board-hover: #33475d;
+      --board-lane-base: #141c27;
+      --board-lane-strength: 40%;
+      --board-scroll: #61778f;
+      --board-card-shadow: 0 4px 10px #0005, inset 0 0 0 1px #ffffff06;
+      --board-card-hover-shadow: 0 6px 15px #0007, inset 0 0 0 1px #ffffff0a;
+}
+/* The filter strip can scroll horizontally while the mode switch stays visible
+   at the right edge, even on displays too narrow for every filter. */
+.boardLightOptions > .boardHeaderFilters {
+      display: flex;
+      flex: 1 1 auto;
+      align-items: center;
+      min-width: 0;
+      height: 100%;
+      overflow-x: auto;
+      overflow-y: hidden;
+      gap: 6px;
+      padding: 0 2px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--board-scroll) transparent;
+}
+.boardLightOptions > .boardHeaderFilters > div {
+      flex: 0 0 auto;
+      box-sizing: border-box;
+      margin: 0 !important;
+      background: var(--board-card) !important;
+      border: 1px solid var(--board-border) !important;
       border-radius: 7px;
       box-shadow: none !important;
       overflow: hidden;
 }
+.boardLightOptions > .boardHeaderFilters > div > :is(p, label) {
+      color: var(--board-muted) !important;
+}
+.boardLightOptions > .boardHeaderFilters > div > :is(input, select) {
+      color: var(--board-ink) !important;
+      accent-color: var(--board-accent);
+}
+.boardLightOptions .boardThemeToggle {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      min-width: 100px;
+      min-height: 40px;
+      padding: 8px 14px;
+      margin: 0 2px 0 0;
+      border: 1px solid var(--board-border);
+      border-radius: 8px;
+      background: var(--board-card);
+      color: var(--board-ink);
+      font: 600 12px/1.3 "Board Poppins", Poppins, Arial, sans-serif;
+      cursor: pointer;
+      white-space: nowrap;
+}
+.boardLightOptions .boardThemeToggle:hover {
+      background: var(--board-hover);
+}
+.boardLightOptions .boardThemeToggle[aria-pressed="true"] {
+      border-color: #7ba5dd;
+      background: var(--board-accent-soft);
+      color: var(--board-accent-text);
+}
+.boardLightOptions .boardThemeToggle:focus-visible {
+      outline: 2px solid var(--board-accent);
+      outline-offset: 2px;
+}
+
+/* Native select menus and popup controls follow the chosen colour scheme. */
+.boardDarkMode :is(.boardLightOptions, .boardCustomerFilterLight, .boardLightExpandedModal) {
+      color-scheme: dark;
+}
+.boardModernPage .boardCustomerFilter > input {
+      background: var(--board-field) !important;
+      color: var(--board-ink) !important;
+      box-shadow: inset 0 0 0 1px var(--board-border) !important;
+}
+.boardModernPage .boardCustomerFilter > input:focus {
+      box-shadow: inset 0 0 0 2px var(--board-accent) !important;
+}
+.boardModernPage .boardCustomerFilter > input::placeholder {
+      color: var(--board-muted);
+}
+.boardModernPage .boardCustomerFilter > .boardCustomerFilterToggle,
+.boardModernPage .boardCustomerFilterLight {
+      background: var(--board-card);
+      color: var(--board-ink);
+      border-color: var(--board-border);
+      box-shadow: none;
+}
+.boardModernPage .boardCustomerFilter > .boardCustomerFilterToggle:is(:hover, [aria-expanded="true"], .hasSelection),
+.boardModernPage .boardCustomerFilterLight .boardCustomerFilterRow:has(input:checked) {
+      background: var(--board-accent-soft);
+      color: var(--board-accent-text);
+      border-color: var(--board-accent);
+}
+.boardModernPage .boardCustomerFilterLight > input {
+      background: var(--board-field);
+      color: var(--board-ink);
+      border-color: var(--board-border);
+}
+.boardModernPage .boardCustomerFilterLight .boardCustomerFilterClear {color: var(--board-accent-text);}
+.boardModernPage .boardCustomerFilterLight .boardCustomerFilterEmpty {color: var(--board-muted);}
+.boardModernPage .boardCustomerFilterLight .boardCustomerFilterRow:hover,
+.boardModernPage .boardCustomerFilterLight .boardCustomerFilterClear:not(:disabled):hover {
+      background: var(--board-hover);
+}
+.boardModernPage .boardCustomerFilterLight .boardCustomerFilterRow > input {accent-color: var(--board-accent);}
+
+/* Proof activity and payment badges retain their meanings in both modes. */
+.boardModernPage .boardAwaitingApprovalLane > .UIContainer_Design > .boardProofActivityBand,
+.boardModernPage .boardLightDragGhost.UIContainer_Design.boardHasProofActivity > .boardProofActivityBand {
+      background: var(--board-field);
+      color: var(--board-muted);
+      border-top-color: var(--board-border);
+}
+.boardModernPage .boardProofActivityBand[data-tone="recent"] {background: #196747 !important; color: #fff !important; border-top-color: #124c35 !important;}
+.boardModernPage .boardProofActivityBand[data-tone="waiting"] {background: #87500b !important; color: #fff !important; border-top-color: #633a09 !important;}
+.boardModernPage .boardProofActivityBand[data-tone="stale"] {background: #a22b38 !important; color: #fff !important; border-top-color: #78202a !important;}
+.boardModernPage :is(.boardLightStageContent, .boardLightDragGhost, .boardLightExpandedModal) .boardDetailPaymentDue {
+      background: #87500b !important;
+      color: #fff !important;
+      border-color: #633a09 !important;
+}
+.boardModernPage :is(.boardLightStageContent, .boardLightDragGhost, .boardLightExpandedModal) .boardDetailPaid {
+      background: #196747 !important;
+      color: #fff !important;
+      border-color: #124c35 !important;
+}
+.boardModernPage :is(.boardLightStageContent, .boardLightDragGhost, .boardLightExpandedModal) .jobBoardDesigner {
+      box-shadow: inset 0 0 0 100px #0003 !important;
+}
+/* Maintain contrast on the non-filled proof menu controls over richer lanes. */
+.boardModernPage:not(.boardDarkMode) .boardLightProofRing button:not(.boardLightProofOption--print) {
+      text-shadow: 0 0 3px #fff, 0 0 2px #fff, 0 0 1px #fff;
+}
+/* Keep QR artwork and proof images unmodified. Only theme modal chrome. */
+.boardModernPage .boardLightExpandedModal {
+      --detail-base: var(--board-plane);
+      --detail-plane: var(--board-plane);
+      --detail-card: var(--board-card);
+      --detail-well: var(--board-field);
+      --detail-border: var(--board-border);
+      --detail-text: var(--board-ink);
+      --detail-muted: var(--board-muted);
+      --detail-blue: var(--board-accent);
+      border-color: var(--board-border);
+}
+.boardDarkMode .boardLightExpandedOverlay {background: #060b11c9 !important;}
+.boardDarkMode .boardLightExpandedModal {
+      --detail-panel-shadow: 0 2px 8px #0004;
+      --detail-action-shadow: 0 2px 5px #0005;
+      box-shadow: 0 5px 12px #0007, 0 22px 65px #0009 !important;
+}
+.boardModernPage .boardLightExpandedModal > .modalContainerHeader {box-shadow: none;}
+.boardModernPage .boardLightExpandedModal .boardLightExpandedClose {border-color: var(--detail-border);}
+.boardModernPage .boardLightExpandedModal > .modalContainerBody {scrollbar-color: var(--board-scroll) var(--board-plane);}
+.boardModernPage .boardLightExpandedModal .boardDetailSectionHeading {border-bottom-color: var(--detail-border) !important;}
+.boardModernPage .boardLightExpandedModal .boardLightExpandedHero :is(#queuePriority, .jobBoardItemIndex) {
+      background: var(--board-field) !important;
+      color: var(--board-muted) !important;
+}
+.boardModernPage .boardLightExpandedModal .boardLightExpandedHero :is(.jobBoardInvoice, .jobBoardSales) {
+      background: var(--board-accent-soft) !important;
+      color: var(--board-accent-text) !important;
+}
+.boardModernPage .boardLightExpandedModal .boardLightExpandedHero .jobBoardProof {color: var(--board-accent-text) !important;}
+.boardModernPage .boardLightExpandedModal .boardLightExpandedStageBadge {
+      background: var(--detail-stage, #536174);
+      border-color: transparent;
+      color: #fff;
+}
+.boardModernPage .boardLightExpandedModal :is(.boardDetailSection--visit .boardDetailSectionBody > a, .boardDetailAssignAll, .modalContainerFooter > button) {
+      background: var(--board-accent-soft) !important;
+      color: var(--board-accent-text) !important;
+      border-color: var(--detail-border) !important;
+}
+.boardModernPage .boardLightExpandedModal :is(.boardDetailSection--visit .boardDetailSectionBody > a:first-child, .boardDetailAssignAll, .boardDetailAddNote) {
+      background: var(--board-accent) !important;
+      color: #fff !important;
+      border-color: var(--board-accent) !important;
+}
+.boardModernPage .boardLightExpandedModal :is(.boardDetailField, .boardDetailNoteInput, .boardDetailNoteList, .boardDetailNote) {
+      border-color: var(--detail-border) !important;
+      box-shadow: inset 0 1px 3px #0002 !important;
+}
+.boardModernPage .boardLightExpandedModal .boardDetailNote {background: var(--detail-card) !important;}
+.boardModernPage .boardLightExpandedModal .boardDetailNoteFilter {
+      border-color: var(--detail-border) !important;
+      color: var(--detail-muted) !important;
+}
+.boardModernPage .boardLightExpandedModal .boardDetailNoteFilter[aria-pressed="true"] {
+      color: #fff !important;
+      background: var(--board-accent) !important;
+      box-shadow: none !important;
+}
+.boardDarkMode .boardLightExpandedModal .boardDetailDeleteNote {
+      background: #552d36 !important;
+      color: #ffd8db !important;
+      border-color: #83505a !important;
+}
+.boardDarkMode .boardLightProofRing button:not(.boardLightProofOption--print) {
+      color: #e5efff;
+      text-shadow: 0 1px 4px #000;
+}
+.boardDarkMode .boardLightProofRing button:not(.boardLightProofOption--print):is(:hover, :focus-visible) {
+      background: #26394f;
+      outline-color: #7ba5dd;
+}
+.boardDarkMode .boardLightProofRing button:not(.boardLightProofOption--print) svg {
+      filter: drop-shadow(0 1px 2px #000);
+}
+.boardLightExpandedModal .boardDetailSection--designer .boardDetailDesignerRow {
+      align-items: center !important;
+      flex-wrap: wrap;
+}
+.boardLightExpandedModal .boardDetailSection--designer .boardDetailDesignerRow .boardDetailField {
+      flex: 1 1 230px;
+      max-width: 400px;
+}
+.boardLightExpandedModal .boardDetailSection--designer .boardDetailAssignAll {
+      flex: 0 1 auto;
+      max-width: 100%;
+}
+@media (max-width: 560px) {
+      .boardLightExpandedModal .boardDetailSection--designer .boardDetailDesignerRow .boardDetailField,
+      .boardLightExpandedModal .boardDetailSection--designer .boardDetailAssignAll {
+            flex: 1 1 100%;
+            max-width: none;
+      }
+}
+
+/* Modern colour lanes (JobBoard.boardTheme = "light").
+   Every selector is opt-in; no legacy or native CoreBridge queue styles are replaced. */
+.boardLightOptions {
+      display: flex !important;
+      align-items: center;
+      gap: 10px;
+      height: 75px !important;
+      padding: 8px;
+      box-sizing: border-box;
+      background: var(--board-plane) !important;
+      border-bottom: 1px solid var(--board-border);
+}
 .boardLightTheme {
-      background: #f3f6fa !important;
+      background: var(--board-plane) !important;
       box-sizing: border-box;
       width: 100% !important;
       gap: 8px;
@@ -1120,9 +1378,9 @@
       max-width: none !important;
       height: 100% !important;
       margin: 0 !important;
-      border: 1px solid color-mix(in srgb, var(--board-stage-colour) 65%, #dce3eb);
+      border: 1px solid var(--board-stage-accent);
       border-radius: 10px;
-      background: color-mix(in srgb, var(--board-stage-colour) 34%, #f6f8fc) !important;
+      background: color-mix(in srgb, var(--board-stage-accent) var(--board-lane-strength), var(--board-lane-base)) !important;
       box-shadow: none !important;
       overflow: hidden;
 }
@@ -1134,8 +1392,8 @@
       min-height: 55px;
       height: auto !important;
       padding: 11px 10px 9px;
-      border-top: 5px solid var(--board-stage-colour);
-      background: color-mix(in srgb, var(--board-stage-colour) 66%, #fff);
+      border-top: 5px solid var(--board-stage-accent);
+      background: var(--board-stage-accent);
 }
 .boardLightStageHeading > h3 {
       float: none !important;
@@ -1147,7 +1405,7 @@
       padding: 0 !important;
       border: 0 !important;
       background: transparent !important;
-      color: #202e43 !important;
+      color: #fff !important;
       font-size: 14px !important;
       font-weight: 700;
       text-align: left !important;
@@ -1163,8 +1421,8 @@
       min-width: 22px;
       padding: 3px 6px;
       border-radius: 5px;
-      background: #fff;
-      color: #354358;
+      background: #0003;
+      color: #fff;
       font-size: 11px;
       font-weight: 700;
       line-height: 1.2;
@@ -1188,12 +1446,12 @@
 }
 .boardLightStageContent::-webkit-scrollbar-thumb,
 .boardLightTheme::-webkit-scrollbar-thumb {
-      background: #a4b1c2;
+      background: var(--board-scroll);
       border: none;
       border-radius: 8px;
 }
 .boardLightTheme > .boardLightStage.boardColumnDragOver {
-      box-shadow: inset 0 0 0 3px var(--board-stage-colour) !important;
+      box-shadow: inset 0 0 0 3px var(--board-stage-accent) !important;
 }
 .boardLightStageContent > .UIContainer_Design {
       position: relative !important;
@@ -1206,9 +1464,8 @@
    override the clone's calculated width, position or movement transform. */
 .boardLightStageContent > .UIContainer_Design,
 .boardLightDragGhost.UIContainer_Design {
-      /* Atlas homepage "Shop by type" card: 10px rounded perimeter,
-         one-pixel border, outer shadow and subtle inset edge. Use light
-         colours and a smaller shadow for this dense, white-card board. */
+      /* Atlas-style rounded perimeter with a theme-aware, low-glare card
+         surface. The actual queue rail and urgent animation are preserved. */
       box-sizing: border-box !important;
       --board-card-border-width: 1px;
       --board-card-content-inset: 13px;
@@ -1218,13 +1475,13 @@
       border-width: var(--board-card-border-width) !important;
       border-style: solid !important;
       border-radius: 10px !important;
-      background: #fff !important;
-      box-shadow: 0 4px 10px rgba(15, 23, 42, .12), inset 0 0 0 1px rgba(15, 23, 42, .035) !important;
+      background: var(--board-card) !important;
+      box-shadow: var(--board-card-shadow) !important;
       overflow: hidden;
 }
 .boardLightStageContent > .UIContainer_Design:not(.urgentPulse),
 .boardLightDragGhost.UIContainer_Design:not(.urgentPulse) {
-      border-color: #b8c3d0 !important;
+      border-color: var(--board-border) !important;
 }
 .boardLightStageContent > .UIContainer_Design.urgentPulse,
 .boardLightDragGhost.UIContainer_Design.urgentPulse {
@@ -1232,7 +1489,7 @@
 }
 .boardLightStageContent > .UIContainer_Design:hover,
 .boardLightDragGhost.UIContainer_Design {
-      box-shadow: 0 6px 15px rgba(15, 23, 42, .17), inset 0 0 0 1px rgba(15, 23, 42, .04) !important;
+      box-shadow: var(--board-card-hover-shadow) !important;
 }
 .boardLightStageContent > .UIContainer_Design > .jobBoardInstallAddressBadge,
 .boardLightDragGhost.UIContainer_Design > .jobBoardInstallAddressBadge {
@@ -1272,6 +1529,7 @@
       min-height: 0 !important;
       border-radius: 0; /* the card clips this rail to its rounded perimeter */
       pointer-events: none;
+      filter: saturate(1.4) brightness(.86);
 }
 .boardLightStageContent .jobBoardCardHeading > #queuePriority,
 .boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > #queuePriority {
@@ -1279,8 +1537,8 @@
       min-width: 18px;
       height: 23px !important;
       padding: 0 3px !important;
-      background: #fff !important;
-      color: #64748b !important;
+      background: var(--board-card) !important;
+      color: var(--board-muted) !important;
       font-size: 12px;
       font-weight: 700;
 }
@@ -1301,9 +1559,9 @@
 }
 .boardLightStageContent .jobBoardCardHeading > .jobBoardInvoice,
 .boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardInvoice {
-      color: #23436b !important;
-      background: #e8eef7 !important;
-      box-shadow: inset 0 0 0 1px #d2dce9 !important;
+      color: var(--board-accent-text) !important;
+      background: var(--board-accent-soft) !important;
+      box-shadow: inset 0 0 0 1px var(--board-border) !important;
       cursor: pointer;
 }
 .boardLightStageContent .jobBoardCardHeading > .jobBoardInvoice:hover,
@@ -1314,8 +1572,8 @@
 }
 .boardLightStageContent .jobBoardCardHeading > .jobBoardItemIndex,
 .boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardItemIndex {
-      background: #e9eef5 !important;
-      color: #43536a !important;
+      background: var(--board-field) !important;
+      color: var(--board-muted) !important;
 }
 .boardLightStageContent .jobBoardCardHeading > .jobBoardSales,
 .boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardSales {
@@ -1354,7 +1612,7 @@
       justify-content: center;
       background-image: none !important;
       background-color: transparent !important;
-      color: #637b96 !important;
+      color: var(--board-accent-text) !important;
 }
 .boardLightStageContent .jobBoardProof > .jobBoardProofSvg,
 .boardLightDragGhost.UIContainer_Design .jobBoardProof > .jobBoardProofSvg {
@@ -1366,8 +1624,8 @@
 .boardLightDragGhost.UIContainer_Design .jobBoardProof:hover,
 .boardLightStageContent .jobBoardProof:focus-visible,
 .boardLightDragGhost.UIContainer_Design .jobBoardProof:focus-visible {
-      color: #23436b !important;
-      background-color: #e9eef5 !important;
+      color: var(--board-accent-text) !important;
+      background-color: var(--board-hover) !important;
 }
 .boardLightStageContent > .UIContainer_Design > .jobBoardCardCustomer,
 .boardLightDragGhost.UIContainer_Design > .jobBoardCardCustomer,
@@ -1396,14 +1654,14 @@
 .boardLightStageContent > .UIContainer_Design > .jobBoardCardCustomer > h3,
 .boardLightDragGhost.UIContainer_Design > .jobBoardCardCustomer > h3 {
       padding: 5px 8px 3px !important;
-      color: #172334 !important;
+      color: var(--board-ink) !important;
       font-size: 13px !important;
       font-weight: 700;
 }
 .boardLightStageContent > .UIContainer_Design > .jobBoardCardProduct > h3,
 .boardLightDragGhost.UIContainer_Design > .jobBoardCardProduct > h3 {
       padding: 2px 8px 10px !important;
-      color: #536075 !important;
+      color: var(--board-muted) !important;
       font-size: 12px !important;
       font-weight: 400;
 }

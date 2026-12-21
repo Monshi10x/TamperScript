@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const source = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 
-function setupBoard(theme, {savePriority = async () => ({}), historyReader = null} = {}) {
+function setupBoard(theme, {savePriority = async () => ({}), historyReader = null, storage = new Map()} = {}) {
       let observers = new Map();
       class Element {
             constructor(tag) {
@@ -22,6 +22,7 @@ function setupBoard(theme, {savePriority = async () => ({}), historyReader = nul
                         contains: (name) => classes.has(name)
                   };
                   this.attributes = {};
+                  this.events = {};
                   let css = {cssText: "", setProperty(name, value) {this[name] = value;}, removeProperty(name) {delete this[name];}};
                   Object.defineProperty(this, "style", {
                         get: () => css,
@@ -40,7 +41,7 @@ function setupBoard(theme, {savePriority = async () => ({}), historyReader = nul
                   child.parentNode = null;
                   for(let callback of observers.get(this) ?? []) callback([{addedNodes: [], removedNodes: [child]}]);
             }
-            addEventListener() {}
+            addEventListener(name, callback) {this.events[name] = callback;}
             querySelectorAll(selector) {
                   assert.equal(selector, ":scope > button");
                   return this.children.filter((child) => child.tagName === "BUTTON");
@@ -51,6 +52,7 @@ function setupBoard(theme, {savePriority = async () => ({}), historyReader = nul
       const main = body.appendChild(new Element("main"));
       const footer = body.appendChild(new Element("footer"));
       const document = {
+            body,
             createElement: (tag) => new Element(tag),
             querySelector: (selector) => ({
                   "#CurrentUserLabel": {innerText: "test"},
@@ -61,8 +63,12 @@ function setupBoard(theme, {savePriority = async () => ({}), historyReader = nul
       class Sortable {
             constructor(element, options) {element.sortableOptions = options;}
       }
+      const windowEvents = {};
       const context = vm.createContext({
-            document, window: {addEventListener() {}}, Sortable, console, performance,
+            document, window: {
+                  addEventListener(name, callback) {windowEvents[name] = callback;},
+                  localStorage: {getItem(key) {return storage.get(key) ?? null;}, setItem(key, value) {storage.set(key, value);}}
+            }, Sortable, console, performance,
             setInterval() {return 1;}, clearInterval() {},
             BoardProofHistory: historyReader,
             Loader: class {Delete() {}},
@@ -104,7 +110,7 @@ function setupBoard(theme, {savePriority = async () => ({}), historyReader = nul
       board.CreateBoard("Prep", "#4472c4", "5", "8", "WIP : In Production");
       const first = board.columnContainers[0].containerObject;
       const second = board.columnContainers[1].containerObject;
-      return {board, first, second, createCard() {
+      return {board, first, second, body, windowEvents, storage, createCard() {
             const card = new Element("div");
             card.classList.add("UIContainer_Design");
             card.containerObject = {
@@ -125,6 +131,7 @@ test("light theme hides only stage controls, without changing queue metadata or 
       assert.ok(first.container.parentNode.classList.contains("boardLightTheme"));
       assert.ok(first.container.classList.contains("boardLightStage"));
       assert.equal(first.container.style["--board-stage-colour"], "#a5a5a5");
+      assert.equal(first.container.style["--board-stage-accent"], "#536174");
       assert.equal(first.contentContainer.backgroundColour, "#a5a5a5");
       assert.equal(first.contentContainer.CBQueueID, "9");
       assert.equal(first.contentContainer.CBStateId, "8");
@@ -138,6 +145,57 @@ test("light theme hides only stage controls, without changing queue metadata or 
             assert.equal(button.hidden, true);
             assert.equal(button.style.display, "none");
       }
+});
+
+test("modern theme toggle changes presentation in place and remembers the preference across boards", () => {
+      const {board, first, second, body, windowEvents, storage, createCard} = setupBoard("light");
+      const [filters, toggle] = board.optionsHeader.children;
+      assert.equal(toggle.tagName, "BUTTON");
+      assert.equal(toggle.attributes["aria-pressed"], "false");
+      assert.ok(body.classList.contains("boardModernPage"));
+      assert.ok(!body.classList.contains("boardDarkMode"));
+      assert.equal(filters.children.length, 1);
+      const card = createCard();
+      first.contentContainer.appendChild(card);
+      const sortable = first.contentContainer.sortableOptions;
+      // Toggle while a card and filter control are already live.
+      board.AddToHeader(createCard());
+      let originalFilters = [...filters.children];
+      toggle.events.click();
+      assert.equal(toggle.attributes["aria-pressed"], "true");
+      assert.ok(body.classList.contains("boardDarkMode"));
+      assert.equal(storage.get("tamperScript.boardAppearance"), "dark");
+      assert.deepEqual(filters.children, originalFilters);
+      assert.equal(first.contentContainer.children[0], card);
+      assert.equal(first.contentContainer.sortableOptions, sortable);
+      assert.equal(second.contentContainer.backgroundColour, "#4472c4");
+      const reopened = setupBoard("light", {storage});
+      assert.ok(reopened.body.classList.contains("boardDarkMode"));
+      assert.equal(reopened.board.optionsHeader.children[1].attributes["aria-pressed"], "true");
+      toggle.events.click();
+      assert.ok(!body.classList.contains("boardDarkMode"));
+      assert.equal(storage.get("tamperScript.boardAppearance"), "light");
+      reopened.windowEvents.storage({key: "tamperScript.boardAppearance", newValue: "light"});
+      assert.ok(!reopened.body.classList.contains("boardDarkMode"));
+      assert.equal(reopened.board.optionsHeader.children[1].attributes["aria-pressed"], "false");
+});
+
+test("all known stage display accents are distinct and support readable white heading text", () => {
+      let ctx = vm.createContext({});
+      vm.runInContext(source("DesignBoard/JobBoard.js"), ctx);
+      let accent = vm.runInContext("JobBoard.displayStageColour", ctx);
+      let queueColours = new Set();
+      for(let file of ["DesignBoard/DesignBoard2.js", "ProductionBoard/ProductionBoard.js"]) {
+            for(let match of source(file).matchAll(/colour: "(#[a-f0-9]{6})", WIPStatus:/g)) queueColours.add(match[1]);
+      }
+      const luminance = colour => {
+            let channels = colour.slice(1).match(/../g).map(v => parseInt(v, 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+            return channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722;
+      };
+      assert.equal(queueColours.size, 12);
+      let accents = [...queueColours].map(accent);
+      assert.equal(new Set(accents).size, queueColours.size);
+      for(let colour of accents) assert.ok(1.05 / (luminance(colour) + .05) >= 4.5, colour);
 });
 
 test("stage counts follow the same real cards when added or moved", () => {
@@ -158,6 +216,7 @@ test("stage counts follow the same real cards when added or moved", () => {
 test("legacy theme leaves original state controls and board intact", () => {
       const {board, first} = setupBoard("legacy");
       assert.ok(!board.optionsHeader.classList.contains("boardLightOptions"));
+      assert.equal(board.optionsHeader.children.length, 1);
       assert.ok(!first.container.parentNode.classList.contains("boardLightTheme"));
       assert.ok(!first.container.classList.contains("boardLightStage"));
       assert.equal(first.contentContainer.sortableOptions.fallbackClass, "sortable-fallback");
@@ -187,8 +246,8 @@ test("CSS untruncates card text and is scoped to the modern board", () => {
 test("modern cards use wider lanes, Atlas-style perimeter and actual full-height colour rail", () => {
       const css = source("Styles/Styles_DesignBoard.css");
       assert.match(css, /\.boardLightTheme > \.boardLightStage\s*\{[^}]*min-width:\s*320px\s*!important/);
-      assert.match(css, /\.boardLightDragGhost\.UIContainer_Design\s*\{[^}]*border-radius:\s*10px\s*!important[^}]*inset 0 0 0 1px/);
-      assert.match(css, /\.boardLightDragGhost\.UIContainer_Design:not\(\.urgentPulse\)\s*\{[^}]*border-color:\s*#b8c3d0\s*!important/);
+      assert.match(css, /\.boardLightDragGhost\.UIContainer_Design\s*\{[^}]*border-radius:\s*10px\s*!important[^}]*box-shadow: var\(--board-card-shadow\)/);
+      assert.match(css, /\.boardLightDragGhost\.UIContainer_Design:not\(\.urgentPulse\)\s*\{[^}]*border-color:\s*var\(--board-border\)\s*!important/);
       assert.match(css, /\.boardLightDragGhost\.UIContainer_Design \.jobBoardCardHeading > #jobColour\s*\{[^}]*position:\s*absolute\s*!important[^}]*top:\s*0;[^}]*bottom:\s*0;[^}]*left:\s*0;[^}]*height:\s*auto\s*!important/);
       assert.match(css, /\.boardLightDragGhost\.UIContainer_Design\s*\{[^}]*overflow:\s*hidden/);
       assert.match(css, /\.jobBoardCardProduct > h3\s*\{[^}]*background:\s*transparent\s*!important/);
@@ -554,7 +613,7 @@ test("modern expanded layout reuses all live sections and restores their exact o
       const card = new Element("card"), content = new Element("content");
       const heroNodes = ["missing-address", "heading", "customer", "product"].map(tag => new Element(tag));
       card.append(...heroNodes, content);
-      const sectionOrder = ["visit", "description", "about", "customer", "notes", "address", "qr", "parts"];
+      const sectionOrder = ["designer", "visit", "description", "about", "customer", "notes", "address", "qr", "parts"];
       const sections = Object.fromEntries(sectionOrder.map(key => [key, new Element(key)]));
       content.append(...sectionOrder.map(key => sections[key]));
       const originalCard = [...card.children], originalContent = [...content.children];
@@ -574,11 +633,13 @@ test("modern expanded layout reuses all live sections and restores their exact o
       assert.equal(expanded.hero.style["--detail-stage"], "#ffc000");
       assert.equal(expanded.hero.children.at(-1).textContent, "Awaiting Approval");
       assert.ok(card.classList.contains("boardLightExpandedCard"));
-      assert.deepEqual(content.children, [sections.visit, expanded.grid]);
+      assert.deepEqual(content.children, [sections.designer, sections.visit, expanded.grid]);
       assert.deepEqual(expanded.grid.children[0].children, [sections.description, sections.notes, sections.parts]);
       assert.deepEqual(expanded.grid.children[1].children, [sections.about, sections.customer, sections.address, sections.qr]);
       // Same node and its live state, including late async data, survive the layout.
       sections.notes.liveData = {newNote: "Loaded while expanded"};
+      sections.designer.liveData = {selected: "Darren"};
+      assert.match(source("UI/UIContainer_Design2.js"), /this\.#createDetailSection\("DESIGNER", "designer"\)[\s\S]*?designerSection\.appendChild\(designerRow\)[\s\S]*?designerRow\.appendChild\(this\.#f_assignDesignerAllBtn\)[\s\S]*?this\.#createDetailSection\("VISIT", "visit"\)/);
       header.children[0].events.click();
       overlay.events.keyup({key: "Escape"});
       overlay.events.mousedown({target: overlay});
@@ -587,6 +648,7 @@ test("modern expanded layout reuses all live sections and restores their exact o
       assert.deepEqual(card.children, originalCard);
       assert.deepEqual(content.children, originalContent);
       assert.equal(sections.notes.liveData.newNote, "Loaded while expanded");
+      assert.equal(sections.designer.liveData.selected, "Darren");
       assert.equal(content.style.maxHeight, "calc(100% - 30px)");
       assert.ok(!card.classList.contains("boardLightExpandedCard"));
       assert.ok(!content.classList.contains("boardLightExpandedContent"));
@@ -717,7 +779,7 @@ test("native price fallback reads only the visible line-total span and cleans up
 
 test("invoice has a visible hoverable button and only the printer ring option is solid", () => {
       let css = source("Styles/Styles_DesignBoard.css");
-      assert.match(css, /\.boardLightDragGhost\.UIContainer_Design \.jobBoardCardHeading > \.jobBoardInvoice\s*\{[^}]*background: #e8eef7 !important/);
+      assert.match(css, /\.boardLightDragGhost\.UIContainer_Design \.jobBoardCardHeading > \.jobBoardInvoice\s*\{[^}]*background: var\(--board-accent-soft\) !important/);
       assert.match(css, /\.boardLightStageContent \.jobBoardCardHeading > \.jobBoardInvoice:hover,[^{}]*\{[^}]*background: #285da5 !important/);
       assert.match(css, /\.boardLightProofRing \.boardLightProofOption--print\s*\{[^}]*background: #285da5;[^}]*color: #fff;/);
       assert.match(css, /\.boardLightProofRing \.boardLightProofOption--print svg\s*\{[^}]*filter: none/);
