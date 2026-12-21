@@ -642,7 +642,38 @@ test("modern expanded layout reuses all live sections and restores their exact o
             querySelector(selector) {return this.children.find(child => child.classList.contains(selector.slice(1)));}
       }
 
-      const ctx = vm.createContext({document: {createElement: tag => new Element(tag)}});
+      // Replicate the measured native CoreBridge header (45px) and navigation
+      // ribbon (37px). Their geometry, not the screen height, determines clearance.
+      let headerRect = {top: 0, bottom: 45, height: 45};
+      let ribbonRect = {top: 45, bottom: 82, height: 37};
+      let boardHeaderRect = {top: 82, bottom: 157, height: 75};
+      const windowEvents = new Map();
+      let observerCallback, observed = [], disconnects = 0;
+      const nativeHeader = {getBoundingClientRect: () => headerRect};
+      const nativeRibbon = {getBoundingClientRect: () => ribbonRect};
+      const boardHeader = {getBoundingClientRect: () => boardHeaderRect};
+      const ctx = vm.createContext({
+            document: {
+                  createElement: tag => new Element(tag),
+                  querySelector: selector => ({
+                        "#Header": nativeHeader,
+                        "#ctl00_RibbonsTabs": nativeRibbon,
+                        ".boardLightOptions": boardHeader
+                  })[selector]
+            },
+            window: {
+                  addEventListener: (name, callback) => windowEvents.set(name, callback),
+                  removeEventListener: (name, callback) => {
+                        assert.equal(windowEvents.get(name), callback);
+                        windowEvents.delete(name);
+                  }
+            },
+            ResizeObserver: class {
+                  constructor(callback) {observerCallback = callback;}
+                  observe(element) {observed.push(element);}
+                  disconnect() {disconnects++;}
+            }
+      });
       vm.runInContext(source("UI/UIContainer_Design2.js"), ctx);
       const Layout = vm.runInContext("BoardExpandedLayout", ctx);
       const card = new Element("card"), content = new Element("content");
@@ -665,6 +696,21 @@ test("modern expanded layout reuses all live sections and restores their exact o
             stageName: "Awaiting Approval", stageColour: "#ffc000", stageInk: "#000", originalContentMaxHeight: "calc(100% - 30px)"});
 
       let expanded = make();
+      assert.equal(overlay.style["--board-native-header-bottom"], "82px");
+      assert.deepEqual(observed, [nativeHeader, nativeRibbon]);
+      ribbonRect = {top: 45, bottom: 104, height: 59};
+      boardHeaderRect = {top: 104, bottom: 179, height: 75};
+      observerCallback();
+      assert.equal(overlay.style["--board-native-header-bottom"], "104px");
+      // Browser zoom/resize and window scrolling both recalculate clearance.
+      ribbonRect = {top: 45, bottom: 91.4, height: 46.4};
+      boardHeaderRect = {top: 91.4, bottom: 166.4, height: 75};
+      windowEvents.get("resize")();
+      assert.equal(overlay.style["--board-native-header-bottom"], "92px");
+      ribbonRect = {top: -5, bottom: 41, height: 46};
+      boardHeaderRect = {top: 41, bottom: 116, height: 75};
+      windowEvents.get("scroll")();
+      assert.equal(overlay.style["--board-native-header-bottom"], "45px");
       assert.equal(expanded.hero.style["--detail-stage"], "#ffc000");
       assert.equal(expanded.hero.style["--detail-stage-ink"], "#000");
       assert.equal(expanded.hero.children.at(-1).textContent, "Awaiting Approval");
@@ -681,6 +727,8 @@ test("modern expanded layout reuses all live sections and restores their exact o
       overlay.events.mousedown({target: overlay});
       assert.equal(closes, 3);
       expanded.restore();
+      assert.equal(windowEvents.size, 0);
+      assert.equal(disconnects, 1);
       assert.deepEqual(card.children, originalCard);
       assert.deepEqual(content.children, originalContent);
       assert.equal(sections.notes.liveData.newNote, "Loaded while expanded");
@@ -690,8 +738,27 @@ test("modern expanded layout reuses all live sections and restores their exact o
       assert.ok(!content.classList.contains("boardLightExpandedContent"));
       expanded = make();
       expanded.restore();
+      assert.equal(windowEvents.size, 0);
+      assert.equal(disconnects, 2);
       assert.deepEqual(card.children, originalCard);
       assert.deepEqual(content.children, originalContent);
+});
+
+test("expanded popup reserves native header clearance and keeps its own header/footer in view", () => {
+      const css = source("Styles/Styles_DesignBoard.css");
+      const overlay = css.match(/\.boardLightExpandedOverlay\s*\{([^}]*)\}/)[1];
+      const modal = css.match(/\.boardLightExpandedModal\s*\{([^}]*)\}/)[1];
+      assert.match(overlay, /top: var\(--board-native-header-bottom\) !important/);
+      assert.match(overlay, /height: calc\(100dvh - var\(--board-native-header-bottom\)\) !important/);
+      assert.match(overlay, /padding: var\(--board-modal-gap\)/);
+      assert.match(modal, /box-sizing: border-box/);
+      assert.match(modal, /max-height: min\(1000px, calc\(100dvh - var\(--board-native-header-bottom\) - var\(--board-modal-gap\) - var\(--board-modal-gap\)\)\) !important/);
+      for(let name of ["Header", "Footer"]) {
+            assert.match(css, new RegExp("boardLightExpandedModal > \\.modalContainer" + name + "\\s*\\{[^}]*flex: 0 0 auto;"));
+      }
+      assert.match(css, /\.boardLightExpandedModal > \.modalContainerBody\s*\{[^}]*flex: 1 1 auto;[^}]*min-height: 0 !important;[^}]*overflow: auto !important;/);
+      assert.match(css, /@media \(max-width: 560px\)\s*\{\s*\.boardLightExpandedOverlay \{--board-modal-gap: 6px;\}/);
+      assert.doesNotMatch(css, /max-height: calc\(100dvh - 12px\)/);
 });
 
 test("expanded UI depth, responsive layout and SVG proof style stay scoped to the modern modal", () => {

@@ -1641,6 +1641,8 @@ class BoardItemPricing {
 // The modern modal borrows the original interactive nodes: no duplicated controls,
 // no copied prices, no changed handlers. Restore the original DOM on every exit.
 class BoardExpandedLayout {
+      #stopWatchingHeader;
+
       constructor({modal, card, content, sections, heroNodes, stageName, stageColour, stageInk, originalContentMaxHeight}) {
             this.card = card;
             this.content = content;
@@ -1649,6 +1651,7 @@ class BoardExpandedLayout {
             this.originalContentMaxHeight = originalContentMaxHeight;
 
             modal.modalOpaqueBackground.classList.add("boardLightExpandedOverlay");
+            this.#watchNativeHeader(modal.modalOpaqueBackground);
             modal.container.classList.add("boardLightExpandedModal");
             modal.container.setAttribute("role", "dialog");
             modal.container.setAttribute("aria-modal", "true");
@@ -1699,7 +1702,40 @@ class BoardExpandedLayout {
             close.focus({preventScroll: true});
       }
 
+      #watchNativeHeader(overlay) {
+            let header = document.querySelector("#Header");
+            let ribbon = document.querySelector("#ctl00_RibbonsTabs");
+            let boardHeader = document.querySelector(".boardLightOptions");
+            let nativeHeaders = [header, ribbon].filter(Boolean);
+
+            let update = () => {
+                  let bottom = 0;
+                  for(let element of nativeHeaders) {
+                        let rect = element.getBoundingClientRect();
+                        if(rect.height > 0) bottom = Math.max(bottom, rect.bottom);
+                  }
+                  // The options bar begins immediately below CoreBridge's native
+                  // navigation. This also covers other queue pages/ribbon variants.
+                  if(boardHeader) bottom = Math.max(bottom, boardHeader.getBoundingClientRect().top);
+                  if(nativeHeaders.length || boardHeader) {
+                        overlay.style.setProperty("--board-native-header-bottom", Math.ceil(bottom) + "px");
+                  }
+            };
+            update();
+            window.addEventListener("resize", update);
+            window.addEventListener("scroll", update, {passive: true});
+            let observer = typeof ResizeObserver === "function" ? new ResizeObserver(update) : null;
+            for(let element of nativeHeaders) observer?.observe(element);
+            this.#stopWatchingHeader = () => {
+                  window.removeEventListener("resize", update);
+                  window.removeEventListener("scroll", update);
+                  observer?.disconnect();
+            };
+      }
+
       restore() {
+            this.#stopWatchingHeader?.();
+            this.#stopWatchingHeader = null;
             for(let node of this.originalSectionOrder) this.content.appendChild(node);
             this.grid.remove();
             for(let node of this.originalCardOrder) this.card.appendChild(node);

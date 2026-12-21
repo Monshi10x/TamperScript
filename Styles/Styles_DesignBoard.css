@@ -202,8 +202,15 @@
 .boardLightExpandedOverlay {
       background: rgba(35, 48, 67, .58) !important;
       backdrop-filter: blur(3px);
+      /* The native header and module ribbon sit above the overlay's z-index.
+         Leave their measured space clear, then centre in the remaining viewport. */
+      --board-native-header-bottom: 82px;
+      --board-modal-gap: 20px;
+      top: var(--board-native-header-bottom) !important;
+      height: calc(100dvh - var(--board-native-header-bottom)) !important;
       box-sizing: border-box;
-      padding: 20px;
+      padding: var(--board-modal-gap);
+      overflow: hidden !important;
       align-items: center;
       justify-content: center;
 }
@@ -222,7 +229,8 @@
       flex-direction: column;
       width: min(1390px, 100%) !important;
       height: auto !important;
-      max-height: min(1000px, calc(100dvh - 40px)) !important;
+      box-sizing: border-box;
+      max-height: min(1000px, calc(100dvh - var(--board-native-header-bottom) - var(--board-modal-gap) - var(--board-modal-gap))) !important;
       max-width: 100% !important;
       min-width: 0 !important;
       min-height: 0 !important;
@@ -859,8 +867,7 @@
       .boardLightExpandedModal .boardLightExpandedGrid {grid-template-columns: minmax(0, 1fr);}
 }
 @media (max-width: 560px) {
-      .boardLightExpandedOverlay {padding: 6px;}
-      .boardLightExpandedModal {max-height: calc(100dvh - 12px) !important;}
+      .boardLightExpandedOverlay {--board-modal-gap: 6px;}
       .boardLightExpandedModal .boardLightExpandedContent {padding: 9px;}
       .boardLightExpandedModal .boardDetailSectionBody {padding-left: 9px !important; padding-right: 9px !important;}
       .boardLightExpandedModal :is(.boardDetailSection--about, .boardDetailSection--customer) .boardDetailSectionBody {grid-template-columns: minmax(0, 1fr);}
