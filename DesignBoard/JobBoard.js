@@ -145,11 +145,14 @@ class JobBoard {
                   //which stopped showing in Chrome. On body so the scrolling columns can't clip it.
                   forceFallback: true,
                   fallbackOnBody: true,
+                  // A body-level fallback clone cannot inherit the lane's modern styles.
+                  fallbackClass: this.#isLightTheme ? "boardLightDragGhost" : "sortable-fallback",
                   fallbackTolerance: 3,//a few px of wobble is still a click (opens the job)
 
                   onStart: (event) => this.#highlightColumn(event.from),
                   onEnd: function(event) {
                         _this.#highlightColumn(null);
+                        _this.#previewDroppedColour(event);
                         _this.OnMoveEnd(event);
                   },
                   onMove: (evt, originalEvent) => {
@@ -197,6 +200,41 @@ class JobBoard {
             new MutationObserver(updateCount).observe(container.contentContainer, {childList: true});
       }
 
+      #colourPreviews = new WeakMap();
+
+      #previewDroppedColour(event) {
+            let card = event.item;
+            let target = event.to;
+            if(event.from === target || !target?.backgroundColour || !card?.containerObject || card.parentNode !== target) return;
+
+            // Paint the destination colour immediately, without overwriting the
+            // job's saved inline colour (the queue uses that to detect changes).
+            let preview = {container: target, colour: target.backgroundColour};
+            this.#colourPreviews.set(card, preview);
+            card.style.setProperty("--board-job-preview-colour", preview.colour);
+            card.classList.add("boardJobColourPreview");
+            this.#setUrgentAppearance(card, preview.colour);
+      }
+
+      #setUrgentAppearance(card, colour) {
+            if(colour === "#ff0000") card.classList.add("urgentPulse");
+            else card.classList.remove("urgentPulse");
+      }
+
+      #finishColourPreview(card, container, preview) {
+            // If another drag occurred while this API request was pending,
+            // leave its newer preview in place for the next queued update.
+            if(!preview || preview.container !== container || card.parentNode !== container ||
+                  this.#colourPreviews.get(card) !== preview) return;
+
+            this.#colourPreviews.delete(card);
+            card.classList.remove("boardJobColourPreview");
+            card.style.removeProperty("--board-job-preview-colour");
+            // The inline colour now reflects either a successful priority save
+            // or, on failure, the previous confirmed colour.
+            this.#setUrgentAppearance(card, card.containerObject.jobColour);
+      }
+
       #highlightedColumn = null;
 
       /** Darkens the column a dragged card is over (.boardColumnDragOver); null clears it. */
@@ -231,8 +269,9 @@ class JobBoard {
 
       /** Saves the moved cards of both columns of a finished drag. */
       UpdateJobsAfterMove(event) {
-            this.UpdateJobsInContainer(event.from, {reason: event.from === event.to ? "reorder" : "drag from"});
-            if(event.to !== event.from) this.UpdateJobsInContainer(event.to, {reason: "drag to"});
+            let run = this.UpdateJobsInContainer(event.from, {reason: event.from === event.to ? "reorder" : "drag from"});
+            if(event.to !== event.from) run = this.UpdateJobsInContainer(event.to, {reason: "drag to"});
+            return run;
       }
 
       #logJobUpdate(method, ...args) {
@@ -247,6 +286,7 @@ class JobBoard {
 
             for(let card of cards) {
                   let job = card.containerObject;
+                  let colourPreview = this.#colourPreviews.get(card);
                   let position = Array.prototype.indexOf.call(container.children, card);
                   if(position < 0) {
                         //dragged somewhere else during this run; that drag queues its own update
@@ -266,13 +306,12 @@ class JobBoard {
                   let colourHasChanged = currentColour != newColour;
                   let statusIdHasChanged = currentStatusId != newStateId && newStateId != null;
 
-                  if(newColour == "#ff0000") {
-                        job.container.classList.add("urgentPulse");
-                  } else {
-                        job.container.classList.remove("urgentPulse");
-                  }
+                  this.#setUrgentAppearance(card, newColour);
 
-                  if(!(orderHasChanged || colourHasChanged || statusIdHasChanged)) continue;
+                  if(!(orderHasChanged || colourHasChanged || statusIdHasChanged)) {
+                        this.#finishColourPreview(card, container, colourPreview);
+                        continue;
+                  }
 
                   let jobTag = tag + " job " + job.Id + " (order " + job.OrderId + ")";
                   let changes = (orderHasChanged ? " order " + currentOrder + "→" + newOrder : "") +
@@ -313,6 +352,7 @@ class JobBoard {
                         //Toast.js isn't in the Production Board's includes
                         if(typeof Toast !== "undefined") Toast.error("Couldn't save job " + job.Id + " (" + step + "). See the console.", 8000, {position: "top-right"});
                   } finally {
+                        this.#finishColourPreview(card, container, colourPreview);
                         loader.Delete();
                   }
             }

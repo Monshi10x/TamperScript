@@ -709,6 +709,11 @@ class UIContainer_Design2 {
                   this.#f_proofLink.style.backgroundImage = "url(/Themes/Images/icon_view_proof.png)";
                   this.#f_proofLink.style.cssText += "background-repeat: no-repeat;background-size:100%;background-position:center center";
                   this.#f_proofLink.classList.add("jobBoardProof");
+                  this.#f_proofLink.setAttribute("aria-label", "View proof");
+                  this.#f_proofLink.title = "View proof";
+                  // Keep the PNG for the legacy theme; the modern template
+                  // shows the equivalent scalable picture icon instead.
+                  this.#f_proofLink.appendChild(this.#createProofSvg());
                   this.addHeadingButtons(this.#f_proofLink);
             }
             /*
@@ -1477,6 +1482,34 @@ class UIContainer_Design2 {
             await Promise.all(assignments);
 
             loader.Delete();
+      }
+
+      #createProofSvg() {
+            let ns = "http://www.w3.org/2000/svg";
+            let svg = document.createElementNS(ns, "svg");
+            svg.setAttribute("class", "jobBoardProofSvg");
+            svg.setAttribute("viewBox", "0 0 24 24");
+            svg.setAttribute("fill", "none");
+            svg.setAttribute("stroke", "currentColor");
+            svg.setAttribute("stroke-width", "1.8");
+            svg.setAttribute("stroke-linecap", "round");
+            svg.setAttribute("stroke-linejoin", "round");
+            svg.setAttribute("aria-hidden", "true");
+            svg.setAttribute("focusable", "false");
+            svg.style.display = "none";
+
+            let frame = document.createElementNS(ns, "rect");
+            for(let [key, value] of Object.entries({x: 2.5, y: 2.5, width: 19, height: 19, rx: 2.5})) frame.setAttribute(key, value);
+            svg.appendChild(frame);
+
+            let sun = document.createElementNS(ns, "circle");
+            for(let [key, value] of Object.entries({cx: 8, cy: 8, r: 2})) sun.setAttribute(key, value);
+            svg.appendChild(sun);
+
+            let mountains = document.createElementNS(ns, "path");
+            mountains.setAttribute("d", "M3 16.5l5-5 4 4 4.5-5 4.5 4.5");
+            svg.appendChild(mountains);
+            return svg;
       }
 
       createDesignerChip({label, colour}) {
