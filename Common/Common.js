@@ -152,6 +152,7 @@ function toggleLock(element) {
     }
 }
 
+// Keep the legacy helper callable without making it appear in array iteration.
 Array.prototype.remove = function() {
     var what, a = arguments, L = a.length, ax;
     while(L && this.length) {
@@ -162,6 +163,9 @@ Array.prototype.remove = function() {
     }
     return this;
 };
+if(Object.getOwnPropertyDescriptor(Array.prototype, "remove")?.configurable) {
+    Object.defineProperty(Array.prototype, "remove", {enumerable: false});
+}
 
 function PrintElem(elem) {
     var divContents = billboardBuilderContainer.innerHTML;

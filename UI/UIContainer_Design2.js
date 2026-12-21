@@ -1911,6 +1911,21 @@ class BoardProofActions {
             pages.appendChild(sheet);
       }
 
+      static preparePdfRuntime() {
+            // PDF.js's classic fake worker shares the userscript's Array realm.
+            // Legacy scripts may attach enumerable array methods (e.g. contains,
+            // remove). Preserve their implementations, but give them the same
+            // non-enumerable behaviour as standard Array methods.
+            for(let key of Object.keys(Array.prototype)) {
+                  let descriptor = Object.getOwnPropertyDescriptor(Array.prototype, key);
+                  if(descriptor?.configurable && typeof descriptor.value === "function") {
+                        Object.defineProperty(Array.prototype, key, {enumerable: false});
+                  }
+            }
+            // Leave non-method properties and non-configurable extensions alone;
+            // PDF.js's own prototype-safety checks remain enabled.
+      }
+
       static printProof(proofUrl) {
             // Queue print jobs, so rapid successive selections do not start
             // two simultaneous Chrome print requests.
@@ -1972,6 +1987,7 @@ class BoardProofActions {
                   if(new TextDecoder().decode(data.subarray(0, 5)) === "%PDF-") {
                         if(typeof BoardProofPdf === "undefined" || typeof BoardProofPdfWorker === "undefined")
                               throw new Error("PDF renderer not loaded. Update or reinstall the Design/Production Board userscript in Tampermonkey, then reload CoreBridge.");
+                        this.preparePdfRuntime();
                         loadingTask = BoardProofPdf.getDocument({data, ownerDocument: doc,
                               isEvalSupported: false, useWasm: false, useSystemFonts: true, useWorkerFetch: false});
                         let pdf = await loadingTask.promise;

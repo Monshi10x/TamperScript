@@ -720,3 +720,88 @@ test("invoice has a visible hoverable button and only the printer ring option is
       assert.match(css, /\.boardLightProofOverlay\s*\{[^}]*background: transparent/);
       assert.match(source("UI/UIContainer_Design2.js"), /button\.classList\.add\("boardLightProofOption--" \+ option\.icon\)/);
 });
+
+
+test("legacy Array.remove still works but does not appear in array iteration", () => {
+      const context = vm.createContext({console, document: {}});
+      vm.runInContext(source("Common/Common.js"), context);
+      assert.equal(vm.runInContext(`(() => {
+            let a = [1, 2, 1, 3];
+            let returned = a.remove(1, 3);
+            return returned === a && a.length === 1 && a[0] === 2 &&
+                  !Object.getOwnPropertyDescriptor(Array.prototype, "remove").enumerable &&
+                  Object.keys(Array.prototype).length === 0;
+      })()`, context), true);
+});
+
+test("real PDF.js worker opens a colour proof after preserving legacy methods as non-enumerable", async () => {
+      // Execute the actual vendored worker and renderer, not the print mock.
+      // A browser-like isolated VM makes the same prototype guard reproducible.
+      const context = vm.createContext({
+            console: {log() {}, warn() {}, info() {}, error() {}},
+            URL, URLSearchParams, AbortController, AbortSignal, EventTarget, Event,
+            ReadableStream, WritableStream, TransformStream, Blob, fetch, Response, Request, Headers,
+            TextDecoder, TextEncoder, DOMException, performance, structuredClone, setTimeout, clearTimeout, queueMicrotask,
+            location: {href: "https://example.test/DesignModule/DesignMainQueue.aspx"},
+            navigator: {platform: "Win32", userAgent: "Chrome/157"},
+            DOMMatrix: class {}, ImageData: class {}, Path2D: class {}
+      });
+      context.window = context;
+      context.self = context;
+      // Recent Chrome has these methods; older Node builds running this test may not.
+      vm.runInContext(`if(!Uint8Array.prototype.toHex) Object.defineProperty(Uint8Array.prototype, "toHex", {
+            value: function() {return Array.from(this, b => b.toString(16).padStart(2, "0")).join("");}, configurable: true});
+            if(!Map.prototype.getOrInsertComputed) Object.defineProperty(Map.prototype, "getOrInsertComputed", {
+                  value: function(key, fn) {if(!this.has(key)) this.set(key, fn(key)); return this.get(key);}, configurable: true});`, context);
+      for(let file of ["Vendor/BoardPdf/pdf-worker.js", "Vendor/BoardPdf/pdf.js", "UI/UIContainer_Design2.js"]) {
+            vm.runInContext(source(file), context, {filename: file});
+      }
+      vm.runInContext(`Array.prototype.contains = function(value) {return this.includes(value);};
+            Array.prototype.remove = function(value) {let i = this.indexOf(value); if(i >= 0) this.splice(i, 1); return this;};
+            const originalContains = Array.prototype.contains;
+            const originalRemove = Array.prototype.remove;`, context);
+
+      const workerStart = 'BoardProofPdfWorker.WorkerMessageHandler.createDocumentHandler({docId:"test",apiVersion:BoardProofPdf.version},{addEventListener(){},postMessage(){}})';
+      // Reproduce the exact production error before applying the fix.
+      assert.throws(() => vm.runInContext(workerStart, context), /unexpected enumerable property "contains"/);
+      vm.runInContext("BoardProofActions.preparePdfRuntime()", context);
+      assert.equal(vm.runInContext(`Array.prototype.contains === originalContains && Array.prototype.remove === originalRemove &&
+            [3].contains(3) && [1,2].remove(1).length === 1 &&
+            Object.getOwnPropertyDescriptor(Array.prototype, "contains").writable &&
+            Object.getOwnPropertyDescriptor(Array.prototype, "contains").configurable &&
+            Object.keys(Array.prototype).length === 0`, context), true);
+      assert.equal(vm.runInContext(workerStart, context), "test_worker");
+
+      // A non-method is not disguised or removed: PDF.js's guard still works.
+      vm.runInContext("Array.prototype.unexpectedData = 42; BoardProofActions.preparePdfRuntime()", context);
+      assert.throws(() => vm.runInContext(workerStart, context), /unexpected enumerable property "unexpectedData"/);
+      vm.runInContext("delete Array.prototype.unexpectedData", context);
+
+      // Minimal real A4 PDF with a coloured rectangle and a correct xref table.
+      let stream = "0 0 1 rg 20 20 100 100 re f\n";
+      let objects = [
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R >>",
+            "<< /Length " + stream.length + " >>\nstream\n" + stream + "endstream"
+      ];
+      let pdfSource = "%PDF-1.4\n", offsets = [];
+      for(let [i, obj] of objects.entries()) {
+            offsets.push(pdfSource.length);
+            pdfSource += (i + 1) + " 0 obj\n" + obj + "\nendobj\n";
+      }
+      let xref = pdfSource.length;
+      pdfSource += "xref\n0 5\n0000000000 65535 f \n" +
+            offsets.map(offset => String(offset).padStart(10, "0") + " 00000 n \n").join("") +
+            "trailer\n<< /Size 5 /Root 1 0 R >>\nstartxref\n" + xref + "\n%%EOF\n";
+      context.pdfData = Array.from(Buffer.from(pdfSource));
+      let task = vm.runInContext('BoardProofPdf.getDocument({data:new Uint8Array(pdfData),isEvalSupported:false,useWasm:false,useSystemFonts:true,useWorkerFetch:false,ownerDocument:{}})', context);
+      try {
+            let pdf = await task.promise;
+            assert.equal(pdf.numPages, 1);
+            let page = await pdf.getPage(1);
+            assert.equal(page.getViewport({scale: 1}).width, 595);
+            let op = await page.getOperatorList({intent: "print"});
+            assert.ok(op.fnArray.length >= 2, "actual worker generated print drawing instructions");
+      } finally {await task.destroy();}
+});
