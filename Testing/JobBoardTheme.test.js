@@ -495,7 +495,8 @@ test("sales access is explicit and fails closed for designers and unknown users"
       for(let username of ["darren", "michelly", "designer", "sales", "unknown", "", null, undefined, 1, "benny"]) assert.equal(permitted(username), false);
 
       let cardCode = source("UI/UIContainer_Design2.js");
-      assert.match(cardCode, /if\(this\.userCanSeeCosting\) \{\s*let itemPrice = createInput_Infield\("Item Price", this\.#jobObject\.TotalPrice/);
+      assert.match(cardCode, /if\(this\.userCanSeeCosting\) \{\s*this\.#f_itemPrice = createInput_Infield\("Item Price", ""/);
+      assert.match(cardCode, /async #refreshItemPrice\(\) \{\s*if\(!this\.userCanSeeCosting/);
       assert.match(cardCode, /let amountDue = this\.userCanSeeCosting \?/);
       assert.match(cardCode, /if\(this\.userCanSeeCosting\)\s*createLink\([^\n]*"open in SALES"/);
       assert.match(cardCode, /if\(this\.userCanSeeCosting\) \{\s*let paymentDueBtn/);
@@ -622,4 +623,100 @@ test("board launchers load the PDF worker and renderer before the board card fro
                   assert.ok(line?.endsWith(root + p), p + " " + tag);
             }
       }
+});
+
+
+test("item price uses the actual order product total, matched by ID, including genuine zero", async () => {
+      const ctx = vm.createContext({});
+      vm.runInContext(source("UI/UIContainer_Design2.js"), ctx);
+      const pricing = vm.runInContext("BoardItemPricing", ctx);
+      let requests = 0, fallbacks = 0;
+      const job = {Id: 123, OrderId: 456, AccountId: 789, TotalPrice: 0};
+      const fetchOrder = async (order, account) => {
+            requests++;
+            assert.equal(order, 456);
+            assert.equal(account, 789);
+            return {d: {OrderProducts: [
+                  {Id: 124, ProductTotalDisplay: "$99.00"},
+                  {OrderProductId: "123", ProductTotalDisplay: "$1,485.00", UnitPriceDisplay: "$742.50", TotalPrice: 0}
+            ]}};
+      };
+      const readNative = async () => {fallbacks++; return "$50.00";};
+      let result = await pricing.resolve({job, canViewSales: true, fetchOrder, readNative});
+      assert.equal(result.amount, 1485);
+      assert.equal(result.source, "order");
+      assert.equal(requests, 1);
+      assert.equal(fallbacks, 0);
+      result = await pricing.resolve({job, canViewSales: true, fetchOrder: async () => ({OrderProductList: [{Id: 123, ProductTotalDisplay: "$0.00"}]}), readNative});
+      assert.equal(result.amount, 0);
+      assert.equal(result.source, "order");
+      assert.equal(fallbacks, 0);
+      result = await pricing.resolve({job, canViewSales: false, fetchOrder, readNative});
+      assert.equal(result, null);
+      assert.equal(requests, 1, "designers must not fetch pricing");
+      assert.equal(fallbacks, 0);
+});
+
+test("price falls back to the matching visible native total, not a queue zero or wrong line", async () => {
+      const ctx = vm.createContext({});
+      vm.runInContext(source("UI/UIContainer_Design2.js"), ctx);
+      const pricing = vm.runInContext("BoardItemPricing", ctx);
+      const job = {Id: 123, OrderId: 456, AccountId: 789, TotalPrice: 0};
+      let reads = 0;
+      const result = await pricing.resolve({job, canViewSales: true,
+            fetchOrder: async () => ({OrderProducts: [{Id: 124, ProductTotalDisplay: "$1,485.00"}, {Id: 123, TotalPrice: 0}]}),
+            readNative: async selected => {reads++; assert.equal(selected.Id, 123); return "$275.50";}});
+      assert.equal(result.amount, 275.50);
+      assert.equal(result.source, "native");
+      assert.equal(reads, 1);
+      const unavailable = {canViewSales: true, fetchOrder: async () => {throw Error("Denied");}, readNative: async () => null};
+      assert.equal(await pricing.resolve({job, ...unavailable}), null);
+      const oldQueue = await pricing.resolve({job: {...job, TotalPrice: 125}, ...unavailable});
+      assert.equal(oldQueue.amount, 125);
+      assert.equal(oldQueue.source, "queue");
+      assert.equal(pricing.parse(""), null);
+      assert.equal(pricing.parse("unavailable"), null);
+      assert.equal(pricing.parse("$2,400.75"), 2400.75);
+      assert.equal(pricing.parse("($24.50)"), -24.50);
+      assert.equal(pricing.parse("12abc"), null);
+      assert.equal(pricing.parse("$0.00"), 0);
+});
+
+test("native price fallback reads only the visible line-total span and cleans up", async () => {
+      const ctx = vm.createContext({});
+      let code = source("UI/UIContainer_Design2.js");
+      vm.runInContext(code, ctx);
+      const pricing = vm.runInContext("BoardItemPricing", ctx);
+      let removed = 0, observed = 0;
+      let span = {textContent: "$1,485.00", getClientRects: () => [{}]};
+      let frame = {style: {}, setAttribute() {}, remove() {removed++;},
+            contentWindow: {location: {pathname: "/DesignModule/DesignOrderView.aspx", href: "https://example.test/DesignModule/DesignOrderView.aspx?OrderId=456"},
+                  getComputedStyle: () => ({visibility: "visible"})},
+            contentDocument: {body: {}, getElementById(id) {
+                  assert.equal(id, "divProductPrice123");
+                  return {querySelector(selector) {
+                        assert.equal(selector, ":scope > span[data-bind*='ProductTotalDisplay']");
+                        return span;
+                  }};
+            }},
+            addEventListener(name, fn) {assert.equal(name, "load"); this.load = fn;}};
+      Object.assign(ctx, {URL, window: {location: {origin: "https://example.test"}},
+            document: {createElement: () => frame, body: {appendChild(node) {node.load();}}},
+            MutationObserver: class {constructor(fn) {} observe() {observed++;} disconnect() {}},
+            setTimeout: () => 1, clearTimeout() {}});
+      assert.equal(await pricing.readNative({Id: 123, OrderId: 456}), 1485);
+      assert.equal(observed, 1);
+      assert.equal(removed, 1);
+      // The native DOM's explicit visibility is the permission boundary for the fallback.
+      assert.match(code, /!total\.getClientRects\(\)\.length \|\| win\.getComputedStyle\(total\)\.visibility !== "visible"/);
+});
+
+test("invoice has a visible hoverable button and only the printer ring option is solid", () => {
+      let css = source("Styles/Styles_DesignBoard.css");
+      assert.match(css, /\.boardLightDragGhost\.UIContainer_Design \.jobBoardCardHeading > \.jobBoardInvoice\s*\{[^}]*background: #e8eef7 !important/);
+      assert.match(css, /\.boardLightStageContent \.jobBoardCardHeading > \.jobBoardInvoice:hover,[^{}]*\{[^}]*background: #285da5 !important/);
+      assert.match(css, /\.boardLightProofRing \.boardLightProofOption--print\s*\{[^}]*background: #285da5;[^}]*color: #fff;/);
+      assert.match(css, /\.boardLightProofRing \.boardLightProofOption--print svg\s*\{[^}]*filter: none/);
+      assert.match(css, /\.boardLightProofOverlay\s*\{[^}]*background: transparent/);
+      assert.match(source("UI/UIContainer_Design2.js"), /button\.classList\.add\("boardLightProofOption--" \+ option\.icon\)/);
 });

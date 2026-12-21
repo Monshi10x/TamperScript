@@ -512,6 +512,8 @@ class UIContainer_Design2 {
       #f_emailLoader;
       #f_productQty;
       #f_productQtyLoader;
+      #f_itemPrice;
+      #itemPriceRequest;
       #f_designer;
       #f_designerChip;
       #f_assignDesignerAllBtn;
@@ -689,6 +691,7 @@ class UIContainer_Design2 {
             Job Number*/
             this.#f_jobNoBtn = createLink("display: block; float: left; width: " + 80 + "px;height:" + 30 + "px; border:none;color:White;text-align:center;line-height:30px;min-height: 20px; margin: 0px 0px 0px 0px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;background-color:" + COLOUR.Black + ";", this.#jobObject.OrderInvoiceNumber, "/DesignModule/DesignOrderView.aspx?OrderId=" + this.#jobObject.OrderId, "_blank", this.#f_contentContainer);
             this.#f_jobNoBtn.classList.add("jobBoardInvoice");
+            this.#f_jobNoBtn.title = "Open order " + this.#jobObject.OrderInvoiceNumber;
             this.addHeadingButtons(this.#f_jobNoBtn);
             /*
             Item Number*/
@@ -818,9 +821,10 @@ class UIContainer_Design2 {
 
             //Item Price
             if(this.userCanSeeCosting) {
-                  let itemPrice = createInput_Infield("Item Price", this.#jobObject.TotalPrice, null, () => { }, inhouseDiv, false, null, {prefix: "$"});
-                  itemPrice[1].readOnly = true;
-                  itemPrice[0].classList.add("boardDetailPrice");
+                  this.#f_itemPrice = createInput_Infield("Item Price", "", null, () => { }, inhouseDiv, false, null, {prefix: "$"});
+                  this.#f_itemPrice[1].readOnly = true;
+                  this.#f_itemPrice[1].placeholder = "Loading…";
+                  this.#f_itemPrice[0].classList.add("boardDetailPrice");
             }
 
             /*
@@ -1117,6 +1121,7 @@ class UIContainer_Design2 {
             }
 
             this.onPopOut();
+            this.#refreshItemPrice();
             this.loadSecondaryFields();
       }
 
@@ -1126,6 +1131,33 @@ class UIContainer_Design2 {
             if(this.prePopOutState == true) this.Minimize(); else this.Maximize();//if was minimized before, restore to minimized
             this.allowHoverAnimations = true;
             this.onPopOutLeave();
+      }
+
+      async #refreshItemPrice() {
+            if(!this.userCanSeeCosting || !this.#f_itemPrice || this.#itemPriceRequest) return;
+            let input = this.#f_itemPrice[1];
+            input.value = "";
+            input.placeholder = "Loading…";
+            input.title = "Loading the order line total";
+            this.#itemPriceRequest = BoardItemPricing.resolve({
+                  job: this.#jobObject,
+                  canViewSales: this.userCanSeeCosting,
+                  fetchOrder: getOrderData,
+                  readNative: BoardItemPricing.readNative
+            });
+            try {
+                  let result = await this.#itemPriceRequest;
+                  if(!this.userCanSeeCosting) return;
+                  if(result) {
+                        input.value = result.amount.toFixed(2);
+                        input.title = result.source === "queue" ? "Queue price; the order line total is unavailable" : "Order line total";
+                  } else {
+                        input.placeholder = "Unavailable";
+                        input.title = "CoreBridge did not return a verified line total";
+                  }
+            } finally {
+                  this.#itemPriceRequest = null;
+            }
       }
 
       async loadSecondaryFields() {
@@ -1506,6 +1538,105 @@ class UIContainer_Design2 {
 
 }
 
+// The queue historically supplied TotalPrice but now sometimes returns zero.
+// Use the same order-view line total as CoreBridge's native ProductTotalDisplay.
+// Never substitute another line's price or an unverified queue zero.
+class BoardItemPricing {
+      static parse(value) {
+            if(typeof value === "number") return Number.isFinite(value) ? value : null;
+            if(typeof value !== "string") return null;
+            let text = value.trim();
+            let negative = /^\(.*\)$/.test(text);
+            if(negative) text = text.slice(1, -1).trim();
+            text = text.replace(/^(?:AUD\s*)?\$\s*/, "").replace(/^AUD\s+/, "");
+            if(!/^[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/.test(text)) return null;
+            let amount = Number(text.replaceAll(",", ""));
+            if(!Number.isFinite(amount) || (negative && amount < 0)) return null;
+            return negative ? -amount : amount;
+      }
+
+      static orderProduct(data, productId) {
+            let root = data?.d ?? data;
+            if(typeof root === "string") {
+                  try {root = JSON.parse(root);} catch (_) {return null;}
+            }
+            let products = Array.isArray(root) ? root : root?.OrderProducts ?? root?.OrderProductList;
+            if(!Array.isArray(products) || productId == null) return null;
+            return products.find(item => {
+                  let id = item?.OrderProductId ?? item?.OrderProductID ?? item?.Id;
+                  return id != null && String(id) === String(productId);
+            }) ?? null;
+      }
+
+      static async resolve({job, canViewSales, fetchOrder, readNative}) {
+            if(!canViewSales || !job || job.Id == null) return null;
+            try {
+                  let data = await fetchOrder(job.OrderId, job.AccountId);
+                  let product = this.orderProduct(data, job.Id);
+                  let display = this.parse(product?.ProductTotalDisplay);
+                  if(display != null) return {amount: display, source: "order"};
+                  let rawTotal = this.parse(product?.ProductTotal ?? product?.TotalPrice);
+                  if(rawTotal != null && rawTotal !== 0) return {amount: rawTotal, source: "order"};
+            } catch (_) {
+                  // The normal order view remains a read-only fallback for an authorised user.
+            }
+            try {
+                  let amount = this.parse(await readNative(job));
+                  if(amount != null) return {amount, source: "native"};
+            } catch (_) {}
+            let queueTotal = this.parse(job.TotalPrice);
+            return queueTotal != null && queueTotal !== 0 ? {amount: queueTotal, source: "queue"} : null;
+      }
+
+      static readNative(job) {
+            // Use the existing native Design Order View only if its API did not
+            // provide the line total. The direct child is ProductTotalDisplay;
+            // the nested tooltip contains the unit price and must not be used.
+            return new Promise(resolve => {
+                  let url = new URL("/DesignModule/DesignOrderView.aspx", window.location.origin);
+                  url.searchParams.set("OrderId", String(job.OrderId));
+                  let frame = document.createElement("iframe");
+                  frame.title = "Read order line total";
+                  frame.setAttribute("aria-hidden", "true");
+                  frame.tabIndex = -1;
+                  frame.style.cssText = "position:fixed;left:-16000px;top:0;width:1100px;height:850px;border:0;pointer-events:none;";
+                  let observer = null, timer = null, finished = false;
+                  let finish = value => {
+                        if(finished) return;
+                        finished = true;
+                        observer?.disconnect();
+                        clearTimeout(timer);
+                        frame.remove();
+                        resolve(value);
+                  };
+                  frame.addEventListener("load", () => {
+                        try {
+                              observer?.disconnect();
+                              let doc = frame.contentDocument;
+                              let win = frame.contentWindow;
+                              if(!doc?.body || win.location.pathname !== url.pathname || new URL(win.location.href).searchParams.get("OrderId") !== String(job.OrderId)) {
+                                    return finish(null);
+                              }
+                              let check = () => {
+                                    let total = doc.getElementById("divProductPrice" + job.Id)?.querySelector(":scope > span[data-bind*='ProductTotalDisplay']");
+                                    // Respect native CoreBridge pricing visibility. No hidden
+                                    // pricing text or unit-price tooltip is read.
+                                    if(!total || !total.getClientRects().length || win.getComputedStyle(total).visibility !== "visible") return;
+                                    let amount = BoardItemPricing.parse(total.textContent);
+                                    if(amount != null) finish(amount);
+                              };
+                              observer = new MutationObserver(check);
+                              observer.observe(doc.body, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["style", "class", "id"]});
+                              check();
+                        } catch (_) {finish(null);}
+                  });
+                  timer = setTimeout(() => finish(null), 12000);
+                  frame.src = url.href;
+                  document.body.appendChild(frame);
+            });
+      }
+}
+
 // The modern modal borrows the original interactive nodes: no duplicated controls,
 // no copied prices, no changed handlers. Restore the original DOM on every exit.
 class BoardExpandedLayout {
@@ -1720,6 +1851,7 @@ class BoardProofActions {
                   let button = document.createElement("button");
                   button.type = "button";
                   button.className = "boardLightProofOption";
+                  button.classList.add("boardLightProofOption--" + option.icon);
                   button.style.setProperty("--ring-x", Math.cos(angle) * 73 + "px");
                   button.style.setProperty("--ring-y", Math.sin(angle) * 73 + "px");
                   button.appendChild(this.#icon(option.icon));
