@@ -1,5 +1,11 @@
 
 class JobBoard {
+      // BACKEND APPEARANCE OPTION (applies to both Design and Production boards):
+      // "light" = modern colour lanes; "legacy" = original board and stage controls.
+      // Change this value and reload the board to switch styles.
+      static boardTheme = "light";
+
+      #isLightTheme = false;
       currentUser;
       #parentToAppendTo;
       #scrollableContainer;
@@ -18,6 +24,8 @@ class JobBoard {
             this.#scrollableContainer = document.createElement("div");
             this.#scrollableContainer.style = "display:flex;float:left;width:100vw;height:calc(100vh - 157px);background-color:" + COLOUR.DarkGrey + ";flex-wrap: nowrap;overflow: auto;overflow-x:scroll;margin-bottom:0px;";
             this.#scrollableContainer.classList.add("x-scrollable");
+            this.#isLightTheme = JobBoard.boardTheme === "light";
+            if(this.#isLightTheme) this.#scrollableContainer.classList.add("boardLightTheme");
             this.MakeSideScrollable(this.#scrollableContainer);
             this.#parentToAppendTo.appendChild(this.#scrollableContainer);
 
@@ -59,6 +67,7 @@ class JobBoard {
       CreateOptionsHeader() {
             this.optionsHeader = document.createElement("div");
             this.optionsHeader.style = "width:100%;height:75px;display:block;float: left;background-color:" + COLOUR.DarkGrey;
+            if(this.#isLightTheme) this.optionsHeader.classList.add("boardLightOptions");
 
             let existingJobBoard = document.querySelector("#MainContent");
             let existingJobBoardFooter = document.querySelector("#divFooterLogoWrapper");
@@ -122,6 +131,8 @@ class JobBoard {
             container.contentContainer.classList.add("x-scrollable");
             container.headingContainer.classList.add("x-scrollable");
 
+            if(this.#isLightTheme) this.#styleLightStage(container, colour);
+
             let _this = this;
             new Sortable(container.contentContainer, {
                   animation: 120,
@@ -151,6 +162,39 @@ class JobBoard {
             for(let x = 0; x < container.headingContainer.children.length; x++) {
                   container.headingContainer.children[x].classList.add("x-scrollable");
             }
+      }
+
+      #styleLightStage(container, colour) {
+            // Keep the real queue colour unchanged for drag-and-drop and CoreBridge saves;
+            // the lighter lane surface is purely a CSS presentation of that colour.
+            container.container.classList.add("boardLightStage");
+            container.container.style.setProperty("--board-stage-colour", colour);
+            container.headingContainer.classList.add("boardLightStageHeading");
+            container.contentContainer.classList.add("boardLightStageContent");
+
+            // Only the light theme hides the state-level minimize/pop-out buttons.
+            // The original card-level interactions are not affected.
+            for(let button of container.headingContainer.querySelectorAll(":scope > button")) {
+                  button.hidden = true;
+                  button.style.display = "none";
+            }
+
+            let count = document.createElement("span");
+            count.classList.add("boardLightStageCount");
+            count.title = "Total jobs in this stage (including filtered jobs)";
+            let updateCount = () => {
+                  let total = Array.from(container.contentContainer.children).filter((card) =>
+                        card.containerObject && card.classList.contains("UIContainer_Design")
+                  ).length;
+                  count.textContent = total;
+                  count.setAttribute("aria-label", total + " jobs in stage");
+            };
+            container.headingContainer.appendChild(count);
+            updateCount();
+
+            // Counts follow the real cards on initial load, drag/reorder and WIP changes.
+            // Watch only this lane's direct children, not every nested card mutation.
+            new MutationObserver(updateCount).observe(container.contentContainer, {childList: true});
       }
 
       #highlightedColumn = null;

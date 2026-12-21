@@ -617,6 +617,7 @@ class UIContainer_Design2 {
             /*
             Header*/
             this.#f_headingContainer = document.createElement("div");
+            this.#f_headingContainer.classList.add("jobBoardCardHeading");
             this.#f_headingContainer.style = "width:100%;height:" + this.#headingContainer_Height + "px;box-sizing:border-box;";
 
             this.#f_headingContainer.addEventListener("click", (e) => {
@@ -628,6 +629,7 @@ class UIContainer_Design2 {
             /*
             Customer Name*/
             this.#f_customerNameHeadingContainer = document.createElement("div");
+            this.#f_customerNameHeadingContainer.classList.add("jobBoardCardCustomer");
             this.#f_customerNameHeadingContainer.style = "width:100%;height:" + this.#customerNameHeadingContainer_Height + "px;box-sizing:border-box;";
             this.#f_container.appendChild(this.#f_customerNameHeadingContainer);
 
@@ -644,6 +646,7 @@ class UIContainer_Design2 {
             /*
             Job Name*/
             this.#f_jobNameHeadingContainer = document.createElement("div");
+            this.#f_jobNameHeadingContainer.classList.add("jobBoardCardProduct");
             this.#f_jobNameHeadingContainer.style = "width:100%;height:" + this.#jobNameHeadingContainer_Height + "px;box-sizing:border-box;";
             this.#f_container.appendChild(this.#f_jobNameHeadingContainer);
 
@@ -677,15 +680,18 @@ class UIContainer_Design2 {
             /*
             Job Number*/
             this.#f_jobNoBtn = createLink("display: block; float: left; width: " + 80 + "px;height:" + 30 + "px; border:none;color:White;text-align:center;line-height:30px;min-height: 20px; margin: 0px 0px 0px 0px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;background-color:" + COLOUR.Black + ";", this.#jobObject.OrderInvoiceNumber, "/DesignModule/DesignOrderView.aspx?OrderId=" + this.#jobObject.OrderId, "_blank", this.#f_contentContainer);
+            this.#f_jobNoBtn.classList.add("jobBoardInvoice");
             this.addHeadingButtons(this.#f_jobNoBtn);
             /*
             Item Number*/
             this.#f_itemNoBtn = createLink("display: block; float: left; width: " + 40 + "px;height:" + 30 + "px; border:none;color:White;text-align:center;line-height:30px;min-height: 20px; margin: 0px 0px 0px 0px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;background-color:" + COLOUR.DarkGrey, this.#jobObject.LineItemOrder + "/" + this.#jobObject.TotalProductsInOrder, "/DesignModule/DesignProductEdit.aspx?OrderProductId=" + this.#jobObject.Id + "&OrderId=" + this.#jobObject.OrderId, "_blank", this.#f_contentContainer);
+            this.#f_itemNoBtn.classList.add("jobBoardItemIndex");
             this.addHeadingButtons(this.#f_itemNoBtn);
             /*
             Open In Sales*/
             if(this.userCanSeeCosting) {
                   this.#f_openInSalesBtn = createLink("display: block; float: left; width: " + 30 + "px;height:" + 30 + "px; border:none;color:White;text-align:center;line-height:30px;min-height: 20px; margin: 0px 0px 0px 0px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;background-color:" + COLOUR.Blue + ";cursor: pointer;font-size:13px;text-align:center;line-height:30px;", "S", "/SalesModule/Orders/Order.aspx?OrderId=" + this.#jobObject.OrderId, "new window", this.#f_contentContainer);
+                  this.#f_openInSalesBtn.classList.add("jobBoardSales");
                   this.addHeadingButtons(this.#f_openInSalesBtn);
             }
 
@@ -701,6 +707,7 @@ class UIContainer_Design2 {
                   this.#f_proofLink = createLink("display: block; float: right; width: 30px; background-color: " + COLOUR.White + "; color:white;min-height: 30px; margin: 0px; border:0px solid " + COLOUR.Blue + ";cursor: pointer;font-size:10px;text-align:center;line-height:30px;", "", "../../ShowImage.aspx?LoadLocalProof=" + encodeURIComponent(proofFileName), "new window", this.#f_contentContainer);
                   this.#f_proofLink.style.backgroundImage = "url(/Themes/Images/icon_view_proof.png)";
                   this.#f_proofLink.style.cssText += "background-repeat: no-repeat;background-size:100%;background-position:center center";
+                  this.#f_proofLink.classList.add("jobBoardProof");
                   this.addHeadingButtons(this.#f_proofLink);
             }
             /*
@@ -1474,6 +1481,7 @@ class UIContainer_Design2 {
       createDesignerChip({label, colour}) {
             let chip = document.createElement("div");
             chip.innerText = label;
+            chip.classList.add("jobBoardDesigner");
             chip.style = "display: block; float: left; height: 22px; border:none; padding: 2px 14px; color:white; font-size:10px; font-weight:600; line-height:22px; margin: 2px 0px 0px 6px; background-color:" + colour + "; border-radius: 999px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;";
             return chip;
       }
