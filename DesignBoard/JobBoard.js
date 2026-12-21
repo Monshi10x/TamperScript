@@ -25,11 +25,34 @@ class JobBoard {
             this.#scrollableContainer.style = "display:flex;float:left;width:100vw;height:calc(100vh - 157px);background-color:" + COLOUR.DarkGrey + ";flex-wrap: nowrap;overflow: auto;overflow-x:scroll;margin-bottom:0px;";
             this.#scrollableContainer.classList.add("x-scrollable");
             this.#isLightTheme = JobBoard.boardTheme === "light";
-            if(this.#isLightTheme) this.#scrollableContainer.classList.add("boardLightTheme");
+            if(this.#isLightTheme) {
+                  this.#scrollableContainer.classList.add("boardLightTheme");
+                  JobBoard.#loadLightFonts();
+            }
             this.MakeSideScrollable(this.#scrollableContainer);
             this.#parentToAppendTo.appendChild(this.#scrollableContainer);
 
             this.CreateOptionsHeader();
+      }
+
+      static #fontsLoaded = false;
+
+      static #loadLightFonts() {
+            if(this.#fontsLoaded || typeof GM_getResourceURL !== "function" || typeof GM_addStyle !== "function") return;
+            // Installation-cached fonts avoid runtime requests to Google while
+            // designers work. Keep the legacy board on its original typeface.
+            let faces = [];
+            for(let weight of [400, 500, 600, 700]) {
+                  try {
+                        let url = GM_getResourceURL("BoardPoppins" + weight);
+                        if(url) faces.push('@font-face {font-family:"Board Poppins";font-weight:' + weight +
+                              ';font-style:normal;font-display:swap;src:url(' + JSON.stringify(url) + ') format("woff2");}');
+                  } catch(error) {
+                        console.warn("Board Poppins font " + weight + " not available:", error);
+                  }
+            }
+            if(faces.length) GM_addStyle(faces.join("\n"));
+            this.#fontsLoaded = true;
       }
 
       MakeSideScrollable(slider) {

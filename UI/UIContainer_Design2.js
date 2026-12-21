@@ -1530,15 +1530,15 @@ class UIContainer_Design2 {
 // Shared by Design and Production cards. Keep the long-press controls opt-in
 // to the light board; ordinary proof clicks and the legacy template still work.
 class BoardProofActions {
-      static holdDuration = 2000;
+      static holdDuration = 1000;
       static #activeMenu = null;
-      static #pdfRenderer = null;
+      static #printQueue = Promise.resolve();
 
       static bind(link, proofUrl) {
             let isModern = () => Boolean(link.closest(".boardLightStageContent"));
             // Some cards are constructed before being appended to a lane.
             if(!isModern() && !(typeof JobBoard !== "undefined" && JobBoard.boardTheme === "light")) return;
-            link.title = "View proof (hold 2 seconds for options)";
+            link.title = "View proof (hold 1 second for options)";
             let timer = null;
             let pressed = null;
             let suppressClick = false;
@@ -1673,9 +1673,8 @@ class BoardProofActions {
                   button.style.setProperty("--ring-x", Math.cos(angle) * 73 + "px");
                   button.style.setProperty("--ring-y", Math.sin(angle) * 73 + "px");
                   button.appendChild(this.#icon(option.icon));
-                  let label = document.createElement("span");
-                  label.textContent = option.label;
-                  button.appendChild(label);
+                  button.setAttribute("aria-label", option.label);
+                  button.title = option.label;
                   button.onclick = () => {
                         close({restoreFocus: false});
                         option.action();
@@ -1706,51 +1705,17 @@ class BoardProofActions {
                   renderScale: scale * 300 / 25.4};
       }
 
-      static async #getPdfRenderer() {
-            // The pinned module and worker are cached by Tampermonkey at install
-            // time. No customer proof leaves CoreBridge or goes to a PDF service.
-            if(!this.#pdfRenderer) {
-                  this.#pdfRenderer = (async () => {
-                        let module = GM_getResourceText("BoardProofPdfModule");
-                        let worker = GM_getResourceText("BoardProofPdfWorker");
-                        if(!module || !worker) throw new Error("The PDF resources are missing. Update the board userscript.");
-                        let moduleUrl = URL.createObjectURL(new Blob([module], {type: "text/javascript"}));
-                        let workerUrl = URL.createObjectURL(new Blob([worker], {type: "text/javascript"}));
-                        try {
-                              let renderer = await import(moduleUrl);
-                              renderer.GlobalWorkerOptions.workerSrc = workerUrl;
-                              return renderer;
-                        } catch(error) {
-                              URL.revokeObjectURL(workerUrl);
-                              throw error;
-                        } finally {
-                              URL.revokeObjectURL(moduleUrl);
-                        }
-                  })().catch((error) => {
-                        this.#pdfRenderer = null;
-                        throw error;
-                  });
-            }
-            return this.#pdfRenderer;
-      }
-
       static #printCss = `
             @page proofPortrait {size: A4 portrait; margin: 0;}
             @page proofLandscape {size: A4 landscape; margin: 0;}
             * {box-sizing: border-box;}
-            body {margin: 0; background: #eef2f7; color: #23344b; font: 14px Arial, sans-serif;}
-            .toolbar {display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 20px; background: white; border-bottom: 1px solid #b8c3d0;}
-            .toolbar button, .toolbar a {font: 600 14px Arial,sans-serif; border: 1px solid #b8c3d0; padding: 10px 16px; border-radius: 7px; cursor: pointer; color: #23436b; background: white; text-decoration: none;}
-            .toolbar button {background: #23436b; color: white;}
-            .toolbar button:disabled {opacity: .5; cursor: default;}
-            .toolbar p {margin: 0; flex: 1 1 180px;}
+            body {margin: 0; background: white;}
             .sheet {page: proofPortrait; width: 209.7mm; height: 296.7mm; background: white; padding: 8mm; display: flex; justify-content: center; align-items: center; margin: 15px auto; box-shadow: 0 3px 12px #5673; break-after: page;}
             .sheet.landscape {page: proofLandscape; width: 296.7mm; height: 209.7mm;}
             .sheet:last-child {break-after: auto;}
             .sheet canvas, .sheet img {display: block; flex: 0 0 auto; max-width: 100%; max-height: 100%; object-fit: contain;}
             @media print {
                   html, body {background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact;}
-                  .toolbar {display: none !important;}
                   .sheet {margin: 0; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact;}
             }
       `;
@@ -1764,50 +1729,72 @@ class BoardProofActions {
             pages.appendChild(sheet);
       }
 
-      static async printProof(proofUrl) {
-            // Reserve the popup synchronously during the actual menu click.
-            // Printing is intentionally through Chrome's dialog, not silent.
+      static printProof(proofUrl) {
+            // Queue print jobs, so rapid successive selections do not start
+            // two simultaneous Chrome print requests.
+            let run = this.#printQueue.then(() => this.#printProofNow(proofUrl));
+            this.#printQueue = run.catch(() => {});
+            return run;
+      }
+
+      static #notify(message, error = false) {
+            let notice = document.createElement("div");
+            notice.className = "boardLightPrintNotice" + (error ? " boardLightPrintError" : "");
+            notice.setAttribute("role", error ? "alert" : "status");
+            notice.textContent = message;
+            document.body.appendChild(notice);
+            setTimeout(() => notice.remove(), error ? 12000 : 2600);
+      }
+
+      static async #printProofNow(proofUrl) {
             let sourceUrl = new URL(proofUrl, window.location.href);
             if(sourceUrl.origin !== new URL(window.location.href).origin) return;
-            let popup = window.open("", "_blank", "width=1100,height=850,scrollbars=yes");
-            if(!popup) {window.alert("Allow pop-ups for this board to print proofs."); return;}
-            let doc = popup.document;
-            doc.title = "Proof — A4 colour";
-            let style = doc.createElement("style");
-            style.textContent = this.#printCss;
-            doc.head.appendChild(style);
-            let toolbar = doc.createElement("div");
-            toolbar.className = "toolbar";
-            let printButton = doc.createElement("button");
-            printButton.type = "button";
-            printButton.textContent = "Print A4 colour";
-            printButton.disabled = true;
-            printButton.onclick = () => {popup.focus(); popup.print();};
-            let original = doc.createElement("a");
-            original.href = sourceUrl.href;
-            original.textContent = "Open original proof";
-            let status = doc.createElement("p");
-            status.textContent = "Preparing A4 colour proof…";
-            toolbar.append(printButton, original, status);
-            doc.body.appendChild(toolbar);
-            let pages = doc.createElement("main");
-            doc.body.appendChild(pages);
-
+            let frame = null;
             let loadingTask = null;
             let imageUrl = null;
+            let rendered = false;
+            let cleanupTimer = null;
+
+            let cleanup = () => {
+                  clearTimeout(cleanupTimer);
+                  frame?.remove();
+                  frame = null;
+                  if(imageUrl) {URL.revokeObjectURL(imageUrl); imageUrl = null;}
+            };
+
             try {
-                  // Only the already-authorised same-origin proof route is fetched.
-                  let response = await fetch(original.href, {credentials: "same-origin"});
+                  this.#notify("Preparing A4 colour proof…");
+                  // A same-origin HTML print frame avoids popup blockers, the
+                  // Chrome PDF viewer, and prohibited Blob-module imports.
+                  frame = document.createElement("iframe");
+                  frame.title = "Proof — A4 colour";
+                  frame.setAttribute("aria-hidden", "true");
+                  frame.tabIndex = -1;
+                  frame.style.cssText = "position:fixed;left:-16000px;top:0;width:1100px;height:850px;border:0;pointer-events:none;";
+                  document.body.appendChild(frame);
+                  let doc = frame.contentDocument;
+                  let printWindow = frame.contentWindow;
+                  if(!doc?.body || !printWindow) throw new Error("Could not create the print frame");
+                  doc.title = "Proof — A4 colour";
+                  let style = doc.createElement("style");
+                  style.textContent = this.#printCss;
+                  doc.head.appendChild(style);
+                  let pages = doc.createElement("main");
+                  doc.body.appendChild(pages);
+
+                  // Only the existing, same-origin CoreBridge proof is fetched.
+                  let response = await fetch(sourceUrl.href, {credentials: "same-origin"});
                   if(!response.ok) throw new Error("Proof could not be loaded (" + response.status + ")");
                   let data = new Uint8Array(await response.arrayBuffer());
                   let mime = response.headers.get("content-type") || "";
                   if(new TextDecoder().decode(data.subarray(0, 5)) === "%PDF-") {
-                        let renderer = await this.#getPdfRenderer();
-                        loadingTask = renderer.getDocument({data, ownerDocument: doc, isEvalSupported: false, useSystemFonts: true});
+                        if(typeof BoardProofPdf === "undefined" || typeof BoardProofPdfWorker === "undefined")
+                              throw new Error("PDF renderer not loaded. Update the board userscript launcher.");
+                        loadingTask = BoardProofPdf.getDocument({data, ownerDocument: doc,
+                              isEvalSupported: false, useWasm: false, useSystemFonts: true, useWorkerFetch: false});
                         let pdf = await loadingTask.promise;
+                        if(!pdf.numPages) throw new Error("Proof contains no pages");
                         for(let i = 1; i <= pdf.numPages; i++) {
-                              if(popup.closed) return;
-                              status.textContent = "Preparing page " + i + " of " + pdf.numPages + "…";
                               let page = await pdf.getPage(i);
                               let natural = page.getViewport({scale: 1});
                               let layout = this.pageLayout(natural.width, natural.height);
@@ -1815,7 +1802,7 @@ class BoardProofActions {
                               let canvas = doc.createElement("canvas");
                               canvas.width = Math.ceil(viewport.width);
                               canvas.height = Math.ceil(viewport.height);
-                              await page.render({canvasContext: canvas.getContext("2d"), viewport,
+                              await page.render({canvas, canvasContext: canvas.getContext("2d"), viewport,
                                     background: "#ffffff", intent: "print"}).promise;
                               this.#addSheet(doc, pages, layout, canvas);
                               page.cleanup();
@@ -1829,25 +1816,27 @@ class BoardProofActions {
                   } else {
                         throw new Error("The server did not return a printable proof file.");
                   }
-                  if(popup.closed) return;
-                  printButton.disabled = false;
-                  status.textContent = "A4 · Colour · Fit to page. Confirm A4 and Colour in the printer dialog.";
-                  // Layout must have completed before Chrome creates print preview.
-                  await new Promise(resolve => popup.requestAnimationFrame(() => popup.requestAnimationFrame(resolve)));
-                  if(!popup.closed) {popup.focus(); popup.print();}
+
+                  // Render every page before submitting exactly one print call.
+                  // Chrome's SilentPrintingEnabled policy can bypass its dialog;
+                  // without that policy the same call opens normal print preview.
+                  await new Promise(resolve => {
+                        let timer = setTimeout(resolve, 500);
+                        window.requestAnimationFrame(() => {clearTimeout(timer); resolve();});
+                  });
+                  printWindow.addEventListener("afterprint", () => setTimeout(cleanup, 2000), {once: true});
+                  printWindow.print();
+                  rendered = true;
+                  this.#notify("Proof sent to Chrome printing.");
+                  // Some drivers are slow to dispatch afterprint; keep the frame
+                  // long enough for the job, while ensuring it cannot leak forever.
+                  cleanupTimer = setTimeout(cleanup, 600000);
             } catch(error) {
-                  console.error("Proof print preparation failed:", error);
-                  if(!popup.closed) {
-                        pages.replaceChildren();
-                        status.textContent = "Could not prepare the A4 proof. Open the original proof and choose A4, Colour and Fit to page in the printer dialog.";
-                  }
+                  console.error("Proof printing failed:", error);
+                  this.#notify("Could not print proof: " + (error?.message || error), true);
             } finally {
                   if(loadingTask) await loadingTask.destroy().catch(() => {});
-                  // The image URL must remain available while the preview is open.
-                  if(imageUrl) {
-                        if(popup.closed) URL.revokeObjectURL(imageUrl);
-                        else popup.addEventListener("pagehide", () => URL.revokeObjectURL(imageUrl), {once: true});
-                  }
+                  if(!rendered) cleanup();
             }
       }
 }

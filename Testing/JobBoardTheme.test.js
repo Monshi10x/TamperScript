@@ -331,17 +331,17 @@ function setupProofActions({modern = true} = {}) {
       return {actions, classes, attrs, link, fire, advance, counts: () => ({menus, clicks})};
 }
 
-test("short proof clicks still open the existing viewer; two-second hold opens ring without viewer", () => {
+test("short proof clicks still open the existing viewer; one-second hold opens ring without viewer", () => {
       let {fire, advance, counts, classes} = setupProofActions();
       fire("pointerdown");
       assert.ok(classes.has("boardProofHolding"));
-      advance(1999);
+      advance(999);
       assert.deepEqual(counts(), {menus: 0, clicks: 0});
       fire("pointerup");
       fire("click");
       assert.deepEqual(counts(), {menus: 0, clicks: 1});
       fire("pointerdown");
-      advance(2000);
+      advance(1000);
       fire("pointerup");
       fire("click");
       assert.deepEqual(counts(), {menus: 1, clicks: 1});
@@ -356,17 +356,17 @@ test("movement, cancellation and legacy theme cannot accidentally open a proof r
       let {fire, advance, counts} = setupProofActions();
       fire("pointerdown");
       fire("pointermove", {clientX: 30});
-      advance(2000);
+      advance(1000);
       fire("pointerdown");
       fire("pointercancel");
-      advance(2000);
+      advance(1000);
       fire("pointerdown");
       fire("pointerleave");
-      advance(2000);
+      advance(1000);
       assert.deepEqual(counts(), {menus: 0, clicks: 0});
       let legacy = setupProofActions({modern: false});
       legacy.fire("pointerdown");
-      legacy.advance(2000);
+      legacy.advance(1000);
       legacy.fire("pointerup");
       legacy.fire("click");
       assert.deepEqual(legacy.counts(), {menus: 0, clicks: 1});
@@ -398,10 +398,11 @@ test("the ring has an extensible Print action, keyboard access and A4 no-crop la
       assert.match(proofCode, /@page proofLandscape \{size: A4 landscape/);
       assert.match(proofCode, /print-color-adjust: exact/);
       assert.match(proofCode, /isEvalSupported: false/);
-      assert.match(proofCode, /popup\.print\(\)/);
+      assert.match(proofCode, /printWindow\.print\(\)/);
       for(let launcher of ["TamperStartDesign.js", "TamperStartDesign_Work.js", "TamperStartProduction.js", "TamperStartProduction_Work.js"]) {
-            assert.match(source(launcher), /BoardProofPdfModule https:\/\/cdn\.jsdelivr\.net\/npm\/pdfjs-dist@4\.10\.38\/build\/pdf\.min\.mjs/);
-            assert.match(source(launcher), /BoardProofPdfWorker https:\/\/cdn\.jsdelivr\.net\/npm\/pdfjs-dist@4\.10\.38\/build\/pdf\.worker\.min\.mjs/);
+            assert.match(source(launcher), /Vendor[\\/]BoardPdf[\\/]pdf-worker\.js/);
+            assert.match(source(launcher), /Vendor[\\/]BoardPdf[\\/]pdf\.js/);
+            for(let weight of [400, 500, 600, 700]) assert.match(source(launcher), new RegExp("BoardPoppins" + weight + " https://fonts.gstatic.com/"));
       }
 });
 test("light card heading actions animate on hover, ring is fixed above scrolling lanes", () => {
@@ -409,71 +410,78 @@ test("light card heading actions animate on hover, ring is fixed above scrolling
       assert.match(css, /\.boardLightStageContent \.jobBoardCardHeading > a:hover,[^{}]*\{[^}]*transform:\s*translateY\(-1px\) scale\(1\.05\)/);
       assert.match(css, /\.boardLightProofOverlay\s*\{[^}]*position:\s*fixed/);
       assert.match(css, /\.boardLightProofRing\s*\{[^}]*animation:\s*boardLightProofRingIn/);
+      assert.match(css, /\.boardLightProofOverlay\s*\{[^}]*background:\s*transparent/);
+      assert.match(css, /\.boardLightProofRing\s*\{[^}]*background:\s*transparent[^}]*box-shadow:\s*none/);
+      assert.match(css, /\.boardLightProofRing button\s*\{[^}]*background:\s*transparent/);
+      assert.match(css, /boardLightProofHold 1s/);
+      assert.match(css, /font-family: "Board Poppins", Poppins, Arial, sans-serif !important/);
 });
 
-test("print prepares every PDF page before opening Chrome print, with original-proof fallback on error", async () => {
+test("printing renders every PDF page in an offscreen frame, calls print once, and never prints on a load error", async () => {
       class Element {
             constructor(tag) {this.tag = tag; this.children = []; this.style = {};}
-            appendChild(child) {this.children.push(child); return child;}
+            appendChild(child) {this.children.push(child); child.parentNode = this; return child;}
             append(...children) {children.forEach(child => this.appendChild(child));}
-            replaceChildren() {this.children = [];}
+            setAttribute() {}
             getContext() {return {};}
+            remove() {if(this.parentNode) this.parentNode.children = this.parentNode.children.filter(c => c !== this);}
       }
-      function createPopup() {
+      function makeFrame() {
+            let frame = new Element("iframe");
             let doc = {head: new Element("head"), body: new Element("body"), createElement: tag => new Element(tag)};
             let prints = 0;
-            let popup = {document: doc, closed: false, requestAnimationFrame: callback => callback(), focus() {},
-                  print() {prints++;},
-                  addEventListener() {}};
-            return {doc, popup, prints: () => prints};
+            frame.contentDocument = doc;
+            frame.contentWindow = {print() {prints++;}, addEventListener() {}};
+            return {frame, doc, prints: () => prints};
       }
-      let active = createPopup();
+      let active = makeFrame();
       let requests = [];
       let successful = true;
-      const moduleSource = `
-            export const GlobalWorkerOptions = {};
-            export function getDocument({data, isEvalSupported}) {
-                  if(isEvalSupported !== false || data[0] !== 37) throw new Error("Incorrect load settings");
-                  const sizes = [[595, 842], [842, 595]];
-                  return {
-                        promise: Promise.resolve({numPages: sizes.length, async getPage(i) {
-                              const [w,h] = sizes[i-1];
-                              return {getViewport({scale}) {return {width:w*scale,height:h*scale};},
-                                    render({intent}) {if(intent !== "print") throw new Error("Expected print render"); return {promise:Promise.resolve()};},
-                                    cleanup() {}};
-                        }}), destroy: async () => {}
-                  };
-            }`;
-      class FakeBlob {constructor(parts) {this.parts = parts;}}
-      class TestURL extends URL {
-            static createObjectURL(blob) {return "data:text/javascript," + encodeURIComponent(blob.parts.join(" "));}
-            static revokeObjectURL() {}
-      }
+      let body = new Element("body");
+      const renderer = {
+            getDocument({data, isEvalSupported, useWasm}) {
+                  assert.equal(isEvalSupported, false);
+                  assert.equal(useWasm, false);
+                  assert.equal(data[0], 37);
+                  let sizes = [[595, 842], [842, 595]];
+                  return {promise: Promise.resolve({numPages: sizes.length, async getPage(i) {
+                        let [w,h] = sizes[i-1];
+                        return {getViewport({scale}) {return {width:w*scale,height:h*scale};},
+                              render({intent}) {assert.equal(intent, "print"); return {promise:Promise.resolve()};},
+                              cleanup() {}};
+                  }}), destroy: async () => {}};
+            }
+      };
+      let notices = [];
       const context = vm.createContext({
-            window: {open: () => active.popup, location: {href: "https://example.test/DesignModule/Queue.aspx"}},
-            console: {error() {}}, TextDecoder, URL: TestURL, Blob: FakeBlob,
-            GM_getResourceText: name => name === "BoardProofPdfModule" ? moduleSource : "export {};",
+            document: {body, createElement(tag) {if(tag === "iframe") return active.frame; let e = new Element(tag); if(tag === "div") notices.push(e); return e;}},
+            window: {location: {href: "https://example.test/DesignModule/Queue.aspx"}, requestAnimationFrame: callback => callback()},
+            console: {error() {}}, TextDecoder, URL, BoardProofPdf: renderer, BoardProofPdfWorker: {},
+            setTimeout() {return 1;}, clearTimeout() {},
             fetch: async (url, options) => {
                   requests.push({url, credentials: options.credentials});
                   return {ok: successful, status: successful ? 200 : 404, headers: {get: () => "application/pdf"},
                         arrayBuffer: async () => new TextEncoder().encode("%PDF-").buffer};
             }
       });
-      vm.runInContext(source("UI/UIContainer_Design2.js"), context, {importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER});
+      vm.runInContext(source("UI/UIContainer_Design2.js"), context);
       let actions = vm.runInContext("BoardProofActions", context);
       await actions.printProof("../ShowImage.aspx?LoadLocalProof=example.pdf");
       assert.deepEqual(requests, [{url: "https://example.test/ShowImage.aspx?LoadLocalProof=example.pdf", credentials: "same-origin"}]);
-      let [toolbar, pages] = active.doc.body.children;
+      let [pages] = active.doc.body.children;
       assert.equal(pages.children.length, 2);
       assert.equal(pages.children[0].className, "sheet");
       assert.equal(pages.children[1].className, "sheet landscape");
       assert.ok(pages.children.every(sheet => sheet.children[0].width > 0));
-      assert.equal(toolbar.children[0].disabled, false);
       assert.equal(active.prints(), 1);
-      active = createPopup();
+      assert.ok(notices.some(n => n.textContent === "Proof sent to Chrome printing."));
+      active = makeFrame();
       successful = false;
       await actions.printProof("../ShowImage.aspx?LoadLocalProof=example.pdf");
       assert.equal(active.prints(), 0);
-      assert.equal(active.doc.body.children[0].children[0].disabled, true);
-      assert.equal(active.doc.body.children[0].children[1].textContent, "Open original proof");
+      assert.ok(!body.children.includes(active.frame));
+      assert.ok(notices.some(n => n.textContent.includes("Proof could not be loaded (404)")));
+      let before = requests.length;
+      await actions.printProof("https://other.example/proof.pdf");
+      assert.equal(requests.length, before, "do not fetch proofs from arbitrary origins");
 });

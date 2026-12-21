@@ -71,7 +71,7 @@
       position: fixed;
       inset: 0;
       z-index: 2147483000;
-      background: rgba(24, 39, 58, .12);
+      background: transparent;
       animation: boardLightProofFadeIn .16s ease-out both;
 }
 .boardLightProofRing {
@@ -79,10 +79,10 @@
       width: 158px;
       height: 158px;
       transform: translate(-50%, -50%);
-      border: 1px solid #b8c3d0;
+      border: 0;
       border-radius: 50%;
-      background: rgba(250, 252, 255, .97);
-      box-shadow: 0 9px 30px rgba(15, 23, 42, .21), inset 0 0 0 1px rgba(15, 23, 42, .04);
+      background: transparent;
+      box-shadow: none;
       animation: boardLightProofRingIn .24s cubic-bezier(.2, .8, .2, 1) both;
 }
 .boardLightProofRing button {
@@ -95,27 +95,27 @@
       align-items: center;
       justify-content: center;
       padding: 0;
-      border: 1px solid #c8d1de;
+      border: 0;
       border-radius: 50%;
-      background: #fff;
+      background: transparent;
       color: #23436b;
       box-sizing: border-box;
       cursor: pointer;
-      font: 600 11px/1.1 Arial, sans-serif;
+      font: 600 11px/1.1 "Board Poppins", Poppins, Arial, sans-serif;
       transition: background .15s ease, color .15s ease, box-shadow .15s ease;
 }
 .boardLightProofRing button:hover,
 .boardLightProofRing button:focus-visible {
-      background: #23436b;
-      color: #fff;
-      box-shadow: 0 3px 10px rgba(35, 67, 107, .3);
-      outline: none;
+      background: rgba(255, 255, 255, .85);
+      color: #152a46;
+      outline: 1px solid rgba(35, 67, 107, .22);
 }
 .boardLightProofRing svg {
-      width: 22px;
-      height: 22px;
+      width: 27px;
+      height: 27px;
       flex: 0 0 auto;
       pointer-events: none;
+      filter: drop-shadow(0 0 1px white) drop-shadow(0 0 2px white);
 }
 .boardLightProofRing .boardLightProofClose {
       width: 40px;
@@ -153,6 +153,32 @@
       to {outline-color: #23436b; box-shadow: 0 0 0 4px rgba(35, 67, 107, .12);}
 }
 
+/* The host page and legacy board keep their existing typefaces. */
+.boardLightTheme, .boardLightOptions,
+.boardLightDragGhost.UIContainer_Design, .boardLightProofRing,
+.boardLightStageHeading > h3, .boardLightStageCount,
+.boardLightOptions :is(p, label, input, select, textarea),
+.boardLightStageContent .jobBoardCardHeading > *,
+.boardLightStageContent :is(.jobBoardCardCustomer, .jobBoardCardProduct) > h3,
+.boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > *,
+.boardLightDragGhost.UIContainer_Design :is(.jobBoardCardCustomer, .jobBoardCardProduct) > h3 {
+      font-family: "Board Poppins", Poppins, Arial, sans-serif !important;
+}
+.boardLightPrintNotice {
+      position: fixed;
+      z-index: 2147483001;
+      right: 24px;
+      bottom: 24px;
+      max-width: 380px;
+      padding: 12px 18px;
+      background: #23436b;
+      color: white;
+      font: 500 13px/1.5 "Board Poppins", Poppins, Arial, sans-serif;
+      border-radius: 9px;
+      box-shadow: 0 4px 14px #17233433;
+}
+.boardLightPrintNotice.boardLightPrintError {background: #a62c35;}
+
 /* Modern colour lanes (JobBoard.boardTheme = "light").
    Every selector is opt-in; no legacy or native CoreBridge queue styles are replaced. */
 .boardLightOptions {
@@ -175,7 +201,7 @@
       width: 100% !important;
       gap: 8px;
       padding: 10px 8px;
-      font-family: Arial, sans-serif;
+      font-family: "Board Poppins", Poppins, Arial, sans-serif;
 }
 .boardLightTheme > .boardLightStage {
       flex: 1 0 320px !important;
@@ -493,5 +519,5 @@
 .boardLightStageContent .jobBoardCardHeading > .jobBoardProof.boardProofHolding {
       outline: 2px solid #8da7c6;
       outline-offset: 2px;
-      animation: boardLightProofHold 2s linear both;
+      animation: boardLightProofHold 1s linear both;
 }
