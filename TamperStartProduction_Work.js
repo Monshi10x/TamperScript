@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Production Board v2
 // @namespace    http://tampermonkey.net/
-// @version      2.8131
+// @version      2.8141
 // @description  try to take over the world!
 // @author       You
 // @match        https://sar10686.corebridge.net/ProductionModule/WipQueue.aspx
@@ -20,8 +20,8 @@
 // @grant        window.onurlchange
 // @grant        GM_getResourceText
 // @grant        GM_getResourceURL
-// @updateURL    file:\\C:\Users\Tristan PC\Documents\TamperScript\TamperStartProduction.js
-// @downloadURL  file:\\C:\Users\Tristan PC\Documents\TamperScript\TamperStartProduction.js
+// @updateURL    file:\\C:\Users\Tristan PC\Documents\TamperScript\TamperStartProduction_Work.js
+// @downloadURL  file:\\C:\Users\Tristan PC\Documents\TamperScript\TamperStartProduction_Work.js
 // @resource     BoardPoppins400 https://fonts.gstatic.com/s/poppins/v24/pxiEyp8kv8JHgFVrJJfecg.woff2
 // @resource     BoardPoppins500 https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLGT9Z1xlFQ.woff2
 // @resource     BoardPoppins600 https://fonts.gstatic.com/s/poppins/v24/pxiByp8kv8JHgFVrLEj6Z1xlFQ.woff2

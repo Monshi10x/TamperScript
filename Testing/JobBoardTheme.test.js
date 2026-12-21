@@ -603,3 +603,23 @@ test("expanded UI depth, responsive layout and SVG proof style stay scoped to th
       assert.match(modern, /@media \(max-width: 900px\)[^]*?grid-template-columns: minmax\(0, 1fr\)/);
       assert.match(source("UI/UIContainer_Design2.js"), /link\.closest\("\.boardLightStageContent, \.boardLightExpandedModal"\)/);
 });
+
+
+test("board launchers load the PDF worker and renderer before the board card from the same source", () => {
+      for(let p of ["TamperStartDesign.js", "TamperStartDesign_Work.js", "TamperStartProduction.js", "TamperStartProduction_Work.js"]) {
+            let code = source(p);
+            let lines = code.split("\n");
+            let dependencies = lines.filter(line => line.startsWith("// @require")).map(line => line.replace(/^\/\/ @require\s+/, ""));
+            let worker = dependencies.findIndex(url => /Vendor[/\\\\]BoardPdf[/\\\\]pdf-worker\.js$/.test(url));
+            let renderer = dependencies.findIndex(url => /Vendor[/\\\\]BoardPdf[/\\\\]pdf\.js$/.test(url));
+            let boardCard = dependencies.findIndex(url => /UI[/\\\\]UIContainer_Design2\.js$/.test(url));
+            assert.ok(worker >= 0 && renderer > worker && boardCard > renderer, p);
+            let root = dependencies[worker].replace(/Vendor[/\\\\]BoardPdf[/\\\\]pdf-worker\.js$/, "");
+            assert.equal(dependencies[renderer].replace(/Vendor[/\\\\]BoardPdf[/\\\\]pdf\.js$/, ""), root);
+            assert.equal(dependencies[boardCard].replace(/UI[/\\\\]UIContainer_Design2\.js$/, ""), root);
+            for(let tag of ["@updateURL", "@downloadURL"]) {
+                  let line = lines.find(line => line.includes(tag));
+                  assert.ok(line?.endsWith(root + p), p + " " + tag);
+            }
+      }
+});

@@ -1839,7 +1839,7 @@ class BoardProofActions {
                   let mime = response.headers.get("content-type") || "";
                   if(new TextDecoder().decode(data.subarray(0, 5)) === "%PDF-") {
                         if(typeof BoardProofPdf === "undefined" || typeof BoardProofPdfWorker === "undefined")
-                              throw new Error("PDF renderer not loaded. Update the board userscript launcher.");
+                              throw new Error("PDF renderer not loaded. Update or reinstall the Design/Production Board userscript in Tampermonkey, then reload CoreBridge.");
                         loadingTask = BoardProofPdf.getDocument({data, ownerDocument: doc,
                               isEvalSupported: false, useWasm: false, useSystemFonts: true, useWorkerFetch: false});
                         let pdf = await loadingTask.promise;
