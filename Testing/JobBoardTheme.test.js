@@ -131,7 +131,7 @@ test("light theme hides only stage controls, without changing queue metadata or 
       assert.ok(first.container.parentNode.classList.contains("boardLightTheme"));
       assert.ok(first.container.classList.contains("boardLightStage"));
       assert.equal(first.container.style["--board-stage-colour"], "#a5a5a5");
-      assert.equal(first.container.style["--board-stage-accent"], "#475b73");
+      assert.equal(first.container.style["--board-stage-ink"], "#000");
       assert.equal(first.contentContainer.backgroundColour, "#a5a5a5");
       assert.equal(first.contentContainer.CBQueueID, "9");
       assert.equal(first.contentContainer.CBStateId, "8");
@@ -182,22 +182,34 @@ test("modern theme toggle changes presentation in place and remembers the prefer
       assert.equal(reopened.board.optionsHeader.children[1].attributes["aria-pressed"], "false");
 });
 
-test("all known stage display accents are distinct and support readable white heading text", () => {
+test("original queue colours remain exact with accessible heading text in both modes", () => {
       let ctx = vm.createContext({});
       vm.runInContext(source("DesignBoard/JobBoard.js"), ctx);
-      let accent = vm.runInContext("JobBoard.displayStageColour", ctx);
+      let textColour = vm.runInContext("JobBoard.stageTextColour", ctx);
       let queueColours = new Set();
       for(let file of ["DesignBoard/DesignBoard2.js", "ProductionBoard/ProductionBoard.js"]) {
             for(let match of source(file).matchAll(/colour: "(#[a-f0-9]{6})", WIPStatus:/g)) queueColours.add(match[1]);
       }
+      assert.deepEqual([...queueColours].sort(), [
+            "#4472c4", "#47ad8b", "#84f5cf", "#a5a5a5", "#a9d08e", "#be32ed",
+            "#d984f5", "#d9e1f2", "#ed7d31", "#ff0000", "#ff9999", "#ffc000"
+      ].sort());
       const luminance = colour => {
             let channels = colour.slice(1).match(/../g).map(v => parseInt(v, 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
             return channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722;
       };
-      assert.equal(queueColours.size, 12);
-      let accents = [...queueColours].map(accent);
-      assert.equal(new Set(accents).size, queueColours.size);
-      for(let colour of accents) assert.ok(1.05 / (luminance(colour) + .05) >= 4.5, colour);
+      const {board} = setupBoard("light");
+      for(let colour of queueColours) {
+            let ink = textColour(colour);
+            assert.ok(["#000", "#fff"].includes(ink));
+            let contrast = ink === "#fff" ? 1.05 / (luminance(colour) + .05) : (luminance(colour) + .05) / .05;
+            assert.ok(contrast >= 4.5, colour + " " + ink);
+            board.CreateBoard("State", colour, "test", "8", "WIP : In Production");
+            let stage = board.columnContainers.at(-1).containerObject;
+            assert.equal(stage.container.style["--board-stage-colour"], colour);
+            assert.equal(stage.container.style["--board-stage-ink"], ink);
+            assert.equal(stage.contentContainer.backgroundColour, colour);
+      }
 });
 
 test("stage counts follow the same real cards when added or moved", () => {
@@ -250,9 +262,11 @@ test("solid stage colour and white job cards are independent of board appearance
       const lane = css.match(/\.boardLightTheme > \.boardLightStage\s*\{([^}]*)\}/)[1];
       const heading = css.match(/\.boardLightStageHeading\s*\{([^}]*)\}/)[1];
       const card = css.match(/\.boardLightStageContent > \.UIContainer_Design,\s*\.boardLightDragGhost\.UIContainer_Design\s*\{([^}]*)\}/)[1];
-      assert.match(lane, /background: var\(--board-stage-accent\) !important/);
+      assert.match(lane, /background: var\(--board-stage-colour\) !important/);
       assert.doesNotMatch(lane, /color-mix|--board-lane-strength/);
       assert.match(heading, /background: transparent/);
+      assert.match(css, /\.boardLightStageHeading > h3\s*\{[^}]*color: var\(--board-stage-ink\) !important/);
+      assert.match(css, /\.boardLightStageCount\s*\{[^}]*color: var\(--board-stage-ink\)/);
       assert.match(card, /--board-card:\s*#ffffff;/);
       assert.match(card, /--board-ink:\s*#172536;/);
       assert.match(card, /--board-muted:\s*#455971;/);
@@ -264,11 +278,14 @@ test("solid stage colour and white job cards are independent of board appearance
 test("modern cards use wider lanes, Atlas-style perimeter and actual full-height colour rail", () => {
       const css = source("Styles/Styles_DesignBoard.css");
       assert.match(css, /\.boardLightTheme > \.boardLightStage\s*\{[^}]*min-width:\s*320px\s*!important/);
-      assert.match(css, /\.boardLightDragGhost\.UIContainer_Design\s*\{[^}]*border-radius:\s*10px\s*!important[^}]*box-shadow: var\(--board-card-shadow\)/);
-      assert.match(css, /\.boardLightDragGhost\.UIContainer_Design:not\(\.urgentPulse\)\s*\{[^}]*border-color:\s*var\(--board-border\)\s*!important/);
+      assert.match(css, /\.boardLightDragGhost\.UIContainer_Design\s*\{[^}]*border-radius:\s*13px\s*!important[^}]*box-shadow: var\(--board-card-shadow\)/);
+      assert.match(css, /\.boardLightDragGhost\.UIContainer_Design:not\(\.urgentPulse\)\s*\{[^}]*border-color:\s*var\(--board-job-border\)\s*!important/);
       assert.match(css, /\.boardLightDragGhost\.UIContainer_Design \.jobBoardCardHeading > #jobColour\s*\{[^}]*position:\s*absolute\s*!important[^}]*top:\s*0;[^}]*bottom:\s*0;[^}]*left:\s*0;[^}]*height:\s*auto\s*!important/);
       assert.match(css, /\.boardLightDragGhost\.UIContainer_Design\s*\{[^}]*overflow:\s*hidden/);
       assert.match(css, /\.jobBoardCardProduct > h3\s*\{[^}]*background:\s*transparent\s*!important/);
+      assert.match(css, /--board-job-border: #90969c #60666d #353a40 #777e85;/);
+      assert.match(css, /--board-card-shadow: inset 0 1px 0 #fff,[^;]*0 4px 8px #0003;/);
+      assert.match(css, /--board-card-hover-shadow: inset 0 1px 0 #fff/);
       const cardCode = source("UI/UIContainer_Design2.js");
       assert.ok(cardCode.includes("get jobColour() {return RGBToHex(this.#f_jobColour.style.backgroundColor);}"));
       assert.ok(cardCode.includes("setColour(value) {this.#f_jobColour.style.backgroundColor = value;}"));
@@ -645,10 +662,11 @@ test("modern expanded layout reuses all live sections and restores their exact o
             btn: {click() {closes++;}}
       };
       const make = () => new Layout({modal, card, content, sections, heroNodes,
-            stageName: "Awaiting Approval", stageColour: "#ffc000", originalContentMaxHeight: "calc(100% - 30px)"});
+            stageName: "Awaiting Approval", stageColour: "#ffc000", stageInk: "#000", originalContentMaxHeight: "calc(100% - 30px)"});
 
       let expanded = make();
       assert.equal(expanded.hero.style["--detail-stage"], "#ffc000");
+      assert.equal(expanded.hero.style["--detail-stage-ink"], "#000");
       assert.equal(expanded.hero.children.at(-1).textContent, "Awaiting Approval");
       assert.ok(card.classList.contains("boardLightExpandedCard"));
       assert.deepEqual(content.children, [sections.designer, sections.visit, expanded.grid]);

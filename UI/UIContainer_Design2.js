@@ -1125,7 +1125,8 @@ class UIContainer_Design2 {
                         heroNodes: [this.#f_installAddressMissingBadge, this.#f_headingContainer,
                               this.#f_customerNameHeadingContainer, this.#f_jobNameHeadingContainer],
                         stageName: stageName || this.#jobObject.OrderProductStatusTextWithOrderStatus,
-                        stageColour: stage.style.getPropertyValue("--board-stage-accent") || this.#f_jobColour.style.backgroundColor
+                        stageColour: stage.style.getPropertyValue("--board-stage-colour") || this.#f_jobColour.style.backgroundColor,
+                        stageInk: stage.style.getPropertyValue("--board-stage-ink")
                   });
             }
 
@@ -1640,7 +1641,7 @@ class BoardItemPricing {
 // The modern modal borrows the original interactive nodes: no duplicated controls,
 // no copied prices, no changed handlers. Restore the original DOM on every exit.
 class BoardExpandedLayout {
-      constructor({modal, card, content, sections, heroNodes, stageName, stageColour, originalContentMaxHeight}) {
+      constructor({modal, card, content, sections, heroNodes, stageName, stageColour, stageInk, originalContentMaxHeight}) {
             this.card = card;
             this.content = content;
             this.originalCardOrder = Array.from(card.children);
@@ -1660,6 +1661,7 @@ class BoardExpandedLayout {
             this.hero = document.createElement("div");
             this.hero.className = "boardLightExpandedHero";
             if(stageColour) this.hero.style.setProperty("--detail-stage", stageColour);
+            if(stageInk) this.hero.style.setProperty("--detail-stage-ink", stageInk);
             card.insertBefore(this.hero, content);
             for(let node of heroNodes) this.hero.appendChild(node);
 

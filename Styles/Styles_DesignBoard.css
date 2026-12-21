@@ -1285,7 +1285,7 @@
 .boardModernPage .boardLightExpandedModal .boardLightExpandedStageBadge {
       background: var(--detail-stage, #536174);
       border-color: transparent;
-      color: #fff;
+      color: var(--detail-stage-ink, #fff);
 }
 .boardModernPage .boardLightExpandedModal :is(.boardDetailSection--visit .boardDetailSectionBody > a, .boardDetailAssignAll, .modalContainerFooter > button) {
       background: var(--board-accent-soft) !important;
@@ -1374,10 +1374,10 @@
       max-width: none !important;
       height: 100% !important;
       margin: 0 !important;
-      border: 1px solid var(--board-stage-accent);
+      border: 1px solid var(--board-stage-colour);
       border-radius: 10px;
-      /* The full lane, including its header, uses one solid display colour. */
-      background: var(--board-stage-accent) !important;
+      /* Keep the original CoreBridge queue colour solid throughout the lane. */
+      background: var(--board-stage-colour) !important;
       box-shadow: none !important;
       overflow: hidden;
 }
@@ -1389,7 +1389,7 @@
       min-height: 55px;
       height: auto !important;
       padding: 11px 10px;
-      border-bottom: 1px solid #ffffff30;
+      border-bottom: 1px solid color-mix(in srgb, var(--board-stage-ink) 20%, transparent);
       background: transparent;
 }
 .boardLightStageHeading > h3 {
@@ -1402,7 +1402,7 @@
       padding: 0 !important;
       border: 0 !important;
       background: transparent !important;
-      color: #fff !important;
+      color: var(--board-stage-ink) !important;
       font-size: 14px !important;
       font-weight: 700;
       text-align: left !important;
@@ -1418,8 +1418,9 @@
       min-width: 22px;
       padding: 3px 6px;
       border-radius: 5px;
-      background: #0003;
-      color: #fff;
+      background: transparent;
+      border: 1px solid color-mix(in srgb, var(--board-stage-ink) 35%, transparent);
+      color: var(--board-stage-ink);
       font-size: 11px;
       font-weight: 700;
       line-height: 1.2;
@@ -1434,7 +1435,7 @@
       overflow-y: auto !important;
       overflow-x: hidden;
       scrollbar-gutter: stable;
-      scrollbar-color: #ffffff75 transparent;
+      scrollbar-color: color-mix(in srgb, var(--board-stage-ink) 50%, transparent) transparent;
       background: transparent !important;
       padding: 8px 7px 10px;
       box-sizing: border-box;
@@ -1444,7 +1445,7 @@
       background: transparent;
 }
 .boardLightStageContent::-webkit-scrollbar-thumb {
-      background: #ffffff75;
+      background: color-mix(in srgb, var(--board-stage-ink) 50%, transparent);
       border: none;
       border-radius: 8px;
 }
@@ -1454,8 +1455,8 @@
       border-radius: 8px;
 }
 .boardLightTheme > .boardLightStage.boardColumnDragOver {
-      /* The lane is already saturated: use a contrasting drag target outline. */
-      box-shadow: inset 0 0 0 3px #ffffffa6 !important;
+      /* Use a visible outline on both pale and dark original queue colours. */
+      box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--board-stage-ink) 70%, transparent) !important;
 }
 .boardLightStageContent > .UIContainer_Design {
       position: relative !important;
@@ -1480,8 +1481,11 @@
       --board-accent-text: #234b84;
       --board-accent-soft: #c9d9ec;
       --board-hover: #d8e2ef;
-      --board-card-shadow: 0 4px 10px #0f172a24, inset 0 0 0 1px #0f172a09;
-      --board-card-hover-shadow: 0 6px 15px #0f172a35, inset 0 0 0 1px #0f172a0a;
+      /* Atlas description-card edge: a silver top edge, darker perimeter,
+         recessed inner highlight and subtle lower shadow. Keep the white fill. */
+      --board-job-border: #90969c #60666d #353a40 #777e85;
+      --board-card-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #171b2020, 0 2px 3px #0005, 0 4px 8px #0003;
+      --board-card-hover-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #171b2020, 0 3px 5px #0006, 0 6px 12px #0004;
       color-scheme: light;
       box-sizing: border-box !important;
       --board-card-border-width: 1px;
@@ -1491,14 +1495,14 @@
       /* Override the legacy inline border, but preserve its urgent colour animation. */
       border-width: var(--board-card-border-width) !important;
       border-style: solid !important;
-      border-radius: 10px !important;
+      border-radius: 13px !important;
       background: var(--board-card) !important;
       box-shadow: var(--board-card-shadow) !important;
       overflow: hidden;
 }
 .boardLightStageContent > .UIContainer_Design:not(.urgentPulse),
 .boardLightDragGhost.UIContainer_Design:not(.urgentPulse) {
-      border-color: var(--board-border) !important;
+      border-color: var(--board-job-border) !important;
 }
 .boardLightStageContent > .UIContainer_Design.urgentPulse,
 .boardLightDragGhost.UIContainer_Design.urgentPulse {

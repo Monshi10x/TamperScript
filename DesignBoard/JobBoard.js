@@ -218,18 +218,16 @@ class JobBoard {
       static boardTheme = "light";
       static #appearanceKey = "tamperScript.boardAppearance";
 
-      // The CoreBridge queue colours are identifiers as well as visual colours.
-      // Use them unchanged in the data layer; use deeper display accents in CSS.
-      static displayStageColour(colour) {
-            let accents = {
-                  "#a5a5a5": "#475b73", "#ff0000": "#b21f40",
-                  "#4472c4": "#235aaf", "#ed7d31": "#ad5915",
-                  "#a9d08e": "#227344", "#d9e1f2": "#55429b",
-                  "#47ad8b": "#16745a", "#ffc000": "#95620b",
-                  "#ff9999": "#b34357", "#be32ed": "#7534ad",
-                  "#84f5cf": "#087d83", "#d984f5": "#983c9a"
-            };
-            return accents[String(colour).toLowerCase()] ?? "#475b73";
+      // Use the original queue colour without tinting or remapping it. Choose
+      // black or white labels by WCAG relative luminance so pale and dark lanes
+      // remain equally legible in either appearance mode.
+      static stageTextColour(colour) {
+            let hex = String(colour).trim();
+            if(!/^#[a-f0-9]{6}$/i.test(hex)) return "#fff";
+            let channels = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255)
+                  .map(value => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4);
+            let luminance = channels[0] * .2126 + channels[1] * .7152 + channels[2] * .0722;
+            return luminance >= .179128784747792 ? "#000" : "#fff";
       }
 
       #darkMode = false;
@@ -537,11 +535,11 @@ class JobBoard {
       }
 
       #styleLightStage(container, colour) {
-            // Keep the real queue colour unchanged for drag-and-drop and CoreBridge saves;
-            // the richer lane surface is purely a CSS presentation of that colour.
+            // The visible lane and the saved CoreBridge queue use the same original colour.
+            // Only text and UI affordances adapt for contrast.
             container.container.classList.add("boardLightStage");
             container.container.style.setProperty("--board-stage-colour", colour);
-            container.container.style.setProperty("--board-stage-accent", JobBoard.displayStageColour(colour));
+            container.container.style.setProperty("--board-stage-ink", JobBoard.stageTextColour(colour));
             container.headingContainer.classList.add("boardLightStageHeading");
             container.contentContainer.classList.add("boardLightStageContent");
 
