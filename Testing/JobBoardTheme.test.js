@@ -155,10 +155,24 @@ test("legacy theme leaves original state controls and board intact", () => {
 });
 
 test("CSS untruncates card text and is scoped to the modern board", () => {
-      const css = source("Styles/Styles_DesignBoard.css").split("/* Modern colour lanes")[1].split("*/")[1];
+      const css = source("Styles/Styles_DesignBoard.css").split("/* Modern colour lanes")[1].replace(/^[\s\S]*?\*\//, "").replace(/\/\*[\s\S]*?\*\//g, "");
       assert.ok(css.includes("white-space: normal !important"));
       assert.ok(css.includes("text-overflow: clip !important"));
       for(const selector of css.matchAll(/(?:^|\})\s*([^{}]+)\{/g)) {
             for(const rule of selector[1].split(",")) assert.match(rule.trim(), /^\.boardLight/);
       }
+});
+
+
+test("modern cards use wider lanes, Atlas-style perimeter and actual full-height colour rail", () => {
+      const css = source("Styles/Styles_DesignBoard.css");
+      assert.match(css, /\.boardLightTheme > \.boardLightStage\s*\{[^}]*min-width:\s*320px\s*!important/);
+      assert.match(css, /\.boardLightStageContent > \.UIContainer_Design\s*\{[^}]*border-radius:\s*10px\s*!important[^}]*inset 0 0 0 1px/);
+      assert.match(css, /\.boardLightStageContent > \.UIContainer_Design:not\(\.urgentPulse\)\s*\{[^}]*border-color:\s*#b8c3d0\s*!important/);
+      assert.match(css, /\.boardLightStageContent \.jobBoardCardHeading > #jobColour\s*\{[^}]*position:\s*absolute\s*!important[^}]*top:\s*7px[^}]*bottom:\s*7px[^}]*height:\s*auto\s*!important/);
+      assert.match(css, /\.jobBoardCardProduct > h3\s*\{[^}]*background:\s*transparent\s*!important/);
+      const cardCode = source("UI/UIContainer_Design2.js");
+      assert.ok(cardCode.includes("get jobColour() {return RGBToHex(this.#f_jobColour.style.backgroundColor);}"));
+      assert.ok(cardCode.includes("setColour(value) {this.#f_jobColour.style.backgroundColor = value;}"));
+      assert.ok(cardCode.includes('classList.add("jobBoardInstallAddressBadge")'));
 });

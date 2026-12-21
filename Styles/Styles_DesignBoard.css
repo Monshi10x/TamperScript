@@ -85,9 +85,9 @@
       font-family: Arial, sans-serif;
 }
 .boardLightTheme > .boardLightStage {
-      flex: 1 0 235px !important;
+      flex: 1 0 320px !important;
       width: auto !important;
-      min-width: 235px !important;
+      min-width: 320px !important;
       max-width: none !important;
       height: 100% !important;
       margin: 0 !important;
@@ -149,7 +149,8 @@
       max-height: none !important;
       overflow-y: auto !important;
       overflow-x: hidden;
-      padding: 6px;
+      scrollbar-gutter: stable;
+      padding: 8px 7px 10px;
       box-sizing: border-box;
 }
 .boardLightStageContent::-webkit-scrollbar-track,
@@ -166,19 +167,37 @@
       box-shadow: inset 0 0 0 3px var(--board-stage-colour) !important;
 }
 .boardLightStageContent > .UIContainer_Design {
+      /* Atlas homepage "Shop by type" card: 10px rounded perimeter,
+         one-pixel border, outer shadow and subtle inset edge. Use light
+         colours and a smaller shadow for this dense, white-card board. */
+      box-sizing: border-box !important;
+      position: relative !important;
       width: 100% !important;
       max-height: none !important;
-      margin: 0 0 7px !important;
-      border: 1px solid #d9e1eb;
-      border-left: 4px solid var(--board-stage-colour);
-      border-radius: 7px;
+      margin: 0 0 9px !important;
+      padding: 0 0 0 13px !important;
+      /* Override the legacy inline border, but preserve its urgent colour animation. */
+      border-width: 1px !important;
+      border-style: solid !important;
+      border-radius: 10px !important;
       background: #fff !important;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, .10) !important;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, .12), inset 0 0 0 1px rgba(15, 23, 42, .035) !important;
       transform: none !important;
       overflow: visible;
 }
+.boardLightStageContent > .UIContainer_Design:not(.urgentPulse) {
+      border-color: #b8c3d0 !important;
+}
+.boardLightStageContent > .UIContainer_Design.urgentPulse {
+      border-width: 4px !important;
+}
 .boardLightStageContent > .UIContainer_Design:hover {
-      box-shadow: 0 2px 7px rgba(15, 23, 42, .15) !important;
+      box-shadow: 0 6px 15px rgba(15, 23, 42, .17), inset 0 0 0 1px rgba(15, 23, 42, .04) !important;
+}
+.boardLightStageContent > .UIContainer_Design > .jobBoardInstallAddressBadge {
+      /* Keep the clickable missing-address alert clear of the metadata row. */
+      top: 2px !important;
+      left: 1px !important;
 }
 .boardLightStageContent > .UIContainer_Design > .jobBoardCardHeading {
       display: flex;
@@ -187,7 +206,7 @@
       gap: 4px;
       height: auto !important;
       min-height: 30px;
-      padding: 6px 7px 3px;
+      padding: 8px 8px 3px;
 }
 .boardLightStageContent > .UIContainer_Design > .jobBoardCardHeading > * {
       float: none !important;
@@ -198,9 +217,18 @@
       border-radius: 4px;
 }
 .boardLightStageContent .jobBoardCardHeading > #jobColour {
-      width: 6px !important;
-      height: 23px !important;
+      /* Reuse the real job-colour element (its inline background is also
+         read by the queue logic). Position it as a full-height interior
+         accent without consuming space in the metadata flex row. */
+      position: absolute !important;
+      top: 7px;
+      bottom: 7px;
+      left: 5px;
+      width: 5px !important;
+      height: auto !important;
       min-height: 0 !important;
+      border-radius: 3px;
+      pointer-events: none;
 }
 .boardLightStageContent .jobBoardCardHeading > #queuePriority {
       width: auto !important;
@@ -242,10 +270,14 @@
       line-height: 23px !important;
       border-radius: 5px;
 }
-.boardLightStageContent .jobBoardCardHeading > .jobBoardProof {
+.boardLightStageContent .jobBoardCardHeading > .jobBoardProof,
+.boardLightStageContent .jobBoardCardHeading > button:not(#queuePriority) {
       width: 24px !important;
       height: 24px !important;
       min-height: 0 !important;
+      padding: 0 !important;
+      line-height: 24px !important;
+      text-align: center;
 }
 .boardLightStageContent > .UIContainer_Design > .jobBoardCardCustomer,
 .boardLightStageContent > .UIContainer_Design > .jobBoardCardProduct {
@@ -259,6 +291,7 @@
       width: 100% !important;
       margin: 0 !important;
       border: none !important;
+      background: transparent !important;
       text-align: left !important;
       white-space: normal !important;
       text-overflow: clip !important;
@@ -267,13 +300,13 @@
       line-height: 1.35 !important;
 }
 .boardLightStageContent > .UIContainer_Design > .jobBoardCardCustomer > h3 {
-      padding: 5px 8px 2px !important;
+      padding: 5px 8px 3px !important;
       color: #172334 !important;
       font-size: 13px !important;
       font-weight: 700;
 }
 .boardLightStageContent > .UIContainer_Design > .jobBoardCardProduct > h3 {
-      padding: 2px 8px 8px !important;
+      padding: 2px 8px 10px !important;
       color: #536075 !important;
       font-size: 12px !important;
       font-weight: 400;

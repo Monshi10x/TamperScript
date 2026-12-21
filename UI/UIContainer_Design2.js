@@ -590,6 +590,7 @@ class UIContainer_Design2 {
             this.#f_container.style.cssText += this.#overrideCssStyles;
 
             this.#f_installAddressMissingBadge = document.createElement("div");
+            this.#f_installAddressMissingBadge.classList.add("jobBoardInstallAddressBadge");
             this.#f_installAddressMissingBadge.style.cssText = "display:none;position:absolute;top:6px;left:6px;width:12px;height:12px;border-radius:50%;background-color:#d00000;z-index:10;border:1px solid #ffffff;";
             this.#f_installAddressMissingBadge.title = "install address missing";
             this.#f_installAddressMissingBadge.addEventListener("click", async (event) => {
