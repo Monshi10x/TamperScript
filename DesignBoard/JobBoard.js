@@ -168,4 +168,109 @@ class JobBoard {
       OnMoveEnd(event) {/*Override*/}
 
       OnMove(evt, originalEvent) {/*Override*/}
+
+      /** Logs every card update to the console ("[Board update ...]") so a stuck loader can be traced. */
+      static logJobUpdates = true;
+
+      #jobUpdateQueue = Promise.resolve();
+      #jobUpdateRunNo = 0;
+
+      /** Saves the dragged/updated cards of one column. Queued: runs used to overlap (drag "from" and "to", a reorder
+       * calling it twice on the same column, WIP changes, the next drag), each reading container.children while the
+       * other changed it. Resolves when this column's run has finished. */
+      UpdateJobsInContainer(targetContainer, {reason = "load/WIP"} = {}) {
+            let runNo = ++this.#jobUpdateRunNo;
+            let run = this.#jobUpdateQueue.then(() => this.#updateJobsInContainerNow(targetContainer, runNo, reason));
+            this.#jobUpdateQueue = run.catch(() => { });
+            return run;
+      }
+
+      /** Saves the moved cards of both columns of a finished drag. */
+      UpdateJobsAfterMove(event) {
+            this.UpdateJobsInContainer(event.from, {reason: event.from === event.to ? "reorder" : "drag from"});
+            if(event.to !== event.from) this.UpdateJobsInContainer(event.to, {reason: "drag to"});
+      }
+
+      #logJobUpdate(method, ...args) {
+            if(JobBoard.logJobUpdates) console[method](...args);
+      }
+
+      async #updateJobsInContainerNow(container, runNo, reason) {
+            let title = this.columnContainers.find((column) => column.containerObject.contentContainer === container)?.title ?? "?";
+            let tag = "[Board update #" + runNo + " " + reason + " \"" + title + "\"]";
+            let cards = Array.from(container.children).filter((card) => card.containerObject);
+            this.#logJobUpdate("log", tag + " " + cards.length + " cards");
+
+            for(let card of cards) {
+                  let job = card.containerObject;
+                  let position = Array.prototype.indexOf.call(container.children, card);
+                  if(position < 0) {
+                        //dragged somewhere else during this run; that drag queues its own update
+                        this.#logJobUpdate("log", tag + " job " + job.Id + " left this column during the update, skipped");
+                        continue;
+                  }
+
+                  let currentOrder = job.jobOrder;
+                  let currentColour = job.jobColour;
+                  let currentStatusId = job.jobObject.OrderProductStatusId;
+
+                  let newOrder = position + 1;
+                  let newColour = container.backgroundColour;
+                  let newStateId = container.CBStateId;
+
+                  let orderHasChanged = currentOrder != newOrder;
+                  let colourHasChanged = currentColour != newColour;
+                  let statusIdHasChanged = currentStatusId != newStateId && newStateId != null;
+
+                  if(newColour == "#ff0000") {
+                        job.container.classList.add("urgentPulse");
+                  } else {
+                        job.container.classList.remove("urgentPulse");
+                  }
+
+                  if(!(orderHasChanged || colourHasChanged || statusIdHasChanged)) continue;
+
+                  let jobTag = tag + " job " + job.Id + " (order " + job.OrderId + ")";
+                  let changes = (orderHasChanged ? " order " + currentOrder + "→" + newOrder : "") +
+                        (colourHasChanged ? " colour " + currentColour + "→" + newColour : "") +
+                        (statusIdHasChanged ? " status " + currentStatusId + "→" + newStateId : "");
+                  let started = performance.now();
+                  let step = "start";
+                  this.#logJobUpdate("log", jobTag + changes + ": start");
+
+                  let loader = new Loader(card);
+                  try {
+                        if(orderHasChanged || colourHasChanged) {
+                              step = "updateItemPriority";
+                              let result = await updateItemPriority(job.Id, job.OrderId, newOrder, newColour, container.CBQueueID);
+                              this.#logJobUpdate("log", jobTag + " priority saved in " + Math.round(performance.now() - started) + " ms:", JSON.stringify(result)?.slice(0, 300));
+
+                              job.setOrder(newOrder);
+                              job.setColour(newColour);
+                        }
+
+                        if(statusIdHasChanged) {
+                              step = "updateItemStatus";
+                              let result = await updateItemStatus(job.Id, currentStatusId, newStateId);
+                              this.#logJobUpdate("log", jobTag + " status saved in " + Math.round(performance.now() - started) + " ms:", JSON.stringify(result)?.slice(0, 300));
+
+                              step = "setStatusId/setWIP";
+                              job.setStatusId(newStateId);
+                              if(container.WIPStatus) job.setWIP(container.WIPStatus);
+
+                              step = "refresh expander";
+                              $("#imgExpander_" + job.Id).click();
+                              await sleep(100);
+                              $("#imgExpander_" + job.Id).click();
+                        }
+                        this.#logJobUpdate("log", jobTag + ": done in " + Math.round(performance.now() - started) + " ms");
+                  } catch(error) {
+                        this.#logJobUpdate("error", jobTag + ": FAILED at " + step + " after " + Math.round(performance.now() - started) + " ms -", error);
+                        Toast.error("Couldn't save job " + job.Id + " (" + step + "). See the console.", 8000, {position: "top-right"});
+                  } finally {
+                        loader.Delete();
+                  }
+            }
+            this.#logJobUpdate("log", tag + " finished");
+      }
 }

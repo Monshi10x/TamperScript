@@ -266,62 +266,7 @@ class ProductionBoard extends JobBoard {
       OnMoveEnd(event) {
             super.OnMoveEnd(event);
 
-            this.UpdateJobsInContainer(event.from);//previous container
-            this.UpdateJobsInContainer(event.to);//new container
-      }
-
-      async UpdateJobsInContainer(targetContainer) {
-            let container = targetContainer;
-            let children = container.children;
-
-            for(let i = 0; i < children.length; i++) {
-                  let currentOrder = children[i].containerObject.jobOrder;
-                  let currentColour = children[i].containerObject.jobColour;
-                  let currentStatusId = children[i].containerObject.jobObject.OrderProductStatusId;
-
-                  let newOrder = i + 1;
-                  let newColour = container.backgroundColour;
-                  let newStateId = container.CBStateId;
-
-                  let orderHasChanged = currentOrder != newOrder;
-                  let colourHasChanged = currentColour != newColour;
-                  let statusIdHasChanged = currentStatusId != newStateId && newStateId != null;
-
-                  if(newColour == "#ff0000") {
-                        children[i].containerObject.container.classList.add("urgentPulse");
-                  } else {
-                        children[i].containerObject.container.classList.remove("urgentPulse");
-                  }
-
-                  let loader;
-                  if(orderHasChanged || colourHasChanged || statusIdHasChanged) {
-                        loader = new Loader(children[i]);
-                  }
-
-                  //if order has changed...update order and colour
-                  if(orderHasChanged || colourHasChanged) {
-                        await updateItemPriority(children[i].containerObject.Id,
-                              children[i].containerObject.OrderId,
-                              newOrder, newColour, container.CBQueueID);
-
-                        children[i].containerObject.setOrder(newOrder);
-                        children[i].containerObject.setColour(newColour);
-                  }
-
-                  //if status changed...update status
-                  if(statusIdHasChanged) {
-                        await updateItemStatus(children[i].containerObject.Id, currentStatusId, newStateId);
-
-                        children[i].containerObject.setStatusId(newStateId);
-                        if(container.WIPStatus) children[i].containerObject.setWIP(container.WIPStatus);
-
-                        $("#imgExpander_" + children[i].containerObject.Id).click();
-                        await sleep(100);
-                        $("#imgExpander_" + children[i].containerObject.Id).click();
-                  }
-
-                  if(loader) loader.Delete();
-            }
+            this.UpdateJobsAfterMove(event);//saves both columns (queued, see JobBoard)
       }
 
       AddFiltersToHeader() {

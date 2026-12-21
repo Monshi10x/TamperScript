@@ -25,6 +25,8 @@ class Loader {
 
       Delete() {
             this.#parentObjectToAppendTo.style.position = this.#currentParentPositionStyle;
-            $(document.querySelector("#" + this.#ID)).remove();
+            //remove our own element, not the first one with this id: a clone of the card (e.g. Sortable's drag ghost)
+            //copies the loader and its id, and the lookup could then remove the copy and leave this one spinning
+            this.#container.remove();
       }
 }
