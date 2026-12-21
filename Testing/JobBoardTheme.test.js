@@ -805,3 +805,99 @@ test("real PDF.js worker opens a colour proof after preserving legacy methods as
             assert.ok(op.fnArray.length >= 2, "actual worker generated print drawing instructions");
       } finally {await task.destroy();}
 });
+
+
+test("production WIP opens and returns live cards with either popup dependency path", () => {
+      // Reproduce the WIP launcher's legacy or missing separate @require.
+      // The actual popup implementation must work using only Modal.js.
+      class Element {
+            constructor() {
+                  this.children = [];
+                  let style = {cssText: ""};
+                  Object.defineProperty(this, "style", {
+                        get: () => style,
+                        set: (value) => {style.cssText = value;}
+                  });
+            }
+            appendChild(child) {
+                  if(child.parentNode) child.parentNode.removeChild(child);
+                  child.parentNode = this;
+                  this.children.push(child);
+                  return child;
+            }
+            removeChild(child) {
+                  this.children.splice(this.children.indexOf(child), 1);
+                  child.parentNode = null;
+            }
+            get nextElementSibling() {
+                  return this.parentNode?.children[this.parentNode.children.indexOf(this) + 1];
+            }
+            replaceWith(replacement) {
+                  assert.ok(this.parentNode, "a placeholder must only be returned once");
+                  let parent = this.parentNode;
+                  if(replacement.parentNode) replacement.parentNode.removeChild(replacement);
+                  let index = parent.children.indexOf(this);
+                  parent.children[index] = replacement;
+                  replacement.parentNode = parent;
+                  this.parentNode = null;
+            }
+            addEventListener() {}
+            removeEventListener() {}
+      }
+      for(let includes of [[], ["Modal/ModalPopOut.js"], ["Modal/ModalProductPopOut.js"],
+            ["Modal/ModalPopOut.js", "Modal/ModalProductPopOut.js"]]) {
+            let body = new Element(), lane = body.appendChild(new Element());
+            let card = lane.appendChild(new Element()), nextCard = lane.appendChild(new Element());
+            card.style = "width:280px;";
+            card.clientHeight = 100;
+            let details = card.appendChild(new Element());
+            let closes = 0;
+            let context = vm.createContext({
+                  console, document: {body, createElement: () => new Element()},
+                  STYLE: {DropShadow: "", HeaderFont: ""}, COLOUR: {Blue: "#0055aa"},
+                  $: () => ({hide() {}, show() {}}), createWindowDragZones() {},
+                  createText: () => new Element(),
+                  createButton: (label, style, callback) => Object.assign(new Element(), {onclick: callback}),
+                  insertAfter: (node, reference) => {
+                        let parent = reference.parentNode;
+                        if(node.parentNode) node.parentNode.removeChild(node);
+                        parent.children.splice(parent.children.indexOf(reference) + 1, 0, node);
+                        node.parentNode = parent;
+                  },
+                  deleteElement: (node) => node.parentNode?.removeChild(node),
+                  card, closed: () => closes++
+            });
+            vm.runInContext(source("Modal/Modal.js"), context);
+            for(let file of includes) vm.runInContext(source(file), context);
+            vm.runInContext(source("UI/UIContainer_Design2.js"), context);
+            if(!includes.includes("Modal/ModalProductPopOut.js")) {
+                  assert.equal(vm.runInContext("typeof ModalProductPopOut", context), "undefined");
+            }
+            assert.equal(vm.runInContext("typeof Modal.ProductPopOut", context), "function");
+            for(let i = 0; i < 2; i++) {
+                  const modal = vm.runInContext('new Modal.ProductPopOut("Expanded View", closed, card)', context);
+                  assert.equal(modal.modalOpaqueBackground.style.display, "flex");
+                  assert.equal(card.parentNode, modal.getBodyElement());
+                  assert.equal(card.children[0], details);
+                  assert.equal(lane.children[1], nextCard);
+                  if(i === 0) modal.btn.onclick(); else modal.onMouseOut();
+                  assert.equal(modal.modalOpaqueBackground.style.display, "none");
+                  assert.equal(card.parentNode, lane);
+                  assert.deepEqual(lane.children, [card, nextCard]);
+                  assert.equal(card.style.cssText, "width:280px;");
+            }
+            assert.equal(closes, 2);
+      }
+      assert.match(source("UI/UIContainer_Design2.js"), /let ProductPopOut = Modal\.ProductPopOut \?\?/);
+      assert.match(source("UI/UIContainer_Design2.js"), /new ProductPopOut\("Expanded View", cb, self\.#f_container\)/);
+});
+
+test("WIP optional integrations do not prevent additional job details from loading", () => {
+      let card = source("UI/UIContainer_Design2.js");
+      assert.match(card, /async borrowGoogleMap\(\) \{\s*if\(!this\.#installAddress \|\| typeof GoogleMap === "undefined"/);
+      assert.match(card, /typeof QRCode !== "undefined"/);
+      assert.match(card, /catch\(error\) \{\s*console\.warn\("Board install map or QR code unavailable:", error\);\s*\}[\s\S]*?await this\.loadNotes\(\)/);
+      let production = source("ProductionBoard/ProductionBoard.js");
+      assert.match(production, /OnJobPopOut\(\) \{\s*if\(typeof ToggleTimerPause === "function"\)/);
+      assert.match(production, /OnJobPopOutLeave\(\) \{\s*if\(typeof ToggleTimerPause === "function"\)/);
+});

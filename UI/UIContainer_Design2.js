@@ -1094,7 +1094,15 @@ class UIContainer_Design2 {
                   self.onCallback();
                   self.modalIsOpen = false;
             };
-            this.#f_popOutModal = new ModalProductPopOut("Expanded View", cb, self.#f_container);
+            // Prefer the implementation in the required base modal; older cached
+            // launchers may still provide the historic standalone constructor.
+            let ProductPopOut = Modal.ProductPopOut ?? (typeof ModalProductPopOut === "function" ? ModalProductPopOut : null);
+            if(!ProductPopOut) {
+                  this.allowHoverAnimations = true;
+                  console.error("Board expanded view: missing product modal implementation. Update Modal.js.");
+                  return;
+            }
+            this.#f_popOutModal = new ProductPopOut("Expanded View", cb, self.#f_container);
             this.#f_popOutModal.shouldHideOnEnterKeyPress = false;
             this.#f_popOutModal.whenClosedReturnBorrowed = this.#whenClosedReturnBorrowed;
 
@@ -1243,32 +1251,27 @@ class UIContainer_Design2 {
 
                   $(this.#f_address[1]).val(this.#installAddress);
 
-                  GoogleMap.borrowGoogleMap(this.addressContainer);
+                  // The Production WIP launcher does not initialize Google Maps or QRCode.
+                  // Keep address text and notes available even when optional integrations fail.
+                  try {
+                        await this.borrowGoogleMap();
+                        if(this.#installAddress && typeof GoogleMap !== "undefined" &&
+                              typeof QRCode !== "undefined" && typeof GOOGLE_MAP_WORK_ADDRESS_STRING !== "undefined") {
+                              let qrCodeDiv = document.createElement("div");
+                              qrCodeDiv.style = "padding:20px;background-color:white;";
+                              this.addressQRContainer.appendChild(qrCodeDiv);
 
-                  googleMapContainer.style.cssText += "width:calc(100%);height:500px;";
-
-                  console.log(GOOGLE_MAP_WORK_ADDRESS_STRING, this.#installAddress);
-
-                  TODO("No Address Set");
-                  if(this.#installAddress != null) {
-
-                        console.log(GoogleMap.createURLString_Directions(GOOGLE_MAP_WORK_ADDRESS_STRING, this.#installAddress));
-
-                        await GoogleMap.showDirections(this.#installAddress);
-
-                        let qrCodeDiv = document.createElement("div");
-                        qrCodeDiv.style = "padding:20px;background-color:white;";
-                        this.addressQRContainer.appendChild(qrCodeDiv);
-
-                        this.#install_qrcode = new QRCode(qrCodeDiv, {
-                              text: GoogleMap.createURLString_Directions(GOOGLE_MAP_WORK_ADDRESS_STRING, this.#installAddress),
-                              width: 200,
-                              height: 200,
-                              colorDark: '#000',
-                              colorLight: '#fff',
-                              correctLevel: QRCode.CorrectLevel.L
-                        });
-
+                              this.#install_qrcode = new QRCode(qrCodeDiv, {
+                                    text: GoogleMap.createURLString_Directions(GOOGLE_MAP_WORK_ADDRESS_STRING, this.#installAddress),
+                                    width: 200,
+                                    height: 200,
+                                    colorDark: '#000',
+                                    colorLight: '#fff',
+                                    correctLevel: QRCode.CorrectLevel.L
+                              });
+                        }
+                  } catch(error) {
+                        console.warn("Board install map or QR code unavailable:", error);
                   }
             }
             this.updateInstallAddressMissingBadge(!this.#installAddress);
@@ -1380,14 +1383,10 @@ class UIContainer_Design2 {
       }
 
       async borrowGoogleMap() {
-            if(!this.#installAddress) return;
+            if(!this.#installAddress || typeof GoogleMap === "undefined" ||
+                  typeof googleMapContainer === "undefined") return;
             GoogleMap.borrowGoogleMap(this.addressContainer);
-
             googleMapContainer.style.cssText += "width:calc(100%);height:500px;";
-
-            //console.log(GoogleMap.createURLString_Directions(GOOGLE_MAP_WORK_ADDRESS_STRING, this.#installAddress));
-
-            if(!this.#installAddress) return;
             await GoogleMap.showDirections(this.#installAddress);
       }
 

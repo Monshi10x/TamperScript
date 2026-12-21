@@ -255,11 +255,11 @@ class ProductionBoard extends JobBoard {
       }
 
       OnJobPopOut() {
-            ToggleTimerPause();//Corebridge Inherited Function
+            if(typeof ToggleTimerPause === "function") ToggleTimerPause();//Corebridge inherited function
       }
 
       OnJobPopOutLeave() {
-            ToggleTimerPause();//Corebridge Inherited Function
+            if(typeof ToggleTimerPause === "function") ToggleTimerPause();//Corebridge inherited function
       }
 
       OnMoveEnd(event) {
