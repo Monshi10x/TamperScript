@@ -355,7 +355,7 @@
       top: 0;
       bottom: 0;
       left: 0;
-      width: 7px !important;
+      width: var(--board-card-rail-width) !important;
       height: auto !important;
       min-height: 0 !important;
       padding: 0 !important;
@@ -1077,6 +1077,12 @@
 }
 .boardAwaitingApprovalLane.boardLightStageContent > .UIContainer_Design > .boardProofActivityBand,
 .boardLightDragGhost.UIContainer_Design > .boardProofActivityBand {
+      /* The card reserves extra space between its rail and content. Fill that
+         space with the band without painting over the rail or shifting text. */
+      --board-band-extension: calc(var(--board-card-content-inset) - var(--board-card-rail-width));
+      margin-left: calc(0px - var(--board-band-extension));
+      width: calc(100% + var(--board-band-extension));
+      padding-left: calc(9px + var(--board-band-extension));
       font-family: "Board Poppins", Poppins, Arial, sans-serif;
 }
 .boardProofActivityBand[data-tone="recent"] {background: #daf4e6 !important; color: #166534 !important; border-top-color: #a4d7b6 !important;}
@@ -1205,7 +1211,9 @@
          colours and a smaller shadow for this dense, white-card board. */
       box-sizing: border-box !important;
       --board-card-border-width: 1px;
-      padding: 0 0 0 13px !important;
+      --board-card-content-inset: 13px;
+      --board-card-rail-width: 7px;
+      padding: 0 0 0 var(--board-card-content-inset) !important;
       /* Override the legacy inline border, but preserve its urgent colour animation. */
       border-width: var(--board-card-border-width) !important;
       border-style: solid !important;

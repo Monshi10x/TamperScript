@@ -106,3 +106,12 @@ test("approval lane and drag ghost use the footer while other stages and modal d
       assert.match(css, /var\(--board-stage-colour\) 34%, #f6f8fc/);
       assert.match(css, /var\(--board-stage-colour\) 66%, #fff/);
 });
+
+test("light approval band abuts the rail without shifting its label or changing legacy spacing", () => {
+      const css = source("Styles/Styles_DesignBoard.css");
+      assert.match(css, /--board-card-content-inset: 13px;/);
+      assert.match(css, /--board-card-rail-width: 7px;/);
+      assert.match(css, /padding: 0 0 0 var\(--board-card-content-inset\) !important;/);
+      assert.match(css, /width: var\(--board-card-rail-width\) !important;/);
+      assert.match(css, /\.boardAwaitingApprovalLane\.boardLightStageContent > \.UIContainer_Design > \.boardProofActivityBand,\s*\.boardLightDragGhost\.UIContainer_Design > \.boardProofActivityBand \{[^}]*--board-band-extension: calc\(var\(--board-card-content-inset\) - var\(--board-card-rail-width\)\);[^}]*margin-left: calc\(0px - var\(--board-band-extension\)\);[^}]*width: calc\(100% \+ var\(--board-band-extension\)\);[^}]*padding-left: calc\(9px \+ var\(--board-band-extension\)\);/);
+});
