@@ -377,3 +377,151 @@ async function AssignUsersToOrderProduct(OrderId, OrderProductId, UserIds) {
 const sleep = (milliseconds) => {
       return new Promise(resolve => setTimeout(resolve, milliseconds));
 };
+
+// Read the same order-history panel used by the Sales Order > Order History tab.
+// CoreBridge records customer portal access at ORDER level, not individual PDF
+// opens. Never report these events as verified views of an individual proof.
+class BoardProofHistory {
+      static cacheDuration = 5 * 60 * 1000;
+      static #cache = new Map();
+      static #pending = [];
+      static #active = 0;
+      static #maxConcurrent = 3;
+      static #maxPages = 30; // CoreBridge's visible history limit.
+
+      static read(orderId) {
+            let key = String(orderId ?? "");
+            if(!/^\d+$/.test(key)) return Promise.resolve({status: "unavailable"});
+            let now = Date.now();
+            let existing = this.#cache.get(key);
+            if(existing && existing.expires > now) return existing.promise;
+
+            // share a running/completed fetch among every product in this order.
+            let entry = {expires: Infinity, promise: null};
+            entry.promise = new Promise(resolve => {
+                  this.#pending.push(async () => {
+                        let result;
+                        try {
+                              result = await this.#load(key);
+                        } catch(error) {
+                              // A user without access to the Sales history must
+                              // still be able to use the Design board.
+                              console.warn("Board proof portal history unavailable:", error.message);
+                              result = {status: "unavailable"};
+                        }
+                        entry.expires = Date.now() + (result.status === "unavailable" ? 60000 : this.cacheDuration);
+                        resolve(result);
+                  });
+            });
+            this.#cache.set(key, entry);
+            this.#drain();
+            return entry.promise;
+      }
+
+      static #drain() {
+            while(this.#active < this.#maxConcurrent && this.#pending.length) {
+                  let task = this.#pending.shift();
+                  this.#active++;
+                  task().finally(() => {
+                        this.#active--;
+                        this.#drain();
+                  });
+            }
+      }
+
+      static async #load(orderId) {
+            for(let page = 1; page <= this.#maxPages; page++) {
+                  // PageIndex is empty on the initial request, and one-based
+                  // thereafter (the native page-two button sends PageIndex=2).
+                  let params = new URLSearchParams({OrderId: orderId, PageIndex: page === 1 ? "" : String(page)});
+                  let response = await fetch("/SalesModule/Orders/OrderView/OrderHistory.aspx?" + params, {
+                        method: "GET",
+                        credentials: "same-origin",
+                        cache: "no-store",
+                        headers: {"accept": "text/html, */*; q=0.01", "x-requested-with": "XMLHttpRequest"},
+                        signal: AbortSignal.timeout(15000)
+                  });
+                  if(!response.ok) throw new Error("History returned HTTP " + response.status);
+                  let html = await response.text();
+                  // Inspect the returned HTML without injecting it or executing scripts.
+                  let doc = new DOMParser().parseFromString(html, "text/html");
+                  let result = this.parsePage(doc, page);
+                  if(result.status === "unavailable") return result;
+                  // The history is ordered newest-first. The newest portal
+                  // access on the first matching page is the most recent one.
+                  if(result.status === "viewed") return result;
+                  if(!result.hasNextPage) return {status: "not-found"};
+            }
+            return {status: "not-found"};
+      }
+
+      static parsePage(doc, page) {
+            let table = doc.querySelector("#gvOrderHistory");
+            if(!table) return {status: "unavailable"}; // e.g. login/permission error, unexpected response.
+            let rows = Array.from(table.rows);
+            let header = rows[0];
+            if(!header || !/Event Description/i.test(header.cells[0]?.textContent ?? "") ||
+                  !/Date\s*\/\s*Time/i.test(header.cells[1]?.textContent ?? "")) return {status: "unavailable"};
+
+            let latest = null;
+            let invalidAccessDate = false;
+            for(let row of rows.slice(1)) {
+                  if(row.cells.length !== 3) continue;
+                  let event = row.cells[0].textContent.replace(/\s+/g, " ").trim();
+                  if(event.toLowerCase() !== "customer portal direct link accessed") continue;
+                  let rawDate = row.cells[1].textContent.trim();
+                  let timestamp = this.parseDate(rawDate);
+                  if(timestamp === null || timestamp > Date.now() + 5 * 60 * 1000) {
+                        invalidAccessDate = true;
+                        continue;
+                  }
+                  if(!latest || timestamp > latest.timestamp) latest = {status: "viewed", timestamp, rawDate};
+            }
+            // Do not silently turn a malformed (possibly newer) event into a
+            // misleading "not viewed" or older timestamp.
+            if(invalidAccessDate) return {status: "unavailable"};
+            if(latest) return latest;
+
+            let pager = rows[rows.length - 1];
+            let links = pager?.cells.length === 1 ? Array.from(pager.querySelectorAll("a")) : [];
+            let hasNextPage = links.some(link => link.textContent.trim() === String(page + 1)) ||
+                  /^(?:\.\.\.|…)$/u.test(links.at(-1)?.textContent.trim() ?? "");
+            return {status: "not-found", hasNextPage};
+      }
+
+      static parseDate(value) {
+            // The tenant's visible order history uses Australian dd/MM/yyyy
+            // AM/PM timestamps in Brisbane time, which is UTC+10 year round.
+            let match = String(value).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+            if(!match) return null;
+            let [,day, month, year, hour, minute, period] = match;
+            day = Number(day); month = Number(month); year = Number(year); hour = Number(hour); minute = Number(minute);
+            if(hour < 1 || hour > 12 || minute > 59 || month < 1 || month > 12 || day < 1 || day > 31) return null;
+            let localHour = hour % 12 + (period.toUpperCase() === "PM" ? 12 : 0);
+            let local = Date.UTC(year, month - 1, day, localHour, minute);
+            let check = new Date(local);
+            if(check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 || check.getUTCDate() !== day) return null;
+            return local - 10 * 60 * 60 * 1000;
+      }
+
+      static describe(result, now = Date.now()) {
+            if(result?.status === "viewed") {
+                  // Count local calendar days, independent of the device timezone.
+                  let day = 24 * 60 * 60 * 1000, offset = 10 * 60 * 60 * 1000;
+                  let days = Math.max(0, Math.floor((now + offset) / day) - Math.floor((result.timestamp + offset) / day));
+                  return {
+                        text: days === 0 ? "Proof portal opened today" : "Proof portal opened " + days + (days === 1 ? " day ago" : " days ago"),
+                        tone: days >= 7 ? "stale" : days >= 3 ? "waiting" : "recent",
+                        title: "Last customer portal direct-link access: " + result.rawDate + " (Brisbane time). Order-level activity; not confirmation that this individual proof PDF was viewed."
+                  };
+            }
+            if(result?.status === "not-found") return {
+                  text: "No recent proof portal access", tone: "unknown",
+                  title: "No customer direct-link access was found in CoreBridge's available order history. This does not prove the proof has never been viewed."
+            };
+            return {
+                  text: "Proof portal history unavailable", tone: "unknown",
+                  title: "The sales order history could not be read. No proof-view date can be verified."
+            };
+      }
+}

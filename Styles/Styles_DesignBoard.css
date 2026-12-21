@@ -880,32 +880,54 @@
       position: relative;
       margin: 0 5px 0 0;
       width: 278px;
-      height: 48px;
+      height: 50px;
       padding: 4px 98px 4px 9px;
+      display: grid;
+      grid-template-rows: 15px 23px;
+      row-gap: 2px;
+      align-content: center;
       background: #fff;
       border: 1px solid #c9d1dc;
       border-radius: 6px;
       color: #17283d;
 }
 .boardCustomerFilter > label {
-      display: block;
+      display: block !important;
+      position: static !important;
+      float: none !important;
+      height: 15px !important;
+      padding: 0 !important;
       font-size: 11px;
       font-weight: 500;
-      line-height: 15px;
+      line-height: 15px !important;
       color: #52657b;
-      margin: 0;
+      margin: 0 !important;
 }
 .boardCustomerFilter > input {
-      box-sizing: border-box;
-      width: 100%;
-      height: 22px;
-      padding: 1px 0;
-      border: 0;
-      background: transparent;
+      box-sizing: border-box !important;
+      display: block !important;
+      position: static !important;
+      float: none !important;
+      width: 100% !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      height: 23px !important;
+      margin: 0 !important;
+      padding: 2px 5px !important;
+      border: 0 !important;
+      border-radius: 4px;
+      background: #f5f7fa !important;
       color: inherit;
       font: inherit;
-      font-size: 13px;
-      outline-offset: 1px;
+      font-size: 12px !important;
+      line-height: 19px !important;
+      outline: none !important;
+      box-shadow: inset 0 0 0 1px #d5dce6 !important;
+}
+.boardCustomerFilter > input:focus {
+      /* Draw focus within the input so it cannot cross the company label. */
+      outline: none !important;
+      box-shadow: inset 0 0 0 2px #285da5 !important;
 }
 .boardCustomerFilter > input::placeholder {color: #768497;}
 .boardCustomerFilter button, .boardCustomerFilterPanel button {
@@ -1032,6 +1054,35 @@
       outline-offset: 2px;
 }
 
+/* Proof portal activity: scoped to cards in the approval lane. A borrowed
+   card in the expanded modal does not show the strip outside its board lane. */
+.boardProofActivityBand {display: none;}
+.boardAwaitingApprovalLane > .UIContainer_Design > .boardProofActivityBand,
+.boardLightDragGhost.UIContainer_Design.boardHasProofActivity > .boardProofActivityBand,
+.sortable-fallback.UIContainer_Design.boardHasProofActivity > .boardProofActivityBand {
+      display: block;
+      flex: 0 0 auto;
+      box-sizing: border-box;
+      width: 100%;
+      margin: 0;
+      padding: 6px 9px;
+      border-top: 1px solid #cbd5e1;
+      background: #eef1f5;
+      color: #52657b;
+      cursor: pointer;
+      text-align: left;
+      font: 500 11px/1.4 Arial, sans-serif;
+      white-space: normal;
+      overflow-wrap: anywhere;
+}
+.boardAwaitingApprovalLane.boardLightStageContent > .UIContainer_Design > .boardProofActivityBand,
+.boardLightDragGhost.UIContainer_Design > .boardProofActivityBand {
+      font-family: "Board Poppins", Poppins, Arial, sans-serif;
+}
+.boardProofActivityBand[data-tone="recent"] {background: #daf4e6 !important; color: #166534 !important; border-top-color: #a4d7b6 !important;}
+.boardProofActivityBand[data-tone="waiting"] {background: #ffebbd !important; color: #925000 !important; border-top-color: #ebc66d !important;}
+.boardProofActivityBand[data-tone="stale"] {background: #ffe0df !important; color: #a12020 !important; border-top-color: #e8aca9 !important;}
+
 /* Modern colour lanes (JobBoard.boardTheme = "light").
    Every selector is opt-in; no legacy or native CoreBridge queue styles are replaced. */
 .boardLightOptions {
@@ -1063,9 +1114,9 @@
       max-width: none !important;
       height: 100% !important;
       margin: 0 !important;
-      border: 1px solid color-mix(in srgb, var(--board-stage-colour) 36%, #dce3eb);
+      border: 1px solid color-mix(in srgb, var(--board-stage-colour) 65%, #dce3eb);
       border-radius: 10px;
-      background: color-mix(in srgb, var(--board-stage-colour) 15%, #f6f8fc) !important;
+      background: color-mix(in srgb, var(--board-stage-colour) 34%, #f6f8fc) !important;
       box-shadow: none !important;
       overflow: hidden;
 }
@@ -1078,7 +1129,7 @@
       height: auto !important;
       padding: 11px 10px 9px;
       border-top: 5px solid var(--board-stage-colour);
-      background: color-mix(in srgb, var(--board-stage-colour) 26%, #fff);
+      background: color-mix(in srgb, var(--board-stage-colour) 66%, #fff);
 }
 .boardLightStageHeading > h3 {
       float: none !important;

@@ -402,9 +402,78 @@ class JobBoard {
             });
             this.columnContainers.push({title: title, containerObject: container});
 
+            // Only the Awaiting Approval stage gets the activity strip; drag and
+            // WIP moves use the actual lane, rather than a stale status string.
+            if(WIPStatus === "WIP : Awaiting Proof Approval") this.#watchApprovalActivity(container.contentContainer);
+
+
             for(let x = 0; x < container.headingContainer.children.length; x++) {
                   container.headingContainer.children[x].classList.add("x-scrollable");
             }
+      }
+
+      #approvalActivity = new WeakMap();
+
+      #watchApprovalActivity(lane) {
+            lane.classList.add("boardAwaitingApprovalLane");
+            let refresh = () => {
+                  for(let card of Array.from(lane.children)) {
+                        if(!card.containerObject || !card.classList.contains("UIContainer_Design")) continue;
+                        this.#refreshApprovalCard(card);
+                  }
+            };
+            new MutationObserver((records = []) => {
+                  for(let record of records) for(let card of record.removedNodes) {
+                        if(card.parentNode !== lane) card.classList?.remove("boardHasProofActivity");
+                  }
+                  refresh();
+            }).observe(lane, {childList: true});
+            // Keep the band's timestamp current while the board stays open.
+            let timer = setInterval(() => {
+                  if(!lane.isConnected) {clearInterval(timer); return;}
+                  if(!document.hidden) refresh();
+            }, 5 * 60 * 1000);
+            refresh();
+      }
+
+      #refreshApprovalCard(card) {
+            let state = this.#approvalActivity.get(card);
+            if(!state) {
+                  let band = document.createElement("div");
+                  band.className = "boardProofActivityBand";
+                  band.textContent = "Checking proof portal activity…";
+                  band.dataset.tone = "unknown";
+                  band.addEventListener("click", () => card.containerObject.popOut?.());
+                  card.appendChild(band);
+                  state = {band, result: null, loading: false, expires: 0};
+                  this.#approvalActivity.set(card, state);
+            }
+            card.classList.add("boardHasProofActivity");
+            if(typeof BoardProofHistory === "undefined") {
+                  state.band.textContent = "Proof portal history unavailable";
+                  return;
+            }
+            let paint = () => {
+                  let summary = BoardProofHistory.describe(state.result);
+                  state.band.textContent = summary.text;
+                  state.band.title = summary.title;
+                  state.band.dataset.tone = summary.tone;
+            };
+            if(state.result) paint();
+            if(state.loading || state.expires > Date.now()) return;
+            state.loading = true;
+            BoardProofHistory.read(card.containerObject.OrderId ?? card.containerObject.jobObject?.OrderId)
+                  .then(result => {
+                        state.result = result;
+                        state.expires = Date.now() + (result.status === "unavailable" ? 60000 : BoardProofHistory.cacheDuration);
+                        paint();
+                  })
+                  .catch(() => {
+                        state.result = {status: "unavailable"};
+                        state.expires = Date.now() + 60000;
+                        paint();
+                  })
+                  .finally(() => {state.loading = false;});
       }
 
       #styleLightStage(container, colour) {

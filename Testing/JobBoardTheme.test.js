@@ -8,7 +8,7 @@ const vm = require("node:vm");
 
 const source = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 
-function setupBoard(theme, {savePriority = async () => ({})} = {}) {
+function setupBoard(theme, {savePriority = async () => ({}), historyReader = null} = {}) {
       let observers = new Map();
       class Element {
             constructor(tag) {
@@ -32,14 +32,15 @@ function setupBoard(theme, {savePriority = async () => ({})} = {}) {
                   if(child.parentNode) child.parentNode.removeChild(child);
                   this.children.push(child);
                   child.parentNode = this;
-                  observers.get(this)?.();
+                  for(let callback of observers.get(this) ?? []) callback([{addedNodes: [child], removedNodes: []}]);
                   return child;
             }
             removeChild(child) {
                   this.children.splice(this.children.indexOf(child), 1);
                   child.parentNode = null;
-                  observers.get(this)?.();
+                  for(let callback of observers.get(this) ?? []) callback([{addedNodes: [], removedNodes: [child]}]);
             }
+            addEventListener() {}
             querySelectorAll(selector) {
                   assert.equal(selector, ":scope > button");
                   return this.children.filter((child) => child.tagName === "BUTTON");
@@ -62,6 +63,8 @@ function setupBoard(theme, {savePriority = async () => ({})} = {}) {
       }
       const context = vm.createContext({
             document, window: {addEventListener() {}}, Sortable, console, performance,
+            setInterval() {return 1;}, clearInterval() {},
+            BoardProofHistory: historyReader,
             Loader: class {Delete() {}},
             updateItemPriority: savePriority,
             updateItemStatus: async () => ({}),
@@ -71,7 +74,8 @@ function setupBoard(theme, {savePriority = async () => ({})} = {}) {
                   observe(element, options) {
                         assert.equal(options.childList, true);
                         assert.equal(options.subtree, undefined);
-                        observers.set(element, this.callback);
+                        if(!observers.has(element)) observers.set(element, []);
+                        observers.get(element).push(this.callback);
                   }
             },
             COLOUR: {DarkGrey: "#333", LightBlue: "#00a1ff", DarkBlue: "#000088"},
@@ -900,4 +904,36 @@ test("WIP optional integrations do not prevent additional job details from loadi
       let production = source("ProductionBoard/ProductionBoard.js");
       assert.match(production, /OnJobPopOut\(\) \{\s*if\(typeof ToggleTimerPause === "function"\)/);
       assert.match(production, /OnJobPopOutLeave\(\) \{\s*if\(typeof ToggleTimerPause === "function"\)/);
+});
+
+
+test("approval footer follows the live card across lane moves, without repeatedly fetching history", async () => {
+      for(let theme of ["light", "legacy"]) {
+            let reads = 0;
+            const {board, first, createCard} = setupBoard(theme, {historyReader: {
+                  cacheDuration: 300000,
+                  read(orderId) {assert.equal(orderId, 2); reads++; return Promise.resolve({status: "viewed"});},
+                  describe() {return {text: "Proof portal opened 11 days ago", tone: "stale", title: "Last portal access"};}
+            }});
+            board.CreateBoard("Awaiting Approval", "#ed7d31", "16", "9", "WIP : Awaiting Proof Approval");
+            let lane = board.columnContainers[2].containerObject.contentContainer;
+            assert.equal(lane.classList.contains("boardAwaitingApprovalLane"), true);
+            let card = createCard();
+            first.contentContainer.appendChild(card);
+            assert.equal(card.children.length, 0);
+            lane.appendChild(card);
+            assert.equal(card.classList.contains("boardHasProofActivity"), true);
+            await new Promise(resolve => setImmediate(resolve));
+            assert.equal(card.children.length, 1);
+            assert.equal(card.children[0].className, "boardProofActivityBand");
+            assert.equal(card.children[0].textContent, "Proof portal opened 11 days ago");
+            assert.equal(card.children[0].dataset.tone, "stale");
+            assert.equal(reads, 1);
+            first.contentContainer.appendChild(card);
+            assert.equal(card.classList.contains("boardHasProofActivity"), false);
+            lane.appendChild(card);
+            assert.equal(card.classList.contains("boardHasProofActivity"), true);
+            assert.equal(card.children.length, 1, "no duplicate footer after returning a borrowed or moved card");
+            assert.equal(reads, 1);
+      }
 });
