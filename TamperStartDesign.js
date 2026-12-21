@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Design Board v2
 // @namespace    http://tampermonkey.net/
-// @version      2.6941
+// @version      2.6951
 // @description  try to take over the world!
 // @author       You
 // @match        https://sar10686.corebridge.net/DesignModule/DesignMainQueue.aspx
@@ -23,6 +23,8 @@
 // @grant        window.onurlchange
 // @updateURL    https://github.com/Monshi10x/TamperScript/raw/main/TamperStartDesign.js
 // @downloadURL  https://github.com/Monshi10x/TamperScript/raw/main/TamperStartDesign.js
+// @resource     BoardProofPdfModule https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs
+// @resource     BoardProofPdfWorker https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs
 // @resource     IMPORTED_CSS https://github.com/Monshi10x/TamperScript/raw/main/Styles/Styles_DesignBoard.css
 // @resource     GoogleScript https://github.com/Monshi10x/TamperScript/raw/main/GoogleMap/GoogleMap.js
 // @resource     Icon_AdobeIllustrator https://github.com/Monshi10x/TamperScript/raw/main/Images/IllustratorIcon.png

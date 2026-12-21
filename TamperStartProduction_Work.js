@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Production Board v2
 // @namespace    http://tampermonkey.net/
-// @version      2.8101
+// @version      2.8111
 // @description  try to take over the world!
 // @author       You
 // @match        https://sar10686.corebridge.net/ProductionModule/WipQueue.aspx
@@ -22,6 +22,8 @@
 // @grant        GM_getResourceURL
 // @updateURL    file:\\C:\Users\Tristan PC\Documents\TamperScript\TamperStartProduction.js
 // @downloadURL  file:\\C:\Users\Tristan PC\Documents\TamperScript\TamperStartProduction.js
+// @resource     BoardProofPdfModule https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs
+// @resource     BoardProofPdfWorker https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs
 // @resource     IMPORTED_CSS file:\\C:\Users\Tristan PC\Documents\TamperScript\Styles\Styles_DesignBoard.css
 // @resource     Icon_AdobeIllustrator file:\\C:\Users\Tristan PC\Documents\TamperScript\Images\IllustratorIcon.png
 // @require      https://cdn.plot.ly/plotly-latest.min.js

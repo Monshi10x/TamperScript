@@ -715,6 +715,7 @@ class UIContainer_Design2 {
                   // shows the equivalent scalable picture icon instead.
                   this.#f_proofLink.appendChild(this.#createProofSvg());
                   this.addHeadingButtons(this.#f_proofLink);
+                  BoardProofActions.bind(this.#f_proofLink, "../../ShowImage.aspx?LoadLocalProof=" + encodeURIComponent(proofFileName));
             }
             /*
             Visit Buttons*/
@@ -1524,4 +1525,329 @@ class UIContainer_Design2 {
             return koString.replaceAll("~", " ").replaceAll("^", '"');
       }
 
+}
+
+// Shared by Design and Production cards. Keep the long-press controls opt-in
+// to the light board; ordinary proof clicks and the legacy template still work.
+class BoardProofActions {
+      static holdDuration = 2000;
+      static #activeMenu = null;
+      static #pdfRenderer = null;
+
+      static bind(link, proofUrl) {
+            let isModern = () => Boolean(link.closest(".boardLightStageContent"));
+            // Some cards are constructed before being appended to a lane.
+            if(!isModern() && !(typeof JobBoard !== "undefined" && JobBoard.boardTheme === "light")) return;
+            link.title = "View proof (hold 2 seconds for options)";
+            let timer = null;
+            let pressed = null;
+            let suppressClick = false;
+            let cancel = () => {
+                  clearTimeout(timer);
+                  timer = null;
+                  pressed = null;
+                  link.classList.remove("boardProofHolding");
+            };
+
+            link.tabIndex = 0;
+            link.setAttribute("aria-haspopup", "dialog");
+            link.setAttribute("aria-expanded", "false");
+
+            link.addEventListener("pointerdown", (event) => {
+                  cancel();
+                  suppressClick = false;
+                  if(!isModern() || event.button !== 0 || event.isPrimary === false) return;
+                  pressed = {id: event.pointerId, x: event.clientX, y: event.clientY};
+                  link.classList.add("boardProofHolding");
+                  timer = setTimeout(() => {
+                        if(!pressed || !link.isConnected || !isModern()) {cancel(); return;}
+                        // Keep the release of this long press on the originating icon.
+                        // The following click is consumed before createLink opens the viewer.
+                        try {link.setPointerCapture(pressed.id);} catch (_) {}
+                        suppressClick = true;
+                        cancel();
+                        BoardProofActions.openMenu(link, proofUrl);
+                  }, BoardProofActions.holdDuration);
+            });
+            link.addEventListener("pointermove", (event) => {
+                  if(pressed && (Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > 8)) cancel();
+            });
+            for(let name of ["pointerup", "pointercancel", "pointerleave", "lostpointercapture", "blur"])
+                  link.addEventListener(name, cancel);
+            // Capture is necessary: createLink already has its own click listener.
+            link.addEventListener("click", (event) => {
+                  if(!suppressClick) return;
+                  suppressClick = false;
+                  event.preventDefault();
+                  event.stopImmediatePropagation();
+            }, true);
+            link.addEventListener("contextmenu", (event) => {
+                  if(isModern() && (pressed || suppressClick)) event.preventDefault();
+            });
+            link.addEventListener("keydown", (event) => {
+                  if(!isModern()) return;
+                  if(event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+                        event.preventDefault();
+                        cancel();
+                        BoardProofActions.openMenu(link, proofUrl);
+                  } else if((event.key === "Enter" || event.key === " ") && !event.repeat) {
+                        event.preventDefault();
+                        suppressClick = false;
+                        link.click();
+                  }
+            });
+      }
+
+      // Add future ring actions here; the positioning automatically distributes
+      // them around the same circle. No disabled placeholder buttons.
+      static options(proofUrl) {
+            return [{label: "Print", icon: "print", action: () => BoardProofActions.printProof(proofUrl)}];
+      }
+
+      static #icon(name) {
+            let ns = "http://www.w3.org/2000/svg";
+            let svg = document.createElementNS(ns, "svg");
+            for(let [key, value] of Object.entries({viewBox: "0 0 24 24", fill: "none",
+                  stroke: "currentColor", "stroke-width": "1.8", "stroke-linecap": "round",
+                  "stroke-linejoin": "round", "aria-hidden": "true"})) svg.setAttribute(key, value);
+            let path = document.createElementNS(ns, "path");
+            path.setAttribute("d", name === "print"
+                  ? "M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"
+                  : "M6 6l12 12M18 6L6 18");
+            svg.appendChild(path);
+            return svg;
+      }
+
+      static openMenu(link, proofUrl) {
+            this.#activeMenu?.();
+            let overlay = document.createElement("div");
+            overlay.className = "boardLightProofOverlay";
+            let ring = document.createElement("div");
+            ring.className = "boardLightProofRing";
+            ring.setAttribute("role", "dialog");
+            ring.setAttribute("aria-label", "Proof actions");
+            ring.setAttribute("aria-modal", "true");
+
+            // Anchor the menu to the proof, but keep its ring and options on screen.
+            let rect = link.getBoundingClientRect();
+            let clamp = (value, size) => size < 220 ? size / 2 : Math.max(110, Math.min(size - 110, value));
+            ring.style.left = clamp(rect.left + rect.width / 2, window.innerWidth) + "px";
+            ring.style.top = clamp(rect.top + rect.height / 2, window.innerHeight) + "px";
+            overlay.appendChild(ring);
+
+            let close = ({restoreFocus = true} = {}) => {
+                  overlay.remove();
+                  document.removeEventListener("keydown", handleKey);
+                  window.removeEventListener("resize", handleResize);
+                  link.setAttribute("aria-expanded", "false");
+                  if(this.#activeMenu === close) this.#activeMenu = null;
+                  if(restoreFocus && link.isConnected) link.focus({preventScroll: true});
+            };
+            let handleResize = () => close();
+            let controls = [];
+            let handleKey = (event) => {
+                  if(event.key === "Escape") {event.preventDefault(); close(); return;}
+                  // Trap Tab inside the short-lived, modal ring.
+                  if(event.key === "Tab" && controls.length) {
+                        event.preventDefault();
+                        let index = controls.indexOf(document.activeElement);
+                        controls[(index + (event.shiftKey ? -1 : 1) + controls.length) % controls.length].focus();
+                  }
+            };
+
+            let center = document.createElement("button");
+            center.type = "button";
+            center.className = "boardLightProofClose";
+            center.setAttribute("aria-label", "Close proof options");
+            center.appendChild(this.#icon("close"));
+            center.onclick = () => close();
+            ring.appendChild(center);
+            controls.push(center);
+
+            let options = this.options(proofUrl);
+            for(let [index, option] of options.entries()) {
+                  let angle = -Math.PI / 2 + index * 2 * Math.PI / options.length;
+                  let button = document.createElement("button");
+                  button.type = "button";
+                  button.className = "boardLightProofOption";
+                  button.style.setProperty("--ring-x", Math.cos(angle) * 73 + "px");
+                  button.style.setProperty("--ring-y", Math.sin(angle) * 73 + "px");
+                  button.appendChild(this.#icon(option.icon));
+                  let label = document.createElement("span");
+                  label.textContent = option.label;
+                  button.appendChild(label);
+                  button.onclick = () => {
+                        close({restoreFocus: false});
+                        option.action();
+                  };
+                  ring.appendChild(button);
+                  controls.push(button);
+            }
+            overlay.addEventListener("click", (event) => {if(event.target === overlay) close();});
+            // Do not let the board's horizontal-scrolling listeners handle this menu.
+            overlay.addEventListener("mousedown", (event) => event.stopPropagation());
+            document.body.appendChild(overlay);
+            this.#activeMenu = close;
+            link.setAttribute("aria-expanded", "true");
+            document.addEventListener("keydown", handleKey);
+            window.addEventListener("resize", handleResize);
+            controls[1]?.focus({preventScroll: true});
+      }
+
+      static pageLayout(width, height) {
+            if(!(width > 0 && height > 0)) throw new Error("Invalid proof page dimensions");
+            let landscape = width > height;
+            // A4 minus an 8 mm clearance on every side, with a small rounding
+            // allowance to prevent extra blank pages in Chrome's print preview.
+            let maxWidth = landscape ? 280 : 193;
+            let maxHeight = landscape ? 193 : 280;
+            let scale = Math.min(maxWidth / width, maxHeight / height);
+            return {landscape, widthMm: width * scale, heightMm: height * scale,
+                  renderScale: scale * 300 / 25.4};
+      }
+
+      static async #getPdfRenderer() {
+            // The pinned module and worker are cached by Tampermonkey at install
+            // time. No customer proof leaves CoreBridge or goes to a PDF service.
+            if(!this.#pdfRenderer) {
+                  this.#pdfRenderer = (async () => {
+                        let module = GM_getResourceText("BoardProofPdfModule");
+                        let worker = GM_getResourceText("BoardProofPdfWorker");
+                        if(!module || !worker) throw new Error("The PDF resources are missing. Update the board userscript.");
+                        let moduleUrl = URL.createObjectURL(new Blob([module], {type: "text/javascript"}));
+                        let workerUrl = URL.createObjectURL(new Blob([worker], {type: "text/javascript"}));
+                        try {
+                              let renderer = await import(moduleUrl);
+                              renderer.GlobalWorkerOptions.workerSrc = workerUrl;
+                              return renderer;
+                        } catch(error) {
+                              URL.revokeObjectURL(workerUrl);
+                              throw error;
+                        } finally {
+                              URL.revokeObjectURL(moduleUrl);
+                        }
+                  })().catch((error) => {
+                        this.#pdfRenderer = null;
+                        throw error;
+                  });
+            }
+            return this.#pdfRenderer;
+      }
+
+      static #printCss = `
+            @page proofPortrait {size: A4 portrait; margin: 0;}
+            @page proofLandscape {size: A4 landscape; margin: 0;}
+            * {box-sizing: border-box;}
+            body {margin: 0; background: #eef2f7; color: #23344b; font: 14px Arial, sans-serif;}
+            .toolbar {display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 20px; background: white; border-bottom: 1px solid #b8c3d0;}
+            .toolbar button, .toolbar a {font: 600 14px Arial,sans-serif; border: 1px solid #b8c3d0; padding: 10px 16px; border-radius: 7px; cursor: pointer; color: #23436b; background: white; text-decoration: none;}
+            .toolbar button {background: #23436b; color: white;}
+            .toolbar button:disabled {opacity: .5; cursor: default;}
+            .toolbar p {margin: 0; flex: 1 1 180px;}
+            .sheet {page: proofPortrait; width: 209.7mm; height: 296.7mm; background: white; padding: 8mm; display: flex; justify-content: center; align-items: center; margin: 15px auto; box-shadow: 0 3px 12px #5673; break-after: page;}
+            .sheet.landscape {page: proofLandscape; width: 296.7mm; height: 209.7mm;}
+            .sheet:last-child {break-after: auto;}
+            .sheet canvas, .sheet img {display: block; flex: 0 0 auto; max-width: 100%; max-height: 100%; object-fit: contain;}
+            @media print {
+                  html, body {background: white; print-color-adjust: exact; -webkit-print-color-adjust: exact;}
+                  .toolbar {display: none !important;}
+                  .sheet {margin: 0; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact;}
+            }
+      `;
+
+      static #addSheet(doc, pages, layout, artwork) {
+            let sheet = doc.createElement("section");
+            sheet.className = "sheet" + (layout.landscape ? " landscape" : "");
+            artwork.style.width = layout.widthMm + "mm";
+            artwork.style.height = layout.heightMm + "mm";
+            sheet.appendChild(artwork);
+            pages.appendChild(sheet);
+      }
+
+      static async printProof(proofUrl) {
+            // Reserve the popup synchronously during the actual menu click.
+            // Printing is intentionally through Chrome's dialog, not silent.
+            let sourceUrl = new URL(proofUrl, window.location.href);
+            if(sourceUrl.origin !== new URL(window.location.href).origin) return;
+            let popup = window.open("", "_blank", "width=1100,height=850,scrollbars=yes");
+            if(!popup) {window.alert("Allow pop-ups for this board to print proofs."); return;}
+            let doc = popup.document;
+            doc.title = "Proof — A4 colour";
+            let style = doc.createElement("style");
+            style.textContent = this.#printCss;
+            doc.head.appendChild(style);
+            let toolbar = doc.createElement("div");
+            toolbar.className = "toolbar";
+            let printButton = doc.createElement("button");
+            printButton.type = "button";
+            printButton.textContent = "Print A4 colour";
+            printButton.disabled = true;
+            printButton.onclick = () => {popup.focus(); popup.print();};
+            let original = doc.createElement("a");
+            original.href = sourceUrl.href;
+            original.textContent = "Open original proof";
+            let status = doc.createElement("p");
+            status.textContent = "Preparing A4 colour proof…";
+            toolbar.append(printButton, original, status);
+            doc.body.appendChild(toolbar);
+            let pages = doc.createElement("main");
+            doc.body.appendChild(pages);
+
+            let loadingTask = null;
+            let imageUrl = null;
+            try {
+                  // Only the already-authorised same-origin proof route is fetched.
+                  let response = await fetch(original.href, {credentials: "same-origin"});
+                  if(!response.ok) throw new Error("Proof could not be loaded (" + response.status + ")");
+                  let data = new Uint8Array(await response.arrayBuffer());
+                  let mime = response.headers.get("content-type") || "";
+                  if(new TextDecoder().decode(data.subarray(0, 5)) === "%PDF-") {
+                        let renderer = await this.#getPdfRenderer();
+                        loadingTask = renderer.getDocument({data, ownerDocument: doc, isEvalSupported: false, useSystemFonts: true});
+                        let pdf = await loadingTask.promise;
+                        for(let i = 1; i <= pdf.numPages; i++) {
+                              if(popup.closed) return;
+                              status.textContent = "Preparing page " + i + " of " + pdf.numPages + "…";
+                              let page = await pdf.getPage(i);
+                              let natural = page.getViewport({scale: 1});
+                              let layout = this.pageLayout(natural.width, natural.height);
+                              let viewport = page.getViewport({scale: layout.renderScale});
+                              let canvas = doc.createElement("canvas");
+                              canvas.width = Math.ceil(viewport.width);
+                              canvas.height = Math.ceil(viewport.height);
+                              await page.render({canvasContext: canvas.getContext("2d"), viewport,
+                                    background: "#ffffff", intent: "print"}).promise;
+                              this.#addSheet(doc, pages, layout, canvas);
+                              page.cleanup();
+                        }
+                  } else if(/^image\/(png|jpe?g|gif|webp|bmp)(?:;|$)/i.test(mime)) {
+                        imageUrl = URL.createObjectURL(new Blob([data], {type: mime}));
+                        let img = doc.createElement("img");
+                        img.src = imageUrl;
+                        await img.decode();
+                        this.#addSheet(doc, pages, this.pageLayout(img.naturalWidth, img.naturalHeight), img);
+                  } else {
+                        throw new Error("The server did not return a printable proof file.");
+                  }
+                  if(popup.closed) return;
+                  printButton.disabled = false;
+                  status.textContent = "A4 · Colour · Fit to page. Confirm A4 and Colour in the printer dialog.";
+                  // Layout must have completed before Chrome creates print preview.
+                  await new Promise(resolve => popup.requestAnimationFrame(() => popup.requestAnimationFrame(resolve)));
+                  if(!popup.closed) {popup.focus(); popup.print();}
+            } catch(error) {
+                  console.error("Proof print preparation failed:", error);
+                  if(!popup.closed) {
+                        pages.replaceChildren();
+                        status.textContent = "Could not prepare the A4 proof. Open the original proof and choose A4, Colour and Fit to page in the printer dialog.";
+                  }
+            } finally {
+                  if(loadingTask) await loadingTask.destroy().catch(() => {});
+                  // The image URL must remain available while the preview is open.
+                  if(imageUrl) {
+                        if(popup.closed) URL.revokeObjectURL(imageUrl);
+                        else popup.addEventListener("pagehide", () => URL.revokeObjectURL(imageUrl), {once: true});
+                  }
+            }
+      }
 }

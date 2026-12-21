@@ -66,6 +66,93 @@
       background-color: var(--board-job-preview-colour) !important;
 }
 
+/* Body-level radial menu: independent of the scrollable state containers. */
+.boardLightProofOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483000;
+      background: rgba(24, 39, 58, .12);
+      animation: boardLightProofFadeIn .16s ease-out both;
+}
+.boardLightProofRing {
+      position: absolute;
+      width: 158px;
+      height: 158px;
+      transform: translate(-50%, -50%);
+      border: 1px solid #b8c3d0;
+      border-radius: 50%;
+      background: rgba(250, 252, 255, .97);
+      box-shadow: 0 9px 30px rgba(15, 23, 42, .21), inset 0 0 0 1px rgba(15, 23, 42, .04);
+      animation: boardLightProofRingIn .24s cubic-bezier(.2, .8, .2, 1) both;
+}
+.boardLightProofRing button {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: 1px solid #c8d1de;
+      border-radius: 50%;
+      background: #fff;
+      color: #23436b;
+      box-sizing: border-box;
+      cursor: pointer;
+      font: 600 11px/1.1 Arial, sans-serif;
+      transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.boardLightProofRing button:hover,
+.boardLightProofRing button:focus-visible {
+      background: #23436b;
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(35, 67, 107, .3);
+      outline: none;
+}
+.boardLightProofRing svg {
+      width: 22px;
+      height: 22px;
+      flex: 0 0 auto;
+      pointer-events: none;
+}
+.boardLightProofRing .boardLightProofClose {
+      width: 40px;
+      height: 40px;
+      transform: translate(-50%, -50%);
+}
+.boardLightProofRing .boardLightProofOption {
+      width: 55px;
+      height: 55px;
+      transform: translate(calc(-50% + var(--ring-x)), calc(-50% + var(--ring-y)));
+      animation: boardLightProofOptionIn .28s cubic-bezier(.18, .8, .24, 1.12) both;
+}
+@keyframes boardLightProofFadeIn { from {opacity: 0;} to {opacity: 1;} }
+@keyframes boardLightProofRingIn {
+      from {opacity: 0; transform: translate(-50%, -50%) scale(.3);}
+      to {opacity: 1; transform: translate(-50%, -50%) scale(1);}
+}
+@keyframes boardLightProofOptionIn {
+      from {opacity: 0; transform: translate(-50%, -50%) scale(.4);}
+      to {opacity: 1; transform: translate(calc(-50% + var(--ring-x)), calc(-50% + var(--ring-y))) scale(1);}
+}
+@media (prefers-reduced-motion: reduce) {
+      .boardLightProofOverlay, .boardLightProofRing, .boardLightProofRing .boardLightProofOption {animation: none;}
+      .boardLightProofRing button {transition: none;}
+      .boardLightStageContent .jobBoardCardHeading > a,
+      .boardLightStageContent .jobBoardCardHeading > button:not(#queuePriority) {
+            transition: none !important;
+            animation: none !important;
+            transform: none !important;
+      }
+}
+
+@keyframes boardLightProofHold {
+      from {outline-color: #d6e1ef;}
+      to {outline-color: #23436b; box-shadow: 0 0 0 4px rgba(35, 67, 107, .12);}
+}
+
 /* Modern colour lanes (JobBoard.boardTheme = "light").
    Every selector is opt-in; no legacy or native CoreBridge queue styles are replaced. */
 .boardLightOptions {
@@ -195,7 +282,7 @@
       border-radius: 10px !important;
       background: #fff !important;
       box-shadow: 0 4px 10px rgba(15, 23, 42, .12), inset 0 0 0 1px rgba(15, 23, 42, .035) !important;
-      overflow: visible;
+      overflow: hidden;
 }
 .boardLightStageContent > .UIContainer_Design:not(.urgentPulse),
 .boardLightDragGhost.UIContainer_Design:not(.urgentPulse) {
@@ -236,16 +323,16 @@
 }
 .boardLightStageContent .jobBoardCardHeading > #jobColour,
 .boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > #jobColour {
-      /* Align the actual job-colour rail with the outer card perimeter:
-         no top, bottom or left inset, including on urgent cards. */
+      /* Run edge-to-edge against the inside of the painted border. Negative
+         offsets can protrude at fractional device pixels or rounded corners. */
       position: absolute !important;
-      top: calc(0px - var(--board-card-border-width));
-      bottom: calc(0px - var(--board-card-border-width));
-      left: calc(0px - var(--board-card-border-width));
+      top: 0;
+      bottom: 0;
+      left: 0;
       width: 7px !important;
       height: auto !important;
       min-height: 0 !important;
-      border-radius: 10px 0 0 10px;
+      border-radius: 0; /* the card clips this rail to its rounded perimeter */
       pointer-events: none;
 }
 .boardLightStageContent .jobBoardCardHeading > #queuePriority,
@@ -380,4 +467,31 @@
       max-height: none !important;
       pointer-events: none !important;
       cursor: grabbing !important;
+}
+
+/* Heading actions: restore feedback without changing card measurements or wrapping. */
+.boardLightStageContent .jobBoardCardHeading > a,
+.boardLightStageContent .jobBoardCardHeading > button:not(#queuePriority) {
+      transition: transform 140ms ease, background-color 140ms ease, color 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+}
+.boardLightStageContent .jobBoardCardHeading > a:hover,
+.boardLightStageContent .jobBoardCardHeading > a:focus-visible,
+.boardLightStageContent .jobBoardCardHeading > button:not(#queuePriority):hover,
+.boardLightStageContent .jobBoardCardHeading > button:not(#queuePriority):focus-visible {
+      transform: translateY(-1px) scale(1.05);
+      filter: brightness(1.06);
+      box-shadow: 0 2px 5px rgba(15, 23, 42, .20) !important;
+}
+.boardLightStageContent .jobBoardCardHeading > a:active,
+.boardLightStageContent .jobBoardCardHeading > button:not(#queuePriority):active {
+      transform: scale(.96);
+}
+.boardLightStageContent .jobBoardCardHeading > .jobBoardProof {
+      touch-action: manipulation;
+      user-select: none;
+}
+.boardLightStageContent .jobBoardCardHeading > .jobBoardProof.boardProofHolding {
+      outline: 2px solid #8da7c6;
+      outline-offset: 2px;
+      animation: boardLightProofHold 2s linear both;
 }

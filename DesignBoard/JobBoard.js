@@ -147,6 +147,10 @@ class JobBoard {
                   fallbackOnBody: true,
                   // A body-level fallback clone cannot inherit the lane's modern styles.
                   fallbackClass: this.#isLightTheme ? "boardLightDragGhost" : "sortable-fallback",
+                  // Interacting with the proof, including holding it for the ring
+                  // menu, must never start a card drag. Other card targets are unchanged.
+                  filter: this.#isLightTheme ? ".jobBoardProof" : undefined,
+                  preventOnFilter: false,
                   fallbackTolerance: 3,//a few px of wobble is still a click (opens the job)
 
                   onStart: (event) => this.#highlightColumn(event.from),

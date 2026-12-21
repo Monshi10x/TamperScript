@@ -127,6 +127,8 @@ test("light theme hides only stage controls, without changing queue metadata or 
       assert.equal(first.contentContainer.WIPStatus, "WIP : In Production");
       assert.equal(first.contentContainer.sortableOptions.group, "shared");
       assert.equal(first.contentContainer.sortableOptions.fallbackClass, "boardLightDragGhost");
+      assert.equal(first.contentContainer.sortableOptions.filter, ".jobBoardProof");
+      assert.equal(first.contentContainer.sortableOptions.preventOnFilter, false);
       assert.equal(first.headingContainer.querySelectorAll(":scope > button").length, 2);
       for(const button of first.headingContainer.querySelectorAll(":scope > button")) {
             assert.equal(button.hidden, true);
@@ -155,6 +157,7 @@ test("legacy theme leaves original state controls and board intact", () => {
       assert.ok(!first.container.parentNode.classList.contains("boardLightTheme"));
       assert.ok(!first.container.classList.contains("boardLightStage"));
       assert.equal(first.contentContainer.sortableOptions.fallbackClass, "sortable-fallback");
+      assert.equal(first.contentContainer.sortableOptions.filter, undefined);
       assert.equal(first.contentContainer.backgroundColour, "#a5a5a5");
       assert.equal(first.headingContainer.children.length, 3);
       for(const button of first.headingContainer.querySelectorAll(":scope > button")) {
@@ -182,7 +185,8 @@ test("modern cards use wider lanes, Atlas-style perimeter and actual full-height
       assert.match(css, /\.boardLightTheme > \.boardLightStage\s*\{[^}]*min-width:\s*320px\s*!important/);
       assert.match(css, /\.boardLightDragGhost\.UIContainer_Design\s*\{[^}]*border-radius:\s*10px\s*!important[^}]*inset 0 0 0 1px/);
       assert.match(css, /\.boardLightDragGhost\.UIContainer_Design:not\(\.urgentPulse\)\s*\{[^}]*border-color:\s*#b8c3d0\s*!important/);
-      assert.match(css, /\.boardLightDragGhost\.UIContainer_Design \.jobBoardCardHeading > #jobColour\s*\{[^}]*position:\s*absolute\s*!important[^}]*top:\s*calc\(0px - var\(--board-card-border-width\)\)[^}]*bottom:\s*calc\(0px - var\(--board-card-border-width\)\)[^}]*left:\s*calc\(0px - var\(--board-card-border-width\)\)[^}]*height:\s*auto\s*!important/);
+      assert.match(css, /\.boardLightDragGhost\.UIContainer_Design \.jobBoardCardHeading > #jobColour\s*\{[^}]*position:\s*absolute\s*!important[^}]*top:\s*0;[^}]*bottom:\s*0;[^}]*left:\s*0;[^}]*height:\s*auto\s*!important/);
+      assert.match(css, /\.boardLightDragGhost\.UIContainer_Design\s*\{[^}]*overflow:\s*hidden/);
       assert.match(css, /\.jobBoardCardProduct > h3\s*\{[^}]*background:\s*transparent\s*!important/);
       const cardCode = source("UI/UIContainer_Design2.js");
       assert.ok(cardCode.includes("get jobColour() {return RGBToHex(this.#f_jobColour.style.backgroundColor);}"));
@@ -274,4 +278,202 @@ test("a second drop retains its new colour during an earlier in-flight save", as
       assert.deepEqual(calls.map((args) => args.slice(3)), [["#4472c4", "5"], ["#a5a5a5", "9"]]);
       assert.equal(card.containerObject.jobColour, "#a5a5a5");
       assert.ok(!card.classList.contains("boardJobColourPreview"));
+});
+
+function setupProofActions({modern = true} = {}) {
+      let now = 0;
+      let nextId = 0;
+      let timers = new Map();
+      let events = new Map();
+      let classes = new Set();
+      let attrs = new Map();
+      let link = {
+            isConnected: true,
+            closest: () => modern ? {} : null,
+            setAttribute: (name, value) => attrs.set(name, value),
+            classList: {add: name => classes.add(name), remove: name => classes.delete(name)},
+            addEventListener(name, callback, capture) {
+                  let entries = events.get(name) || [];
+                  entries.push({callback, capture});
+                  events.set(name, entries);
+            },
+            setPointerCapture() {},
+            click() {fire("click");}
+      };
+      const context = vm.createContext({
+            console,
+            setTimeout(callback, ms) {let id = ++nextId; timers.set(id, {when: now + ms, callback}); return id;},
+            clearTimeout(id) {timers.delete(id);}
+      });
+      vm.runInContext(source("UI/UIContainer_Design2.js"), context);
+      const actions = vm.runInContext("BoardProofActions", context);
+      let menus = 0, clicks = 0;
+      actions.openMenu = (actualLink, url) => {
+            assert.equal(actualLink, link);
+            assert.equal(url, "/proof.pdf");
+            menus++;
+      };
+      link.addEventListener("click", () => clicks++);
+      actions.bind(link, "/proof.pdf");
+      function fire(name, overrides = {}) {
+            let stopped = false;
+            let event = {button: 0, pointerId: 1, clientX: 10, clientY: 20, isPrimary: true,
+                  preventDefault() {}, stopImmediatePropagation() {stopped = true;}, ...overrides};
+            for(let entry of [...(events.get(name) || [])].sort((a, b) => Number(Boolean(b.capture)) - Number(Boolean(a.capture)))) {
+                  entry.callback(event);
+                  if(stopped) break;
+            }
+      }
+      function advance(ms) {
+            now += ms;
+            for(let [id, item] of [...timers]) if(item.when <= now) {timers.delete(id); item.callback();}
+      }
+      return {actions, classes, attrs, link, fire, advance, counts: () => ({menus, clicks})};
+}
+
+test("short proof clicks still open the existing viewer; two-second hold opens ring without viewer", () => {
+      let {fire, advance, counts, classes} = setupProofActions();
+      fire("pointerdown");
+      assert.ok(classes.has("boardProofHolding"));
+      advance(1999);
+      assert.deepEqual(counts(), {menus: 0, clicks: 0});
+      fire("pointerup");
+      fire("click");
+      assert.deepEqual(counts(), {menus: 0, clicks: 1});
+      fire("pointerdown");
+      advance(2000);
+      fire("pointerup");
+      fire("click");
+      assert.deepEqual(counts(), {menus: 1, clicks: 1});
+      assert.ok(!classes.has("boardProofHolding"));
+      fire("pointerdown");
+      fire("pointerup");
+      fire("click");
+      assert.deepEqual(counts(), {menus: 1, clicks: 2});
+});
+
+test("movement, cancellation and legacy theme cannot accidentally open a proof ring", () => {
+      let {fire, advance, counts} = setupProofActions();
+      fire("pointerdown");
+      fire("pointermove", {clientX: 30});
+      advance(2000);
+      fire("pointerdown");
+      fire("pointercancel");
+      advance(2000);
+      fire("pointerdown");
+      fire("pointerleave");
+      advance(2000);
+      assert.deepEqual(counts(), {menus: 0, clicks: 0});
+      let legacy = setupProofActions({modern: false});
+      legacy.fire("pointerdown");
+      legacy.advance(2000);
+      legacy.fire("pointerup");
+      legacy.fire("click");
+      assert.deepEqual(legacy.counts(), {menus: 0, clicks: 1});
+});
+
+test("the ring has an extensible Print action, keyboard access and A4 no-crop layouts", () => {
+      let {actions, fire, counts} = setupProofActions();
+      fire("keydown", {key: "F10", shiftKey: true});
+      assert.deepEqual(counts(), {menus: 1, clicks: 0});
+      let options = actions.options("/proof.pdf");
+      assert.equal(options.length, 1);
+      assert.equal(options[0].label, "Print");
+      let called;
+      actions.printProof = url => {called = url;};
+      options[0].action();
+      assert.equal(called, "/proof.pdf");
+
+      for(let [w, h] of [[1000, 1200], [1200, 1000], [4000, 100], [100, 4000], [595.28, 841.89]]) {
+            let layout = actions.pageLayout(w, h);
+            assert.equal(layout.landscape, w > h);
+            assert.ok(layout.widthMm <= (layout.landscape ? 280 : 193) + 0.001);
+            assert.ok(layout.heightMm <= (layout.landscape ? 193 : 280) + 0.001);
+            assert.ok(Math.abs(layout.widthMm / layout.heightMm - w / h) < 0.0001);
+            assert.ok(layout.renderScale > 0);
+      }
+      assert.throws(() => actions.pageLayout(0, 100), /Invalid proof/);
+      let proofCode = source("UI/UIContainer_Design2.js");
+      assert.match(proofCode, /@page proofPortrait \{size: A4 portrait/);
+      assert.match(proofCode, /@page proofLandscape \{size: A4 landscape/);
+      assert.match(proofCode, /print-color-adjust: exact/);
+      assert.match(proofCode, /isEvalSupported: false/);
+      assert.match(proofCode, /popup\.print\(\)/);
+      for(let launcher of ["TamperStartDesign.js", "TamperStartDesign_Work.js", "TamperStartProduction.js", "TamperStartProduction_Work.js"]) {
+            assert.match(source(launcher), /BoardProofPdfModule https:\/\/cdn\.jsdelivr\.net\/npm\/pdfjs-dist@4\.10\.38\/build\/pdf\.min\.mjs/);
+            assert.match(source(launcher), /BoardProofPdfWorker https:\/\/cdn\.jsdelivr\.net\/npm\/pdfjs-dist@4\.10\.38\/build\/pdf\.worker\.min\.mjs/);
+      }
+});
+test("light card heading actions animate on hover, ring is fixed above scrolling lanes", () => {
+      let css = source("Styles/Styles_DesignBoard.css");
+      assert.match(css, /\.boardLightStageContent \.jobBoardCardHeading > a:hover,[^{}]*\{[^}]*transform:\s*translateY\(-1px\) scale\(1\.05\)/);
+      assert.match(css, /\.boardLightProofOverlay\s*\{[^}]*position:\s*fixed/);
+      assert.match(css, /\.boardLightProofRing\s*\{[^}]*animation:\s*boardLightProofRingIn/);
+});
+
+test("print prepares every PDF page before opening Chrome print, with original-proof fallback on error", async () => {
+      class Element {
+            constructor(tag) {this.tag = tag; this.children = []; this.style = {};}
+            appendChild(child) {this.children.push(child); return child;}
+            append(...children) {children.forEach(child => this.appendChild(child));}
+            replaceChildren() {this.children = [];}
+            getContext() {return {};}
+      }
+      function createPopup() {
+            let doc = {head: new Element("head"), body: new Element("body"), createElement: tag => new Element(tag)};
+            let prints = 0;
+            let popup = {document: doc, closed: false, requestAnimationFrame: callback => callback(), focus() {},
+                  print() {prints++;},
+                  addEventListener() {}};
+            return {doc, popup, prints: () => prints};
+      }
+      let active = createPopup();
+      let requests = [];
+      let successful = true;
+      const moduleSource = `
+            export const GlobalWorkerOptions = {};
+            export function getDocument({data, isEvalSupported}) {
+                  if(isEvalSupported !== false || data[0] !== 37) throw new Error("Incorrect load settings");
+                  const sizes = [[595, 842], [842, 595]];
+                  return {
+                        promise: Promise.resolve({numPages: sizes.length, async getPage(i) {
+                              const [w,h] = sizes[i-1];
+                              return {getViewport({scale}) {return {width:w*scale,height:h*scale};},
+                                    render({intent}) {if(intent !== "print") throw new Error("Expected print render"); return {promise:Promise.resolve()};},
+                                    cleanup() {}};
+                        }}), destroy: async () => {}
+                  };
+            }`;
+      class FakeBlob {constructor(parts) {this.parts = parts;}}
+      class TestURL extends URL {
+            static createObjectURL(blob) {return "data:text/javascript," + encodeURIComponent(blob.parts.join(" "));}
+            static revokeObjectURL() {}
+      }
+      const context = vm.createContext({
+            window: {open: () => active.popup, location: {href: "https://example.test/DesignModule/Queue.aspx"}},
+            console: {error() {}}, TextDecoder, URL: TestURL, Blob: FakeBlob,
+            GM_getResourceText: name => name === "BoardProofPdfModule" ? moduleSource : "export {};",
+            fetch: async (url, options) => {
+                  requests.push({url, credentials: options.credentials});
+                  return {ok: successful, status: successful ? 200 : 404, headers: {get: () => "application/pdf"},
+                        arrayBuffer: async () => new TextEncoder().encode("%PDF-").buffer};
+            }
+      });
+      vm.runInContext(source("UI/UIContainer_Design2.js"), context, {importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER});
+      let actions = vm.runInContext("BoardProofActions", context);
+      await actions.printProof("../ShowImage.aspx?LoadLocalProof=example.pdf");
+      assert.deepEqual(requests, [{url: "https://example.test/ShowImage.aspx?LoadLocalProof=example.pdf", credentials: "same-origin"}]);
+      let [toolbar, pages] = active.doc.body.children;
+      assert.equal(pages.children.length, 2);
+      assert.equal(pages.children[0].className, "sheet");
+      assert.equal(pages.children[1].className, "sheet landscape");
+      assert.ok(pages.children.every(sheet => sheet.children[0].width > 0));
+      assert.equal(toolbar.children[0].disabled, false);
+      assert.equal(active.prints(), 1);
+      active = createPopup();
+      successful = false;
+      await actions.printProof("../ShowImage.aspx?LoadLocalProof=example.pdf");
+      assert.equal(active.prints(), 0);
+      assert.equal(active.doc.body.children[0].children[0].disabled, true);
+      assert.equal(active.doc.body.children[0].children[1].textContent, "Open original proof");
 });
