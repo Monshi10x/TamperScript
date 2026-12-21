@@ -222,14 +222,14 @@ class JobBoard {
       // Use them unchanged in the data layer; use deeper display accents in CSS.
       static displayStageColour(colour) {
             let accents = {
-                  "#a5a5a5": "#536174", "#ff0000": "#b91f38",
-                  "#4472c4": "#2458a6", "#ed7d31": "#ac4a12",
-                  "#a9d08e": "#337442", "#d9e1f2": "#526a9a",
+                  "#a5a5a5": "#475b73", "#ff0000": "#b21f40",
+                  "#4472c4": "#235aaf", "#ed7d31": "#ad5915",
+                  "#a9d08e": "#227344", "#d9e1f2": "#55429b",
                   "#47ad8b": "#16745a", "#ffc000": "#95620b",
                   "#ff9999": "#b34357", "#be32ed": "#7534ad",
                   "#84f5cf": "#087d83", "#d984f5": "#983c9a"
             };
-            return accents[String(colour).toLowerCase()] ?? "#536174";
+            return accents[String(colour).toLowerCase()] ?? "#475b73";
       }
 
       #darkMode = false;
@@ -406,7 +406,7 @@ class JobBoard {
             if(this.#darkMode) document.body.classList.add("boardDarkMode");
             else document.body.classList.remove("boardDarkMode");
             if(this.#themeToggle) {
-                  this.#themeToggle.textContent = this.#darkMode ? "☾  Dark" : "☀  Light";
+                  this.#themeToggle.textContent = this.#darkMode ? "☀  Light" : "☾  Dark";
                   this.#themeToggle.setAttribute("aria-pressed", String(this.#darkMode));
                   this.#themeToggle.title = this.#darkMode ? "Switch to light mode" : "Switch to dark mode";
             }

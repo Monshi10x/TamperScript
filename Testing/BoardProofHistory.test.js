@@ -103,8 +103,8 @@ test("approval lane and drag ghost use the footer while other stages and modal d
       assert.match(css, /\.boardLightDragGhost\.UIContainer_Design\.boardHasProofActivity > \.boardProofActivityBand/);
       assert.match(css, /grid-template-rows: 15px 23px/);
       assert.match(css, /\.boardCustomerFilter > input:focus \{[\s\S]*?box-shadow: inset/);
-      assert.match(css, /var\(--board-stage-accent\) var\(--board-lane-strength\), var\(--board-lane-base\)/);
-      assert.match(css, /background: var\(--board-stage-accent\);/);
+      assert.match(css, /\.boardLightTheme > \.boardLightStage\s*\{[^}]*background: var\(--board-stage-accent\) !important;/);
+      assert.match(css, /\.boardLightStageHeading\s*\{[^}]*background: transparent;/);
 });
 
 test("light approval band abuts the rail without shifting its label or changing legacy spacing", () => {

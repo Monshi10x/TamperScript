@@ -1092,35 +1092,31 @@
 /* Shared presentation tokens for both modern boards and their body-mounted
    popups. No global styles are applied to CoreBridge's native list view. */
 .boardModernPage {
-      --board-plane: #d1d8e1;
-      --board-card: #e9edf2;
-      --board-field: #e2e8ef;
-      --board-border: #a5b1c0;
+      --board-plane: #f0f3f7;
+      --board-card: #ffffff;
+      --board-field: #f7f9fc;
+      --board-border: #d4ddea;
       --board-ink: #172536;
       --board-muted: #455971;
       --board-accent: #2458a6;
       --board-accent-text: #234b84;
       --board-accent-soft: #c9d9ec;
       --board-hover: #d8e2ef;
-      --board-lane-base: #a5b0be;
-      --board-lane-strength: 72%;
       --board-scroll: #72839a;
       --board-card-shadow: 0 4px 10px #0f172a24, inset 0 0 0 1px #0f172a09;
       --board-card-hover-shadow: 0 6px 15px #0f172a35, inset 0 0 0 1px #0f172a0a;
 }
 .boardModernPage.boardDarkMode {
-      --board-plane: #131b26;
-      --board-card: #253140;
-      --board-field: #1b2634;
-      --board-border: #48596c;
+      --board-plane: #101722;
+      --board-card: #182332;
+      --board-field: #1b2737;
+      --board-border: #344459;
       --board-ink: #f0f3f7;
       --board-muted: #bac9d9;
       --board-accent: #2967b7;
       --board-accent-text: #c8e0ff;
       --board-accent-soft: #29486b;
       --board-hover: #33475d;
-      --board-lane-base: #141c27;
-      --board-lane-strength: 40%;
       --board-scroll: #61778f;
       --board-card-shadow: 0 4px 10px #0005, inset 0 0 0 1px #ffffff06;
       --board-card-hover-shadow: 0 6px 15px #0007, inset 0 0 0 1px #ffffff0a;
@@ -1380,20 +1376,21 @@
       margin: 0 !important;
       border: 1px solid var(--board-stage-accent);
       border-radius: 10px;
-      background: color-mix(in srgb, var(--board-stage-accent) var(--board-lane-strength), var(--board-lane-base)) !important;
+      /* The full lane, including its header, uses one solid display colour. */
+      background: var(--board-stage-accent) !important;
       box-shadow: none !important;
       overflow: hidden;
 }
 .boardLightStageHeading {
       display: flex !important;
-      align-items: flex-start;
+      align-items: center;
       gap: 8px;
       flex: 0 0 auto;
       min-height: 55px;
       height: auto !important;
-      padding: 11px 10px 9px;
-      border-top: 5px solid var(--board-stage-accent);
-      background: var(--board-stage-accent);
+      padding: 11px 10px;
+      border-bottom: 1px solid #ffffff30;
+      background: transparent;
 }
 .boardLightStageHeading > h3 {
       float: none !important;
@@ -1437,6 +1434,8 @@
       overflow-y: auto !important;
       overflow-x: hidden;
       scrollbar-gutter: stable;
+      scrollbar-color: #ffffff75 transparent;
+      background: transparent !important;
       padding: 8px 7px 10px;
       box-sizing: border-box;
 }
@@ -1444,14 +1443,19 @@
 .boardLightTheme::-webkit-scrollbar-track {
       background: transparent;
 }
-.boardLightStageContent::-webkit-scrollbar-thumb,
+.boardLightStageContent::-webkit-scrollbar-thumb {
+      background: #ffffff75;
+      border: none;
+      border-radius: 8px;
+}
 .boardLightTheme::-webkit-scrollbar-thumb {
       background: var(--board-scroll);
       border: none;
       border-radius: 8px;
 }
 .boardLightTheme > .boardLightStage.boardColumnDragOver {
-      box-shadow: inset 0 0 0 3px var(--board-stage-accent) !important;
+      /* The lane is already saturated: use a contrasting drag target outline. */
+      box-shadow: inset 0 0 0 3px #ffffffa6 !important;
 }
 .boardLightStageContent > .UIContainer_Design {
       position: relative !important;
@@ -1464,8 +1468,21 @@
    override the clone's calculated width, position or movement transform. */
 .boardLightStageContent > .UIContainer_Design,
 .boardLightDragGhost.UIContainer_Design {
-      /* Atlas-style rounded perimeter with a theme-aware, low-glare card
-         surface. The actual queue rail and urgent animation are preserved. */
+      /* Keep the existing light job card palette in both board appearances.
+         Only the board chrome and expanded modal follow the appearance toggle.
+         Scope these values to the live card and its floating Sortable clone. */
+      --board-card: #ffffff;
+      --board-field: #e2e8ef;
+      --board-border: #a5b1c0;
+      --board-ink: #172536;
+      --board-muted: #455971;
+      --board-accent: #2458a6;
+      --board-accent-text: #234b84;
+      --board-accent-soft: #c9d9ec;
+      --board-hover: #d8e2ef;
+      --board-card-shadow: 0 4px 10px #0f172a24, inset 0 0 0 1px #0f172a09;
+      --board-card-hover-shadow: 0 6px 15px #0f172a35, inset 0 0 0 1px #0f172a0a;
+      color-scheme: light;
       box-sizing: border-box !important;
       --board-card-border-width: 1px;
       --board-card-content-inset: 13px;

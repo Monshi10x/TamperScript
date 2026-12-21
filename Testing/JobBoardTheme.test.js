@@ -131,7 +131,7 @@ test("light theme hides only stage controls, without changing queue metadata or 
       assert.ok(first.container.parentNode.classList.contains("boardLightTheme"));
       assert.ok(first.container.classList.contains("boardLightStage"));
       assert.equal(first.container.style["--board-stage-colour"], "#a5a5a5");
-      assert.equal(first.container.style["--board-stage-accent"], "#536174");
+      assert.equal(first.container.style["--board-stage-accent"], "#475b73");
       assert.equal(first.contentContainer.backgroundColour, "#a5a5a5");
       assert.equal(first.contentContainer.CBQueueID, "9");
       assert.equal(first.contentContainer.CBStateId, "8");
@@ -152,6 +152,7 @@ test("modern theme toggle changes presentation in place and remembers the prefer
       const [filters, toggle] = board.optionsHeader.children;
       assert.equal(toggle.tagName, "BUTTON");
       assert.equal(toggle.attributes["aria-pressed"], "false");
+      assert.match(toggle.textContent, /Dark/);
       assert.ok(body.classList.contains("boardModernPage"));
       assert.ok(!body.classList.contains("boardDarkMode"));
       assert.equal(filters.children.length, 1);
@@ -163,6 +164,7 @@ test("modern theme toggle changes presentation in place and remembers the prefer
       let originalFilters = [...filters.children];
       toggle.events.click();
       assert.equal(toggle.attributes["aria-pressed"], "true");
+      assert.match(toggle.textContent, /Light/);
       assert.ok(body.classList.contains("boardDarkMode"));
       assert.equal(storage.get("tamperScript.boardAppearance"), "dark");
       assert.deepEqual(filters.children, originalFilters);
@@ -242,6 +244,22 @@ test("CSS untruncates card text and is scoped to the modern board", () => {
       }
 });
 
+
+test("solid stage colour and white job cards are independent of board appearance", () => {
+      const css = source("Styles/Styles_DesignBoard.css");
+      const lane = css.match(/\.boardLightTheme > \.boardLightStage\s*\{([^}]*)\}/)[1];
+      const heading = css.match(/\.boardLightStageHeading\s*\{([^}]*)\}/)[1];
+      const card = css.match(/\.boardLightStageContent > \.UIContainer_Design,\s*\.boardLightDragGhost\.UIContainer_Design\s*\{([^}]*)\}/)[1];
+      assert.match(lane, /background: var\(--board-stage-accent\) !important/);
+      assert.doesNotMatch(lane, /color-mix|--board-lane-strength/);
+      assert.match(heading, /background: transparent/);
+      assert.match(card, /--board-card:\s*#ffffff;/);
+      assert.match(card, /--board-ink:\s*#172536;/);
+      assert.match(card, /--board-muted:\s*#455971;/);
+      assert.match(card, /color-scheme:\s*light;/);
+      assert.match(css, /\.boardModernPage\.boardDarkMode\s*\{[^}]*--board-plane:\s*#101722;/);
+      assert.match(css, /\.boardModernPage\.boardDarkMode\s*\{[^}]*--board-card:\s*#182332;/);
+});
 
 test("modern cards use wider lanes, Atlas-style perimeter and actual full-height colour rail", () => {
       const css = source("Styles/Styles_DesignBoard.css");
