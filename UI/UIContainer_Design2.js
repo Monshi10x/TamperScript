@@ -2,7 +2,13 @@ class UIContainer_Design2 {
       /* Variables */
       allowHoverAnimations = true;
       currentUser;
-      #usersWithSalesPermissions = ["ben", "tristan", "pearl"];
+      // Existing approved Sales/management logins. Fail closed for all other users.
+      // CoreBridge server-side roles remain the authority for access to its API.
+      static #usersWithSalesPermissions = new Set(["ben", "tristan", "pearl"]);
+      static canViewSalesDetails(username) {
+            return typeof username === "string" &&
+                  UIContainer_Design2.#usersWithSalesPermissions.has(username.trim().toLowerCase());
+      }
       #overrideCssStyles;
       #parentObjectToAppendTo;
       #jobNameText;
@@ -514,7 +520,8 @@ class UIContainer_Design2 {
       #f_partsText;
       #f_partsLoader;
       #f_addNoteInput;
-      #f_illustratorDiv;
+      #detailSections = {};
+      #expandedLayout;
       #f_address;
       #f_installAddressMissingBadge;
 
@@ -532,7 +539,7 @@ class UIContainer_Design2 {
       get QueuePrioritySettingId() {return this.#QueuePrioritySettingId;}
       get jobOrder() {return this.#f_jobOrder.innerText;}
       get jobObject() {return this.#jobObject;}
-      get userCanSeeCosting() {return this.#usersWithSalesPermissions.includes(this.currentUser);}
+      get userCanSeeCosting() {return UIContainer_Design2.canViewSalesDetails(this.currentUser);}
       get designer() {return this.#f_designer[1].options[this.#f_designer[1].selectedIndex].text;}
       get CompanyName() {return this.#jobObject.CompanyName;}
 
@@ -573,7 +580,7 @@ class UIContainer_Design2 {
             this.#jobObject = jobObject;
             this.#parentObjectToAppendTo = parentObjectToAppendTo;
 
-            this.currentUser = document.querySelector("#CurrentUserLabel").innerText;
+            this.currentUser = document.querySelector("#CurrentUserLabel")?.innerText ?? "";
 
             this.CreateGUI();
             this.Minimize();
@@ -719,7 +726,7 @@ class UIContainer_Design2 {
             }
             /*
             Visit Buttons*/
-            let buttonsContainer = createDivStyle5("width:calc(100%);", "VISIT", this.#f_contentContainer)[1];
+            let buttonsContainer = this.#createDetailSection("VISIT", "visit");
             createLink("display: block; float: left; width: 200px; background-color: " + COLOUR.Blue + "; color:white;min-height: 35px; margin: 10px; border:4px solid " + COLOUR.Blue + ";cursor: pointer;font-size:14px;text-align:center;line-height:35px;", "UPLOAD PROOF", "/DesignModule/DesignProductEdit.aspx?OrderProductId=" + this.#jobObject.Id + "&OrderId=" + this.#jobObject.OrderId, "new window", buttonsContainer);
             createLink("display: block; float: left; width: 200px; background-color: " + COLOUR.Blue + "; color:white;min-height: 35px; margin: 10px; border:4px solid " + COLOUR.Blue + ";cursor: pointer;font-size:14px;text-align:center;line-height:35px;", "see ORDER", "/DesignModule/DesignOrderView.aspx?OrderId=" + this.#jobObject.OrderId, "new window", buttonsContainer);
             createLink("display: block; float: left; width: 200px; background-color: " + COLOUR.Blue + "; color:white;min-height: 35px; margin: 10px; border:4px solid " + COLOUR.Blue + ";cursor: pointer;font-size:14px;text-align:center;line-height:35px;", "see ITEM", "/DesignModule/DesignProductEdit.aspx?OrderProductId=" + this.#jobObject.Id + "&OrderId=" + this.#jobObject.OrderId, "new window", buttonsContainer);
@@ -727,7 +734,7 @@ class UIContainer_Design2 {
                   createLink("display: block; float: left; width: 200px; background-color: " + COLOUR.Blue + "; color:white;min-height: 35px; margin: 10px; border:4px solid " + COLOUR.Blue + ";cursor: pointer;font-size:14px;text-align:center;line-height:35px;", "open in SALES", "/SalesModule/Orders/Order.aspx?OrderId=" + this.#jobObject.OrderId, "new window", buttonsContainer);
             /*
             Description*/
-            this.#f_descriptionFieldContainer = createDivStyle5("width:calc(100%);", "DESCRIPTION", this.#f_contentContainer)[1];
+            this.#f_descriptionFieldContainer = this.#createDetailSection("DESCRIPTION", "description");
             this.#f_descriptionFieldContainer.style.cssText += "min-height:200px;max-height:200px;overflow-y:scroll;";
 
             this.#f_lineItemDescriptionText = createText("", "width:100%;height: 100%;padding:10px;", this.#f_descriptionFieldContainer);
@@ -735,7 +742,7 @@ class UIContainer_Design2 {
             this.#f_descriptionLoader = new Loader(this.#f_descriptionFieldContainer);
             /*
             About*/
-            let inhouseDiv = createDivStyle5("width:calc(100%);", "ABOUT", this.#f_contentContainer)[1];
+            let inhouseDiv = this.#createDetailSection("ABOUT", "about");
 
             //Product Qty
             this.#f_productQty = createInput_Infield("product Qty", null, null, null, inhouseDiv, false, null);
@@ -744,6 +751,7 @@ class UIContainer_Design2 {
 
             //Designer
             let designerRow = document.createElement("div");
+            designerRow.classList.add("boardDetailDesignerRow");
             designerRow.style = "display:flex;align-items:center;gap:8px;width:100%;";
             inhouseDiv.appendChild(designerRow);
 
@@ -762,9 +770,11 @@ class UIContainer_Design2 {
 
             designerRow.appendChild(this.#f_designer[0]);
 
+            this.#f_designer[0].classList.add("boardDetailField");
             this.#f_assignDesignerAllBtn = createButton("assign designer to all items", "height:30px;min-height:30px;font-size:11px;line-height:14px;padding:0px 10px;margin-top:6px;margin-left:4px;", async () => {
                   await this.assignDesignerToAllItems();
             }, null);
+            this.#f_assignDesignerAllBtn.classList.add("boardDetailAssignAll");
             designerRow.appendChild(this.#f_assignDesignerAllBtn);
 
             for(let x = 0; x < this.#f_designer[1].options.length; x++) {
@@ -807,11 +817,15 @@ class UIContainer_Design2 {
             createInput_Infield("Sales Person", this.#jobObject.SalesPersonName, null, () => { }, inhouseDiv, false, null);
 
             //Item Price
-            if(this.userCanSeeCosting) createInput_Infield("Item Price", this.#jobObject.TotalPrice, null, () => { }, inhouseDiv, false, null, {prefix: "$"});
+            if(this.userCanSeeCosting) {
+                  let itemPrice = createInput_Infield("Item Price", this.#jobObject.TotalPrice, null, () => { }, inhouseDiv, false, null, {prefix: "$"});
+                  itemPrice[1].readOnly = true;
+                  itemPrice[0].classList.add("boardDetailPrice");
+            }
 
             /*
             Customer*/
-            this.#f_customerContactDiv = createDivStyle5("width:calc(100%);", "CUSTOMER", this.#f_contentContainer)[1];
+            this.#f_customerContactDiv = this.#createDetailSection("CUSTOMER", "customer");
 
             createInput_Infield("Contact Name", this.#jobObject.OrderContactName, null, () => { }, this.#f_customerContactDiv, false, null);
             createInput_Infield("Contact Phone", this.#jobObject.OrderContactWorkPhone, null, () => { }, this.#f_customerContactDiv, false, null);
@@ -821,7 +835,7 @@ class UIContainer_Design2 {
 
             /*
             Notes Container*/
-            let notesContainer = createDivStyle5("width:calc(100%);", "NOTES", this.#f_contentContainer)[1];
+            let notesContainer = this.#createDetailSection("NOTES", "notes");
             AddCssStyle("overflow-y:auto;", notesContainer);
 
             for(let n = 0; n < this.#notes.length; n++) {
@@ -829,13 +843,18 @@ class UIContainer_Design2 {
                         this.toggleNoteContainers(this.#notes[n].name);
                   }, notesContainer);
 
+                  this.#notes[n].button.classList.add("boardDetailNoteFilter");
                   this.#notes[n].qtyCircle = this.createQtyCircle(0, this.#notes[n].button);
+                  this.#notes[n].qtyCircle.classList.add("boardDetailNoteCount");
             }
             for(let n = 0; n < this.#notes.length; n++) {
                   this.#notes[n].recipient = createCheckbox_Infield("", false, "width:20%;padding-left: calc(10% - 20px);margin:0px;", () => { }, notesContainer, null);
+                  this.#notes[n].recipient[0].classList.add("boardDetailRecipient");
+                  this.#notes[n].recipient[1].setAttribute("aria-label", "Send note to " + this.#notes[n].name);
             }
             let recipientsLabel = createLabel("Recipients", "width:100%;margin:0px;margin-bottom:20px;height:10px;font-size:12px;background-color:" + COLOUR.MediumGrey + ";color:black;text-align:center;", notesContainer);
 
+            recipientsLabel.classList.add("boardDetailRecipientsLabel");
             this.#f_addNoteInput = createTextarea("Add Note", "", "width:80%;margin:0px;box-sizing:border-box;height:35px;margin:10px;margin-right:0px;resize: vertical;box-shadow:none;", () => { }, notesContainer);
             let addNoteBtn = createButton("+ Add Note", "width:calc(20% - 20px);margin:10px;margin-left:0px;", async () => {
                   let loader = new Loader(addNoteBtn);
@@ -846,8 +865,11 @@ class UIContainer_Design2 {
                   this.#f_addNoteInput.value = "";
             }, notesContainer);
 
+            this.#f_addNoteInput.classList.add("boardDetailNoteInput");
+            addNoteBtn.classList.add("boardDetailAddNote");
             for(let n = 0; n < this.#notes.length; n++) {
                   this.#notes[n].container = document.createElement("div");
+                  this.#notes[n].container.classList.add("boardDetailNoteList");
                   this.#notes[n].container.style = "width:calc(100% - 20px);margin:10px;min-height:100px;max-height:300px;overflow-y:auto;box-shadow: rgba(0, 0, 0, 0.5) 0px 0px 20px 0px;background-color:" + COLOUR.MidGrey;
                   notesContainer.appendChild(this.#notes[n].container);
 
@@ -858,24 +880,37 @@ class UIContainer_Design2 {
 
             /*
             Address*/
-            this.addressContainer = createDivStyle5("width:calc(100%);", "ADDRESS", this.#f_contentContainer)[1];
+            this.addressContainer = this.#createDetailSection("ADDRESS", "address");
             this.#f_address = createInput_Infield("Address", "", "width:calc(100% - 16px);", () => { }, this.addressContainer, false, null);
 
             /*
             Address QR Code*/
-            this.addressQRContainer = createDivStyle5("width:calc(100%);", "ADDRESS QR CODE", this.#f_contentContainer)[1];
+            this.addressQRContainer = this.#createDetailSection("ADDRESS QR CODE", "qr");
 
             /*
             Parts Container*/
-            let partsContainer = createDivStyle5("width:calc(100%);", "PARTS", this.#f_contentContainer)[1];
+            let partsContainer = this.#createDetailSection("PARTS", "parts");
             partsContainer.style.cssText += "min-height:100px;max-height:300px;overflow-y:scroll;";
 
             this.#f_partsText = createText("", "width:100%;height: 100%;padding:10px;", partsContainer);
             this.#f_partsLoader = new Loader(partsContainer);
-            /*
-            Illustrator*/
-            this.#f_illustratorDiv = createDivStyle5("width:calc(100%);", "ILLUSTRATOR", this.#f_contentContainer)[1];
 
+            // Mark only our own fields, not inputs later created by Google Maps.
+            for(let key of ["about", "customer", "address"]) {
+                  for(let field of this.#detailSections[key].querySelectorAll(":scope > .boardDetailSectionBody > div")) {
+                        if(field.querySelector(":scope > input, :scope > select")) field.classList.add("boardDetailField");
+                  }
+            }
+
+      }
+
+      #createDetailSection(title, key) {
+            let [section, body, , heading] = createDivStyle5("width:calc(100%);", title, this.#f_contentContainer);
+            section.classList.add("boardDetailSection", "boardDetailSection--" + key);
+            heading.classList.add("boardDetailSectionHeading");
+            body.classList.add("boardDetailSectionBody");
+            this.#detailSections[key] = section;
+            return body;
       }
 
       ///Notes
@@ -885,10 +920,12 @@ class UIContainer_Design2 {
             for(let n = 0; n < this.#notes.length; n++) {
                   $(this.#notes[n].container).hide();
                   this.#notes[n].button.style.borderBottomColor = COLOUR.Blue;
+                  this.#notes[n].button.setAttribute("aria-pressed", "false");
 
                   if(this.#notes[n].name.toLowerCase() === _noteTypeToShow) {
                         $(this.#notes[n].container).show();
                         this.#notes[n].button.style.borderBottomColor = "red";
+                        this.#notes[n].button.setAttribute("aria-pressed", "true");
                   }
             }
       }
@@ -931,6 +968,7 @@ class UIContainer_Design2 {
             } else {
                   let newNote = createDiv("width:calc(100% - 20px);margin:10px;min-height:40px;background-color:#eee;padding:10px;display:none;padding-bottom:20px;position:relative;" + STYLE.DropShadow, null);
                   newNote.id = noteId;
+                  newNote.classList.add("boardDetailNote");
 
                   let noteText = createText(text, "width:calc(100% - 120px);height:100%;", newNote);
 
@@ -944,8 +982,11 @@ class UIContainer_Design2 {
                         deleteElement(createdByText);
                   }, newNote);
 
+                  noteText.classList.add("boardDetailNoteText");
+                  deleteButton.classList.add("boardDetailDeleteNote");
                   let createdByText = createText(createdBy, "width:100%;height:20px;position:absolute;bottom:0px;right:0px;text-align:right;position;color:" + COLOUR.MidGrey, newNote);
 
+                  createdByText.classList.add("boardDetailNoteAuthor");
                   this.#notes[typeIndex].qty++;
                   this.updateQtyCircles();
 
@@ -1039,6 +1080,9 @@ class UIContainer_Design2 {
 
             this.allowHoverAnimations = false;
 
+            // Determine the theme/column before the modal borrows the live card.
+            let stage = this.#f_container.closest(".boardLightStage");
+            let stageName = stage?.querySelector(".boardLightStageHeading > h3")?.innerText;
             let self = this;
             let cb = function() {
                   setFieldDisabled(false, self.#f_popOutBtn);
@@ -1056,15 +1100,29 @@ class UIContainer_Design2 {
 
             this.prePopOutState = this.#isMinimized;
             this.Maximize();
+            let originalContentMaxHeight = this.#f_contentContainer.style.maxHeight;
             this.#f_contentContainer.style.maxHeight = "100%";
             this.#f_container.style.maxHeight = "10000px";
             this.#f_container.style.cssText += "margin:0px;width:100%;";
+
+            if(stage) {
+                  this.#expandedLayout = new BoardExpandedLayout({
+                        modal: this.#f_popOutModal, card: this.#f_container,
+                        content: this.#f_contentContainer, sections: this.#detailSections, originalContentMaxHeight,
+                        heroNodes: [this.#f_installAddressMissingBadge, this.#f_headingContainer,
+                              this.#f_customerNameHeadingContainer, this.#f_jobNameHeadingContainer],
+                        stageName: stageName || this.#jobObject.OrderProductStatusTextWithOrderStatus,
+                        stageColour: this.#f_jobColour.style.backgroundColor
+                  });
+            }
 
             this.onPopOut();
             this.loadSecondaryFields();
       }
 
       popOutLeave() {
+            this.#expandedLayout?.restore();
+            this.#expandedLayout = null;
             if(this.prePopOutState == true) this.Minimize(); else this.Maximize();//if was minimized before, restore to minimized
             this.allowHoverAnimations = true;
             this.onPopOutLeave();
@@ -1100,8 +1158,7 @@ class UIContainer_Design2 {
             let lineItemOrder = this.#jobObject.LineItemOrder;
             let productQty = data.OrderInformation.OrderInformation.H2[lineItemOrder - 1].B0;
             let lineItemDescription = data.OrderInformation.OrderInformation.H2[lineItemOrder - 1].I1;
-            let amountPaid = data.OrderInformation.OrderInformation.G0;
-            let amountDue = data.OrderInformation.OrderInformation.F9;
+            let amountDue = this.userCanSeeCosting ? data.OrderInformation.OrderInformation.F9 : null;
             let partPreviewsArray = data.OrderInformation.OrderInformation.H2[lineItemOrder - 1].PartPeekViews;
 
             this.#f_lineItemDescriptionText.innerHTML = lineItemDescription;
@@ -1111,11 +1168,9 @@ class UIContainer_Design2 {
             this.#f_productQtyLoader.Delete();
 
             let partsString = "";
-            let partsStringWithoutNumbering = "";
             for(let a = 0; a < partPreviewsArray.length; a++) {
                   let partName = partPreviewsArray[a].O2;
                   partsString += (a + 1) + ': ' + partName + '\n';
-                  partsStringWithoutNumbering += partName + '\n';
             }
             this.#f_partsText.innerText = partsString;
             this.#f_partsLoader.Delete();
@@ -1133,6 +1188,12 @@ class UIContainer_Design2 {
                   let paymentNotDueBtn = createButton("&#10003", "display: block; float: right; width: " + 30 + "px;height:" + 30 +
                         "px; border:none;padding:2px; color:White;min-height: 20px; margin: 0px 0px 0px 0px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;background-color:" + COLOUR.Green + ";", () => { });
                   paymentNotDueBtn.innerHTML = "&#10003";
+                  paymentDueBtn.classList.add("boardDetailPaymentDue");
+                  paymentDueBtn.title = "Payment due";
+                  paymentDueBtn.setAttribute("aria-label", "View payment due");
+                  paymentNotDueBtn.classList.add("boardDetailPaid");
+                  paymentNotDueBtn.title = "Paid";
+                  paymentNotDueBtn.setAttribute("aria-label", "Paid");
 
                   if(amountDue > 0) {
                         this.addHeadingButtons(paymentDueBtn);
@@ -1179,88 +1240,6 @@ class UIContainer_Design2 {
                   }
             }
             this.updateInstallAddressMissingBadge(!this.#installAddress);
-
-            function groupByPhrases(items, phrases) {
-                  return items.reduce((acc, item) => {
-                        const match = phrases.find(p => item.trim().toLowerCase().startsWith(p.toLowerCase()));
-                        if(match) {
-                              const after = item.slice(match.length).trim();
-                              if(!acc[match]) acc[match] = [];
-                              acc[match].push(after);
-                        }
-                        return acc;
-                  }, {});
-            }
-
-            console.log(partsStringWithoutNumbering.split("\n"));
-            // Example:
-            const groupedPartTypes = groupByPhrases(partsStringWithoutNumbering.split("\n"), ["Vinyl -", "Laminate -", "ACM -", "Acrylic -", "Corflute -", "Foamed PVC -", "Aluminium -"]);
-            console.log(groupedPartTypes);
-
-            /* Output:
-            {
-              "Vinyl -": ["Polymeric Whiteback (Orajet 3650G)"],
-              "Laminate -": ["Polymeric Gloss (Oraguard 215G)"]
-            }
-            */
-            /*
-            Illustrator*/
-            let button = createIconButton(GM_getResourceURL("Icon_AdobeIllustrator"), "Copy For Illustrator", "width:200px;height:35px;", async () => {
-
-                  let x = '<?xml version="1.0" encoding="UTF-8"?>' +
-                        '<svg id = "Layer_1" data-name="Layer 1" xmlns = "http://www.w3.org/2000/svg" width = "210mm" height = "297mm" viewBox = "0 0 595.28 841.89">' +
-                        '<g>' +
-                        '<text x="0" y="15" fill="black">' + ('Client: ' + this.#jobObject.CompanyName.replace("&", "and")) + '</text>' +
-                        '<text x="0" y="30" fill="black">' + ('Job: ' + this.#jobObject.OrderDescription.replace("&", "and")) + '</text>' +
-                        '<text x="0" y="45" fill="black">' + 'Description: ' + lineItemDescription.replace("<br>", "      ").replace("&nbsp;", "         ").replace(/<[^>]+>/g, '') + '</text>' +
-                        '<text x="0" y="60" fill="black">' + 'Invoice Number: ' + this.#jobObject.OrderInvoiceNumber + '</text>' +
-                        '<text x="0" y="75" fill="black">' + 'Line Item: ' + lineItemOrder + '</text>' +
-                        '<text x="0" y="90" fill="black">' + 'Product Qty: ' + productQty + '</text>' +
-                        '<text x="0" y="105" fill="black">' + 'Customer Name: ' + this.#jobObject.OrderContactName.replace("&", "and") + '</text>' +
-                        '<text x="0" y="120" fill="black">' + 'Contact Phone 1: ' + this.#jobObject.OrderContactWorkPhone + '</text>' +
-                        '<text x="0" y="135" fill="black">' + 'Contact Phone 2: ' + this.#jobObject.OrderContactCellPhone + '</text>' +
-                        '<text x="0" y="150" fill="black">' + 'Sales Person: ' + this.#jobObject.SalesPersonName + '</text>' +
-                        '<text x="0" y="165" fill="black">' + 'Item Description: ' + this.#jobObject.Description.replace("&", "and") + '</text>' +
-                        '<text x="0" y="180" fill="black">' + 'Address: ' + this.#installAddress + '</text>' +
-                        '<text x="0" y="195" fill="black">' + 'Parts: ' + partsString.replace("&", "and") + '</text>' +
-                        '<rect x="0" y="210" width = "595.28" height = "841.89" fill = "none" stroke = "#969696" stroke-miterlimit="10"/>' +
-                        '</g>' +
-                        '</svg>';
-
-                  console.log(this.#f_lineItemDescriptionText.innerText);
-                  let x2 = //this.#f_lineItemDescriptionText.innerText +
-                        '<? xml version = "1.0" encoding = "UTF-8" ?> <svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" width="297.35mm" height="210.35mm" viewBox="0 0 842.89 596.28">' +
-                        '<text transform="translate(68.44 91.19)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + this.#jobObject.CompanyName.replace("&", "and") + '</tspan></text>' +
-                        '<text transform="translate(68.44 102.58)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + '' + '</tspan></text>' +
-                        '<text transform="translate(68.44 113.97)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + this.#jobObject.OrderDescription.replace("&", "and") + '</tspan></text>' +
-                        '<text transform="translate(68.44 125.45)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + this.#jobObject.OrderInvoiceNumber.replace("INV-", "") + '</tspan></text>' +
-                        '<text transform="translate(68.44 136.92)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + lineItemOrder + '</tspan></text>' +
-                        '<text transform="translate(68.44 149.58)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + getDate() + '</tspan></text>' +
-                        '<text transform="translate(68.44 160.45)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + 'x' + productQty + '</tspan></text>' +
-                        '<text transform="translate(68.44 172.70)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + 0 + '</tspan></text>' +//size
-                        '<text transform="translate(68.44 184.49)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + 0 + '</tspan></text>' +//substrate
-                        '<text transform="translate(68.44 196.73)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + groupedPartTypes['Vinyl -'] + '</tspan></text>' +//media
-                        '<text transform="translate(68.44 208.48)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + groupedPartTypes['Laminate -'] + '</tspan></text>' +//laminate
-                        '<text transform="translate(68.44 220.36)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + 0 + '</tspan></text>' +//other
-                        '<text transform="translate(68.44 233.96)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + this.#installAddress + '</tspan></text>' +
-                        '<text transform="translate(68.44 244.66)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + 0 + '</tspan></text>' + //addr line 2
-                        '<text transform="translate(68.44 255.59)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + 0 + '</tspan></text>' +//proof #
-                        '<text transform="translate(68.62 270.75)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + this.#jobObject.SalesPersonName + '</tspan></text>' +
-                        '<text transform="translate(68.44 281.78)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + this.#jobObject.OrderContactName.replace("&", "and") + '</tspan></text>' +
-                        '<text transform="translate(68.44 293.89)" style="font-family:ArialMT, Arial; font-size:8.59px; isolation:isolate;"><tspan x="0" y="0">' + this.#jobObject.OrderContactWorkPhone + " | " + this.#jobObject.OrderContactCellPhone + '</tspan></text>' +
-                        '<text transform="translate(68.44 313.01)" style="font-family:ArialMT, Arial; font-size:6px; isolation:isolate;"><tspan x="0" y="0">' + 'tbc file path' + '</tspan></text>' +
-                        '<rect x=".5" y=".5" width="841.908" height="595.288" style="fill:none; stroke:#000; stroke-miterlimit:10;" />' +
-                        '</svg>';
-
-                  saveToClipboard(x2);
-                  console.log(x2);
-
-                  //var parser = new DOMParser();
-                  //var doc = parser.parseFromString(x2, "image/svg+xml");
-
-            }, this.#f_illustratorDiv, true);
-
-            console.log(data);
 
             await this.loadNotes();
 
@@ -1527,6 +1506,77 @@ class UIContainer_Design2 {
 
 }
 
+// The modern modal borrows the original interactive nodes: no duplicated controls,
+// no copied prices, no changed handlers. Restore the original DOM on every exit.
+class BoardExpandedLayout {
+      constructor({modal, card, content, sections, heroNodes, stageName, stageColour, originalContentMaxHeight}) {
+            this.card = card;
+            this.content = content;
+            this.originalCardOrder = Array.from(card.children);
+            this.originalSectionOrder = Array.from(content.children);
+            this.originalContentMaxHeight = originalContentMaxHeight;
+
+            modal.modalOpaqueBackground.classList.add("boardLightExpandedOverlay");
+            modal.container.classList.add("boardLightExpandedModal");
+            modal.container.setAttribute("role", "dialog");
+            modal.container.setAttribute("aria-modal", "true");
+            modal.container.setAttribute("aria-label", "Expanded job view");
+            modal.removeOnHide = true;
+            modal.setContainerSize(1390, 1000);
+            card.classList.add("boardLightExpandedCard");
+            content.classList.add("boardLightExpandedContent");
+
+            this.hero = document.createElement("div");
+            this.hero.className = "boardLightExpandedHero";
+            if(stageColour) this.hero.style.setProperty("--detail-stage", stageColour);
+            card.insertBefore(this.hero, content);
+            for(let node of heroNodes) this.hero.appendChild(node);
+
+            let stageBadge = document.createElement("span");
+            stageBadge.className = "boardLightExpandedStageBadge";
+            stageBadge.textContent = (stageName || "").replace(/^WIP\s*:\s*/i, "");
+            if(stageBadge.textContent) this.hero.appendChild(stageBadge);
+
+            this.grid = document.createElement("div");
+            this.grid.className = "boardLightExpandedGrid";
+            let primary = document.createElement("div");
+            let secondary = document.createElement("div");
+            primary.className = "boardLightExpandedColumn";
+            secondary.className = "boardLightExpandedColumn";
+            this.grid.append(primary, secondary);
+            content.append(sections.visit, this.grid);
+            for(let key of ["description", "notes", "parts"]) primary.appendChild(sections[key]);
+            for(let key of ["about", "customer", "address", "qr"]) secondary.appendChild(sections[key]);
+
+            // Close via the same path as the existing footer button, including
+            // borrowed-card restoration and the board's refresh callback.
+            let close = document.createElement("button");
+            close.type = "button";
+            close.className = "boardLightExpandedClose";
+            close.textContent = "×";
+            close.setAttribute("aria-label", "Close expanded job");
+            close.addEventListener("click", () => modal.btn.click());
+            modal.container.querySelector(".modalContainerHeader").appendChild(close);
+            modal.modalOpaqueBackground.addEventListener("mousedown", (event) => {
+                  if(event.target === modal.modalOpaqueBackground) modal.btn.click();
+            });
+            modal.modalOpaqueBackground.addEventListener("keyup", (event) => {
+                  if(event.key === "Escape") modal.btn.click();
+            });
+            close.focus({preventScroll: true});
+      }
+
+      restore() {
+            for(let node of this.originalSectionOrder) this.content.appendChild(node);
+            this.grid.remove();
+            for(let node of this.originalCardOrder) this.card.appendChild(node);
+            this.hero.remove();
+            this.card.classList.remove("boardLightExpandedCard");
+            this.content.classList.remove("boardLightExpandedContent");
+            this.content.style.maxHeight = this.originalContentMaxHeight;
+      }
+}
+
 // Shared by Design and Production cards. Keep the long-press controls opt-in
 // to the light board; ordinary proof clicks and the legacy template still work.
 class BoardProofActions {
@@ -1535,7 +1585,7 @@ class BoardProofActions {
       static #printQueue = Promise.resolve();
 
       static bind(link, proofUrl) {
-            let isModern = () => Boolean(link.closest(".boardLightStageContent"));
+            let isModern = () => Boolean(link.closest(".boardLightStageContent, .boardLightExpandedModal"));
             // Some cards are constructed before being appended to a lane.
             if(!isModern() && !(typeof JobBoard !== "undefined" && JobBoard.boardTheme === "light")) return;
             link.title = "View proof (hold 1 second for options)";

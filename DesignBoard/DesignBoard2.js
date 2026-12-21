@@ -49,7 +49,6 @@ class DesignBoard2 extends JobBoard {
             {title: "In Production", colour: "#ff9999", WIPStatus: "WIP : In Production", CBQueueID: "10", CBStateId: "8"}
       ];
 
-      #usersWithSalesPermissions = ["ben", "tristan", "pearl"];
       #designers = ["All", "Michelly Bressan", "Darren Frankish", "Tristan Cargill", "null"];
 
       #jobObjects = [/**{
@@ -296,7 +295,7 @@ class DesignBoard2 extends JobBoard {
       }
 
       async AddPaymentButtonToCards() {
-            if(!this.#usersWithSalesPermissions.includes(this.currentUser)) return;
+            if(!UIContainer_Design2.canViewSalesDetails(this.currentUser)) return;
       }
 
       OnJobPopOut() {
@@ -343,7 +342,7 @@ class DesignBoard2 extends JobBoard {
             this.AddToHeader(this.#f_jobNoFilter[0]);
 
             //Payments
-            if(this.#usersWithSalesPermissions.includes(this.currentUser)) {
+            if(UIContainer_Design2.canViewSalesDetails(this.currentUser)) {
                   this.#f_showPaymentsFilter = createCheckbox_Infield("Load Payments", false, "width:200px;box-shadow:none;", () => {this.FilterJobs();}, null);
                   this.AddToHeader(this.#f_showPaymentsFilter[0]);
             }
@@ -361,7 +360,7 @@ class DesignBoard2 extends JobBoard {
                   let filterValue;
 
                   //Payments
-                  if(this.#usersWithSalesPermissions.includes(this.currentUser)) {
+                  if(UIContainer_Design2.canViewSalesDetails(this.currentUser)) {
                         filterValue = this.#f_showPaymentsFilter[1].checked;
                         if(filterValue === true) {
                               if(paymentLoader == null) paymentLoader = new Loader(this.#f_showPaymentsFilter[0]);

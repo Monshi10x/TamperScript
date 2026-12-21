@@ -26,7 +26,6 @@ class ProductionBoard extends JobBoard {
             {title: "Job Finished", colour: "#d984f5", WIPStatus: "WIP : In Production", CBQueueID: "15", CBStateId: "6", fallbackPriority: 5}
       ];
 
-      #usersWithSalesPermissions = ["ben", "tristan", "pearl"];
       #designers = ["All", "Michelly Bressan", "Darren Frankish", "Tristan Cargill", "null"];
 
       #jobObjects = [/**{
@@ -252,7 +251,7 @@ class ProductionBoard extends JobBoard {
       }
 
       async AddPaymentButtonToCards() {
-            if(!this.#usersWithSalesPermissions.includes(this.currentUser)) return;
+            if(!UIContainer_Design2.canViewSalesDetails(this.currentUser)) return;
       }
 
       OnJobPopOut() {

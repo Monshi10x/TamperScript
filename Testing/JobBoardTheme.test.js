@@ -485,3 +485,121 @@ test("printing renders every PDF page in an offscreen frame, calls print once, a
       await actions.printProof("https://other.example/proof.pdf");
       assert.equal(requests.length, before, "do not fetch proofs from arbitrary origins");
 });
+
+
+test("sales access is explicit and fails closed for designers and unknown users", () => {
+      const ctx = vm.createContext({});
+      vm.runInContext(source("UI/UIContainer_Design2.js"), ctx);
+      const permitted = vm.runInContext("UIContainer_Design2.canViewSalesDetails", ctx);
+      for(let username of ["ben", "tristan", "pearl", " BEN ", "Pearl"]) assert.ok(permitted(username));
+      for(let username of ["darren", "michelly", "designer", "sales", "unknown", "", null, undefined, 1, "benny"]) assert.equal(permitted(username), false);
+
+      let cardCode = source("UI/UIContainer_Design2.js");
+      assert.match(cardCode, /if\(this\.userCanSeeCosting\) \{\s*let itemPrice = createInput_Infield\("Item Price", this\.#jobObject\.TotalPrice/);
+      assert.match(cardCode, /let amountDue = this\.userCanSeeCosting \?/);
+      assert.match(cardCode, /if\(this\.userCanSeeCosting\)\s*createLink\([^\n]*"open in SALES"/);
+      assert.match(cardCode, /if\(this\.userCanSeeCosting\) \{\s*let paymentDueBtn/);
+      assert.doesNotMatch(cardCode, /Copy For Illustrator|#f_illustratorDiv|ILLUSTRATOR/);
+      for(let path of ["DesignBoard/DesignBoard2.js", "ProductionBoard/ProductionBoard.js"]) {
+            let code = source(path);
+            assert.ok(code.includes("UIContainer_Design2.canViewSalesDetails(this.currentUser)"));
+            assert.doesNotMatch(code, /#usersWithSalesPermissions/);
+      }
+});
+
+test("modern expanded layout reuses all live sections and restores their exact order on close", () => {
+      class Element {
+            constructor(tag) {
+                  this.tagName = tag;
+                  this.children = [];
+                  this.parentNode = null;
+                  this.style = {maxHeight: "", setProperty(key, value) {this[key] = value;}};
+                  this.attributes = {};
+                  this.events = {};
+                  this.classNames = new Set();
+                  this.classList = {
+                        add: (...names) => names.forEach(name => this.classNames.add(name)),
+                        remove: (...names) => names.forEach(name => this.classNames.delete(name)),
+                        contains: name => this.classNames.has(name)
+                  };
+            }
+            set className(value) {this.classNames = new Set(value.split(" "));}
+            appendChild(child) {this.insertBefore(child, null); return child;}
+            append(...nodes) {for(let node of nodes) this.appendChild(node);}
+            insertBefore(child, before) {
+                  if(child.parentNode) child.remove();
+                  if(before) this.children.splice(this.children.indexOf(before), 0, child);
+                  else this.children.push(child);
+                  child.parentNode = this;
+            }
+            remove() {
+                  if(!this.parentNode) return;
+                  this.parentNode.children.splice(this.parentNode.children.indexOf(this), 1);
+                  this.parentNode = null;
+            }
+            setAttribute(name, value) {this.attributes[name] = value;}
+            addEventListener(name, listener) {this.events[name] = listener;}
+            focus() {}
+            querySelector(selector) {return this.children.find(child => child.classList.contains(selector.slice(1)));}
+      }
+
+      const ctx = vm.createContext({document: {createElement: tag => new Element(tag)}});
+      vm.runInContext(source("UI/UIContainer_Design2.js"), ctx);
+      const Layout = vm.runInContext("BoardExpandedLayout", ctx);
+      const card = new Element("card"), content = new Element("content");
+      const heroNodes = ["missing-address", "heading", "customer", "product"].map(tag => new Element(tag));
+      card.append(...heroNodes, content);
+      const sectionOrder = ["visit", "description", "about", "customer", "notes", "address", "qr", "parts"];
+      const sections = Object.fromEntries(sectionOrder.map(key => [key, new Element(key)]));
+      content.append(...sectionOrder.map(key => sections[key]));
+      const originalCard = [...card.children], originalContent = [...content.children];
+      const container = new Element("modal"), header = new Element("header");
+      header.classList.add("modalContainerHeader");
+      container.append(header);
+      const overlay = new Element("overlay");
+      let closes = 0;
+      const modal = {
+            modalOpaqueBackground: overlay, container, setContainerSize() {},
+            btn: {click() {closes++;}}
+      };
+      const make = () => new Layout({modal, card, content, sections, heroNodes,
+            stageName: "Awaiting Approval", stageColour: "#ffc000", originalContentMaxHeight: "calc(100% - 30px)"});
+
+      let expanded = make();
+      assert.equal(expanded.hero.style["--detail-stage"], "#ffc000");
+      assert.equal(expanded.hero.children.at(-1).textContent, "Awaiting Approval");
+      assert.ok(card.classList.contains("boardLightExpandedCard"));
+      assert.deepEqual(content.children, [sections.visit, expanded.grid]);
+      assert.deepEqual(expanded.grid.children[0].children, [sections.description, sections.notes, sections.parts]);
+      assert.deepEqual(expanded.grid.children[1].children, [sections.about, sections.customer, sections.address, sections.qr]);
+      // Same node and its live state, including late async data, survive the layout.
+      sections.notes.liveData = {newNote: "Loaded while expanded"};
+      header.children[0].events.click();
+      overlay.events.keyup({key: "Escape"});
+      overlay.events.mousedown({target: overlay});
+      assert.equal(closes, 3);
+      expanded.restore();
+      assert.deepEqual(card.children, originalCard);
+      assert.deepEqual(content.children, originalContent);
+      assert.equal(sections.notes.liveData.newNote, "Loaded while expanded");
+      assert.equal(content.style.maxHeight, "calc(100% - 30px)");
+      assert.ok(!card.classList.contains("boardLightExpandedCard"));
+      assert.ok(!content.classList.contains("boardLightExpandedContent"));
+      expanded = make();
+      expanded.restore();
+      assert.deepEqual(card.children, originalCard);
+      assert.deepEqual(content.children, originalContent);
+});
+
+test("expanded UI depth, responsive layout and SVG proof style stay scoped to the modern modal", () => {
+      let css = source("Styles/Styles_DesignBoard.css");
+      let modern = css.split("/* Modern expanded job view.")[1].split("/* Modern colour lanes")[0];
+      assert.match(modern, /--detail-panel-shadow: inset 0 1px 0 #fff, 0 1px 2px/);
+      assert.match(modern, /\.boardLightExpandedModal \{[^}]*0 22px 65px/);
+      assert.match(modern, /\.boardLightExpandedModal \.boardLightExpandedGrid \{[^}]*grid-template-columns: minmax\(0, 1.25fr\) minmax\(0, 1fr\)/);
+      assert.match(modern, /\.boardLightExpandedModal \.boardDetailField \{[^}]*box-shadow: inset/);
+      assert.match(modern, /\.boardLightExpandedModal \.boardDetailSectionBody \{[^}]*display: block !important/);
+      assert.match(modern, /\.boardLightExpandedModal \.jobBoardProofSvg \{[^}]*display: block !important/);
+      assert.match(modern, /@media \(max-width: 900px\)[^]*?grid-template-columns: minmax\(0, 1fr\)/);
+      assert.match(source("UI/UIContainer_Design2.js"), /link\.closest\("\.boardLightStageContent, \.boardLightExpandedModal"\)/);
+});

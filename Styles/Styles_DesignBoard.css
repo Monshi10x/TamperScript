@@ -179,6 +179,683 @@
 }
 .boardLightPrintNotice.boardLightPrintError {background: #a62c35;}
 
+/* Modern expanded job view. Depth hierarchy: darker backdrop, low content
+   plane, raised white panels, recessed fields and an elevated primary action.
+   Scoped to the borrowed modern card (legacy and host modals keep their look). */
+.boardLightExpandedOverlay {
+      background: rgba(35, 48, 67, .58) !important;
+      backdrop-filter: blur(3px);
+      box-sizing: border-box;
+      padding: 20px;
+      align-items: center;
+      justify-content: center;
+}
+.boardLightExpandedModal {
+      --detail-base: #e5ebf2;
+      --detail-plane: #f1f4f8;
+      --detail-card: #fff;
+      --detail-well: #f4f7fa;
+      --detail-border: #c5d0dd;
+      --detail-text: #17283d;
+      --detail-muted: #52657b;
+      --detail-blue: #285da5;
+      --detail-panel-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(29, 48, 76, .09), 0 4px 10px rgba(29, 48, 76, .07);
+      --detail-action-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 1px 2px rgba(21, 41, 71, .16), 0 3px 6px rgba(21, 41, 71, .12);
+      display: flex !important;
+      flex-direction: column;
+      width: min(1390px, 100%) !important;
+      height: auto !important;
+      max-height: min(1000px, calc(100dvh - 40px)) !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      margin: 0 auto !important;
+      overflow: hidden;
+      isolation: isolate;
+      border: 1px solid #aebdce;
+      border-radius: 16px;
+      background: var(--detail-plane) !important;
+      box-shadow: inset 0 1px 0 #fff, 0 5px 12px rgba(19, 36, 61, .18), 0 22px 65px rgba(19, 36, 61, .32) !important;
+      color: var(--detail-text);
+}
+.boardLightExpandedModal,
+.boardLightExpandedModal :is(button, a, input, select, textarea, p, h3, span, label, .boardDetailSectionBody) {
+      font-family: "Board Poppins", Poppins, Arial, sans-serif !important;
+}
+.boardLightExpandedModal > div:not(.modalContainerBody):not(.modalContainerFooter) {
+      display: none !important; /* legacy resize grips; responsive modern modal */
+}
+.boardLightExpandedModal > .modalContainerHeader {
+      position: relative;
+      flex: 0 0 auto;
+      display: flex !important;
+      align-items: center;
+      width: auto !important;
+      height: 48px !important;
+      margin: 0 !important;
+      padding: 0 20px !important;
+      box-sizing: border-box;
+      border-bottom: 1px solid var(--detail-border);
+      background: var(--detail-card) !important;
+      color: var(--detail-muted) !important;
+      font-size: 12px !important;
+      font-weight: 600 !important;
+      text-align: left !important;
+      box-shadow: inset 0 1px 0 #fff;
+}
+.boardLightExpandedModal .boardLightExpandedClose {
+      position: absolute;
+      top: 8px;
+      right: 14px;
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border: 1px solid #d4dce6;
+      border-radius: 8px;
+      background: var(--detail-well);
+      color: var(--detail-muted);
+      font-size: 24px;
+      line-height: 1;
+      cursor: pointer;
+}
+.boardLightExpandedModal > .modalContainerBody {
+      flex: 1 1 auto;
+      min-height: 0 !important;
+      height: auto !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0;
+      background: var(--detail-base) !important;
+      overflow: auto !important;
+      overscroll-behavior: contain;
+      scrollbar-color: #b5c1d0 var(--detail-plane);
+}
+.boardLightExpandedModal > .modalContainerFooter {
+      position: static !important;
+      flex: 0 0 auto;
+      display: flex !important;
+      justify-content: flex-end;
+      align-items: center;
+      height: auto !important;
+      padding: 10px 20px;
+      box-sizing: border-box;
+      border-top: 1px solid var(--detail-border);
+      background: var(--detail-card) !important;
+      box-shadow: 0 -1px 5px rgba(21, 42, 71, .05);
+}
+.boardLightExpandedModal .boardLightExpandedCard {
+      position: relative;
+      display: block !important;
+      width: 100% !important;
+      max-height: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: var(--detail-plane) !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      transform: none !important;
+      animation: none !important;
+}
+.boardLightExpandedModal .boardLightExpandedHero {
+      position: relative;
+      padding: 16px 72px 17px 25px;
+      background: var(--detail-card);
+      border-bottom: 1px solid var(--detail-border);
+      box-shadow: 0 2px 5px rgba(21, 41, 71, .08);
+      overflow: hidden;
+}
+.boardLightExpandedModal .boardLightExpandedHero .jobBoardCardHeading {
+      display: flex !important;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      width: 100% !important;
+      height: auto !important;
+      min-height: 28px;
+      cursor: default;
+}
+.boardLightExpandedModal .boardLightExpandedHero .jobBoardCardHeading > * {
+      float: none !important;
+      flex: 0 0 auto;
+      width: auto !important;
+      min-height: 0 !important;
+      height: 27px !important;
+      margin: 0 !important;
+      padding: 0 9px !important;
+      box-sizing: border-box;
+      border: 1px solid transparent !important;
+      border-radius: 6px;
+      box-shadow: none !important;
+      font-size: 12px !important;
+      line-height: 25px !important;
+      text-decoration: none;
+}
+.boardLightExpandedModal .boardLightExpandedHero #jobColour {
+      position: absolute !important;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 7px !important;
+      height: auto !important;
+      min-height: 0 !important;
+      padding: 0 !important;
+      border: 0 !important;
+      border-radius: 0;
+      pointer-events: none;
+}
+.boardLightExpandedModal .boardLightExpandedHero #queuePriority {
+      background: #eef2f6 !important;
+      color: #52657b !important;
+      font-weight: 600;
+}
+.boardLightExpandedModal .boardLightExpandedHero .jobBoardInvoice {
+      color: #203f6d !important;
+      background: #e8eef7 !important;
+      font-weight: 700;
+}
+.boardLightExpandedModal .boardLightExpandedHero .jobBoardItemIndex {
+      background: #eef2f6 !important;
+      color: #344a63 !important;
+      font-weight: 600;
+}
+.boardLightExpandedModal .boardLightExpandedHero .jobBoardSales {
+      color: #194c89 !important;
+      background: #dbeaff !important;
+      font-weight: 700;
+}
+.boardLightExpandedModal .boardLightExpandedHero .jobBoardDesigner {
+      border-radius: 999px;
+      font-weight: 600;
+}
+.boardLightExpandedModal .boardLightExpandedHero .jobBoardInstallAddressBadge {
+      top: 4px !important;
+      left: 11px !important;
+}
+.boardLightExpandedModal .boardLightExpandedHero .jobBoardProof {
+      position: absolute !important;
+      right: 20px;
+      top: 17px;
+      display: grid !important;
+      place-items: center;
+      width: 42px !important;
+      height: 42px !important;
+      padding: 0 !important;
+      border: 1px solid var(--detail-border) !important;
+      border-radius: 9px;
+      background: var(--detail-well) !important;
+      background-image: none !important;
+      color: #285da5 !important;
+      box-shadow: var(--detail-action-shadow) !important;
+      touch-action: manipulation;
+}
+.boardLightExpandedModal .jobBoardProofSvg {
+      display: block !important;
+      width: 25px;
+      height: 25px;
+}
+.boardLightExpandedModal .jobBoardProof.boardProofHolding {
+      outline: 2px solid #8da7c6;
+      outline-offset: 2px;
+      animation: boardLightProofHold 1s linear both;
+}
+.boardLightExpandedModal .boardDetailPaymentDue {
+      color: #805600 !important;
+      background: #fff0c5 !important;
+      border-color: #eab951 !important;
+}
+.boardLightExpandedModal .boardDetailPaid {
+      color: #12683e !important;
+      background: #d8f4e3 !important;
+      border-color: #a3d8b9 !important;
+}
+.boardLightExpandedModal .boardLightExpandedHero :is(.jobBoardCardCustomer, .jobBoardCardProduct) {
+      width: 100% !important;
+      height: auto !important;
+      cursor: default;
+}
+.boardLightExpandedModal .boardLightExpandedHero :is(.jobBoardCardCustomer, .jobBoardCardProduct) > h3 {
+      float: none !important;
+      width: auto !important;
+      height: auto !important;
+      padding: 0 !important;
+      border: 0 !important;
+      margin: 0 !important;
+      background: transparent !important;
+      text-align: left !important;
+      white-space: normal !important;
+      overflow-wrap: anywhere;
+      overflow: visible !important;
+}
+.boardLightExpandedModal .boardLightExpandedHero .jobBoardCardCustomer > h3 {
+      margin-top: 12px !important;
+      color: var(--detail-text) !important;
+      font-size: clamp(20px, 2.2vw, 28px) !important;
+      font-weight: 700 !important;
+      line-height: 1.3 !important;
+}
+.boardLightExpandedModal .boardLightExpandedHero .jobBoardCardProduct > h3 {
+      margin-top: 5px !important;
+      font-size: 14px !important;
+      line-height: 1.45 !important;
+      font-weight: 500 !important;
+      color: var(--detail-muted) !important;
+}
+.boardLightExpandedModal .boardLightExpandedStageBadge {
+      display: inline-flex;
+      margin-top: 12px;
+      padding: 4px 10px;
+      border: 1px solid color-mix(in srgb, var(--detail-stage, #7d91aa) 40%, #fff);
+      border-radius: 6px;
+      background: color-mix(in srgb, var(--detail-stage, #7d91aa) 15%, #fff);
+      color: color-mix(in srgb, var(--detail-stage, #7d91aa) 35%, #17283d);
+      font-size: 11px;
+      font-weight: 600;
+}
+.boardLightExpandedModal .boardLightExpandedContent {
+      display: flex !important;
+      flex-direction: column;
+      gap: 14px;
+      width: 100% !important;
+      max-height: none !important;
+      overflow: visible !important;
+      padding: 16px;
+      box-sizing: border-box;
+      background: var(--detail-plane) !important;
+}
+.boardLightExpandedModal .boardLightExpandedGrid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      align-items: start;
+      gap: 14px;
+}
+.boardLightExpandedModal .boardLightExpandedColumn {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      gap: 14px;
+}
+.boardLightExpandedModal .boardDetailSection {
+      display: flex !important;
+      flex-direction: column;
+      width: 100% !important;
+      float: none !important;
+      height: auto !important;
+      min-width: 0;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: var(--detail-card) !important;
+      border: 1px solid var(--detail-border) !important;
+      border-radius: 11px;
+      box-sizing: border-box;
+      box-shadow: var(--detail-panel-shadow) !important;
+      overflow: hidden;
+}
+.boardLightExpandedModal .boardDetailSectionHeading {
+      display: block !important;
+      float: none !important;
+      width: auto !important;
+      padding: 12px 15px 9px !important;
+      background: transparent !important;
+      border-bottom: 1px solid #e3e8ef !important;
+      color: var(--detail-text) !important;
+      text-align: left !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      pointer-events: none;
+}
+.boardLightExpandedModal .boardDetailSectionHeading > span {
+      display: inline !important;
+      word-break: normal !important;
+      text-transform: capitalize;
+}
+.boardLightExpandedModal .boardDetailSectionHeading + div:not(.boardDetailSectionBody) {
+      display: none !important;
+}
+.boardLightExpandedModal .boardDetailSectionBody {
+      display: block !important; /* No collapsed sections in the modern view. */
+      float: none !important;
+      width: 100% !important;
+      height: auto !important;
+      max-height: none !important;
+      min-height: 0 !important;
+      padding: 12px 15px 15px !important;
+      overflow: visible !important;
+      box-sizing: border-box;
+      background: transparent !important;
+      color: var(--detail-text);
+      font-size: 13px;
+      line-height: 1.55;
+}
+.boardLightExpandedModal :is(.boardDetailSection--description, .boardDetailSection--parts) .boardDetailSectionBody > p {
+      float: none !important;
+      box-sizing: border-box;
+      width: 100% !important;
+      height: auto !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      color: var(--detail-text) !important;
+      font-size: 13px !important;
+      line-height: 1.6 !important;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+}
+.boardLightExpandedModal .boardDetailSection--description img {
+      max-width: 100%;
+      height: auto;
+}
+.boardLightExpandedModal .boardDetailSection--visit .boardDetailSectionBody {
+      display: flex !important;
+      flex-wrap: wrap;
+      gap: 9px;
+}
+.boardLightExpandedModal :is(.boardDetailSection--visit .boardDetailSectionBody > a, .boardDetailAssignAll, .boardDetailAddNote, .modalContainerFooter > button) {
+      float: none !important;
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      width: auto !important;
+      height: auto !important;
+      min-height: 36px !important;
+      margin: 0 !important;
+      padding: 8px 14px !important;
+      border: 1px solid #b9c8da !important;
+      border-radius: 7px;
+      background: #fff !important;
+      color: #26476f !important;
+      box-shadow: var(--detail-action-shadow) !important;
+      font-size: 12px !important;
+      font-weight: 600 !important;
+      line-height: 1.35 !important;
+      text-decoration: none;
+      cursor: pointer;
+}
+.boardLightExpandedModal :is(.boardDetailSection--visit .boardDetailSectionBody > a:first-child, .boardDetailAddNote) {
+      background: linear-gradient(#3776c2, #285da5) !important;
+      border-color: #265695 !important;
+      color: #fff !important;
+}
+.boardLightExpandedModal :is(.boardDetailSection--about, .boardDetailSection--customer, .boardDetailSection--address) .boardDetailSectionBody {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+      align-items: start;
+}
+.boardLightExpandedModal .boardDetailSection--address .boardDetailSectionBody {
+      grid-template-columns: minmax(0, 1fr);
+}
+.boardLightExpandedModal .boardDetailDesignerRow {
+      grid-column: 1 / -1;
+      display: flex !important;
+      align-items: stretch !important;
+      gap: 9px !important;
+}
+.boardLightExpandedModal .boardDetailDesignerRow .boardDetailField {
+      flex: 1 1 0;
+      min-width: 0;
+}
+.boardLightExpandedModal .boardDetailAssignAll {
+      flex: 0 1 auto;
+      max-width: 48%;
+      text-align: center;
+}
+.boardLightExpandedModal .boardDetailField {
+      position: relative !important;
+      box-sizing: border-box !important;
+      float: none !important;
+      display: block;
+      width: 100% !important;
+      min-width: 0;
+      height: auto !important;
+      min-height: 60px;
+      margin: 0 !important;
+      padding: 8px 10px !important;
+      border: 1px solid #cdd7e2 !important;
+      border-radius: 7px;
+      background: var(--detail-well) !important;
+      box-shadow: inset 0 1px 3px rgba(25, 46, 77, .075), 0 1px 0 #fff !important;
+}
+.boardLightExpandedModal .boardDetailField > p:first-child {
+      float: none !important;
+      display: block;
+      width: auto !important;
+      height: auto !important;
+      margin: 0 0 4px !important;
+      padding: 0 !important;
+      background: transparent !important;
+      color: var(--detail-muted) !important;
+      font-size: 10px !important;
+      font-weight: 600 !important;
+      text-transform: none;
+      line-height: 1.3 !important;
+}
+.boardLightExpandedModal .boardDetailField > :is(input, select) {
+      position: static !important;
+      box-sizing: border-box !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 24px !important;
+      min-height: 24px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: transparent !important;
+      color: var(--detail-text) !important;
+      border: 0 !important;
+      font-size: 13px !important;
+      line-height: 24px !important;
+}
+.boardLightExpandedModal .boardDetailPrice > input {
+      width: calc(100% - 16px) !important;
+      font-weight: 600;
+}
+.boardLightExpandedModal .boardDetailField:focus-within {
+      outline: 2px solid #82a8d9;
+      outline-offset: 1px;
+}
+.boardLightExpandedModal .boardDetailSection--notes .boardDetailSectionBody {
+      display: grid !important;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      align-items: start;
+      gap: 7px;
+}
+.boardLightExpandedModal .boardDetailNoteFilter {
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      float: none !important;
+      box-sizing: border-box;
+      width: 100% !important;
+      height: auto !important;
+      min-height: 33px !important;
+      padding: 5px 3px !important;
+      margin: 0 !important;
+      border: 1px solid #d0d9e5 !important;
+      border-radius: 6px;
+      color: #445b76 !important;
+      background: var(--detail-well) !important;
+      box-shadow: var(--detail-panel-shadow) !important;
+      font-size: 11px !important;
+      font-weight: 600;
+      text-transform: capitalize;
+      cursor: pointer;
+}
+.boardLightExpandedModal .boardDetailNoteFilter[aria-pressed="true"] {
+      color: #fff !important;
+      background: #285da5 !important;
+      border-color: #224b80 !important;
+      box-shadow: inset 0 1px 2px rgba(15, 41, 75, .22), 0 1px 0 #fff !important;
+}
+.boardLightExpandedModal .boardDetailNoteCount {
+      position: static !important;
+      flex: 0 0 auto;
+      width: auto !important;
+      min-width: 16px;
+      height: auto !important;
+      padding: 1px 4px !important;
+      border-radius: 999px !important;
+      background: rgba(82, 102, 128, .15) !important;
+      color: inherit !important;
+      font-size: 10px !important;
+      line-height: 1.4;
+}
+.boardLightExpandedModal .boardDetailNoteFilter[aria-pressed="true"] .boardDetailNoteCount {
+      background: rgba(255, 255, 255, .25) !important;
+}
+.boardLightExpandedModal .boardDetailRecipient {
+      display: flex !important;
+      justify-content: center;
+      align-items: center;
+      float: none !important;
+      box-sizing: border-box;
+      width: 100% !important;
+      height: auto !important;
+      min-height: 26px !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      border: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+}
+.boardLightExpandedModal .boardDetailRecipient > input {
+      float: none !important;
+      margin: 0 !important;
+      accent-color: #285da5;
+}
+.boardLightExpandedModal .boardDetailRecipient > p {
+      display: none !important; /* original label is empty, checkbox has an accessible label */
+}
+.boardLightExpandedModal .boardDetailRecipientsLabel {
+      grid-column: 1 / -1;
+      background: transparent !important;
+      color: var(--detail-muted) !important;
+      width: 100% !important;
+      height: auto !important;
+      margin: 0 0 4px !important;
+      padding: 0 !important;
+      font-size: 10px !important;
+}
+.boardLightExpandedModal .boardDetailNoteInput {
+      grid-column: 1 / 5;
+      width: 100% !important;
+      height: auto !important;
+      min-height: 58px;
+      margin: 0 !important;
+      padding: 9px !important;
+      border: 1px solid #cdd7e2 !important;
+      border-radius: 7px;
+      background: var(--detail-well) !important;
+      box-shadow: inset 0 1px 3px rgba(25, 46, 77, .075) !important;
+      color: var(--detail-text);
+      font-size: 12px !important;
+}
+.boardLightExpandedModal .boardDetailAddNote {
+      grid-column: 5;
+      min-width: 0;
+      padding: 8px 3px !important;
+      min-height: 58px !important;
+}
+.boardLightExpandedModal .boardDetailNoteList {
+      grid-column: 1 / -1;
+      width: 100% !important;
+      height: auto !important;
+      min-height: 72px !important;
+      max-height: none !important;
+      box-sizing: border-box;
+      margin: 2px 0 0 !important;
+      padding: 8px;
+      overflow: visible !important;
+      border: 1px solid #d5deea;
+      border-radius: 8px;
+      background: var(--detail-well) !important;
+      box-shadow: inset 0 1px 3px rgba(25, 46, 77, .07) !important;
+}
+.boardLightExpandedModal .boardDetailNote {
+      width: 100% !important;
+      height: auto !important;
+      margin: 0 0 7px !important;
+      padding: 10px 32px 24px 10px !important;
+      box-sizing: border-box;
+      border: 1px solid #d5deea;
+      border-radius: 6px;
+      background: #fff !important;
+      box-shadow: 0 1px 2px rgba(25, 46, 77, .08) !important;
+}
+.boardLightExpandedModal .boardDetailNoteText {
+      width: 100% !important;
+      height: auto !important;
+      margin: 0 !important;
+      color: var(--detail-text) !important;
+      font-size: 12px !important;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+}
+.boardLightExpandedModal .boardDetailNoteAuthor {
+      right: 9px !important;
+      bottom: 3px !important;
+      color: var(--detail-muted) !important;
+      font-size: 10px !important;
+}
+.boardLightExpandedModal .boardDetailDeleteNote {
+      position: absolute !important;
+      right: 6px;
+      top: 6px;
+      width: 22px !important;
+      height: 22px !important;
+      padding: 0 !important;
+      transform: none !important;
+      border: 1px solid #efd1d1 !important;
+      border-radius: 5px;
+      background: #fff3f3 !important;
+      color: #a34040 !important;
+      box-shadow: none !important;
+      cursor: pointer;
+}
+.boardLightExpandedModal .boardDetailSection--qr .boardDetailSectionBody {
+      display: flex !important;
+      justify-content: center;
+      flex-wrap: wrap;
+}
+.boardLightExpandedModal .boardDetailSection--qr img,
+.boardLightExpandedModal .boardDetailSection--qr canvas {
+      max-width: 100%;
+      height: auto;
+}
+.boardLightExpandedModal :is(button, a) {
+      transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+}
+.boardLightExpandedModal :is(button, a):not(:disabled):hover {
+      filter: brightness(1.04);
+      transform: translateY(-1px);
+}
+.boardLightExpandedModal :is(button, a):focus-visible {
+      outline: 2px solid #5685be;
+      outline-offset: 2px;
+}
+.boardLightExpandedModal :is(button, a):not(:disabled):active {
+      transform: translateY(1px);
+}
+@media (max-width: 900px) {
+      .boardLightExpandedModal .boardLightExpandedGrid {grid-template-columns: minmax(0, 1fr);}
+}
+@media (max-width: 560px) {
+      .boardLightExpandedOverlay {padding: 6px;}
+      .boardLightExpandedModal {max-height: calc(100dvh - 12px) !important;}
+      .boardLightExpandedModal .boardLightExpandedContent {padding: 9px;}
+      .boardLightExpandedModal .boardDetailSectionBody {padding-left: 9px !important; padding-right: 9px !important;}
+      .boardLightExpandedModal :is(.boardDetailSection--about, .boardDetailSection--customer) .boardDetailSectionBody {grid-template-columns: minmax(0, 1fr);}
+      .boardLightExpandedModal .boardDetailNoteFilter {font-size: 9px !important; gap: 2px; padding: 5px 1px !important; flex-wrap: wrap;}
+      .boardLightExpandedModal .boardDetailNoteInput {grid-column: 1 / -1;}
+      .boardLightExpandedModal .boardDetailAddNote {grid-column: 1 / -1; min-height: 36px !important;}
+}
+@media (prefers-reduced-motion: reduce) {
+      .boardLightExpandedModal :is(button, a) {transition: none;}
+      .boardLightExpandedModal .jobBoardProof.boardProofHolding {animation: none;}
+}
+
 /* Modern colour lanes (JobBoard.boardTheme = "light").
    Every selector is opt-in; no legacy or native CoreBridge queue styles are replaced. */
 .boardLightOptions {
