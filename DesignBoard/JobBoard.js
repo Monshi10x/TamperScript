@@ -266,7 +266,8 @@ class JobBoard {
                         this.#logJobUpdate("log", jobTag + ": done in " + Math.round(performance.now() - started) + " ms");
                   } catch(error) {
                         this.#logJobUpdate("error", jobTag + ": FAILED at " + step + " after " + Math.round(performance.now() - started) + " ms -", error);
-                        Toast.error("Couldn't save job " + job.Id + " (" + step + "). See the console.", 8000, {position: "top-right"});
+                        //Toast.js isn't in the Production Board's includes
+                        if(typeof Toast !== "undefined") Toast.error("Couldn't save job " + job.Id + " (" + step + "). See the console.", 8000, {position: "top-right"});
                   } finally {
                         loader.Delete();
                   }
