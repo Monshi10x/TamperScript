@@ -172,23 +172,12 @@ class LEDMenu extends LHSMenuWindow {
         var input_createInExisting = createInput("P.No", null, "width:18%;margin:0px;box-shadow:0px;height:23px;", null);
         //footer.appendChild(input_createInExisting);
 
-        let draggablePopulator = createButton("Drag and Drop Over Part to Populate", "width:60%;margin:0px;", () => { }, null);
-        draggablePopulator.draggable = true;
-        draggablePopulator.addEventListener("dragstart", function(e) {
-            //console.log(e.target);
-        });
-
-        this.onDrop = async function(e) {
-            let dropOverElement = e.dropOverElement;
-            if(!e) return;
-            input_createInExisting.value = e.detail.productNo;
-            //populatePartN.value = e.detail.partNo;
+        //drop on a product (anywhere on it): the LED parts are added to that product
+        let draggablePopulator = createButton("Drag and Drop Over Product to Populate", "width:60%;margin:0px;", () => { }, null);
+        ProductDropTarget.makeDraggable(draggablePopulator, async (productNo) => {
+            input_createInExisting.value = productNo;
             await createLEDProduct(true);
-        };
-        console.log("in");
-
-        document.removeEventListener("dropEvent", this.onDrop);
-        document.addEventListener("dropEvent", this.onDrop);
+        });
         footer.appendChild(draggablePopulator);
 
         function LEDUpdate() {

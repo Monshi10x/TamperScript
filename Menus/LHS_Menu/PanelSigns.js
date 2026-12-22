@@ -143,8 +143,12 @@ class MenuPanelSigns extends LHSMenuWindow {
 			settingsButton.innerHTML = "&#9881";
 		});
 
-		this.#createProductBtn = createButton("Create Product   " + "\u25BA", "width:100%;margin:0px;", () => {this.CreateProduct(this);});
+		this.#createProductBtn = createButton("Create Product   " + "\u25BA", "width:50%;margin:0px;", () => {this.CreateProduct(this);});
 		this.footer.appendChild(this.#createProductBtn);
+		//drag over an existing quote product: the parts go into it instead of a new product
+		let populateProductBtn = createButton("Drag and Drop over Product to Populate", "width:50%;margin:0px;cursor:grab;", () => { }, null);
+		ProductDropTarget.makeDraggable(populateProductBtn, (productNo) => this.PopulateProduct(productNo));
+		this.footer.appendChild(populateProductBtn);
 	}
 
 	getSerializationMenuType() {
@@ -995,55 +999,95 @@ class MenuPanelSigns extends LHSMenuWindow {
 		}
 	}
 
-	async CreateProduct(parent) {
-		parent.minimize();
-
-		let pNo = 0;
-		let productNo = 0;
-		let partIndex = 0;
-		let productDescription = "";
-
+	/** the menu's product numbers, in order */
+	#menuProductNumbers() {
 		let uniqueProductNumbers = [];
 		for(let i = 0; i < this.#allMaterials.length; i++) {
 			let item = this.#allMaterials[i];
-			//make unique list of product numbers
 			if(!uniqueProductNumbers.includes(item.productNumber)) uniqueProductNumbers.push(item.productNumber);
 		}
-		uniqueProductNumbers.sort((a, b) => a - b);
+		return uniqueProductNumbers.sort((a, b) => a - b);
+	}
 
-		for(let i = 0; i < uniqueProductNumbers.length; i++) {
-			let currentProductNumber = uniqueProductNumbers[i];
+	/**
+	 * Adds one menu product's parts to quote product productNo after partIndex.
+	 * intoExisting: the quote product already exists, so its name and qty are kept (PRODUCT DETAILS isn't created).
+	 * @returns {Promise<{partIndex: number, description: string}>}
+	 */
+	async #createMenuProduct(menuProductNumber, productNo, partIndex, {intoExisting = false} = {}) {
+		let description = "";
+		partIndex = await this.createSerializedStatePart(productNo, partIndex, {
+			payload: {sourceProductNumber: menuProductNumber}
+		});
 
+		let hasVinyl = false;
+		for(let j = 0; j < this.#allMaterials.length; j++) {
+			let item = this.#allMaterials[j];
+			if(item.productNumber != menuProductNumber) continue;
+			if(item instanceof Vinyl) hasVinyl = true;
+		}
+
+		for(let j = 0; j < this.#allMaterials.length; j++) {
+			let item = this.#allMaterials[j];
+			if(item.productNumber != menuProductNumber) continue;
+			if(intoExisting && item instanceof ProductDetails) continue;
+
+			partIndex = await item.Create(productNo, partIndex);
+			let itemDescription = item.Description();
+			if(itemDescription && !hasVinyl) itemDescription = itemDescription.replace(" with Digitally Printed Vinyl", "");
+			if(itemDescription != "") description += itemDescription + "<br>";
+		}
+		return {partIndex, description};
+	}
+
+	async CreateProduct(parent) {
+		parent.minimize();
+
+		const menuProductNumbers = this.#menuProductNumbers();
+		for(let i = 0; i < menuProductNumbers.length; i++) {
 			await AddBlankProduct();
-			productNo = getNumProducts();
-			partIndex = 0;
-
-			partIndex = await this.createSerializedStatePart(productNo, partIndex, {
-				payload: { sourceProductNumber: currentProductNumber }
-			});
-
-			let hasVinyl = false;
-			for(let j = 0; j < this.#allMaterials.length; j++) {
-				let item = this.#allMaterials[j];
-				if(item.productNumber != currentProductNumber) continue;
-				if(item instanceof Vinyl) hasVinyl = true;
-			}
-
-			for(let j = 0; j < this.#allMaterials.length; j++) {
-				let item = this.#allMaterials[j];
-				if(item.productNumber != currentProductNumber) continue;
-
-				partIndex = await item.Create(productNo, partIndex);
-				let itemDescription = item.Description();
-				if(itemDescription && !hasVinyl) itemDescription = itemDescription.replace(" with Digitally Printed Vinyl", "");
-				if(itemDescription != "") productDescription += itemDescription + "<br>";
-			}
-
-			await setProductSummary(productNo, productDescription);
-			productDescription = "";
+			const productNo = getNumProducts();
+			const result = await this.#createMenuProduct(menuProductNumbers[i], productNo, 0);
+			await setProductSummary(productNo, result.description);
 		}
 
 		Toast.notify("done", 3000, {position: "top-right"});
+	}
+
+	/**
+	 * Drag and Drop over Product: every menu product's parts go into that quote product, after its own parts.
+	 * Its name and qty are kept, and the new wording is added after its existing wording.
+	 */
+	async PopulateProduct(productNo) {
+		const menuProductNumbers = this.#menuProductNumbers();
+		if(!menuProductNumbers.length) {
+			Toast.warn("Panel Signs has nothing to add - add a template or components first", 5000);
+			return;
+		}
+		this.minimize();
+
+		const productEl = document.querySelector(Field.Product(productNo));
+		const koProduct = productEl ? ko.contextFor(productEl)?.$data : null;
+		if(!koProduct) {
+			Toast.error("Product " + productNo + " wasn't found on the quote", 6000);
+			return;
+		}
+
+		let partIndex = getNumPartsInProduct(productNo);
+		let description = "";
+		for(let i = 0; i < menuProductNumbers.length; i++) {
+			const result = await this.#createMenuProduct(menuProductNumbers[i], productNo, partIndex, {intoExisting: true});
+			partIndex = result.partIndex;
+			description += result.description;
+		}
+
+		//add to the product's wording, never replace it
+		if(description) {
+			const existing = String(koProduct.ProductSummary?.() ?? "").trim();
+			await setProductSummary(productNo, existing ? existing + "<br>" + description : description);
+		}
+
+		Toast.notify("Added to product " + productNo, 3000, {position: "top-right"});
 	}
 
 	hide() {
