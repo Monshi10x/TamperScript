@@ -131,7 +131,8 @@ class MenuPanelSigns extends LHSMenuWindow {
 			this.#addQuickTemplateBtn = new TCardPicker({
 				label: "Add Quick Template Product",
 				options: this.quickTemplates,
-				style: "width:40%;height:35px;margin:0px;",
+				//40px like the old field (its 40px min-height won over height:35px) and the Open All / Close All buttons
+				style: "width:40%;height:40px;margin:0px;",
 				parent: this.page1,
 				onChange: () => {this.#addQuickTemplate();}
 			});
