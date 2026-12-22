@@ -695,14 +695,14 @@ class Sheet extends Material {
             [this.#material, this.#sheetSize, this.#thickness, this.#finish].forEach(field => field[1].addEventListener("change", (event) => {if(event.isTrusted) this.#sheetPickedByUser();}, true));
 
             //Charge Full Sheet (last in this box, so saved menu states still map onto the fields above)
-            this.#f_chargeFullSheet = createCheckbox_Infield("Charge Full Sheet", false, "width:calc(100% - 20px);margin:0px 10px 10px;", () => {this.UpdateFromFields();}, f_container_sheetSize[1]);
+            this.#f_chargeFullSheet = createCheckbox_Infield("Charge Full Sheet", false, "width:calc(50% - 20px);margin:0px 10px 10px;padding-right:36px;", () => {this.UpdateFromFields();}, f_container_sheetSize[1]);
             //spans: they don't shift the saved DOM path of the checkbox
             this.#f_chargeFullSheetHazard = document.createElement("span");
             this.#f_chargeFullSheetHazard.innerHTML = Sheet.hazardIconSvg;
             this.#f_chargeFullSheetHazard.title = "We typically charge the full sheet for this material (offcuts aren't reused)";
-            this.#f_chargeFullSheetHazard.style.cssText = "display:none;float:left;margin:4px 0px 0px 0px;line-height:0;";
+            this.#f_chargeFullSheetHazard.style.cssText = "display:none;position:absolute;top:9px;right:8px;width:22px;height:22px;line-height:0;";
             this.#f_chargeFullSheetNote = document.createElement("span");
-            this.#f_chargeFullSheetNote.style.cssText = "display:none;float:left;margin:8px;font-size:12px;color:" + COLOUR.DarkGrey + ";";
+            this.#f_chargeFullSheetNote.style.cssText = "display:none;clear:both;margin:0px 8px 6px 32px;font-size:12px;color:" + COLOUR.DarkGrey + ";";
             this.#f_chargeFullSheet[0].append(this.#f_chargeFullSheetHazard, this.#f_chargeFullSheetNote);
 
             /*
