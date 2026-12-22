@@ -613,6 +613,8 @@ class SVGCutfile extends SubscriptionManager {
                   type: "warn",
                   duration: 0,
                   position: "top-right",
+                  // Cancel (x) leaves it at x1, and the import status keeps showing "Scale: NOT CONFIRMED".
+                  closeButton: true,
                   onYes: async () => {
                         this.#setImportScaleSetting("1");
                         await this.onFileChange();
