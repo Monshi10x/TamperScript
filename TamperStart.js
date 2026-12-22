@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.725
+// @version      10.726
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -89,6 +89,7 @@
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/UI/UI.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/UI/UIContainerType3.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/UI/TDropdown.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/UI/TCardPicker.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/UI/TNode.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/UI/Toast.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/UI/VersionBadge.js

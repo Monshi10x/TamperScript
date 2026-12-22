@@ -127,11 +127,14 @@ class MenuPanelSigns extends LHSMenuWindow {
 			ToggleClosed */
 			let toggleClosedBtn = createButton("Close All", "width:20%;height:40px;margin:0px;", () => {this.#toggleAllClosed();}, this.page1);
 
-			this.#addQuickTemplateBtn = createDropdown_Infield_Icons_Search("Add Quick Template Product", 0, "width:40%;height:35px;margin:0px;box-sizing:border-box;", 150, false,
-				this.quickTemplates,
-				() => {this.#addQuickTemplate();},
-				this.page1, false
-			);
+			//picture cards in 2+ columns (TCardPicker); picking one adds that template
+			this.#addQuickTemplateBtn = new TCardPicker({
+				label: "Add Quick Template Product",
+				options: this.quickTemplates,
+				style: "width:40%;height:35px;margin:0px;",
+				parent: this.page1,
+				onChange: () => {this.#addQuickTemplate();}
+			});
 
 			this.#viewMode = createDropdown_Infield('View Mode', 1, "width:calc(20% - 42px);height:35px;margin:0px;box-sizing:border-box;", [createDropdownOption("Per Type", "Per Type"), createDropdownOption("Per Product", "Per Product"), createDropdownOption("Per Type2", "Per Type2")], () => {this.#updateViewMode();}, this.page1);
 
@@ -360,7 +363,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 		let artwork = null;
 		let install = null;
 
-		switch(this.#addQuickTemplateBtn[1].value) {
+		switch(this.#addQuickTemplateBtn.value) {
 			case "ACM":
 				productDetails = this.#add(ProductDetails, this.page1, [], {
 					UPDATES_PAUSED: true,
@@ -1044,6 +1047,8 @@ class MenuPanelSigns extends LHSMenuWindow {
 
 	hide() {
 		super.hide();
+		//the template cards panel sits on <body>, so it doesn't hide with the menu
+		this.#addQuickTemplateBtn?.close();
 
 		if(this.#numProducts > 0) {
 			this.DeleteProductsAll();

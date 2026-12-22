@@ -607,3 +607,87 @@
           width: calc(100vw - 16px);
         }
       }
+
+    /* TCardPicker (UI/TCardPicker.js): a dropdown field that opens picture cards in 2+ columns.
+       Cards use the Atlas description-card edge (same as the job board cards): silver top edge,
+       darker perimeter, recessed inner highlight and a soft lower shadow, on a white fill. */
+    .TCardPicker-field {
+      position: relative;
+      float: left;
+      display: block;
+      min-height: 35px;
+      border: 1px solid rgb(177, 177, 177);
+      box-shadow: rgb(199 199 199) 4px 6px 20px 0px;
+      background-color: white;
+      box-sizing: border-box;
+      padding: 2px 22px 2px 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .TCardPicker-field:focus { outline: 2px solid #2458a6; outline-offset: -2px; }
+    .TCardPicker-label { color: #666; font-size: 12px; line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .TCardPicker-selected { color: black; font-size: 14px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .TCardPicker-arrow {
+      position: absolute; top: 0; right: 0; bottom: 0; width: 15px;
+      background-color: #555; color: white; font-size: 10px;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.15s ease;
+    }
+    .TCardPicker-field.open .TCardPicker-arrow { background-color: #2458a6; }
+
+    .TCardPicker-panel {
+      position: fixed;
+      z-index: 2147483000;
+      box-sizing: border-box;
+      overflow-y: auto;
+      padding: 0 10px 10px;
+      background: #eef1f4;
+      border: 1px solid;
+      border-color: #90969c #60666d #353a40 #777e85;
+      border-radius: 13px;
+      box-shadow: inset 0 1px 0 #fff, 0 6px 14px #0005, 0 12px 28px #0003;
+      font-family: inherit;
+    }
+    .TCardPicker-search {
+      position: sticky; top: 0; z-index: 1;
+      display: block; width: 100%; box-sizing: border-box;
+      margin: 0 0 10px; padding: 10px 10px;
+      border: none; border-bottom: 1px solid #a5b1c0;
+      background: #eef1f4; color: #172536; font-size: 14px; outline: none;
+    }
+    .TCardPicker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+    }
+    .TCardPicker-card {
+      display: flex; flex-direction: column;
+      margin: 0; padding: 6px; box-sizing: border-box;
+      min-width: 0; min-height: 0;
+      text-align: center; cursor: pointer;
+      background: #ffffff;
+      border: 1px solid;
+      border-color: #90969c #60666d #353a40 #777e85;
+      border-radius: 13px;
+      box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #171b2020, 0 2px 3px #0005, 0 4px 8px #0003;
+      transition: box-shadow 0.12s ease, transform 0.12s ease;
+    }
+    .TCardPicker-card:hover,
+    .TCardPicker-card:focus-visible {
+      box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #171b2020, 0 3px 5px #0006, 0 6px 12px #0004;
+      transform: translateY(-1px);
+      outline: none;
+    }
+    .TCardPicker-card:active { transform: translateY(0); }
+    .TCardPicker-image {
+      width: 100%; aspect-ratio: 4 / 3;
+      border-radius: 8px; overflow: hidden;
+      background: #e2e8ef;
+      box-shadow: inset 0 0 0 1px #171b2018;
+    }
+    .TCardPicker-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .TCardPicker-name {
+      padding: 7px 2px 2px;
+      color: #172536; font-size: 13px; font-weight: 600; line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
