@@ -106,7 +106,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 		["Clear Acrylic", "https://m.media-amazon.com/images/I/71hK5AoWC-L._AC_UF894,1000_QL80_.jpg"],
 		["Foam PVC", "https://5.imimg.com/data5/RN/UM/MY-14219350/white-pvc-foam-sheet-500x500.jpg"],
 		["Signwhite", "https://img.archiexpo.com/images_ae/photo-g/158002-12419012.jpg"],
-		["Corflute", GM_getResourceURL("Image_Corflute")],
+		["Corflute (Direct Print)", GM_getResourceURL("Image_Corflute")],
 		["Magnetic Whiteboard", "data:image/svg+xml;charset=utf-8," + encodeURIComponent(MenuPanelSigns.#magneticWhiteboardSvg)],
 		["Wall Graphics", "https://cdn.gorilladash.com/images/media/6161323/signarama-australia-img-3113-thumbnail-638306a183cd0.jpg"]
 	];
@@ -603,7 +603,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 				artwork.artworkItem.artworkTime = 60;
 				install = this.#add(InstallSubscribable, this.page1, [Sheet]);
 				break;
-			case "Corflute":
+			case "Corflute (Direct Print)":
 				productDetails = this.#add(ProductDetails, this.page1, [], {
 					UPDATES_PAUSED: true,
 					propertiesToAssign: {
@@ -630,14 +630,8 @@ class MenuPanelSigns extends LHSMenuWindow {
 					}, itemUpdateOnCompletion: true
 				});
 
-				vinyl = this.#add(Vinyl, this.page1, [Sheet], {
-					propertiesToAssign: {
-						bleedDropdown: "Corflutes"
-					},
-				});
-				laminate = this.#add(Laminate, this.page1, [Vinyl]);
-				handTrimming = this.#add(HandTrimming, this.page1, [Vinyl]);
-				printMounting = this.#add(PrintMounting, this.page1, [Sheet]);
+				//printed straight onto the corflute (no vinyl, laminate, trimming or mounting)
+				this.#add(DirectPrint, this.page1, [Sheet]);
 				artwork = this.#add(ArtworkSubscribable, this.page1, [Size]);
 				artwork.artworkItem.artworkTime = 60;
 				install = this.#add(InstallSubscribable, this.page1, [Sheet]);
