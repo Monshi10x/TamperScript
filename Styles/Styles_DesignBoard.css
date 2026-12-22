@@ -1564,14 +1564,14 @@
       filter: saturate(1.4) brightness(.86);
 }
 .boardLightStageContent .jobBoardCardHeading > #queuePriority,
-.boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > #queuePriority,
-.boardLightStageContent .jobBoardCardHeading > .jobBoardItemIndex,
-.boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardItemIndex {
-      /* Keep queue ordering and item navigation in the expanded job view. */
+.boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > #queuePriority {
+      /* Hide the queue position, not the clickable order item fraction. */
       display: none !important;
 }
 .boardLightStageContent .jobBoardCardHeading > .jobBoardInvoice,
 .boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardInvoice,
+.boardLightStageContent .jobBoardCardHeading > .jobBoardItemIndex,
+.boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardItemIndex,
 .boardLightStageContent .jobBoardCardHeading > .jobBoardSales,
 .boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardSales {
       width: auto !important;
@@ -1595,6 +1595,12 @@
       color: #fff !important;
       background: #285da5 !important;
       box-shadow: 0 2px 5px rgba(15, 23, 42, .24) !important;
+}
+.boardLightStageContent .jobBoardCardHeading > .jobBoardItemIndex,
+.boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardItemIndex {
+      background: var(--board-field) !important;
+      color: var(--board-muted) !important;
+      cursor: pointer;
 }
 .boardLightStageContent .jobBoardCardHeading > .jobBoardSales,
 .boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardSales {

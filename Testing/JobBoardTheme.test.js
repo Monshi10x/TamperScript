@@ -306,7 +306,7 @@ test("proof SVG sits at the end of the bottom action row and the floating card s
       }
 });
 
-test("compact cards show customer, job, then actions without the queue and item numbers", () => {
+test("compact cards show customer, job, then actions with the item fraction but no queue position", () => {
       const css = source("Styles/Styles_DesignBoard.css");
       // Same order in each live lane and the floating Sortable clone.
       for(const [name, order] of [["Customer", -3], ["Product", -2], ["Heading", -1]]) {
@@ -317,12 +317,18 @@ test("compact cards show customer, job, then actions without the queue and item 
             assert.ok(rules.some(rule => rule.includes("order: " + order + ";")));
       }
       const hidden = css.split(".boardLightStageContent .jobBoardCardHeading > #queuePriority,")[1].split("}")[0];
+      assert.ok(hidden.includes(".boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > #queuePriority"));
+      assert.ok(hidden.includes("display: none !important;"));
+      assert.doesNotMatch(hidden, /jobBoardItemIndex/);
       for(const selector of [
-            ".boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > #queuePriority",
             ".boardLightStageContent .jobBoardCardHeading > .jobBoardItemIndex",
             ".boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardItemIndex"
-      ]) assert.ok(hidden.includes(selector));
-      assert.ok(hidden.includes("display: none !important;"));
+      ]) {
+            const matchingRules = css.split("}").filter(rule => rule.includes(selector));
+            assert.ok(matchingRules.some(rule => rule.includes("height: 23px !important;")));
+            assert.ok(matchingRules.some(rule => rule.includes("background: var(--board-field) !important;")));
+            assert.ok(matchingRules.every(rule => !/display:\s*none/.test(rule)));
+      }
       assert.match(css, /\.boardLightExpandedModal \.boardLightExpandedHero #queuePriority\s*\{[^}]*background:/);
       assert.match(css, /\.boardLightExpandedModal \.boardLightExpandedHero \.jobBoardItemIndex\s*\{[^}]*background:/);
       // The elements and underlying queue/item data are not deleted, so
