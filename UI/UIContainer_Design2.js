@@ -1746,6 +1746,201 @@ class BoardExpandedLayout {
       }
 }
 
+// Paired central proof printer. The key is kept in Tampermonkey's private
+// script storage; only the proof bytes (never CoreBridge credentials) leave
+// CoreBridge, and only for an explicitly paired numeric private IPv4 host.
+class BoardOfficePrinter {
+      static service = "signarama-proof-print";
+      static storageKey = "boardOfficePrintPairingV1";
+      static maxBytes = 50 * 1024 * 1024;
+
+      static parsePairing(value) {
+            if(typeof value !== "string") return null;
+            let parts = value.trim().split("|");
+            if(parts.length !== 2 || !/^[a-f0-9]{64}$/.test(parts[1])) return null;
+            // Reject alternative IP encodings, hostnames, credentials, paths,
+            // and public addresses before a proof or authentication key is sent.
+            let match = /^(https?):\/\/(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}):(\d{4,5})$/.exec(parts[0]);
+            if(!match) return null;
+            let ip = match[2].split(".");
+            if(ip.some(part => Number(part) > 255 || String(Number(part)) !== part)) return null;
+            let [a, b] = ip.map(Number);
+            if(!(a === 10 || (a === 192 && b === 168) || (a === 172 && b >= 16 && b <= 31) || match[2] === "127.0.0.1")) return null;
+            let port = Number(match[3]);
+            if(port < 1024 || port > 65535 || String(port) !== match[3]) return null;
+            return {base: parts[0], token: parts[1]};
+      }
+
+      static config() {
+            try {return typeof GM_getValue === "function" ? this.parsePairing(GM_getValue(this.storageKey, "")) : null;}
+            catch (_) {return null;}
+      }
+
+      static registerMenu() {
+            if(typeof GM_registerMenuCommand !== "function" || typeof GM_setValue !== "function") return;
+            GM_registerMenuCommand("Office Print Service — Pair / disable", () => {
+                  let current = this.config();
+                  let input = window.prompt(
+                        (current ? "Currently paired to " + current.base + ".\n" : "") +
+                        "Paste the pairing code copied from the office print service. Submit a blank field to disable central printing. Cancel to leave unchanged.", "");
+                  if(input === null) return;
+                  if(!input.trim()) {
+                        GM_setValue(this.storageKey, "");
+                        window.alert("Central printing disabled. Browser printing remains available.");
+                        return;
+                  }
+                  let config = this.parsePairing(input);
+                  if(!config) {window.alert("Invalid pairing code. Copy it from the print service."); return;}
+                  GM_setValue(this.storageKey, input.trim());
+                  window.alert("Office printer paired to " + config.base +
+                        ". If Tampermonkey asks for network permission, allow only this host. Use Test connection to verify.");
+            });
+            GM_registerMenuCommand("Office Print Service — Test connection", async () => {
+                  let config = this.config();
+                  if(!config) {window.alert("Pair the office print service first."); return;}
+                  try {
+                        let response = await this.request(config, "GET", "/v1/health", {timeout: 4000});
+                        if(!this.valid(response) || response.status !== 200 || !response.body.accepting)
+                              throw new Error("Service is not accepting jobs.");
+                        window.alert("Office print service connected.\nPrinter: " + response.body.printer);
+                  } catch (_) {
+                        window.alert("Could not connect. Check that the service is running, the IP and pairing key are correct, and Tampermonkey allows this host.");
+                  }
+            });
+      }
+
+      static request(config, method, path, {data, id, timeout = 5000} = {}) {
+            return new Promise((resolve, reject) => {
+                  if(typeof GM_xmlhttpRequest !== "function") {reject(new Error("Tampermonkey network access unavailable")); return;}
+                  let url = config.base + path;
+                  let headers = {Authorization: "Bearer " + config.token, Accept: "application/json"};
+                  if(id) headers["X-Print-Request-ID"] = id;
+                  if(data) headers["Content-Type"] = "application/octet-stream";
+                  GM_xmlhttpRequest({
+                        method, url, headers, data, timeout, anonymous: true, redirect: "error",
+                        onload(response) {
+                              if(response.finalUrl && response.finalUrl !== url) {reject(new Error("Unexpected print service redirect")); return;}
+                              let body;
+                              try {body = JSON.parse(response.responseText);}
+                              catch (_) {body = null;}
+                              resolve({status: response.status, body});
+                        },
+                        ontimeout() {reject(new Error("Office print service timed out"));},
+                        onerror() {reject(new Error("Office print service unavailable"));},
+                        onabort() {reject(new Error("Office print request aborted"));}
+                  });
+            });
+      }
+
+      static valid(response) {
+            return response?.body?.service === this.service && response.body.version === 1;
+      }
+
+      static id() {
+            let bytes = new Uint8Array(16);
+            crypto.getRandomValues(bytes);
+            return Array.from(bytes, n => n.toString(16).padStart(2, "0")).join("");
+      }
+
+      static async fetchProof(sourceUrl) {
+            let response = await fetch(sourceUrl.href, {credentials: "same-origin"});
+            if(!response.ok) throw new Error("Proof could not be loaded (" + response.status + ")");
+            if(response.url && new URL(response.url).origin !== sourceUrl.origin)
+                  throw new Error("Proof redirected outside CoreBridge.");
+            let data = new Uint8Array(await response.arrayBuffer());
+            return {data, mime: response.headers.get("content-type") || ""};
+      }
+
+      static async tryPrint(sourceUrl, config, notify) {
+            // A failed health check is safe to fall back from: no POST has run.
+            try {
+                  let health = await this.request(config, "GET", "/v1/health", {timeout: 4000});
+                  if(!this.valid(health) || health.status !== 200 || health.body.accepting !== true)
+                        throw new Error("Office printer not available");
+            } catch (_) {
+                  notify("Office service unavailable — using browser printing.", true);
+                  return {kind: "fallback"};
+            }
+
+            notify("Sending original proof to office printer…");
+            let downloaded = await this.fetchProof(sourceUrl);
+            if(downloaded.data.byteLength > this.maxBytes) {
+                  notify("Proof exceeds office service limit — using browser printing.", true);
+                  return {kind: "fallback", downloaded};
+            }
+            // Only upload actual proofs in the formats already handled by the
+            // browser printer. The service also independently checks signatures.
+            let isPdf = new TextDecoder().decode(downloaded.data.subarray(0, 5)) === "%PDF-";
+            if(!isPdf && !/^image\/(png|jpe?g|gif|webp|bmp)(?:;|$)/i.test(downloaded.mime))
+                  throw new Error("The server did not return a printable proof file.");
+            let id = this.id();
+            let response;
+            try {
+                  response = await this.request(config, "POST", "/v1/jobs", {
+                        data: new Blob([downloaded.data], {type: "application/octet-stream"}), id, timeout: 120000
+                  });
+            } catch (_) {
+                  // A POST timeout is ambiguous: the host may have queued it.
+                  // Never fall back or retry a submission automatically.
+                  return this.resolveUncertain(config, id, notify);
+            }
+            if(this.valid(response) && response.body.id === id && response.body.accepted === true
+                  && (response.status === 200 || response.status === 202)) {
+                  this.reportReceipt(config, id, response.body, notify);
+                  return {kind: "accepted", id};
+            }
+            if(this.valid(response) && response.body.accepted === false
+                  && [400, 401, 403, 404, 411, 413, 415, 429].includes(response.status)) {
+                  notify("Office service rejected proof — using browser printing.", true);
+                  return {kind: "fallback", downloaded};
+            }
+            return this.resolveUncertain(config, id, notify);
+      }
+
+      static async resolveUncertain(config, id, notify) {
+            try {
+                  let receipt = await this.request(config, "GET", "/v1/jobs/" + id, {timeout: 4000});
+                  if(this.valid(receipt) && receipt.status === 200 && receipt.body.id === id) {
+                        this.reportReceipt(config, id, receipt.body, notify);
+                        return {kind: "accepted", id};
+                  }
+            } catch (_) {}
+            notify("Print result uncertain. Check office queue receipt " + id.slice(0, 10) +
+                  " before retrying or using Browser Print.", true);
+            return {kind: "uncertain", id};
+      }
+
+      static reportReceipt(config, id, job, notify) {
+            let prefix = "Office print " + id.slice(0, 10);
+            if(job.state === "spooled") {notify(prefix + " submitted to Windows printer."); return;}
+            if(job.state === "failed" || job.state === "interrupted") {
+                  notify(prefix + " needs attention. Check host and Windows print queue before retrying.", true);
+                  return;
+            }
+            notify(prefix + " queued.");
+            // Poll independently of the browser print queue; only one request is
+            // active at a time, no repeating network activity beyond 60 seconds.
+            let attempts = 0;
+            let deadline = Date.now() + 60000;
+            let check = async () => {
+                  if(++attempts > 15 || Date.now() >= deadline) return;
+                  try {
+                        let response = await this.request(config, "GET", "/v1/jobs/" + id, {timeout: 4000});
+                        if(this.valid(response) && response.status === 200 && response.body.id === id) {
+                              if(response.body.state === "spooled" || response.body.state === "failed"
+                                    || response.body.state === "interrupted") {
+                                    this.reportReceipt(config, id, response.body, notify);
+                                    return;
+                              }
+                        }
+                  } catch (_) {}
+                  setTimeout(check, 3000);
+            };
+            setTimeout(check, 3000);
+      }
+}
+BoardOfficePrinter.registerMenu();
+
 // Shared by Design and Production cards. Keep the long-press controls opt-in
 // to the light board; ordinary proof clicks and the legacy template still work.
 class BoardProofActions {
@@ -1820,7 +2015,10 @@ class BoardProofActions {
       // Add future ring actions here; the positioning automatically distributes
       // them around the same circle. No disabled placeholder buttons.
       static options(proofUrl) {
-            return [{label: "Print", icon: "print", action: () => BoardProofActions.printProof(proofUrl)}];
+            let options = [{label: "Print", icon: "print", action: () => BoardProofActions.printProof(proofUrl)}];
+            if(BoardOfficePrinter.config()) options.push({label: "Browser Print", icon: "browser",
+                  action: () => BoardProofActions.printProof(proofUrl, {forceBrowser: true})});
+            return options;
       }
 
       static #icon(name) {
@@ -1832,6 +2030,7 @@ class BoardProofActions {
             let path = document.createElementNS(ns, "path");
             path.setAttribute("d", name === "print"
                   ? "M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6zM18 12h1"
+                  : name === "browser" ? "M3 4h18v14H3zM3 8h18M8 21h8M12 18v3"
                   : "M6 6l12 12M18 6L6 18");
             svg.appendChild(path);
             return svg;
@@ -1964,10 +2163,10 @@ class BoardProofActions {
             // PDF.js's own prototype-safety checks remain enabled.
       }
 
-      static printProof(proofUrl) {
-            // Queue print jobs, so rapid successive selections do not start
-            // two simultaneous Chrome print requests.
-            let run = this.#printQueue.then(() => this.#printProofNow(proofUrl));
+      static printProof(proofUrl, {forceBrowser = false} = {}) {
+            // Queue submissions; a central job returns as soon as the host
+            // acknowledges it instead of waiting for the printer.
+            let run = this.#printQueue.then(() => this.#printProofNow(proofUrl, {forceBrowser}));
             this.#printQueue = run.catch(() => {});
             return run;
       }
@@ -1981,7 +2180,7 @@ class BoardProofActions {
             setTimeout(() => notice.remove(), error ? 12000 : 2600);
       }
 
-      static async #printProofNow(proofUrl) {
+      static async #printProofNow(proofUrl, {forceBrowser = false} = {}) {
             let sourceUrl = new URL(proofUrl, window.location.href);
             if(sourceUrl.origin !== new URL(window.location.href).origin) return;
             let frame = null;
@@ -1998,6 +2197,14 @@ class BoardProofActions {
             };
 
             try {
+                  let downloaded;
+                  let config = forceBrowser ? null : BoardOfficePrinter.config();
+                  if(config) {
+                        let result = await BoardOfficePrinter.tryPrint(sourceUrl, config,
+                              (message, error) => this.#notify(message, error));
+                        if(result.kind !== "fallback") return;
+                        downloaded = result.downloaded;
+                  }
                   this.#notify("Preparing A4 colour proof…");
                   // A same-origin HTML print frame avoids popup blockers, the
                   // Chrome PDF viewer, and prohibited Blob-module imports.
@@ -2018,10 +2225,7 @@ class BoardProofActions {
                   doc.body.appendChild(pages);
 
                   // Only the existing, same-origin CoreBridge proof is fetched.
-                  let response = await fetch(sourceUrl.href, {credentials: "same-origin"});
-                  if(!response.ok) throw new Error("Proof could not be loaded (" + response.status + ")");
-                  let data = new Uint8Array(await response.arrayBuffer());
-                  let mime = response.headers.get("content-type") || "";
+                  let {data, mime} = downloaded || await BoardOfficePrinter.fetchProof(sourceUrl);
                   if(new TextDecoder().decode(data.subarray(0, 5)) === "%PDF-") {
                         if(typeof BoardProofPdf === "undefined" || typeof BoardProofPdfWorker === "undefined")
                               throw new Error("PDF renderer not loaded. Update or reinstall the Design/Production Board userscript in Tampermonkey, then reload CoreBridge.");

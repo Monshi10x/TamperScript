@@ -142,6 +142,17 @@
       outline: 2px solid #8fb3e4;
       outline-offset: 2px;
 }
+.boardLightProofRing .boardLightProofOption--browser {
+      background: #475569;
+      color: #fff;
+      border: 1px solid #263648;
+      box-shadow: 0 4px 12px rgba(27, 40, 60, .25);
+}
+.boardLightProofRing .boardLightProofOption--browser:hover,
+.boardLightProofRing .boardLightProofOption--browser:focus-visible {
+      background: #334155;
+      color: #fff;
+}
 .boardLightProofRing .boardLightProofOption--print svg {
       filter: none;
 }

@@ -11,6 +11,10 @@
 // @grant        GM_addStyle
 // @grant        GM_setValue
 // @grant        GM_getValue
+// @grant        GM_xmlhttpRequest
+// @grant        GM_registerMenuCommand
+// @connect      127.0.0.1
+// @connect      localhost
 // @grant        GM_addElement
 // @grant        GM_setClipboard
 // @grant        GM_info
