@@ -1521,19 +1521,23 @@
 }
 .boardLightStageContent > .UIContainer_Design > .jobBoardInstallAddressBadge,
 .boardLightDragGhost.UIContainer_Design > .jobBoardInstallAddressBadge {
-      /* Keep the clickable missing-address alert clear of the metadata row. */
+      /* Keep the missing-address alert in the inset beside the customer name. */
       top: 2px !important;
       left: 9px !important;
 }
 .boardLightStageContent > .UIContainer_Design > .jobBoardCardHeading,
 .boardLightDragGhost.UIContainer_Design > .jobBoardCardHeading {
+      /* Text first, then the action row; leave the approval band below it.
+         Keep this wrapper unpositioned so the colour rail spans the card. */
+      order: -1;
+      position: static;
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: 4px;
       height: auto !important;
       min-height: 30px;
-      padding: 8px 8px 3px;
+      padding: 5px 8px 9px;
 }
 .boardLightStageContent > .UIContainer_Design > .jobBoardCardHeading > *,
 .boardLightDragGhost.UIContainer_Design > .jobBoardCardHeading > * {
@@ -1560,20 +1564,14 @@
       filter: saturate(1.4) brightness(.86);
 }
 .boardLightStageContent .jobBoardCardHeading > #queuePriority,
-.boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > #queuePriority {
-      width: auto !important;
-      min-width: 18px;
-      height: 23px !important;
-      padding: 0 3px !important;
-      background: var(--board-card) !important;
-      color: var(--board-muted) !important;
-      font-size: 12px;
-      font-weight: 700;
+.boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > #queuePriority,
+.boardLightStageContent .jobBoardCardHeading > .jobBoardItemIndex,
+.boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardItemIndex {
+      /* Keep queue ordering and item navigation in the expanded job view. */
+      display: none !important;
 }
 .boardLightStageContent .jobBoardCardHeading > .jobBoardInvoice,
 .boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardInvoice,
-.boardLightStageContent .jobBoardCardHeading > .jobBoardItemIndex,
-.boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardItemIndex,
 .boardLightStageContent .jobBoardCardHeading > .jobBoardSales,
 .boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardSales {
       width: auto !important;
@@ -1598,11 +1596,6 @@
       background: #285da5 !important;
       box-shadow: 0 2px 5px rgba(15, 23, 42, .24) !important;
 }
-.boardLightStageContent .jobBoardCardHeading > .jobBoardItemIndex,
-.boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardItemIndex {
-      background: var(--board-field) !important;
-      color: var(--board-muted) !important;
-}
 .boardLightStageContent .jobBoardCardHeading > .jobBoardSales,
 .boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardSales {
       background: #354bde !important;
@@ -1626,15 +1619,11 @@
       line-height: 24px !important;
       text-align: center;
 }
-.boardLightStageContent > .UIContainer_Design > .jobBoardCardHeading:has(> .jobBoardProof),
-.boardLightDragGhost.UIContainer_Design > .jobBoardCardHeading:has(> .jobBoardProof) {
-      padding-right: 40px;
-}
 .boardLightStageContent .jobBoardCardHeading > .jobBoardProof,
 .boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardProof {
-      position: absolute !important;
-      top: 8px;
-      right: 8px;
+      position: static !important;
+      order: 1;
+      margin-left: auto !important;
       display: flex !important;
       align-items: center;
       justify-content: center;
@@ -1662,6 +1651,14 @@
       height: auto !important;
       cursor: pointer;
 }
+.boardLightStageContent > .UIContainer_Design > .jobBoardCardCustomer,
+.boardLightDragGhost.UIContainer_Design > .jobBoardCardCustomer {
+      order: -3;
+}
+.boardLightStageContent > .UIContainer_Design > .jobBoardCardProduct,
+.boardLightDragGhost.UIContainer_Design > .jobBoardCardProduct {
+      order: -2;
+}
 .boardLightStageContent > .UIContainer_Design > .jobBoardCardCustomer > h3,
 .boardLightDragGhost.UIContainer_Design > .jobBoardCardCustomer > h3,
 .boardLightStageContent > .UIContainer_Design > .jobBoardCardProduct > h3,
@@ -1681,14 +1678,14 @@
 }
 .boardLightStageContent > .UIContainer_Design > .jobBoardCardCustomer > h3,
 .boardLightDragGhost.UIContainer_Design > .jobBoardCardCustomer > h3 {
-      padding: 5px 8px 3px !important;
+      padding: 10px 8px 3px !important;
       color: var(--board-ink) !important;
       font-size: 13px !important;
       font-weight: 700;
 }
 .boardLightStageContent > .UIContainer_Design > .jobBoardCardProduct > h3,
 .boardLightDragGhost.UIContainer_Design > .jobBoardCardProduct > h3 {
-      padding: 2px 8px 10px !important;
+      padding: 2px 8px 5px !important;
       color: var(--board-muted) !important;
       font-size: 12px !important;
       font-weight: 400;

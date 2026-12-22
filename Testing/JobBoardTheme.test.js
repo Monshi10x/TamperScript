@@ -292,11 +292,11 @@ test("modern cards use wider lanes, Atlas-style perimeter and actual full-height
       assert.ok(cardCode.includes('classList.add("jobBoardInstallAddressBadge")'));
 });
 
-test("proof SVG is pinned to the right and the floating card shares live styles", () => {
+test("proof SVG sits at the end of the bottom action row and the floating card shares live styles", () => {
       const css = source("Styles/Styles_DesignBoard.css");
       const cardCode = source("UI/UIContainer_Design2.js");
-      assert.match(css, /\.boardLightDragGhost\.UIContainer_Design \.jobBoardCardHeading > \.jobBoardProof\s*\{[^}]*position:\s*absolute\s*!important[^}]*right:\s*8px[^}]*background-image:\s*none\s*!important/);
-      assert.match(css, /\.boardLightDragGhost\.UIContainer_Design > \.jobBoardCardHeading:has\(> \.jobBoardProof\)\s*\{[^}]*padding-right:\s*40px/);
+      assert.match(css, /\.boardLightDragGhost\.UIContainer_Design \.jobBoardCardHeading > \.jobBoardProof\s*\{[^}]*position:\s*static\s*!important[^}]*order:\s*1;[^}]*margin-left:\s*auto\s*!important[^}]*background-image:\s*none\s*!important/);
+      assert.doesNotMatch(css, /\.jobBoardCardHeading:has\(> \.jobBoardProof\)\s*\{[^}]*padding-right:/);
       assert.match(css, /\.boardLightDragGhost\.UIContainer_Design \.jobBoardProof > \.jobBoardProofSvg\s*\{[^}]*display:\s*block\s*!important/);
       assert.match(cardCode, /document\.createElementNS\(ns, "svg"\)/);
       assert.match(cardCode, /svg\.style\.display = "none"/);
@@ -306,6 +306,33 @@ test("proof SVG is pinned to the right and the floating card shares live styles"
       }
 });
 
+test("compact cards show customer, job, then actions without the queue and item numbers", () => {
+      const css = source("Styles/Styles_DesignBoard.css");
+      // Same order in each live lane and the floating Sortable clone.
+      for(const [name, order] of [["Customer", -3], ["Product", -2], ["Heading", -1]]) {
+            const live = ".boardLightStageContent > .UIContainer_Design > .jobBoardCard" + name;
+            const ghost = ".boardLightDragGhost.UIContainer_Design > .jobBoardCard" + name;
+            assert.ok(css.includes(live + ",\n" + ghost + " {"));
+            const rules = css.split(ghost + " {").slice(1).map(rule => rule.split("}")[0]);
+            assert.ok(rules.some(rule => rule.includes("order: " + order + ";")));
+      }
+      const hidden = css.split(".boardLightStageContent .jobBoardCardHeading > #queuePriority,")[1].split("}")[0];
+      for(const selector of [
+            ".boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > #queuePriority",
+            ".boardLightStageContent .jobBoardCardHeading > .jobBoardItemIndex",
+            ".boardLightDragGhost.UIContainer_Design .jobBoardCardHeading > .jobBoardItemIndex"
+      ]) assert.ok(hidden.includes(selector));
+      assert.ok(hidden.includes("display: none !important;"));
+      assert.match(css, /\.boardLightExpandedModal \.boardLightExpandedHero #queuePriority\s*\{[^}]*background:/);
+      assert.match(css, /\.boardLightExpandedModal \.boardLightExpandedHero \.jobBoardItemIndex\s*\{[^}]*background:/);
+      // The elements and underlying queue/item data are not deleted, so
+      // the expanded view and existing reorder logic still have access.
+      const cardCode = source("UI/UIContainer_Design2.js");
+      assert.ok(cardCode.includes('this.#f_jobOrder.id = "queuePriority"'));
+      assert.ok(cardCode.includes('this.#f_itemNoBtn.classList.add("jobBoardItemIndex")'));
+      assert.ok(cardCode.includes('this.#jobObject.LineItemOrder + "/" + this.#jobObject.TotalProductsInOrder'));
+});
+ 
 test("a dropped card previews its new colour immediately, while still saving its queue", async () => {
       let release;
       const pending = new Promise((resolve) => {release = resolve;});
