@@ -104,6 +104,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 		["Foam PVC", "https://5.imimg.com/data5/RN/UM/MY-14219350/white-pvc-foam-sheet-500x500.jpg"],
 		["Signwhite", "https://img.archiexpo.com/images_ae/photo-g/158002-12419012.jpg"],
 		["Corflute", GM_getResourceURL("Image_Corflute")],
+		["Magnetic Whiteboard", GM_getResourceURL("Image_MagneticWhiteboard")],
 		["Wall Graphics", "https://cdn.gorilladash.com/images/media/6161323/signarama-australia-img-3113-thumbnail-638306a183cd0.jpg"]
 	];
 
@@ -638,6 +639,59 @@ class MenuPanelSigns extends LHSMenuWindow {
 				artwork.artworkItem.artworkTime = 60;
 				install = this.#add(InstallSubscribable, this.page1, [Sheet]);
 				break;
+			case "Magnetic Whiteboard": {
+				//part names come from Corebridge's list, so find them by name (a Toast says if one isn't there)
+				const magneticSheet = MenuPanelSigns.#findMagneticAcmSheet();
+				const dryEraseLaminate = MenuPanelSigns.#findDryEraseLaminate();
+				const sheetSize = magneticSheet ? MenuPanelSigns.#sheetSizeOf(magneticSheet) : null;
+
+				productDetails = this.#add(ProductDetails, this.page1, [], {
+					UPDATES_PAUSED: true,
+					propertiesToAssign: {
+						productLocation: "",
+						productName: "Magnetic Whiteboard",
+						description: "Magnetic ACM Whiteboard with Digitally Printed Vinyl and Dry Erase Laminate"
+					}, itemUpdateOnCompletion: true
+				});
+
+				size = this.#add(Size, this.page1, [], {
+					UPDATES_PAUSED: true,
+					propertiesToAssign: {
+						width: sheetSize ? sheetSize.width : 2440,
+						height: sheetSize ? sheetSize.height : 1220
+					}, itemUpdateOnCompletion: true
+				});
+
+				sheet = this.#add(Sheet, this.page1, [Size], {
+					UPDATES_PAUSED: true,
+					propertiesToAssign: magneticSheet ? {
+						material: magneticSheet.Name.split(" - (sqm) -")[0].trim(),
+						sheetSize: sheetSize.width + "x" + sheetSize.height,
+						sheetMaterial: magneticSheet.Name,
+						//magnetic ACM offcuts aren't reused: we typically charge the full sheet
+						chargeFullSheet: true
+					} : {
+						//no magnetic ACM part found: white ACM, so the card still prices (the Toast says to pick the sheet)
+						material: "ACM",
+						sheetSize: "2440x1220",
+						sheetMaterial: ACMLookup["Standard White Gloss"],
+						chargeFullSheet: true
+					}, itemUpdateOnCompletion: true
+				});
+
+				vinyl = this.#add(Vinyl, this.page1, [Sheet]);
+				laminate = this.#add(Laminate, this.page1, [Vinyl], dryEraseLaminate ? {
+					propertiesToAssign: {
+						material: dryEraseLaminate.Name
+					},
+				} : undefined);
+				handTrimming = this.#add(HandTrimming, this.page1, [Vinyl]);
+				printMounting = this.#add(PrintMounting, this.page1, [Sheet]);
+				artwork = this.#add(ArtworkSubscribable, this.page1, [Size]);
+				artwork.artworkItem.artworkTime = 60;
+				install = this.#add(InstallSubscribable, this.page1, [Sheet]);
+				break;
+			}
 			case "Wall Graphics":
 				productDetails = this.#add(ProductDetails, this.page1, [], {
 					UPDATES_PAUSED: true,
@@ -677,6 +731,34 @@ class MenuPanelSigns extends LHSMenuWindow {
 				break;
 		}
 		this.#updateViewMode();
+	}
+
+	/** the magnetic ACM sheet part (stocked first, then 2440x1220), or null with a Toast */
+	static #findMagneticAcmSheet() {
+		const parts = (predefinedParts_obj || []).filter(p => p.Name && p.Name.includes("- (sqm) -") && /magnet/i.test(p.Name));
+		const acm = parts.filter(p => p.Name.trim().toUpperCase().startsWith("ACM"));
+		const pool = acm.length ? acm : parts;
+		if(!pool.length) {
+			Toast.warn("Magnetic Whiteboard: no magnetic ACM sheet part found in Corebridge - pick the sheet on the Sheet card", 8000);
+			return null;
+		}
+		const score = (p) => (p.IsStocked ? 0 : 2) + (MenuPanelSigns.#sheetSizeOf(p).width === 2440 ? 0 : 1);
+		return pool.slice().sort((a, b) => score(a) - score(b))[0];
+	}
+
+	/** the whiteboard / dry erase laminate part (a "Laminate - " part first), or null with a Toast */
+	static #findDryEraseLaminate() {
+		const isDryErase = (p) => p.Name && /dry.?erase|whiteboard/i.test(p.Name);
+		const parts = (predefinedParts_obj || []).filter(isDryErase);
+		const found = parts.find(p => p.Name.includes("Laminate - ")) || parts.find(p => !p.Name.includes("- (sqm) -"));
+		if(!found) Toast.warn("Magnetic Whiteboard: no whiteboard dry erase laminate part found in Corebridge - pick it on the Laminate card", 8000);
+		return found || null;
+	}
+
+	/** a sheet part's size from its ParentSize ("2440mm x 1220mm"): {width, height} mm */
+	static #sheetSizeOf(part) {
+		const [width, height] = String(part.ParentSize || "").replaceAll("mm", "").replaceAll(" ", "").split("x").map(v => zeroIfNaNNullBlank(parseFloat(v)));
+		return {width, height};
 	}
 
 	#add(classType, container, subscribeTo = [], options = {
