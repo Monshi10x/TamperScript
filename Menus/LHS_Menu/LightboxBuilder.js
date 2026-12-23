@@ -385,6 +385,14 @@ class LightboxMenu extends LHSMenuWindow {
         }
 
         /** @param {object} [transformer] the one the quote uses; transformerQty covers every box, transformer.i_totalComputedQuantity one */
+        /** per box; the preview, the 3D viewer and the created part all use this one */
+        function chooseTransformer() {
+            return LEDWiringPlan.chooseTransformer({
+                columns: numberColumns, rows: numberRows, sides: fieldIsDoubleSided[1].checked ? 2 : 1, totalAmp,
+                ampAllowance: fieldAmpAllowance[1].value, dimming: fieldDimmable[1].checked, voltage: fieldVoltage[1].value
+            });
+        }
+
         function updatePreview(transformer, transformerQty) {
             const transformerName = transformer?.name;
             const setOutput = (name, text) => {previewCard.querySelector('[data-out="' + name + '"]').textContent = text;};
@@ -401,7 +409,7 @@ class LightboxMenu extends LHSMenuWindow {
             const bodyColour = isPainted ? LightboxMenu.#sprayHex(fieldSprayColour[1].value) : null;
             const finishText = isPainted ? [fieldSprayColour[1].value, fieldSprayFinish[1].value, fieldSprayType[1].value].join(" ") : "No painting";
             const wiring = {
-                transformerName, transformerAmp: transformer?.amp, transformerQty: Math.max(0, zeroIfNaN(transformer?.i_totalComputedQuantity)),
+                transformerName, cheapest: transformer?.cheapest, transformerAmp: transformer?.amp, transformerQty: Math.max(0, zeroIfNaN(transformer?.i_totalComputedQuantity)),
                 ampPerLed: zeroIfNaN(totalAmp / totalLEDs), ampAllowance: zeroIfNaN(parseFloat(fieldAmpAllowance[1].value))
             };
             const faceLabel = isIlluminated ? "Illuminated face" : "Face (not lit)";
@@ -479,7 +487,7 @@ class LightboxMenu extends LHSMenuWindow {
             numberColumns = Math.ceil((((parseFloat(fieldBoxWidth[1].value) - 2 * distanceToOutsideBox) - ledWidth) / (tempDTF + ledAllowanceW)) + 1);
             totalLEDs = numberRows * numberColumns * (fieldIsDoubleSided[1].checked ? 2 : 1);
             totalAmp = ((totalLEDs * (parseFloat(fieldLEDWatt[1].value.replace(/[^0-9\.]+/g, "")) / (fieldLoading[1].value / 100))) / fieldVoltage[1].value);
-            const transformer = getCheapestTransformer(totalAmp, fieldAmpAllowance[1].value, fieldDimmable[1].checked, fieldVoltage[1].value);
+            const transformer = chooseTransformer();
 
             var allFields = [fieldLEDWatt[0], fieldLoading[0], fieldVoltage[0], fieldLEDColour[0], fieldAmpAllowance[0], fieldDimmable[0]];
             for(var a = 0; a < allFields.length; a++) {
@@ -546,9 +554,6 @@ class LightboxMenu extends LHSMenuWindow {
             var sprayType = fieldSprayType[1].value;
             var ledColour = fieldLEDColour[1].value;
             var ledWatt = fieldLEDWatt[1].value;
-            var isDimmable = fieldDimmable[1].checked;
-            var voltage = fieldVoltage[1].value;
-            var ampAllowance = fieldAmpAllowance[1].value;
 
             //----------MAKE INHOUSE-----------//
             var IH_OS;
@@ -784,8 +789,7 @@ class LightboxMenu extends LHSMenuWindow {
                     await savePart(productIndex, partIndex);
 
                     //TRANSFORMER
-                    var transformerName = getCheapestTransformer(totalAmp, ampAllowance, isDimmable, voltage).name;
-                    var transformerQty = getCheapestTransformer(totalAmp, ampAllowance, isDimmable, voltage).i_totalComputedQuantity;
+                    const {name: transformerName, i_totalComputedQuantity: transformerQty} = chooseTransformer();
                     await AddPart(transformerName, productIndex);
                     partIndex++;
                     await setPartQty(productIndex, partIndex, transformerQty);

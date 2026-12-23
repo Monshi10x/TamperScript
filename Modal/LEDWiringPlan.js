@@ -14,6 +14,8 @@ class LEDWiringPlan {
       static LED_WIDTH = 66;
       static #LED_HEIGHT = 15;
       static WAGO_SIZES = [2, 3, 5, 10];
+      /** more LEDs than this is a size still being typed: not worth the wait */
+      static #MOST_TO_CHECK = 6000;
 
       /** {side, number, leds: [column, row][] in string order, transformer, isRing, cutAt: the index before the re-linked top (null = none), joint: {x, y}} */
       groups = [];
@@ -103,36 +105,13 @@ class LEDWiringPlan {
        */
       #makeGroups(sides, transformerCount, capacity) {
             const max = LEDWiringPlan.MAX_PER_GROUP, C = this.#columns.length, R = this.#rows.length;
-            const layouts = [];
-            for(let across = 1; across <= C; across++) {
-                  const down = Array.from({length: R}, (_, i) => i + 1).find(n => Math.ceil(C / across) * Math.ceil(R / n) <= max);
-                  if(!down) continue;
-                  //more, smaller groups can be needed to share them out evenly
-                  for(let n = down; n <= Math.min(R, down * 2 + 1); n++) layouts.push({across, down: n, count: across * n, isOdd: Math.ceil(R / n) % 2});
-            }
-            //with an even number of rows the ring closes without cutting the top
-            const fewest = Math.min(...layouts.map(layout => layout.count));
-            layouts.forEach(layout => {layout.isPreferred = layout.down === 1 && (C / layout.across >= 2 || C === 1) && layout.count <= Math.ceil(fewest * 1.5);});
-            layouts.sort((a, b) => b.isPreferred - a.isPreferred || a.count - b.count || a.isOdd - b.isOdd || a.across - b.across);
-            const most = Math.ceil(C * R / max) * 2 + 2;
-            for(const {across, down} of layouts.filter(layout => layout.count <= most)) {
-                  const widths = LEDWiringPlan.#splitEvenly(C, across), heights = LEDWiringPlan.#splitEvenly(R, down);
-                  for(const isByRow of across > 1 && down > 1 ? [true, false] : [true]) {
-                        const groups = [];
-                        for(let side = 0; side < sides; side++) {
-                              const outer = isByRow ? heights : widths, inner = isByRow ? widths : heights;
-                              outer.forEach((_, o) => inner.forEach((_, k) => {
-                                    const i = o % 2 ? inner.length - 1 - k : k;//neighbours follow each other
-                                    const [w, h] = isByRow ? [i, o] : [o, i], sum = (list, n) => list.slice(0, n).reduce((a, b) => a + b, 0);
-                                    const block = [sum(widths, w), widths[w], sum(heights, h), heights[h]];
-                                    groups.push({side, transformer: null, cutAt: null, ...(widths[w] > 1 ? LEDWiringPlan.#ring(...block) : {leds: LEDWiringPlan.#serpentine(...block)})});
-                              }));
-                        }
-                        if(!transformerCount || LEDWiringPlan.#shareOut(groups, transformerCount, capacity)) {
-                              this.groups = groups;
-                              return;
-                        }
-                  }
+            const neat = LEDWiringPlan.#neatBlocks(C, R, sides, transformerCount, capacity);
+            if(neat) {
+                  this.groups = neat.blocks.map(({side, block}, i) => ({
+                        side, cutAt: null, ...(block[1] > 1 ? LEDWiringPlan.#ring(...block) : {leds: LEDWiringPlan.#serpentine(...block)}),
+                        transformer: neat.owners ? neat.owners[i] : null
+                  }));
+                  return;
             }
 
             this.hasNeatGroups = false;
@@ -151,10 +130,77 @@ class LEDWiringPlan {
             });
       }
 
-      /** gives each transformer a run of neighbouring groups, as even as it can be. @returns {boolean} false if one would be overloaded */
-      static #shareOut(groups, count, capacity) {
-            if(groups.length < count) return false;
-            const sizes = groups.map(group => group.leds.length);
+      /**
+       * the best whole blocks for C columns and R rows, or null if none can be shared between the transformers
+       * @returns {null|{blocks: {side: number, block: number[]}[], owners: null|number[]}} block = [first column, columns, first row, rows]; owners = each block's transformer
+       */
+      static #neatBlocks(C, R, sides, transformerCount, capacity) {
+            const max = LEDWiringPlan.MAX_PER_GROUP, layouts = [];
+            for(let across = 1; across <= C; across++) {
+                  const down = Array.from({length: R}, (_, i) => i + 1).find(n => Math.ceil(C / across) * Math.ceil(R / n) <= max);
+                  if(!down) continue;
+                  //more, smaller groups can be needed to share them out evenly
+                  for(let n = down; n <= Math.min(R, down * 2 + 1); n++) layouts.push({across, down: n, count: across * n, isOdd: Math.ceil(R / n) % 2});
+            }
+            //with an even number of rows the ring closes without cutting the top
+            const fewest = Math.min(...layouts.map(layout => layout.count));
+            layouts.forEach(layout => {layout.isPreferred = layout.down === 1 && (C / layout.across >= 2 || C === 1) && layout.count <= Math.ceil(fewest * 1.5);});
+            layouts.sort((a, b) => b.isPreferred - a.isPreferred || a.count - b.count || a.isOdd - b.isOdd || a.across - b.across);
+            const most = Math.ceil(C * R / max) * 2 + 2;
+            for(const {across, down} of layouts.filter(layout => layout.count <= most)) {
+                  const widths = LEDWiringPlan.#splitEvenly(C, across), heights = LEDWiringPlan.#splitEvenly(R, down);
+                  for(const isByRow of across > 1 && down > 1 ? [true, false] : [true]) {
+                        const blocks = [];
+                        for(let side = 0; side < sides; side++) {
+                              const outer = isByRow ? heights : widths, inner = isByRow ? widths : heights;
+                              outer.forEach((_, o) => inner.forEach((_, k) => {
+                                    const i = o % 2 ? inner.length - 1 - k : k;//neighbours follow each other
+                                    const [w, h] = isByRow ? [i, o] : [o, i], sum = (list, n) => list.slice(0, n).reduce((a, b) => a + b, 0);
+                                    blocks.push({side, block: [sum(widths, w), widths[w], sum(heights, h), heights[h]]});
+                              }));
+                        }
+                        if(!transformerCount) return {blocks, owners: null};
+                        const owners = LEDWiringPlan.#shareOut(blocks.map(({block}) => block[1] * block[3]), transformerCount, capacity);
+                        if(owners) return {blocks, owners};
+                  }
+            }
+            return null;
+      }
+
+      /**
+       * The transformers to quote for a box: the cheapest that leave every LED group a whole block of rows and columns. Often that's
+       * the cheapest there is; otherwise it's a spare transformer, or another size.
+       * @param {object} options columns, rows (per side), sides, totalAmp, ampAllowance, dimming, voltage
+       * @returns {undefined|object} a copy of the transformer with its i_totalComputedQuantity and i_totalComputedPrice, plus
+       * cheapest: {name, quantity} when a cheaper choice was passed over; undefined when none matches
+       */
+      static chooseTransformer({columns, rows, sides, totalAmp, ampAllowance, dimming, voltage}) {
+            const allowance = zeroIfNaN(parseFloat(ampAllowance));
+            //copies, because the lookup's own objects are shared and overwritten by the next search
+            const choices = getCheapestTransformersInOrder(totalAmp, allowance, dimming, voltage).map(transformer => ({...transformer}));
+            const cheapest = choices[0], leds = columns * rows * sides;
+            const canCheck = cheapest?.i_totalComputedQuantity > 0 && totalAmp > 0 && columns >= 1 && rows >= 1 && leds <= LEDWiringPlan.#MOST_TO_CHECK;
+            if(!canCheck) return cheapest;
+
+            let best = null;
+            for(const choice of choices) {
+                  const least = choice.i_totalComputedQuantity, most = least + Math.max(2, Math.ceil(least / 2));
+                  for(let quantity = least; quantity <= most && (!best || quantity * choice.price < best.i_totalComputedPrice); quantity++) {
+                        const capacity = (choice.amp + allowance / quantity) / (totalAmp / leds);
+                        if(!LEDWiringPlan.#neatBlocks(columns, rows, sides, quantity, capacity)) continue;
+                        best = {...choice, i_totalComputedQuantity: quantity, i_totalComputedPrice: quantity * choice.price};
+                        break;
+                  }
+            }
+            if(!best) return cheapest;
+            const isCheapest = best.name === cheapest.name && best.i_totalComputedQuantity === cheapest.i_totalComputedQuantity;
+            return isCheapest ? best : {...best, cheapest: {name: cheapest.name, quantity: cheapest.i_totalComputedQuantity}};
+      }
+
+      /** gives each transformer a run of neighbouring groups, as even as it can be. @returns {null|number[]} each group's transformer; null if one would be overloaded */
+      static #shareOut(sizes, count, capacity) {
+            const most = capacity + 1e-6;
+            if(sizes.length < count || Math.max(...sizes) > most || sizes.reduce((a, b) => a + b, 0) > most * count) return null;
             const runs = (limit) => sizes.reduce((list, size, i) => {
                   const last = list[list.length - 1];
                   if(last && last.total + size <= limit) {
@@ -163,17 +209,21 @@ class LEDWiringPlan {
                   } else list.push({total: size, groups: [i]});
                   return list;
             }, []);
-            let limit = Math.max(...sizes);
-            while(runs(limit).length > count) limit++;
-            if(limit > capacity + 1e-6) return false;
+            //fewer than an even share each can never be enough
+            let limit = Math.max(...sizes, Math.ceil(sizes.reduce((a, b) => a + b, 0) / count));
+            while(runs(limit).length > count) {
+                  limit++;
+                  if(limit > most) return null;
+            }
             const shared = runs(limit);
             while(shared.length < count) {
                   const index = shared.findIndex(run => run.groups.length > 1);
                   const run = shared[index];
                   shared.splice(index, 1, {groups: run.groups.slice(0, 1)}, {groups: run.groups.slice(1)});
             }
-            shared.forEach((run, t) => run.groups.forEach(i => {groups[i].transformer = t;}));
-            return true;
+            const owners = [];
+            shared.forEach((run, t) => run.groups.forEach(i => {owners[i] = t;}));
+            return owners;
       }
 
       // ----- transformers -----

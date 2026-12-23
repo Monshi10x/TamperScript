@@ -46,6 +46,9 @@ class ModalLightbox3D extends ModalJoinHelper {
       static #TRANSFORMER_COLOURS = ["#3b82f6", "#f59e0b", "#10b981", "#ec4899", "#8b5cf6", "#ef4444", "#14b8a6", "#a3a31a"];
       static #LED = {width: 66, height: 15, depth: 8};
       static #EXPLODE_MM = 320;
+      /** how far mitred lengths come out from their corners, as a share of that; more on a box over #MITRE_BOX_MM, so the gaps still show */
+      static #MITRE_APART = 0.15;
+      static #MITRE_BOX_MM = 1500;
 
       #spec;
       #build;
@@ -60,6 +63,7 @@ class ModalLightbox3D extends ModalJoinHelper {
       #measures;
       #resizeObserver;
       #reflections;
+      #sky;
       #frame = 0;
       #rebuildFrame = 0;
       #fitDistance = 0;
@@ -69,7 +73,7 @@ class ModalLightbox3D extends ModalJoinHelper {
       /** draw on the next frame; nothing is drawn while the view is still */
       #needsDraw = true;
       #profileCache = {};
-      #view = {explode: 0, cut: 0, peel: true, lit: true, measures: true, faceOpacity: 0.5, hidden: new Set(["groups"])};
+      #view = {explode: 0, cut: 0, peel: true, lit: true, measures: true, sky: GM_getValue("lightbox3D_sky", true), faceOpacity: 0.5, hidden: new Set(["groups"])};
       #inputs = {};
       /** part -> its tick box */
       #checks = {};
@@ -134,6 +138,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             if(this.#measures) this.#clear(this.#measures);
             //the browser only allows a few live WebGL views
             this.#reflections?.dispose();
+            this.#sky?.dispose();
             this.#renderer?.dispose();
             this.#renderer?.forceContextLoss();
             this.#renderer = null;
@@ -162,17 +167,18 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.#message.remove();
             this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             this.#scene = new THREE.Scene();
-            this.#scene.background = new THREE.Color("#17181b");
             this.#camera = new THREE.PerspectiveCamera(40, 1, 1, 100000);
-            this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9099, 1.5), this.#camera);
-            const key = new THREE.DirectionalLight(0xffffff, 1.3);
+            this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9099, 1.1), this.#camera);
+            const key = new THREE.DirectionalLight(0xffffff, 1.1);
             key.position.set(0.5, 1, 0.8);
-            const back = new THREE.DirectionalLight(0xffffff, 1.3);
+            const back = new THREE.DirectionalLight(0xffffff, 0.9);
             back.position.set(-0.7, 0.3, -1);
-            const head = new THREE.DirectionalLight(0xffffff, 0.8);//moves with the camera, so insides are never black
+            const head = new THREE.DirectionalLight(0xffffff, 0.6);//moves with the camera, so insides are never black
             head.position.set(0, 0, 1);
             this.#camera.add(head);
             this.#scene.add(key, back);
+            this.#sky = this.#makeSky();
+            this.#showSky();
             this.#reflections = this.#makeReflections();
             this.#scene.environment = this.#reflections.texture;
             this.#model = new THREE.Group();
@@ -200,9 +206,70 @@ class ModalLightbox3D extends ModalJoinHelper {
             loop();
       }
 
-      /** a dim studio with bright strip lights for the glossy aluminium to reflect */
+      /** the sky is only the backdrop: the metal reflects it either way */
+      #showSky() {
+            this.#scene.background = this.#view.sky ? this.#sky : new this.#THREE.Color("#17181b");
+            this.#needsDraw = true;
+      }
+
+      /** a late afternoon sky all round: clouds, a low sun, a line of trees and paving. Drawn here, so there's no picture to load */
+      #makeSky() {
+            const THREE = this.#THREE, width = 2048, height = 1024;
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d"), image = ctx.createImageData(width, height), data = image.data;
+            const smooth = (from, to, value) => {const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t);};
+            const random = (x, y) => {
+                  const h = Math.imul(Math.imul(x, 374761393) + Math.imul(y, 668265263) ^ 0x5bd1e995, 1274126177);
+                  return ((h ^ h >>> 15) >>> 0) / 4294967295;
+            };
+            const noise = (x, y) => {
+                  const ix = Math.floor(x), iy = Math.floor(y), fx = smooth(0, 1, x - ix), fy = smooth(0, 1, y - iy);
+                  const low = random(ix, iy) * (1 - fx) + random(ix + 1, iy) * fx, high = random(ix, iy + 1) * (1 - fx) + random(ix + 1, iy + 1) * fx;
+                  return low * (1 - fy) + high * fy;
+            };
+            const layers = (x, y, count) => {
+                  let sum = 0;
+                  for(let i = 0, size = 0.5; i < count; i++, size /= 2) sum += noise(x * 2 ** i + i * 17, y * 2 ** i + i * 31) * size;
+                  return sum;
+            };
+            const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+            const TOP = [38, 74, 128], MIDDLE = [104, 146, 190], HORIZON = [222, 208, 190], CLOUD = [246, 243, 240], TREES = [44, 54, 52], NEAR = [92, 95, 99], FAR = [142, 142, 140];
+            const sun = new THREE.Vector3(0.62, 0.3, 0.72).normalize();
+            for(let py = 0; py < height; py++) {
+                  const up = Math.PI * (0.5 - (py + 0.5) / height), y = Math.sin(up), flat = Math.cos(up);
+                  for(let px = 0; px < width; px++) {
+                        const turn = ((px + 0.5) / width - 0.5) * 2 * Math.PI, x = flat * Math.cos(turn), z = flat * Math.sin(turn);
+                        let colour;
+                        if(y > 0) {
+                              colour = y < 0.3 ? mix(HORIZON, MIDDLE, smooth(0, 0.3, y)) : mix(MIDDLE, TOP, smooth(0.3, 1, y));
+                              //on a flat layer overhead, so they close up towards the horizon
+                              const far = 1.6 / (y + 0.12), cloud = smooth(0.47, 0.72, layers(x * far + 40, z * far + 40, 5)) * smooth(0.02, 0.2, y);
+                              colour = mix(colour, CLOUD, cloud * 0.8);
+                              const toSun = x * sun.x + y * sun.y + z * sun.z;
+                              colour = mix(colour, [255, 246, 226], Math.min(1, 0.5 * smooth(0.86, 1, toSun) + smooth(0.9985, 0.9992, toSun)));
+                              const trees = 0.008 + 0.035 * layers(Math.cos(turn) * 9 + 60, Math.sin(turn) * 9 + 60, 6);
+                              colour = mix(TREES, colour, smooth(trees - 0.004, trees + 0.004, up));
+                        } else colour = mix(FAR, NEAR, smooth(0, 0.5, -y));
+                        const at = (py * width + px) * 4;
+                        data[at] = colour[0];
+                        data[at + 1] = colour[1];
+                        data[at + 2] = colour[2];
+                        data[at + 3] = 255;
+                  }
+            }
+            ctx.putImageData(image, 0, 0);
+            const sky = new THREE.CanvasTexture(canvas);
+            sky.mapping = THREE.EquirectangularReflectionMapping;
+            sky.colorSpace = THREE.SRGBColorSpace;
+            return sky;
+      }
+
+      /** the sky, with bright panels standing in for its glare (a drawn sky can't be brighter than white), for the glossy metal to reflect */
       #makeReflections() {
             const THREE = this.#THREE, studio = new THREE.Scene();
+            studio.background = this.#sky;
             const add = (geometry, colour, brightness, position) => {
                   const material = new THREE.MeshBasicMaterial({color: new THREE.Color(colour).multiplyScalar(brightness), side: THREE.DoubleSide});
                   const mesh = new THREE.Mesh(geometry, material);
@@ -210,13 +277,12 @@ class ModalLightbox3D extends ModalJoinHelper {
                   mesh.lookAt(0, 0, 0);
                   studio.add(mesh);
             };
-            add(new THREE.SphereGeometry(20, 24, 16), "#6d747e", 0.55, [0, 0, 0.001]);
             add(new THREE.PlaneGeometry(14, 5), "#ffffff", 2.2, [0, 11, 5]);
             add(new THREE.PlaneGeometry(3, 14), "#ffffff", 2, [-11, 2, 6]);
             add(new THREE.PlaneGeometry(3, 14), "#eef4ff", 1.6, [11, 2, 4]);
             add(new THREE.PlaneGeometry(12, 3), "#ffffff", 1.6, [0, 4, -12]);
             const generator = new THREE.PMREMGenerator(this.#renderer);
-            const target = generator.fromScene(studio, 0.02);
+            const target = generator.fromScene(studio, 0.01);
             generator.dispose();
             this.#clear(studio);
             return target;
@@ -289,6 +355,13 @@ class ModalLightbox3D extends ModalJoinHelper {
                   }, parts);
             });
             if(spec.isLit) this.createCheckField("Lights on", true, (e) => {this.#view.lit = e.target.checked; this.#requestRebuild();}, parts);
+            this.createCheckField("Sky", this.#view.sky, (e) => {
+                  this.#view.sky = e.target.checked;
+                  GM_setValue("lightbox3D_sky", this.#view.sky);
+                  if(!this.#renderer) return;
+                  this.#showSky();
+                  this.#requestRebuild();//the measures are drawn to suit
+            }, parts);
             this.createCheckField("Measures", true, (e) => {this.#view.measures = e.target.checked; this.#requestRebuild();}, parts);
 
             this.#addLines("Construction", this.#constructionLines());
@@ -359,6 +432,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             lines.push(["LED leads", LEDWiringPlan.LEAD_MM + " mm, red and white 20 AWG"], ["16 AWG", "About " + f(cableMetres) + " m of pair, for the feeds" + (cut || rings < groups.length ? " and links" : "")]);
             if(rings) lines.push(["Strings", "Start and end meet at the bottom centre" + (cut ? ", top cut and re-linked (odd rows)" : ", no cuts (even rows)")]);
             lines.push(["Wagos", [...wagoCounts].map(([ways, count]) => count + " x " + (ways === 1 ? "inline" : ways + "-way")).join(", ")]);
+            if(wiring.cheapest) lines.push(["Why these", wiring.cheapest.quantity + " x " + wiring.cheapest.name + " is the cheapest, but would split groups part way along a row"]);
             if(!this.#wiring.hasNeatGroups) lines.push(["Note", "Some groups end part way along a row: the transformers are too close to full for whole blocks"]);
             if(longLinks.extended) lines.push(["Note", longLinks.extended + " links are too long for the LED's lead (up to " + f(longLinks.length) + " mm), so they're extended with inline Wagos"]);
             else if(longLinks.count) lines.push(["Note", longLinks.count + " row turns need up to " + f(longLinks.length) + " mm: turn the end LEDs slightly to reach"]);
@@ -540,11 +614,16 @@ class ModalLightbox3D extends ModalJoinHelper {
                   rear.add(mirrored);
                   this.#model.add(rear);
             }
-            if(spec.frameDepth > 0 && !hidden.has("frame")) this.#addFrame();
+            if(spec.frameDepth > 0 && !hidden.has("frame")) this.#addFrame(this.#mitreSplit(apart));
             if(measures) this.#addMeasures();
             this.#bounds = new THREE.Box3().setFromObject(this.#model).expandByObject(this.#measures).getBoundingSphere(new THREE.Sphere());
             this.#bounds.radius = Math.max(1, this.#bounds.radius) * 1.05;
             this.#onCameraMove();
+      }
+
+      #mitreSplit(apart) {
+            const {width, height} = this.#spec;
+            return apart * ModalLightbox3D.#MITRE_APART * Math.max(1, Math.max(width, height) / ModalLightbox3D.#MITRE_BOX_MM);
       }
 
       /** one lit side, its back edge at z 0 and its face towards +z. apart = how far the parts are pulled from each other */
@@ -553,15 +632,20 @@ class ModalLightbox3D extends ModalJoinHelper {
             const isFlex = spec.extrusion === "flexface", isBanner = spec.extrusion === "banner";
             const isDouble = spec.sides === 2;
 
-            if(isShown("box")) this.#addSweep(group, this.#profile(build.box), {material: this.#paint(), out: -this.#inset});
+            //the extrusion is four mitred lengths, and so is everything fixed round it
+            const split = this.#mitreSplit(apart);
+            if(isShown("box")) {
+                  this.#addSweep(group, this.#profile(build.box), {material: this.#paint(), out: -this.#inset, split});
+                  this.#addMitreLines(group, this.#profile(build.box), {colour: colours.body, out: -this.#inset, split});
+            }
             if(isShown("capping")) {
                   //the angle comes off forwards, the flexface cover plate snaps on from outside
-                  const place = {z: isFlex ? 0 : apart * (isDouble ? 1.3 : 1), split: isFlex ? apart * 0.4 : apart * 0.15};
+                  const place = {z: isFlex ? 0 : apart * (isDouble ? 1.3 : 1), split: isFlex ? split + apart * 0.25 : split};
                   this.#addSweep(group, this.#profile(build.capping), {material: this.#paint(), ...place});
                   this.#addSeams(group, {colour: colours.body, ...place});
             }
-            if(build.screwDepth && isShown("screws")) this.#addScrews(group, {z: apart * (isDouble ? 1.3 : 1), out: apart * 0.25});
-            if(build.sailtrack && isShown("sailtrack")) this.#addSweep(group, this.#profile(build.sailtrack), {colour: "#8f98a3", out: -this.#inset, z: apart * (isDouble ? 0.75 : 0.55)});
+            if(build.screwDepth && isShown("screws")) this.#addScrews(group, {z: apart * (isDouble ? 1.3 : 1), out: split + apart * 0.1});
+            if(build.sailtrack && isShown("sailtrack")) this.#addSweep(group, this.#profile(build.sailtrack), {colour: "#8f98a3", out: -this.#inset, z: apart * (isDouble ? 0.75 : 0.55), split});
 
             if(spec.hasFace && isShown("face")) {
                   const cutX = this.#faceCutX;
@@ -604,7 +688,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                         this.#addTube(group, {vertical: spec.supports.vertical, at, inset, z, width: size, depth: size, wall, colour: colours.mill});
                   });
             }
-            if(this.#hasGussets && isShown("gussets")) this.#addGussets(group);
+            if(this.#hasGussets && isShown("gussets")) this.#addGussets(group, split);
       }
 
       /** centres of evenly spaced members, from the middle of the box */
@@ -856,14 +940,15 @@ class ModalLightbox3D extends ModalJoinHelper {
       }
 
       /** the RHS frame between the two sides, 2.5 mm in from the outside so it fits inside the lips */
-      #addFrame() {
+      #addFrame(split) {
             const {frameDepth: depth, frameWidth: width, frameWall: wall, frameMembers} = this.#spec;
             const half = depth / 2, inset = this.#inset + this.#build.wall + 0.5, material = this.#spec.bodyColour ? this.#paint() : null, colour = "#9ba3ad";
             const profile = [
                   [[-half, inset], [half, inset], [half, inset + width], [-half, inset + width]],
                   [[-half + wall, inset + wall], [half - wall, inset + wall], [half - wall, inset + width - wall], [-half + wall, inset + width - wall]]
             ];
-            this.#addSweep(this.#model, profile, {colour, material});
+            this.#addSweep(this.#model, profile, {colour, material, split});
+            this.#addMitreLines(this.#model, profile, {colour: this.#spec.bodyColour ?? colour, split});
             if(frameMembers?.count > 0) {
                   this.#spread(frameMembers).forEach(at => {
                         this.#addTube(this.#model, {vertical: frameMembers.vertical, at, inset: inset + width, z: -half, width, depth, wall, colour});
@@ -872,7 +957,7 @@ class ModalLightbox3D extends ModalJoinHelper {
       }
 
       /** gussets stop a tensioned banner pulling the walls in: welded to the wall and to the foot / frame, about every metre along all four walls */
-      #addGussets(group) {
+      #addGussets(group, split) {
             const {width, height, gussets, supports} = this.#spec, inset = this.#inset, half = ModalLightbox3D.#GUSSET_MM / 2;
             const outline = this.#profile("gusset"), builder = this.#newBuilder();
             [true, false].forEach(isAlongWidth => {
@@ -884,8 +969,8 @@ class ModalLightbox3D extends ModalJoinHelper {
                         [1, -1].forEach(end => {
                               if(isAlongWidth ? at + half > this.#cutX : end > 0 && this.#cutX < Infinity) return;
                               const place = isAlongWidth
-                                    ? ([d, u], t) => [at + (t ? half : -half), end * (height / 2 - inset - u), d]
-                                    : ([d, u], t) => [end * (width / 2 - inset - u), at + (t ? half : -half), d];
+                                    ? ([d, u], t) => [at + (t ? half : -half), end * (height / 2 - inset - u + split), d]
+                                    : ([d, u], t) => [end * (width / 2 - inset - u + split), at + (t ? half : -half), d];
                               this.#addPrism(builder, outline, place, {caps: true});
                         });
                   });
@@ -949,7 +1034,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             const v = (x, y, z) => new THREE.Vector3(x, y, z);
             const add = (a, b, direction, labelText) => svg3dViewerAddDraftDimension({
                   THREE, group: this.#measures, a, b, offsetDir: direction, offset, extOver: size * 0.012, arrowSize: size * 0.018, labelText, labelPx: 18, labelScale: 3,
-                  worldTextSize: size * 0.1, labelBgColor: "#101012", labelTextColor: "#e2e5ea", labelBorderColor: "#5c6470", color: 0xaeb9c8
+                  worldTextSize: size * 0.1, labelBgColor: "#101012", labelTextColor: "#e2e5ea", labelBorderColor: "#5c6470", color: this.#view.sky ? 0x10151c : 0xaeb9c8
             });
             const frontZ = this.#view.explode > 0 ? bounds.max.z : front;
             //cut away, there is no right-hand end to measure to
@@ -1043,13 +1128,35 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.#addMesh(group, builder, {colour, material});
       }
 
+      /** the outline of each mitred end once the lengths are pulled apart: white ends can't be told from white sides otherwise */
+      #addMitreLines(group, outlines, {colour, out = 0, split}) {
+            if(!(split > 0)) return;
+            const x = this.#spec.width / 2 + out, y = this.#spec.height / 2 + out, cutX = this.#cutX, isCut = cutX < Infinity, points = [];
+            const outline = (place) => outlines.forEach(profile => profile.forEach((point, i) => {
+                  points.push(...place(point), ...place(profile[(i + 1) % profile.length]));
+            }));
+            [1, -1].forEach(end => [1, -1].forEach(at => {
+                  if(!(isCut && at > 0)) outline(([d, u]) => [at * (x - u), end * (y - u + split), d]);
+                  if(!(isCut && end > 0)) outline(([d, u]) => [end * (x - u + split), at * (y - u), d]);
+            }));
+            this.#addLineSegments(group, points, colour);
+      }
+
+      /** 1 px lines: dark on light paint, light on dark */
+      #addLineSegments(group, points, colour) {
+            const THREE = this.#THREE, {r, g, b} = new THREE.Color(colour);
+            const isDark = 0.3 * r + 0.6 * g + 0.1 * b < 0.12;
+            group.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(points, 3)),
+                  new THREE.LineBasicMaterial({color: isDark ? "#d5dae0" : "#20242a", transparent: true, opacity: 0.7})));
+      }
+
       /** fine lines round the edges of each piece of capping: flush joins and mitres in one colour can't be seen otherwise */
       #addSeams(group, {colour, z, split}) {
-            const THREE = this.#THREE, {side, front} = this.#build.seam, cutX = this.#cutX, isCut = cutX < Infinity;
+            const {side, front} = this.#build.seam, cutX = this.#cutX, isCut = cutX < Infinity;
             const x = this.#spec.width / 2, y = this.#spec.height / 2, clear = 0.3;//just off the surface
             const frontAt = this.#build.depth + clear + z, points = [];
             const piece = (place, hasFarEnd) => {
-                  const line = (...ends) => points.push(...ends.map(end => new THREE.Vector3(...place(...end))));
+                  const line = (...ends) => ends.forEach(end => points.push(...place(...end)));
                   [[side + z, -clear], [frontAt, -clear], [frontAt, front]].forEach(([d, u]) => line([-1, d, u], [1, d, u]));
                   //the mitre at each end: across the front and down the side
                   (hasFarEnd ? [-1, 1] : [-1]).forEach(end => line([end, frontAt, -clear], [end, frontAt, front], [end, side + z, -clear], [end, frontAt, -clear]));
@@ -1058,10 +1165,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                   piece((along, d, u) => [along > 0 ? Math.min(x - u, cutX) : -x + u, end * (y - u + split), d], !isCut);
                   if(end < 0 || !isCut) piece((along, d, u) => [end * (x - u + split), along * (y - u), d], true);
             });
-            const {r, g, b} = new THREE.Color(colour);//dark lines on light paint, light on dark
-            const isDark = 0.3 * r + 0.6 * g + 0.1 * b < 0.12;
-            group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points),
-                  new THREE.LineBasicMaterial({color: isDark ? "#d5dae0" : "#20242a", transparent: true, opacity: 0.7})));
+            this.#addLineSegments(group, points, colour);
       }
 
       /** the box's powdercoat or paint, as shiny as its finish; bare aluminium when it isn't painted */
