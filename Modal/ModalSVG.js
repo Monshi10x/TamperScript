@@ -518,7 +518,7 @@ class ModalSVG extends ModalJoinHelper {
             });
             const help = document.createElement("p");
             help.className = "cd-subtle cd-span2";
-            help.textContent = "Select two or more shapes. Knife (toolbar): drag a line right across shapes to cut them - only selected shapes, if any are selected. Curves are kept to within 0.02 mm.";
+            help.textContent = "Select two or more shapes. Knife (toolbar): drag a line right across shapes to cut every shape it crosses. Click empty space to deselect. Curves are kept to within 0.02 mm.";
             section.appendChild(help);
             //keep the count in step with the selection (clicks, marquee, delete)
             if(typeof MutationObserver !== "undefined" && this.#dragZoomSVG?.svgG) {
@@ -603,8 +603,8 @@ class ModalSVG extends ModalJoinHelper {
             const kerf = 0.005;
             const nx = -dy / length * kerf, ny = dx / length * kerf;
             const blade = [[[knife.start.x + nx, knife.start.y + ny], [end.x + nx, end.y + ny], [end.x - nx, end.y - ny], [knife.start.x - nx, knife.start.y - ny]]];
-            const selected = this.#shapeEntries({selectedOnly: true});
-            const entries = selected.length ? selected : this.#shapeEntries();
+            //every shape the line crosses, selected or not
+            const entries = this.#shapeEntries();
             const box = {x0: Math.min(knife.start.x, end.x), y0: Math.min(knife.start.y, end.y), x1: Math.max(knife.start.x, end.x), y1: Math.max(knife.start.y, end.y)};
             let cutShapes = 0, pieces = 0;
             for(const entry of entries) {
@@ -2473,8 +2473,28 @@ class ModalSVG extends ModalJoinHelper {
 
       /**Overrides DragZoomSVG onMouseUpdate*/
       onMouseUpdate = (updateFrom, event) => {
+            this.#trackBackgroundClick(updateFrom, event);
             this.updateTools(updateFrom, event);
       };
+
+      #backgroundPress = null;
+      /** tools where a click on empty drawing deselects everything (the drawing tools and Text add things on a click instead) */
+      static #DESELECT_TOOLS = new Set(["null", null, undefined, "Selection Tool", "Grab Tool", "Knife Tool", "Delete Tool"]);
+
+      /** a left click (no drag) on the background - not on a shape; a hole counts as background - deselects every shape */
+      #trackBackgroundClick(state, event) {
+            if(state === "Mouse Down") {
+                  const target = event?.target;
+                  const onShape = !!target?.closest?.(".outerPath, #roundRectWidget, .tsvg-livetext");
+                  this.#backgroundPress = event && event.button === 0 && !onShape ? {x: event.clientX, y: event.clientY} : null;
+            } else if(state === "Mouse Up") {
+                  const press = this.#backgroundPress;
+                  this.#backgroundPress = null;
+                  if(!press || !event || !ModalSVG.#DESELECT_TOOLS.has(this.currentTool)) return;
+                  if(Math.hypot(event.clientX - press.x, event.clientY - press.y) > 4) return;
+                  this.#dragZoomSVG?.svg?.querySelectorAll(".SVGSelected").forEach((element) => element.classList.remove("SVGSelected"));
+            }
+      }
 
       parseSvgLength(value) {
             if(!value) return null;

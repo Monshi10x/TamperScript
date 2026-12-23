@@ -531,14 +531,12 @@ class SVGCutfile extends SubscriptionManager {
             return modal;
       }
 
-      /** a figure looking through binoculars (CSS sweeps the head, arms and binoculars side to side) */
+      /** glasses; on hover a glint sweeps across the lenses (CSS on .ts-lensglint) */
       static #ICON_VISUALISER = '<svg viewBox="0 0 32 32" aria-hidden="true">' +
-            '<path d="M5 31.5 C5 25 10 22 16 22 C22 22 27 25 27 31.5 Z" fill="#d8d8dc"/>' +
-            '<g class="ts-scan"><circle cx="16" cy="9.6" r="5.4" fill="#fff"/>' +
-            '<path d="M10.5 23.5 L6.8 18.4 L10.6 14.6 M21.5 23.5 L25.2 18.4 L21.4 14.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
-            '<rect x="10" y="9.8" width="5.4" height="6.4" rx="1.8" fill="#fff"/><rect x="16.6" y="9.8" width="5.4" height="6.4" rx="1.8" fill="#fff"/>' +
-            '<circle cx="12.7" cy="13.4" r="2.2" fill="#245bc2"/><circle cx="19.3" cy="13.4" r="2.2" fill="#245bc2"/>' +
-            '<circle class="ts-glint" cx="12" cy="12.7" r=".75" fill="#fff"/><circle class="ts-glint" cx="18.6" cy="12.7" r=".75" fill="#fff"/></g></svg>';
+            '<defs><clipPath id="tsVisualiserLenses"><rect x="3" y="11" width="11" height="9" rx="3.5"/><rect x="18" y="11" width="11" height="9" rx="3.5"/></clipPath></defs>' +
+            '<g fill="rgba(93,146,246,.28)" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="11" width="11" height="9" rx="3.5"/><rect x="18" y="11" width="11" height="9" rx="3.5"/></g>' +
+            '<path d="M14 14.6 Q16 12.6 18 14.6 M3.4 13.2 L1.2 10.4 M28.6 13.2 L30.8 10.4" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>' +
+            '<g clip-path="url(#tsVisualiserLenses)"><path class="ts-lensglint" d="M-4 24 L4 6 L7.5 6 L-0.5 24 Z M1.5 24 L9.5 6 L10.8 6 L2.8 24 Z" fill="#fff" opacity=".85"/></g></svg>';
 
       static #ICON_3D = '<svg viewBox="0 0 32 32" aria-hidden="true"><g class="ts-cube" stroke="#fff" stroke-width="1.4" stroke-linejoin="round">' +
             '<path d="M16 3 L28 9.5 L16 16 L4 9.5 Z" fill="#8fb6ff"/><path d="M4 9.5 L16 16 L16 29 L4 22.5 Z" fill="#3f78e0"/>' +
