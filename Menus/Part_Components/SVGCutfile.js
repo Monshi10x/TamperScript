@@ -248,6 +248,8 @@ class SVGCutfile extends SubscriptionManager {
                   }
             }, f_container_fileChooser, true);
 
+            this.#styleFileBox(f_container_fileChooser);
+
 
             this.#f_setting_IncludeSizeInDescription = createCheckbox_Infield("Include Size(s) In Description", false, "width: 450px;", () => {
                   this.#includeSizeInDescription = this.#f_setting_IncludeSizeInDescription[1].checked;
@@ -527,6 +529,48 @@ class SVGCutfile extends SubscriptionManager {
             });
             modal.removeOnHide = true;
             return modal;
+      }
+
+      /** a figure looking through binoculars (CSS sweeps the head, arms and binoculars side to side) */
+      static #ICON_VISUALISER = '<svg viewBox="0 0 32 32" aria-hidden="true">' +
+            '<path d="M5 31.5 C5 25 10 22 16 22 C22 22 27 25 27 31.5 Z" fill="#d8d8dc"/>' +
+            '<g class="ts-scan"><circle cx="16" cy="9.6" r="5.4" fill="#fff"/>' +
+            '<path d="M10.5 23.5 L6.8 18.4 L10.6 14.6 M21.5 23.5 L25.2 18.4 L21.4 14.6" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<rect x="10" y="9.8" width="5.4" height="6.4" rx="1.8" fill="#fff"/><rect x="16.6" y="9.8" width="5.4" height="6.4" rx="1.8" fill="#fff"/>' +
+            '<circle cx="12.7" cy="13.4" r="2.2" fill="#245bc2"/><circle cx="19.3" cy="13.4" r="2.2" fill="#245bc2"/>' +
+            '<circle class="ts-glint" cx="12" cy="12.7" r=".75" fill="#fff"/><circle class="ts-glint" cx="18.6" cy="12.7" r=".75" fill="#fff"/></g></svg>';
+
+      static #ICON_3D = '<svg viewBox="0 0 32 32" aria-hidden="true"><g class="ts-cube" stroke="#fff" stroke-width="1.4" stroke-linejoin="round">' +
+            '<path d="M16 3 L28 9.5 L16 16 L4 9.5 Z" fill="#8fb6ff"/><path d="M4 9.5 L16 16 L16 29 L4 22.5 Z" fill="#3f78e0"/>' +
+            '<path d="M28 9.5 L16 16 L16 29 L28 22.5 Z" fill="#245bc2"/></g>' +
+            '<path class="ts-cube-axis" d="M16 16 L16 29 M16 16 L4 9.5 M16 16 L28 9.5" stroke="#fff" stroke-opacity=".35" stroke-width=".8" stroke-dasharray="1.5 1.5" fill="none"/></svg>';
+
+      /** the File box in the dark style: chooser, SVG text, Import Scale, and Visualiser / 3D Viewer side by side */
+      #styleFileBox(box) {
+            box.classList.add("ts-svgfile");
+            this.#f_svgStringChooser.classList.add("ts-textarea");
+            this.#f_svgStringChooser.placeholder = "Paste SVG code here...";
+            this.#f_fileChooser.classList.add("ts-file");
+            this.#f_importScale[0].classList.add("ts-infield");
+            this.#f_importStatus.classList.add("ts-status");
+            const intro = box.firstElementChild;
+            if(intro && intro.tagName === "P") intro.classList.add("ts-intro");
+
+            //appended after every saved field, so the menu state's DOM paths don't move
+            const row = document.createElement("div");
+            row.className = "ts-viewrow";
+            box.appendChild(row);
+            const viewButton = (button, iconHtml, label) => {
+                  if(!button) return;
+                  const hidden = button.style.display === "none";
+                  button.removeAttribute("style");
+                  button.className = "ts-viewbtn";
+                  button.innerHTML = '<span class="ts-viewicon">' + iconHtml + '</span><span class="ts-viewlabel">' + label + '</span>';
+                  if(hidden) button.style.display = "none";
+                  row.appendChild(button);
+            };
+            viewButton(this.#f_visualiserBtn, SVGCutfile.#ICON_VISUALISER, "Visualiser");
+            viewButton(this.#svg3dViewer?.button, SVGCutfile.#ICON_3D, "3D Viewer");
       }
 
       /** the first subscribed Sheet card (its sheet size is used for nesting) */

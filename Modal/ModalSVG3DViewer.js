@@ -292,9 +292,12 @@ class ModalSVG3DViewer {
             };
       }
 
+      /** the card's "3D Viewer" button (SVGCutfile restyles it) */
+      get button() {return this.#button;}
+
       setButtonVisible(isVisible) {
             if(!this.#button) return;
-            this.#button.style.display = isVisible ? "block" : "none";
+            this.#button.style.display = isVisible ? "" : "none";
       }
 
       setSvgText(svgText) {

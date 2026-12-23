@@ -997,3 +997,57 @@ svg.tsvg-holemasks .innerPath { fill: none !important; pointer-events: all; }
       background: var(--cd-raised); border-bottom: 1px solid var(--cd-border); box-shadow: 0 6px 10px -8px rgba(0,0,0,.6); }
     .tsDarkModal .cd-button.cd-pulse { animation: cdPulse 1.4s ease-in-out infinite; }
     @keyframes cdPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(93,146,246,.7); } 60% { box-shadow: 0 0 0 7px rgba(93,146,246,0); } }
+
+/* SVG Cut File card: File box in the dark style (chooser, SVG text, Import Scale, Visualiser / 3D Viewer) */
+.ts-svgfile {
+  --ts-field: #343437; --ts-soft: #3b3b3e; --ts-border: rgba(255,255,255,.12); --ts-control-border: #808086; --ts-muted: #b5b5b9;
+  --ts-primary: #245bc2; --ts-primary-border: #5d92f6; --ts-soft-shadow: inset 0 1px 2px rgba(255,255,255,.16), 0 2px 4px rgba(0,0,0,.22), 0 4px 8px rgba(0,0,0,.10);
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; align-items: start; box-sizing: border-box;
+  background: #1b1b1d; border-radius: 10px; padding: 10px; color: #fff; font-family: inherit;
+}
+.ts-svgfile > * { float: none !important; margin: 0 !important; width: auto !important; min-width: 0; box-sizing: border-box; }
+.ts-svgfile > .ts-intro, .ts-svgfile > .ts-viewrow { grid-column: 1 / -1; }
+.ts-svgfile > .ts-intro { color: #c8c8cc !important; font-size: 12px !important; font-weight: 700; line-height: 1.3; height: auto !important; padding: 0 !important; }
+.ts-svgfile .ts-textarea { min-height: 40px; height: 40px; resize: vertical; background: var(--ts-field) !important; color: #e8e8ea !important;
+  border: 1px solid var(--ts-control-border) !important; border-radius: 8px !important; box-shadow: var(--ts-soft-shadow) !important;
+  padding: 10px !important; font: 11px/1.4 Consolas, "Courier New", monospace !important; }
+.ts-svgfile .ts-textarea { scrollbar-width: thin; scrollbar-color: #6a6a70 transparent; }
+.ts-svgfile .ts-textarea::placeholder { color: var(--ts-muted); font-family: inherit; }
+.ts-svgfile .ts-textarea:focus, .ts-svgfile .ts-file:focus-visible, .ts-svgfile .ts-infield select:focus { outline: 2px solid var(--ts-primary-border); outline-offset: 0; }
+.ts-svgfile .ts-file { height: 40px !important; min-height: 40px !important; padding: 4px !important; cursor: pointer; background: var(--ts-field) !important;
+  color: var(--ts-muted) !important; border: 1px dashed var(--ts-control-border) !important; border-radius: 8px !important; box-shadow: none !important;
+  font-size: 12px !important; line-height: 30px !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ts-svgfile .ts-file::file-selector-button { height: 30px; margin-right: 10px; padding: 0 12px; border: 1px solid var(--ts-primary-border); border-radius: 6px;
+  background: var(--ts-primary); color: #fff; font-weight: 600; font-size: 12px; cursor: pointer; }
+.ts-svgfile .ts-file:hover::file-selector-button { background: #2c68d6; }
+.ts-svgfile .ts-infield { background: var(--ts-field) !important; border: 1px solid var(--ts-control-border) !important; border-radius: 8px !important;
+  box-shadow: var(--ts-soft-shadow) !important; min-height: 40px !important; height: auto !important; position: relative; }
+.ts-svgfile .ts-infield p, .ts-svgfile .ts-infield label { color: var(--ts-muted) !important; background: transparent !important; }
+.ts-svgfile .ts-infield select { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center transparent !important;
+  appearance: none; -webkit-appearance: none; color: #fff !important; border: 0 !important; box-shadow: none !important; padding-right: 30px !important;
+  width: 100% !important; box-sizing: border-box !important; height: 38px !important; padding: 17px 30px 3px 4px !important;
+  text-overflow: ellipsis; white-space: nowrap; overflow: hidden; cursor: pointer; }
+.ts-svgfile .ts-infield select option { background: var(--ts-field); color: #fff; }
+.ts-svgfile > .ts-status { color: var(--ts-muted) !important; font-size: 11px !important; align-self: center; padding: 0 2px !important; height: auto !important; }
+.ts-svgfile > .ts-status:empty { display: none; }
+.ts-svgfile .ts-viewrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.ts-svgfile .ts-viewrow:not(:has(> .ts-viewbtn:not([style*="display: none"]))) { display: none; }
+.ts-svgfile .ts-viewbtn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 42px; margin: 0; padding: 0 12px; cursor: pointer;
+  border: 1px solid var(--ts-control-border) !important; border-radius: 8px; background: var(--ts-field) !important; color: #fff !important;
+  box-shadow: var(--ts-soft-shadow); font: 600 13px/1 inherit; transition: background .15s, border-color .15s, transform .1s; }
+.ts-svgfile .ts-viewbtn:hover { background: var(--ts-soft) !important; border-color: #b3b3b7 !important; }
+.ts-svgfile .ts-viewbtn:active { transform: translateY(1px); }
+.ts-svgfile .ts-viewbtn:focus-visible { outline: 2px solid var(--ts-primary-border); outline-offset: 1px; }
+.ts-svgfile .ts-viewicon { width: 28px; height: 28px; display: grid; place-items: center; flex: none; overflow: visible; }
+.ts-svgfile .ts-viewicon svg { width: 26px; height: 26px; overflow: visible; }
+.ts-svgfile .ts-viewlabel { white-space: nowrap; }
+/* the visualiser figure sweeps its binoculars left and right; the lenses glint */
+.ts-svgfile .ts-scan { transform-origin: 16px 21px; animation: tsScan 3.2s ease-in-out infinite; }
+.ts-svgfile .ts-viewbtn:hover .ts-scan { animation-duration: 1.4s; }
+.ts-svgfile .ts-glint { animation: tsGlint 3.2s ease-in-out infinite; }
+@keyframes tsScan { 0%, 100% { transform: rotate(0); } 20%, 35% { transform: rotate(-11deg); } 60%, 75% { transform: rotate(11deg); } }
+@keyframes tsGlint { 0%, 15%, 45%, 55%, 85%, 100% { opacity: .15; } 27%, 67% { opacity: 1; } }
+/* the 3D cube turns a little on hover */
+.ts-svgfile .ts-cube { transform-origin: 16px 16px; transition: transform .35s cubic-bezier(.2,.9,.3,1.3); }
+.ts-svgfile .ts-viewbtn:hover .ts-cube { transform: rotate(-12deg) scale(1.06); }
+@media (prefers-reduced-motion: reduce) { .ts-svgfile .ts-scan, .ts-svgfile .ts-glint { animation: none; } .ts-svgfile .ts-cube { transition: none; } }
