@@ -46,6 +46,7 @@ class ModalJoinHelper extends ModalWidthHeight {
       #note;
       #viewer;
       #fitScale = 1;
+      #fitRun = 0;
       #pieceNoun;
       #splitDrag = null;
 
@@ -263,12 +264,27 @@ class ModalJoinHelper extends ModalWidthHeight {
       }
 
       /** fit the drawing to the stage; the zoom label counts from here (100% = fitted) */
+      /**
+       * Labels and measures are resized for the zoom, which changes the drawing's bounds, so one fit lands
+       * slightly off. Fit again on the next frames until the view stops moving (it settles in 2-3 passes).
+       */
       fitView() {
             if(!this.#viewer) return;
-            this.#viewer.centerAndFitSVGContent();
-            const scale = this.#viewer.panZoomInstance?.getTransform().scale;
-            if(scale > 0) this.#fitScale = scale;
-            this.#updateZoomLabel();
+            const run = ++this.#fitRun;
+            let last = null;
+            let pass = 0;
+            const fitOnce = () => {
+                  if(run !== this.#fitRun || !this.#viewer) return;
+                  this.#viewer.centerAndFitSVGContent();
+                  const t = this.#viewer.panZoomInstance?.getTransform();
+                  if(t && t.scale > 0) this.#fitScale = t.scale;
+                  this.#updateZoomLabel();
+                  pass++;
+                  const settled = t && last && Math.abs(t.scale - last.scale) <= t.scale * 0.001 && Math.abs(t.x - last.x) < 0.5 && Math.abs(t.y - last.y) < 0.5;
+                  last = t ? {scale: t.scale, x: t.x, y: t.y} : null;
+                  if(!settled && pass < 6) requestAnimationFrame(fitOnce);
+            };
+            fitOnce();
       }
 
       /** headline (overall size) and piece count; subclasses call this at the end of draw() */

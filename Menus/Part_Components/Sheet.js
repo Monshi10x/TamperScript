@@ -752,6 +752,7 @@ class Sheet extends Material {
                   this.#visualiser.setGrainDirectionField(this.#grainDirection[1]);
                   this.#visualiser.setFoldFields(this.#foldedTop[1], this.#foldedLeft[1], this.#foldedRight[1], this.#foldedBottom[1]);
                   this.#visualiser.setFoldDepth(this.#f_returnDepth[1]);//read live by the modal
+                  this.#f_foldSideContainer.dataset.cdHeading = "Folded";//heading shown in the dark modal only
                   this.#visualiser.setIsFoldedField(this.#isFolded[1]);
                   this.#visualiser.width = this.getQWHD().width;
                   this.#visualiser.height = this.getQWHD().height;
