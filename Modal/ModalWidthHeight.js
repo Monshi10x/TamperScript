@@ -29,7 +29,7 @@ class ModalWidthHeight extends Modal {
 }
 
 /**
- * Join Helper look (dark drawing + settings panel), shared by ModalSheetJoins and ModalVinylJoins.
+ * Dark visualiser look (drawing + settings panel), shared by ModalSheetJoins, ModalVinylJoins, ModalStandoffHelper2 and ModalSVG.
  * Kept in this file so every bundle that loads ModalWidthHeight has it. Styles: .tsDarkModal in Styles/Styles_Sales.css,
  * all scoped to this modal, so borrowed card fields look normal again once they're returned to the card.
  * The drawing is still a DragZoomSVG (same mouse pan/scroll zoom); its dark colours come from CSS only, so the
@@ -49,6 +49,10 @@ class ModalJoinHelper extends ModalWidthHeight {
       #fitRun = 0;
       #pieceNoun;
       #splitDrag = null;
+      #applyButton = null;
+
+      /** the main (Apply) button, or null */
+      get applyButton() {return this.#applyButton;}
 
       /** the drawing area: put the DragZoomSVG in here */
       get stageElement() {return this.#stage;}
@@ -86,10 +90,11 @@ class ModalJoinHelper extends ModalWidthHeight {
       }
 
       /**
-       * @param {{path?: string, context?: string, pieceNoun?: string, note?: string}} [options]
-       * path: small text above the title; context: top right label; pieceNoun: what the drawn numbers count ("sheet", "panel")
+       * @param {{path?: string, context?: string, pieceNoun?: string, note?: string, applyText?: string|null, onApply?: Function, closeText?: string}} [options]
+       * path: small text above the title; context: top right label; pieceNoun: what the drawn numbers count ("sheet", "panel");
+       * applyText: the main button (null = no main button); onApply: what it does (default: the modal's callback)
        */
-      constructor(headerText, incrementAmount, callback, {path = "Quick Price", context = "", pieceNoun = "panel", note = ""} = {}) {
+      constructor(headerText, incrementAmount, callback, {path = "Quick Price", context = "", pieceNoun = "panel", note = "", applyText = "Apply layout \u2192", onApply = null, closeText = "Close"} = {}) {
             super(headerText, incrementAmount, callback);
             this.#pieceNoun = pieceNoun;
 
@@ -173,12 +178,16 @@ class ModalJoinHelper extends ModalWidthHeight {
             make("h2", null, this.#inspector, "Settings");
             this.#applyArea = make("div", "cd-applyarea", this.#inspector);
             const actions = make("div", "cd-actions", this.#applyArea);
-            const closeAction = make("button", "cd-button", actions, "Close");
+            const closeAction = make("button", "cd-button", actions, closeText);
             closeAction.type = "button";
             closeAction.addEventListener("click", () => this.hide());
-            const applyAction = make("button", "cd-button cd-apply", actions, "Apply layout \u2192");
-            applyAction.type = "button";
-            applyAction.addEventListener("click", () => this.callback());
+            if(applyText != null) {
+                  this.#applyButton = make("button", "cd-button cd-apply", actions, applyText);
+                  this.#applyButton.type = "button";
+                  this.#applyButton.addEventListener("click", () => onApply ? onApply() : this.callback());
+            } else {
+                  actions.classList.add("cd-single");
+            }
             this.#note = make("div", "cd-note", this.#applyArea, note);
       }
 
@@ -287,10 +296,10 @@ class ModalJoinHelper extends ModalWidthHeight {
             fitOnce();
       }
 
-      /** headline (overall size) and piece count; subclasses call this at the end of draw() */
-      updateSummary(pieceCount) {
+      /** headline (overall size, mm) and piece count; subclasses call this at the end of draw(). The size defaults to the Width/Height fields. */
+      updateSummary(pieceCount, {width = this.width, height = this.height} = {}) {
             const format = (value) => Number.isFinite(value) ? String(roundNumber(value, 2)) : "-";
-            setTextIfChanged(this.#measure, format(this.width) + " \u00d7 " + format(this.height));
+            setTextIfChanged(this.#measure, format(width) + " \u00d7 " + format(height));
             const count = Math.max(0, pieceCount | 0);
             setTextIfChanged(this.#pill, count + " " + this.#pieceNoun + (count === 1 ? "" : "s"));
       }

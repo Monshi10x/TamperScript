@@ -1,4 +1,4 @@
-class ModalStandoffHelper2 extends ModalWidthHeight {
+class ModalStandoffHelper2 extends ModalJoinHelper {
 
       #ID = "ModalSheetJoins2 " + generateUniqueID();
       #dragZoomSVG;
@@ -77,17 +77,25 @@ class ModalStandoffHelper2 extends ModalWidthHeight {
       /*override*/get shouldShowOnCreation() {return false;};
 
       constructor(headerText, incrementAmount, callback, sheetClass) {
-            super(headerText, incrementAmount, callback);
+            const isEyelets = /eyelet/i.test(headerText || "");
+            super(headerText, incrementAmount, callback, {
+                  path: "Quick Price / Finishing",
+                  context: isEyelets ? "Eyelet layout" : "Stand-off layout",
+                  pieceNoun: isEyelets ? "eyelet" : "stand-off",
+                  note: "Changes here update the Finishing card as you make them."
+            });
 
             this.sheetClass = sheetClass;
 
             setFieldDisabled(true, this.widthField[1], this.widthField[0]);
             setFieldDisabled(true, this.heightField[1], this.heightField[0]);
 
-            this.#containerBeforeCanvas = createDivStyle5(null, "Borrowed Fields", this.getBodyElement())[1];
+            //the Finishing card's own fields are borrowed into here while the modal is open
+            this.#containerBeforeCanvas = this.addInspectorSection(isEyelets ? "Eyelets" : "Stand-offs");
+            this.#containerBeforeCanvas.classList.add("cd-borrowed");
             this.borrowFieldsContainer = this.#containerBeforeCanvas;
 
-            this.#dragZoomSVG = new DragZoomSVG(/*this.container.getBoundingClientRect().width*/"calc(100%)", "500px", '<?xml version="1.0" encoding="UTF-8"?><svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" width="1243.89mm" height="988.13mm" viewBox="0 0 3526 2801"></svg>', this.getBodyElement(),
+            this.#dragZoomSVG = new DragZoomSVG("100%", "100%", '<?xml version="1.0" encoding="UTF-8"?><svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" width="1243.89mm" height="988.13mm" viewBox="0 0 3526 2801"></svg>', this.stageElement,
                   {
                         convertShapesToPaths: true,
                         splitCompoundPaths: false,
@@ -97,11 +105,13 @@ class ModalStandoffHelper2 extends ModalWidthHeight {
                         defaultFontSize: 12
                   });
             this.#dragZoomSVG.onTransform = () => {this.draw();};
+            this.attachViewer(this.#dragZoomSVG);
 
-            this.#containerAfterCanvas = createDivStyle5(null, "View Settings", this.getBodyElement())[1];
-
-            this.#gapBetweenXField = createInput_Infield("gapBetweenX", this.#gapBetweenX, null, () => {this.#gapBetweenX = zeroIfNaNNullBlank(this.#gapBetweenXField[1].value); this.UpdateFromFields();}, this.#containerAfterCanvas, true, 10);
-            this.#gapBetweenYField = createInput_Infield("gapBetweenY", this.#gapBetweenY, null, () => {this.#gapBetweenY = zeroIfNaNNullBlank(this.#gapBetweenYField[1].value); this.UpdateFromFields();}, this.#containerAfterCanvas, true, 10);
+            //drawing only: spreads the drawn panels apart, doesn't change the sizes
+            this.#containerAfterCanvas = this.addInspectorSection("Panel gaps (drawing only)");
+            this.#containerAfterCanvas.classList.add("cd-grid2");
+            this.#gapBetweenXField = this.createNumberField("Horizontal (X)", this.#gapBetweenX, () => {this.#gapBetweenX = zeroIfNaNNullBlank(this.#gapBetweenXField[1].value); this.UpdateFromFields();}, this.#containerAfterCanvas, {step: 10});
+            this.#gapBetweenYField = this.createNumberField("Vertical (Y)", this.#gapBetweenY, () => {this.#gapBetweenY = zeroIfNaNNullBlank(this.#gapBetweenYField[1].value); this.UpdateFromFields();}, this.#containerAfterCanvas, {step: 10});
       }
 
 
@@ -113,7 +123,7 @@ class ModalStandoffHelper2 extends ModalWidthHeight {
 
             if(this.#dragZoomSVG) {
                   setTimeout(() => {
-                        this.#dragZoomSVG.centerAndFitSVGContent();
+                        this.fitView();
                   }, 1);
             }
       }
@@ -193,7 +203,6 @@ class ModalStandoffHelper2 extends ModalWidthHeight {
             let sheetNumber = 1;
 
             this.#totalNumber = 0;
-            console.log(this.#sizeArrays);
             for(let i = 0; i < this.#sizeArrays.length; i++) {//per parent subscriptions matrix (i.e. Sheet or Size Matrix)
                   for(let j = 0; j < this.#sizeArrays[i].length; j++) {//per sheet subscription matrix
                         let matrixSize = this.#sizeArrays[i][j];
@@ -338,6 +347,7 @@ class ModalStandoffHelper2 extends ModalWidthHeight {
                         yo += this.#distanceBetweenParentDraws;
                   }
             }
+            this.updateSummary(this.#totalNumber);
       }
 
       hide() {

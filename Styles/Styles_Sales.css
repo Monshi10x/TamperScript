@@ -755,9 +755,21 @@
     .tsDarkModal .cd-stage > .svgContainerDiv { position: absolute; inset: 0; width: auto !important; height: auto !important; float: none !important; }
     .tsDarkModal .cd-stage svg { background-color: transparent !important; }
     /* drawing colours on the dark plot (modal only) */
-    .tsDarkModal .cd-stage [data-tsvg-measurement] line { stroke: #c8c8cd; }
-    .tsDarkModal .cd-stage [data-tsvg-measurement] path, .tsDarkModal .cd-stage [data-tsvg-measurement] text { fill: #e2e2e6; }
-    .tsDarkModal .cd-stage [data-tsvg-reference] { stroke: #d0d0d3; }
+    .tsDarkModal:not(.cd-lightstage) .cd-stage [data-tsvg-measurement] line { stroke: #c8c8cd; }
+    .tsDarkModal:not(.cd-lightstage) .cd-stage [data-tsvg-measurement] path, .tsDarkModal:not(.cd-lightstage) .cd-stage [data-tsvg-measurement] text { fill: #e2e2e6; }
+    .tsDarkModal:not(.cd-lightstage) .cd-stage [data-tsvg-reference] { stroke: #d0d0d3; }
+    /* SVG viewer (ModalSVG): artwork is usually black, so its drawing sits on a light plot; the tools float over its top left */
+    .tsDarkModal.cd-lightstage .cd-stage { background: #f3f3f4; }
+    .tsDarkModal .cd-svgworkspace { position: absolute; inset: 0; }
+    .tsDarkModal .cd-svgworkspace > .svgContainerDiv { width: 100% !important; height: 100% !important; float: none !important; }
+    .tsDarkModal .cd-tools { position: absolute; top: 10px; left: 10px; z-index: 2; display: flex; flex-direction: column; gap: 4px; padding: 5px;
+      background: rgba(23,23,25,.94); border: 1px solid var(--cd-border); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+    .tsDarkModal .cd-tools:empty { display: none; }
+    .tsDarkModal .cd-tool { width: 38px; height: 38px; padding: 0; margin: 0; display: grid; place-items: center; cursor: pointer;
+      background: transparent; border: 1px solid transparent; border-radius: 7px; }
+    .tsDarkModal .cd-tool img { width: 22px; height: 24px; object-fit: contain; pointer-events: none; }
+    .tsDarkModal .cd-tool:hover { background: #2a2a2e; }
+    .tsDarkModal .cd-tool[data-active] { background: var(--cd-primary); border-color: var(--cd-primary-border); }
     .tsDarkModal .cd-canvasbottom { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 10px;
       padding: 9px 10px; background: var(--cd-paper); border-top: 1px solid var(--cd-border); }
     .tsDarkModal .cd-hint { display: flex; align-items: center; gap: 6px; color: var(--cd-muted); font-size: 12px; }
@@ -805,6 +817,11 @@
     .tsDarkModal .cd-check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #fff; cursor: pointer; margin-top: 6px; }
     .tsDarkModal .cd-applyarea { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--cd-border); display: grid; gap: 8px; }
     .tsDarkModal .cd-actions { display: grid; grid-template-columns: 1fr 1.75fr; gap: 8px; }
+    .tsDarkModal .cd-actions.cd-single { grid-template-columns: 1fr; }
+    .tsDarkModal .cd-span2 { grid-column: 1 / -1; }
+    .tsDarkModal .cd-checks { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 2px 12px; }
+    .tsDarkModal .cd-subtle { color: var(--cd-muted); font-size: 12px; line-height: 1.4; }
+    .tsDarkModal .cd-num input[readonly] { background: transparent; border-style: dashed; }
     .tsDarkModal .cd-actions button { min-height: 38px; font-size: 13px; }
     .tsDarkModal .cd-actions .cd-apply { border-color: var(--cd-primary-border); background: var(--cd-primary); color: #fff;
       box-shadow: inset 0 1px 2px rgba(255,255,255,.22), 0 2px 4px rgba(0,0,0,.24), 0 4px 8px rgba(0,0,0,.15); }

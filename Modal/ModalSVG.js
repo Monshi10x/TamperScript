@@ -1,4 +1,4 @@
-class ModalSVG extends Modal {
+class ModalSVG extends ModalJoinHelper {
       #ID = "ModalSVG " + generateUniqueID();
       #dragZoomSVG;
       #borrowedFields = [];
@@ -20,7 +20,6 @@ class ModalSVG extends Modal {
       #gapBetweenY = 0;
       #gapBetweenYField;
 
-      #containerBeforeCanvas;
 
       #statsContainer;
       #totalPathLength;
@@ -37,7 +36,6 @@ class ModalSVG extends Modal {
       #svgText;
       #showPoints;
       #f_saveSVG;
-      #f_cancelSave;
       #svgScale = 1;
       #svgScaleField;
       #svgBaseSize;
@@ -94,19 +92,33 @@ class ModalSVG extends Modal {
             delete dragZoomOptions.hideSelectionTool;
             delete dragZoomOptions.hideDeleteTool;
 
-            super(headerText, incrementAmount, callback);
+            //only the SVG Cut File card's own visualiser saves back; part previews and View Pounce are view only
+            const savesToCard = typeof SVGCutfile !== "undefined" && callerObject instanceof SVGCutfile;
+            super(headerText, incrementAmount, callback, {
+                  path: savesToCard ? "Quick Price / SVG Cut File" : "Quick Price / SVG",
+                  context: "SVG viewer",
+                  pieceNoun: "shape",
+                  note: savesToCard ? "Save Changes writes the scale and drawn shapes back to the SVG Cut File card." : "",
+                  applyText: savesToCard ? "Save changes →" : null,
+                  onApply: () => this.#saveChanges(callerObject),
+                  closeText: savesToCard ? "Cancel" : "Close"
+            });
             this.#svgText = svgText;
+            this.container.classList.add("cd-lightstage");
+            //not a size entry modal: the overall size is in the headline
+            this.#widthShouldBeFocusFix();
 
-            this.#containerBeforeCanvas = createDivStyle5(null, "Borrowed Fields", this.getBodyElement())[1];
+            //drawing, with the tools floating over its top left corner
             this.#svgWorkspaceContainer = document.createElement("div");
-            this.#svgWorkspaceContainer.style = "display:flex;align-items:stretch;justify-content:flex-start;gap:8px;width:100%;height:500px;";
-            this.getBodyElement().appendChild(this.#svgWorkspaceContainer);
+            this.#svgWorkspaceContainer.className = "cd-svgworkspace";
+            this.stageElement.appendChild(this.#svgWorkspaceContainer);
 
             this.#toolColumnContainer = document.createElement("div");
-            this.#toolColumnContainer.style = "display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;width:68px;min-width:68px;padding:4px 0px;";
+            this.#toolColumnContainer.className = "cd-tools";
             this.#svgWorkspaceContainer.appendChild(this.#toolColumnContainer);
 
-            this.#dragZoomSVG = new DragZoomSVG("calc(100% - 76px)", "100%", svgText, this.#svgWorkspaceContainer, dragZoomOptions);
+            this.#dragZoomSVG = new DragZoomSVG("100%", "100%", svgText, this.#svgWorkspaceContainer, dragZoomOptions);
+            this.attachViewer(this.#dragZoomSVG);
             this.#dragZoomSVG.onMouseUpdate = this.onMouseUpdate;
             this.#contextMenuRef = (event) => this.handleContextMenu(event);
             this.#keyDownRef = (event) => this.handleKeyDown(event);
@@ -119,65 +131,86 @@ class ModalSVG extends Modal {
             this.cacheOriginalBounds();
             this.applyOriginalBoundsToSvgElement(this.#dragZoomSVG.svg);
 
-            this.#statsContainer = createDivStyle5(null, "Stats", this.getBodyElement())[1];
-            this.#totalPathLength = createInput_Infield("Total Paths Length", this.#dragZoomSVG.totalPathLengths, null, () => { }, this.#statsContainer, false, 1, {postfix: "mm"});
-            this.#totalShapeAreas = createInput_Infield("Total Shape Areas", null, null, () => { }, this.#statsContainer, false, 1, {postfix: "m2"});
-            this.#totalBoundingRectAreas = createInput_Infield("Total Bounding Rect Areas", null, null, () => { }, this.#statsContainer, false, 1, {postfix: "m2"});
+            this.#statsContainer = this.addInspectorSection("Stats");
+            this.#statsContainer.classList.add("cd-grid2");
+            const statField = (label, value, unit) => {
+                  const field = this.createNumberField(label, value ?? "", () => { }, this.#statsContainer, {unit});
+                  field[1].type = "text";
+                  field[1].readOnly = true;
+                  return field;
+            };
+            this.#totalPathLength = statField("Total path length", roundNumber(this.#dragZoomSVG.totalPathLengths, 1), "mm");
+            this.#totalPathLength[0].classList.add("cd-span2");
+            this.#totalShapeAreas = statField("Shape areas", null, "m²");
+            this.#totalBoundingRectAreas = statField("Bounding rect areas", null, "m²");
 
-            this.#viewSettingsContainer = createDivStyle5(null, "View Settings", this.getBodyElement())[1];
+            this.#viewSettingsContainer = this.addInspectorSection("Show");
+            this.#viewSettingsContainer.classList.add("cd-checks");
+            const checkField = (label, checked, onChange) => this.createCheckField(label, checked, onChange, this.#viewSettingsContainer);
 
             let overallMeasureToggle = new Toggle(() => {this.showOverallMeasures();}, () => {this.hideOverallMeasures();});
-            this.#showOverallMeasures = createCheckbox_Infield("Show Overall Measures", true, "width:250px;", () => {
+            this.#showOverallMeasures = checkField("Overall measures", true, () => {
                   overallMeasureToggle.toggle();
-            }, this.#viewSettingsContainer);
+            });
             this.showOverallMeasures();
 
 
             let measureToggle = new Toggle(() => {this.hideElementMeasures();}, () => {this.showElementMeasures();});
-            this.#showIndividualMeasures = createCheckbox_Infield("Show Individual Measures", false, "width:250px;", () => {
+            this.#showIndividualMeasures = checkField("Individual measures", false, () => {
                   measureToggle.toggle();
-            }, this.#viewSettingsContainer);
+            });
 
             let areaToggle = new Toggle(() => {this.hidePartAreas();}, () => {this.showPartAreas();});
-            this.#showIndividualAreas = createCheckbox_Infield("Show Individual Areas", false, "width:250px;", () => {
+            this.#showIndividualAreas = checkField("Individual areas", false, () => {
                   areaToggle.toggle();
-            }, this.#viewSettingsContainer);
+            });
 
             let shapeAreaToggle = new Toggle(() => {this.hideShapeAreas();}, () => {this.showShapeAreas();});
-            this.#showShapeAreas = createCheckbox_Infield("Show Shape Areas", false, "width:250px;", () => {
+            this.#showShapeAreas = checkField("Shape areas", false, () => {
                   shapeAreaToggle.toggle();
-            }, this.#viewSettingsContainer);
+            });
 
             let shapeAreaPolygonToggle = new Toggle(() => {this.hideShapeAreaPolygons();}, () => {this.showShapeAreaPolygons();});
-            this.#showShapeAreaPolygons = createCheckbox_Infield("Show Shape Area Polygons", false, "width:250px;", () => {
+            this.#showShapeAreaPolygons = checkField("Shape area polygons", false, () => {
                   shapeAreaPolygonToggle.toggle();
-            }, this.#viewSettingsContainer);
+            });
 
             let shapeBoundingRectToggle = new Toggle(() => {this.hideShapeBoundingRect();}, () => {this.showShapeBoundingRect();});
-            this.#showShapeBoundingRect = createCheckbox_Infield("Show Shape Bounding Rect", false, "width:250px;", () => {
+            this.#showShapeBoundingRect = checkField("Shape bounding rects", false, () => {
                   shapeBoundingRectToggle.toggle();
-            }, this.#viewSettingsContainer);
+            });
 
             let pointsToggle = new Toggle(() => {this.hideElementPoints();}, () => {this.showElementPoints();});
-            this.#showPoints = createCheckbox_Infield("Show Points", false, "width:250px;", () => {
+            this.#showPoints = checkField("Points", false, () => {
                   pointsToggle.toggle();
-            }, this.#viewSettingsContainer);
+            });
 
-            this.#controlsContainer = createDivStyle5(null, "Controls", this.getBodyElement())[1];
             if(!controlOptions.hideScaleControl) {
-                  this.#svgScaleField = createInput_Infield("SVG Scale", this.#svgScale, "width:250px;", () => {
+                  this.#controlsContainer = this.addInspectorSection("Scale");
+                  this.#controlsContainer.classList.add("cd-grid2");
+                  this.#svgScaleField = this.createNumberField("SVG scale", this.#svgScale, () => {
                         this.updateSvgScaleFromField();
-                  }, this.#controlsContainer, false, 0.1);
+                  }, this.#controlsContainer, {unit: "", step: 0.1});
+                  this.#svgScaleField[0].classList.add("cd-span2");
 
-                  this.#widthShouldBeField = createInput_Infield("Width Should Be", null, "width:250px;", () => {
+                  this.#widthShouldBeField = this.createNumberField("Width should be", "", () => {
                         this.updateCalculatedScaleFields();
-                  }, this.#controlsContainer, false, null);
-                  this.#heightShouldBeField = createInput_Infield("Height Should Be", null, "width:250px;", () => {
+                  }, this.#controlsContainer);
+                  this.#heightShouldBeField = this.createNumberField("Height should be", "", () => {
                         this.updateCalculatedScaleFields();
-                  }, this.#controlsContainer, false, null);
+                  }, this.#controlsContainer);
+                  for(const field of [this.#widthShouldBeField, this.#heightShouldBeField]) field[1].addEventListener("input", () => this.updateCalculatedScaleFields());
 
-                  this.#calculatedScaleText = createText("Calculated Scale: --", "width:250px;margin:5px 0px;", this.#controlsContainer);
-                  this.#applyCalculatedScaleButton = createButton("Apply Calculated Scale", "width:250px;", () => {
+                  this.#calculatedScaleText = document.createElement("p");
+                  this.#calculatedScaleText.className = "cd-subtle cd-span2";
+                  this.#calculatedScaleText.innerText = "Calculated Scale: --";
+                  this.#controlsContainer.appendChild(this.#calculatedScaleText);
+                  this.#applyCalculatedScaleButton = document.createElement("button");
+                  this.#applyCalculatedScaleButton.type = "button";
+                  this.#applyCalculatedScaleButton.className = "cd-button cd-span2";
+                  this.#applyCalculatedScaleButton.textContent = "Apply calculated scale";
+                  this.#controlsContainer.appendChild(this.#applyCalculatedScaleButton);
+                  this.#applyCalculatedScaleButton.addEventListener("click", () => {
                         if(!Number.isFinite(this.#calculatedScaleValue)) return;
                         if(this.#svgScaleField?.[1]) {
                               this.#isUpdatingSvgScale = true;
@@ -185,7 +218,7 @@ class ModalSVG extends Modal {
                               this.#isUpdatingSvgScale = false;
                               this.updateSvgScaleFromField();
                         }
-                  }, this.#controlsContainer);
+                  });
             }
 
             let deleteTool;
@@ -195,51 +228,77 @@ class ModalSVG extends Modal {
             let grabTool;
 
             if(!controlOptions.hideSelectionTool) {
-                  selectionTool = createIconButton(GM_getResourceURL("Icon_Select"), null, "width:60px;height:50px;background-color:" + COLOUR.DarkGrey + ";margin:0px auto;", () => {
+                  selectionTool = this.#toolButton(GM_getResourceURL("Icon_Select"), "Select", () => {
                         this.toggleTool("Selection Tool");
-                  }, this.#toolColumnContainer, true);
+                  });
                   this.#selectionToolButton = selectionTool;
             }
 
             if(!controlOptions.hideDeleteTool) {
-                  deleteTool = createIconButton(GM_getResourceURL("Icon_Bin2"), null, "width:60px;height:50px;background-color:" + COLOUR.DarkGrey + ";margin:0px auto;", () => {
+                  deleteTool = this.#toolButton(GM_getResourceURL("Icon_Bin2"), "Delete", () => {
                         this.toggleTool("Delete Tool");
-                  }, this.#toolColumnContainer, true);
+                  });
                   this.#deleteToolButton = deleteTool;
             }
 
-            rectangleTool = createIconButton(GM_getResourceURL("Icon_AddRectangle"), null, "width:60px;height:50px;background-color:" + COLOUR.DarkGrey + ";margin:0px auto;", () => {
+            rectangleTool = this.#toolButton(GM_getResourceURL("Icon_AddRectangle"), "Draw rectangle", () => {
                   this.toggleTool("Rectangle Tool");
-            }, this.#toolColumnContainer, true);
+            });
             this.#rectangleToolButton = rectangleTool;
 
-            circleTool = createIconButton(GM_getResourceURL("Icon_AddCircle"), null, "width:60px;height:50px;background-color:" + COLOUR.DarkGrey + ";margin:0px auto;", () => {
+            circleTool = this.#toolButton(GM_getResourceURL("Icon_AddCircle"), "Draw circle", () => {
                   this.toggleTool("Circle Tool");
-            }, this.#toolColumnContainer, true);
+            });
             this.#circleToolButton = circleTool;
 
-            grabTool = createIconButton(GM_getResourceURL("Icon_Grab"), null, "width:60px;height:50px;background-color:" + COLOUR.DarkGrey + ";margin:0px auto;", () => {
+            grabTool = this.#toolButton(GM_getResourceURL("Icon_Grab"), "Move shape", () => {
                   this.toggleTool("Grab Tool");
-            }, this.#toolColumnContainer, true);
+            });
             this.#grabToolButton = grabTool;
 
             this.loadPathArea();
             this.loadBoundingRectAreas();
 
-            ///Save Changes
-            this.#f_saveSVG = createButton("Save Changes", "", () => {
-                  if(callerObject instanceof SVGCutfile) {
-                        callerObject.svgFile = this.buildExportSvgMarkup();
-                        callerObject.onFileChange();
-                  }
-                  this.hide();
-            }, null);
-            this.#f_cancelSave = createButton("Cancel Changes", "", () => {this.hide();}, null);
-
-            this.addFooterElement(this.#f_saveSVG);
-            this.addFooterElement(this.#f_cancelSave);
+            this.#f_saveSVG = this.applyButton;//pulses while the scale isn't 1 (updateSavePulse)
             this.applySavedControlSettings();
             this.scheduleInitialFitToSvgBounds();
+      }
+
+      #saveChanges(callerObject) {
+            if(typeof SVGCutfile !== "undefined" && callerObject instanceof SVGCutfile) {
+                  callerObject.svgFile = this.buildExportSvgMarkup();
+                  callerObject.onFileChange();
+            }
+            this.hide();
+      }
+
+      /** the inherited Width field takes the focus when the modal is built; this modal doesn't use it */
+      #widthShouldBeFocusFix() {
+            if(document.activeElement === this.widthField?.[1]) this.widthField[1].blur();
+      }
+
+      /** a dark tool button for the floating toolbar (the icons are white/blue, drawn for a dark background) */
+      #toolButton(iconUrl, label, onClick) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "cd-tool";
+            button.title = label;
+            button.setAttribute("aria-label", label);
+            const image = document.createElement("img");
+            image.src = iconUrl;
+            image.alt = "";
+            button.appendChild(image);
+            button.addEventListener("click", onClick);
+            this.#toolColumnContainer.appendChild(button);
+            return button;
+      }
+
+      /** headline: the artwork's overall size and number of shapes */
+      #updateSvgSummary() {
+            const bounds = this.getOverallSvgBounds();
+            const valid = bounds && bounds.width > 0 && bounds.height > 0;
+            const shapes = this.#dragZoomSVG?.svgG?.querySelectorAll(".outerPath").length || 0;
+            this.updateSummary(shapes, {width: valid ? svg_pixelToMM(bounds.width) : NaN, height: valid ? svg_pixelToMM(bounds.height) : NaN});
       }
 
       async loadPathArea() {
@@ -254,7 +313,7 @@ class ModalSVG extends Modal {
             let totalArea = await this.#dragZoomSVG.getTotalPathArea_m2();
             this.#isLoadingShapeAreas = false;
             console.log("Shape area worker finished.");
-            $(this.#totalShapeAreas[1]).val(totalArea).change();
+            $(this.#totalShapeAreas[1]).val(Number.isFinite(totalArea) ? roundNumber(totalArea, 4) : totalArea).change();
             loader.Delete();
             if(this.#pendingShapeAreaPolygonRender || this.#showShapeAreaPolygons?.[1]?.checked) {
                   this.#pendingShapeAreaPolygonRender = false;
@@ -265,7 +324,7 @@ class ModalSVG extends Modal {
       loadBoundingRectAreas() {
             let loader = new Loader(this.#totalBoundingRectAreas[0]);
             let totalArea = this.#dragZoomSVG.getTotalBoundingRectAreas_m2();
-            $(this.#totalBoundingRectAreas[1]).val(totalArea).change();
+            $(this.#totalBoundingRectAreas[1]).val(Number.isFinite(totalArea) ? roundNumber(totalArea, 4) : totalArea).change();
             loader.Delete();
       }
 
@@ -779,7 +838,7 @@ class ModalSVG extends Modal {
 
             buttons.forEach((entry) => {
                   if(!entry.button) return;
-                  entry.button.style.borderColor = this.currentTool === entry.tool ? "red" : COLOUR.DarkGrey;
+                  entry.button.toggleAttribute("data-active", this.currentTool === entry.tool);
             });
       }
 
@@ -1603,7 +1662,7 @@ class ModalSVG extends Modal {
       refreshMeasurements() {
             this.#dragZoomSVG.syncScaleFromTransform();
             if(this.#totalPathLength) {
-                  $(this.#totalPathLength[1]).val(this.#dragZoomSVG.totalPathLengths).change();
+                  $(this.#totalPathLength[1]).val(roundNumber(this.#dragZoomSVG.totalPathLengths, 1)).change();
             }
 
             let groupsToRemove = ["overallMeasures", "itemMeasures", "shapeAreas", "shapeAreaPolygons", "partAreas", "shapeBoundingRects", "itemPoints"];
@@ -1623,11 +1682,12 @@ class ModalSVG extends Modal {
             if(this.#showShapeBoundingRect?.[1]?.checked) this.showShapeBoundingRect();
             if(this.#showPoints?.[1]?.checked) this.showElementPoints();
             this.#dragZoomSVG.syncScaleFromTransform();
+            this.#updateSvgSummary();
       }
 
       fitToSvgBounds() {
             if(!this.#dragZoomSVG?.svg) return;
-            this.#dragZoomSVG.centerAndFitSVGContent(this.#dragZoomSVG.svg, this.#dragZoomSVG.svgG, this.#dragZoomSVG.panZoomInstance);
+            this.fitView();
       }
 
       scheduleInitialFitToSvgBounds() {
