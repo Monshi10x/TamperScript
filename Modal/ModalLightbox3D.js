@@ -49,6 +49,8 @@ class ModalLightbox3D extends ModalJoinHelper {
       /** how far mitred lengths come out from their corners, as a share of that; more on a box over #MITRE_BOX_MM, so the gaps still show */
       static #MITRE_APART = 0.15;
       static #MITRE_BOX_MM = 1500;
+      /** a Wago's base above the panel */
+      static #WAGO_BASE = 1;
 
       #spec;
       #build;
@@ -226,26 +228,61 @@ class ModalLightbox3D extends ModalJoinHelper {
             loop();
       }
 
-      /** a dim studio with bright strip lights for the glossy aluminium to reflect */
+      /**
+       * What the glossy parts reflect, as a cubemap: a workshop with rows of tube lights, an open roller door and dark racking. It's never
+       * seen itself. Drawn as if from the middle of the room; #reflective() corrects it for where on the box you're looking.
+       */
       #makeReflections() {
-            const THREE = this.#THREE, studio = new THREE.Scene();
-            const add = (geometry, colour, brightness, position) => {
-                  const material = new THREE.MeshBasicMaterial({color: new THREE.Color(colour).multiplyScalar(brightness), side: THREE.DoubleSide});
-                  const mesh = new THREE.Mesh(geometry, material);
+            const THREE = this.#THREE, room = new THREE.Scene();
+            const add = (size, colour, brightness, position) => {
+                  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({color: new THREE.Color(colour).multiplyScalar(brightness)}));
                   mesh.position.set(...position);
-                  mesh.lookAt(0, 0, 0);
-                  studio.add(mesh);
+                  room.add(mesh);
             };
-            add(new THREE.SphereGeometry(20, 24, 16), "#6d747e", 0.55, [0, 0, 0.001]);
-            add(new THREE.PlaneGeometry(14, 5), "#ffffff", 2.2, [0, 11, 5]);
-            add(new THREE.PlaneGeometry(3, 14), "#ffffff", 2, [-11, 2, 6]);
-            add(new THREE.PlaneGeometry(3, 14), "#eef4ff", 1.6, [11, 2, 4]);
-            add(new THREE.PlaneGeometry(12, 3), "#ffffff", 1.6, [0, 4, -12]);
+            const shell = (size, colour, brightness, position) => add(size, colour, brightness, position);
+            shell([20, 0.2, 20], "#6b6a67", 0.55, [0, -10, 0]);//floor
+            shell([20, 0.2, 20], "#8a9098", 0.4, [0, 10, 0]);
+            [[0, -10], [0, 10]].forEach(([x, z]) => {
+                  shell([20, 12, 0.2], "#aab0b8", 0.75, [x, 4, z]);
+                  shell([20, 8, 0.2], "#70777f", 0.6, [x, -6, z]);//darker up to bench height
+            });
+            [[-10, 0], [10, 0]].forEach(([x, z]) => {
+                  shell([0.2, 12, 20], "#aab0b8", 0.7, [x, 4, z]);
+                  shell([0.2, 8, 20], "#70777f", 0.55, [x, -6, z]);
+            });
+            //tube lights in rows, front to back
+            [-7.5, -2.5, 2.5, 7.5].forEach(x => [-6.5, 0, 6.5].forEach(z => add([0.7, 0.15, 5], "#ffffff", 7, [x, 9.3, z])));
+            add([0.15, 11, 8], "#f4f8ff", 3, [-9.7, -4, 3]);//the roller door
+            add([9, 3, 0.15], "#eaf2ff", 2.2, [2, 6, 9.7]);//high windows
+            add([8, 3, 0.15], "#eaf2ff", 2, [-3, 6, -9.7]);
+            //racking and a bench
+            add([0.6, 12, 6], "#2c3036", 1, [9.4, -3.5, -5]);
+            add([5, 9, 0.6], "#33373d", 1, [-6, -5, 9.4]);
+            add([7, 4, 0.8], "#3a3632", 1, [4, -8, -9.2]);
             const generator = new THREE.PMREMGenerator(this.#renderer);
-            const target = generator.fromScene(studio, 0.02);
+            const target = generator.fromScene(room, 0);
             generator.dispose();
-            this.#clear(studio);
+            this.#clear(room);
             return target;
+      }
+
+      /**
+       * A reflection map is normally treated as infinitely far away, so a flat sheet reflects one flat tone. This finds where each
+       * reflection really hits the workshop's walls, so its lights run across the sheet and slide as the view turns.
+       */
+      #reflective(material) {
+            const {width, height} = this.#spec, half = Math.max(width, height) * 0.75 + 1200;
+            material.onBeforeCompile = (shader) => {
+                  shader.uniforms.roomHalf = {value: half};
+                  const chunk = this.#THREE.ShaderChunk.envmap_physical_pars_fragment, line = "reflectVec = inverseTransformDirection( reflectVec, viewMatrix );";
+                  if(!chunk.includes(line)) return;//another version of three.js: the plain map still works
+                  shader.fragmentShader = "uniform float roomHalf;\n" + shader.fragmentShader.replace("#include <envmap_physical_pars_fragment>", chunk.replace(line, line + `
+                        vec3 spot = clamp( cameraPosition + inverseTransformDirection( - vViewPosition, viewMatrix ) * length( vViewPosition ), - roomHalf * 0.95, roomHalf * 0.95 );
+                        vec3 ray = reflectVec + vec3( 0.00001 );
+                        vec3 toWalls = ( sign( ray ) * roomHalf - spot ) / ray;
+                        reflectVec = normalize( spot + ray * min( min( toWalls.x, toWalls.y ), toWalls.z ) );`));
+            };
+            return material;
       }
 
       // ----- settings panel -----
@@ -384,7 +421,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             } else lines.push(["Transformers", "None matches, so the groups aren't fed"]);
             lines.push(["LED leads", LEDWiringPlan.LEAD_MM + " mm, red and white 20 AWG"], ["16 AWG", "About " + f(cableMetres) + " m of pair, for the feeds" + (cut || rings < groups.length ? " and links" : "")]);
             if(rings) lines.push(["Strings", "Start and end meet at the bottom centre" + (cut ? ", top cut and re-linked (odd rows)" : ", no cuts (even rows)")]);
-            lines.push(["Wagos", [...wagoCounts].map(([ways, count]) => count + " x " + (ways === 1 ? "inline" : ways + "-way")).join(", ")]);
+            lines.push(["Wagos", [...wagoCounts].map(([ways, count]) => count + " x " + (ways === 1 ? "inline" : ways + "-way") + " (" + LEDWiringPlan.WAGO[ways].part + ")").join(", ")]);
             if(wiring.cheapest) lines.push(["Why these", wiring.cheapest.quantity + " x " + wiring.cheapest.name + " is the cheapest, but would split groups part way along a row"]);
             if(!this.#wiring.hasNeatGroups) lines.push(["Note", "Some groups end part way along a row: the transformers are too close to full for whole blocks"]);
             if(longLinks.extended) lines.push(["Note", longLinks.extended + " links are too long for the LED's lead (up to " + f(longLinks.length) + " mm), so they're extended with inline Wagos"]);
@@ -737,13 +774,20 @@ class ModalLightbox3D extends ModalJoinHelper {
       #addWiring(group, {side, z, isShown}) {
             const THREE = this.#THREE, plan = this.#wiring, cutX = this.#cutX;
             if(isShown("cables")) {
-                  const wires = {red: this.#newBuilder(), white: this.#newBuilder(), black: this.#newBuilder()};
-                  const run = (points, [first, second], {radius, apart, height}) => [[first, 1], [second, -1]].forEach(([colour, sign]) =>
-                        this.#addWire(wires[colour], points.map(([x, y]) => [x + sign * apart, y + sign * apart, z + height]), radius));
-                  plan.cables.filter(cable => cable.side === side).forEach(({kind, points, level = 0}) => {
-                        if(kind === "lead") run(points, ["red", "white"], {radius: 0.9, apart: 1.5, height: 2.5});
-                        else run(points, ["red", "black"], {radius: 1.4, apart: 1.9, height: kind === "loop" ? 5 : 7 + level * 4});
+                  const wires = {red: this.#newBuilder(), white: this.#newBuilder(), black: this.#newBuilder()}, copper = this.#newBuilder();
+                  plan.cables.filter(cable => cable.side === side).forEach(({kind, points, ends, level = 0, height}) => {
+                        const isLead = kind === "lead", radius = isLead ? 0.9 : 1.4, apart = isLead ? 1.5 : 1.9;
+                        const up = z + (height ?? (isLead ? 2.5 : kind === "loop" ? 5 : 7 + level * 4));
+                        ["red", isLead ? "white" : "black"].forEach((colour, polarity) => {
+                              const sign = polarity ? -1 : 1, path = points.map(([x, y]) => [x + sign * apart, y + sign * apart, up]);
+                              if(!ends) return this.#addWire(wires[colour], path, radius);
+                              const [start, end] = ends.map((end, i) => end ? this.#portRun(end, polarity, path[i ? path.length - 1 : 0], z) : null);
+                              this.#addTubeWire(wires[colour], this.#bend([...(start ? [...start.run].reverse() : []), ...path, ...(end ? end.run : [])]), radius);
+                              //the stripped ends, seen through the housing
+                              [start, end].filter(Boolean).forEach(({run, tip}) => this.#addTubeWire(copper, [run[run.length - 1], tip], radius * 0.62));
+                        });
                   });
+                  this.#addMesh(group, copper, {material: new THREE.MeshStandardMaterial({color: "#d08a5a", roughness: 0.35, metalness: 0.5, side: THREE.DoubleSide})});
                   Object.entries({red: "#d22f2f", white: "#fafafa", black: "#1d1f23"}).forEach(([name, colour]) =>
                         this.#addMesh(group, wires[name], {material: name === "white" ? new THREE.MeshBasicMaterial({color: colour, side: THREE.DoubleSide}) : new THREE.MeshStandardMaterial({color: colour, roughness: 0.5, side: THREE.DoubleSide})}));
 
@@ -775,36 +819,111 @@ class ModalLightbox3D extends ModalJoinHelper {
             if(isShown("groups")) this.#addGroupTints(group, {side, z});
       }
 
-      /** a Wago for each polarity at each joint, every way with its own lever and dark gaps between them, so the sizes can be told apart */
+      /** a wire's way into its Wago's port, from the end of its path to just inside the entry, and the tip of its bare copper */
+      #portRun({joint, way}, polarity, last, z) {
+            const {x, y, out, height} = LEDWiringPlan.port(joint, polarity, way), up = z + ModalLightbox3D.#WAGO_BASE + joint.lift + height;
+            const at = (distance) => [x + out[0] * distance, y + out[1] * distance, up];
+            const run = [at(joint.room), at(-2)], turn = run[0];
+            //over a tray: up out of it under the Wago, then round to its front
+            if(joint.trayY !== undefined && last[2] < z + 17) run.unshift([turn[0], last[1], z + 17], [turn[0], turn[1], z + 17]);
+            return {run, tip: at(-11)};
+      }
+
+      /** a round wire along a path, in one piece so its bends are smooth, stopping where the box is cut away */
+      #addTubeWire(builder, path, radius, sides = 8) {
+            const cutX = this.#cutX, unit = (vector) => {const length = Math.hypot(...vector) || 1; return vector.map(value => value / length);};
+            const minus = (a, b) => a.map((value, k) => value - b[k]), cross = ([a, b, c], [d, e, f]) => [b * f - c * e, c * d - a * f, a * e - b * d];
+            let across = null;
+            const rings = path.map((point, i) => {
+                  const along = unit(minus(path[Math.min(i + 1, path.length - 1)], path[Math.max(i - 1, 0)]));
+                  //carried on from the last ring, so the wire doesn't twist
+                  const seed = across ?? (Math.abs(along[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1]), dot = seed[0] * along[0] + seed[1] * along[1] + seed[2] * along[2];
+                  across = unit(seed.map((value, k) => value - along[k] * dot));
+                  const up = cross(along, across);
+                  return Array.from({length: sides}, (_, k) => {
+                        const cos = Math.cos(k / sides * 2 * Math.PI) * radius, sin = Math.sin(k / sides * 2 * Math.PI) * radius;
+                        return point.map((value, axis) => value + across[axis] * cos + up[axis] * sin);
+                  });
+            });
+            rings.slice(1).forEach((ring, i) => {
+                  if(path[i][0] > cutX || path[i + 1][0] > cutX) return;
+                  ring.forEach((point, k) => {
+                        const next = (k + 1) % sides, last = rings[i];
+                        builder.walls.push(...last[k], ...last[next], ...ring[next], ...last[k], ...ring[next], ...point);
+                  });
+            });
+      }
+
+      /** rounds the corners of a path [x, y, z][] */
+      #bend(points, radius = 8) {
+            const path = points.filter((point, i) => !i || Math.hypot(...point.map((value, k) => value - points[i - 1][k])) > 1.5);
+            return path.flatMap((point, i) => {
+                  if(!i || i === path.length - 1) return [point];
+                  const towards = (other) => {
+                        const length = Math.hypot(...other.map((value, k) => value - point[k])), share = Math.min(radius, length / 2) / length;
+                        return point.map((value, k) => value + (other[k] - value) * share);
+                  };
+                  const from = towards(path[i - 1]), to = towards(path[i + 1]);
+                  return [from, ...[0.2, 0.4, 0.6, 0.8].map(t => point.map((value, k) => (1 - t) ** 2 * from[k] + 2 * t * (1 - t) * value + t * t * to[k])), to];
+            });
+      }
+
+      /**
+       * A Wago of the 221 series for each polarity at each joint: a clear housing with the current bar and clamps showing through it, and an
+       * orange lever for every way, whose rounded end is over the wire entry with two arms running back round a clear window
+       */
       #addWagos(group, joints, z, hasNames) {
-            const body = this.#newBuilder(), dark = this.#newBuilder(), levers = this.#newBuilder();
-            joints.forEach(({ways, x, y, isAcross, isInTray}) => {
-                  const wide = LEDWiringPlan.wagoWidth(ways), long = ways === 1 ? 34 : 19, base = z + (isInTray ? 22 : 3);
-                  //along = the way the cables go in, across = way by way
-                  const block = (builder, along, across, height, [l, w, h]) => isAcross
-                        ? this.#addBlock(builder, [x + across, y + along, base + height], [w, l, h]) : this.#addBlock(builder, [x + along, y + across, base + height], [l, w, h]);
-                  [-1, 1].forEach(polarity => {
-                        const centre = polarity * (wide / 2 + 1.5);
-                        block(body, 0, centre, 4.5, [long, wide, 9]);
-                        block(dark, 0, centre, 9.2, [long - 2, wide - 1, 0.6]);
-                        if(ways === 1) {
-                              //inline: a wire in each end, each with its own lever
-                              [-1, 1].forEach(end => block(levers, end * 9, centre, 10.5, [11, 5, 2.4]));
-                              return;
-                        }
+            const THREE = this.#THREE, clear = this.#newBuilder(), ribs = this.#newBuilder(), levers = this.#newBuilder(), metal = this.#newBuilder(), entries = this.#newBuilder();
+            const pitch = LEDWiringPlan.WAGO_PITCH;
+            joints.forEach((joint) => {
+                  const {ways, x, y, facing: [fx, fy], lift} = joint, {width, height, depth} = LEDWiringPlan.WAGO[ways];
+                  const isInline = ways === 1, isDouble = ways === 10, columns = Math.min(5, ways), half = depth / 2, base = z + ModalLightbox3D.#WAGO_BASE + lift;
+                  [0, 1].forEach(polarity => {
+                        const centre = (polarity ? -1 : 1) * (width / 2 + 1);
+                        //v = towards the wire entries from the middle, u = way by way, h = up from the base
+                        const place = (u, v, h) => fy ? [x + centre + u, y + fy * v, base + h] : [x + fx * v, y + centre + u, base + h];
+                        //a shape seen from the side [v, h], run from u1 to u2; and a block
+                        const along = (builder, outline, u1, u2) => this.#addPrism(builder, [outline], ([v, h], t) => place(t ? u2 : u1, v, h), {caps: true});
+                        const block = (builder, [u1, u2], [v1, v2], [h1, h2]) => along(builder, [[v1, h1], [v2, h1], [v2, h2], [v1, h2]], u1, u2);
+
+                        //the top slopes down to the entries (both ends of an inline one, both decks of a 10-way)
+                        const top = (v) => height - (v > half - 5 ? (v - half + 5) * 0.42 : 0) - 0.9;
+                        const front = [[half - 5, top(0)], [half, top(half)]], back = isInline ? [[-half, top(half)], [5 - half, top(0)]] : [[-half, height - 2], [1.5 - half, top(0)]];
+                        const upper = [...back, ...front], lower = isDouble ? upper.map(([v, h]) => [v, height - h]).reverse() : [[half, 0], [-half, 0]];
+                        along(clear, [...upper, ...lower], -width / 2, width / 2);
+
+                        const lever = (u, end, isUnder) => {
+                              const w = pitch / 2 - 0.3, reach = half + 0.5, h = (v) => isUnder ? height - top(Math.abs(v)) : top(Math.abs(v));
+                              const piece = (outline) => this.#addPrism(levers, [outline], ([across, v], t) => place(u + across, end * v, h(v) + (isUnder ? -1 : 1) * (t ? 1 : -0.3)), {caps: true});
+                              //the pad's rounded end, sloping down over the entry; then its flat part, with an arm down each side of the window
+                              piece([[-w, half - 5], [-w, reach - 2], [0.4 - w, reach - 1], [1.2 - w, reach - 0.3], [0, reach], [w - 1.2, reach - 0.3], [w - 0.4, reach - 1], [w, reach - 2], [w, half - 5]]);
+                              piece([[-w, half - 14], [-w, half - 5], [w, half - 5], [w, half - 14], [w - 0.9, half - 14], [w - 0.9, half - 8.5], [0.9 - w, half - 8.5], [0.9 - w, half - 14]]);
+                        };
                         for(let way = 0; way < ways; way++) {
-                              const at = centre + (way - (ways - 1) / 2) * 5.6;
-                              block(levers, 2.5, at, 10.5, [11, 3.6, 2.4]);
-                              block(dark, -long / 2, at, 4.5, [0.8, 3.4, 3.4]);//where the wire goes in
+                              const u = isInline ? 0 : (way % 5 - (columns - 1) / 2) * pitch, isUnder = isDouble && way < 5, h = isInline ? height / 2 : isDouble ? (isUnder ? 4 : height - 4) : 3.4;
+                              (isInline ? [1, -1] : [1]).forEach(end => {
+                                    lever(u, end, isUnder);
+                                    //the funnel the wire goes into, round it
+                                    [[-2.3, -1.8, -2, 2], [1.8, 2.3, -2, 2], [-1.8, 1.8, -2.3, -1.8], [-1.8, 1.8, 1.8, 2.3]].forEach(([u1, u2, h1, h2]) =>
+                                          block(entries, [u + u1, u + u2], [end * (half - 1.5), end * (half + 0.15)], [h + h1, h + h2]));
+                                    //the spring clamp on the bare end
+                                    block(metal, [u - 1.7, u + 1.7], [end * (half - 11.5), end * (half - 7)], [h + 1, h + 1.6]);
+                              });
+                              if(way % 5) block(ribs, [u - pitch / 2 - 0.2, u - pitch / 2 + 0.2], [-half + 0.5, half - 0.4], [0.4, top(half) - 0.2]);
                         }
+                        //the tinned bar that joins them all
+                        block(metal, isInline ? [-1.8, 1.8] : [1.5 - width / 2, width / 2 - 1.5], isInline ? [3 - half + 4, half - 7] : [4.5 - half, 6 - half], isInline ? [2.2, 2.8] : [1.2, height - 2.4]);
                   });
                   if(!hasNames) return;
-                  const reach = isAcross ? long / 2 : wide + 1.5;
-                  this.#addTag(group, ways === 1 ? "inline" : ways + "-way", [x, y + reach + 9, base + 14], {width: 60, height: 13});
+                  const reach = fy ? half : width + 1;
+                  this.#addTag(group, isInline ? "inline" : ways + "-way", [x, y + reach + (fy > 0 ? joint.room : 0) + 9, base + height + 6], {width: 60, height: 13});
             });
-            this.#addMesh(group, body, {colour: "#c9ced5", isGlossy: false});
-            this.#addMesh(group, dark, {material: new this.#THREE.MeshBasicMaterial({color: "#15171a", side: this.#THREE.DoubleSide})});
-            this.#addMesh(group, levers, {colour: "#ff7a14", isGlossy: false});
+            this.#addMesh(group, metal, {material: new THREE.MeshStandardMaterial({color: "#c4c8cc", roughness: 0.3, metalness: 0.6, side: THREE.DoubleSide})});
+            this.#addMesh(group, entries, {material: new THREE.MeshStandardMaterial({color: "#8c98a4", roughness: 0.3, side: THREE.DoubleSide})});
+            this.#addMesh(group, levers, {material: new THREE.MeshStandardMaterial({color: "#f47a16", roughness: 0.35, side: THREE.DoubleSide})});
+            const plastic = (opacity) => new THREE.MeshStandardMaterial({color: "#cfdae4", roughness: 0.08, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide});
+            this.#addMesh(group, ribs, {material: plastic(0.5)});
+            this.#addMesh(group, clear, {material: plastic(0.34)});
       }
 
       #transformerColour(index) {
@@ -1095,22 +1214,24 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.#addLineSegments(group, points, colour);
       }
 
-      /** 1 px lines: dark on light paint, light on dark */
+      /** hairlines where two pieces meet, in a shade of the paint: a real join is only a faint line */
       #addLineSegments(group, points, colour) {
             const THREE = this.#THREE, {r, g, b} = new THREE.Color(colour);
-            const isDark = 0.3 * r + 0.6 * g + 0.1 * b < 0.12;
+            const isDark = 0.3 * r + 0.6 * g + 0.1 * b < 0.12, shade = new THREE.Color(colour);
+            if(isDark) shade.lerp(new THREE.Color("#ffffff"), 0.12);
+            else shade.multiplyScalar(0.55);
             group.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(points, 3)),
-                  new THREE.LineBasicMaterial({color: isDark ? "#d5dae0" : "#20242a", transparent: true, opacity: 0.7})));
+                  new THREE.LineBasicMaterial({color: shade, transparent: true, opacity: 0.5})));
       }
 
-      /** fine lines round the edges of each piece of capping: flush joins and mitres in one colour can't be seen otherwise */
+      /** the capping's joins: where its side meets the box, and the mitres. Its own edges aren't outlined (the user didn't like that) */
       #addSeams(group, {colour, z, split}) {
             const {side, front} = this.#build.seam, cutX = this.#cutX, isCut = cutX < Infinity;
             const x = this.#spec.width / 2, y = this.#spec.height / 2, clear = 0.3;//just off the surface
             const frontAt = this.#build.depth + clear + z, points = [];
             const piece = (place, hasFarEnd) => {
                   const line = (...ends) => ends.forEach(end => points.push(...place(...end)));
-                  [[side + z, -clear], [frontAt, -clear], [frontAt, front]].forEach(([d, u]) => line([-1, d, u], [1, d, u]));
+                  if(!(split > 0)) line([-1, side + z, -clear], [1, side + z, -clear]);
                   //the mitre at each end: across the front and down the side
                   (hasFarEnd ? [-1, 1] : [-1]).forEach(end => line([end, frontAt, -clear], [end, frontAt, front], [end, side + z, -clear], [end, frontAt, -clear]));
             };
@@ -1124,9 +1245,12 @@ class ModalLightbox3D extends ModalJoinHelper {
       /** the box's powdercoat or paint, as shiny as its finish; bare aluminium when it isn't painted */
       #paint() {
             const THREE = this.#THREE, {bodyColour, bodyFinish} = this.#spec, side = THREE.DoubleSide;
-            if(!bodyColour) return new THREE.MeshStandardMaterial({color: "#c3c8ce", roughness: 0.24, metalness: 0.55, side});
+            if(!bodyColour) return this.#reflective(new THREE.MeshStandardMaterial({color: "#c3c8ce", roughness: 0.24, metalness: 0.55, side}));
             const roughness = {Gloss: 0.3, Satin: 0.5, Matte: 0.85}[bodyFinish] ?? 0.3;
-            return new THREE.MeshPhysicalMaterial({color: bodyColour, roughness, clearcoat: bodyFinish === "Gloss" ? 0.7 : 0, clearcoatRoughness: 0.08, envMapIntensity: 0.7, side});
+            //a near-white paint is toned down, or the lights bleach it and no highlight or join can show on it
+            const color = new THREE.Color(bodyColour), brightest = Math.max(color.r, color.g, color.b);
+            if(brightest > 0.5) color.multiplyScalar((0.5 + (brightest - 0.5) * 0.24) / brightest);
+            return this.#reflective(new THREE.MeshPhysicalMaterial({color, roughness, clearcoat: bodyFinish === "Gloss" ? 1 : 0, clearcoatRoughness: 0.05, envMapIntensity: 0.9, side}));
       }
 
       /** the 2 mm ACM behind the LEDs: gloss white towards the LEDs, matte white on the back, with its dark core showing at the edges */
@@ -1139,7 +1263,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                   this.#addMesh(group, builder, {material});
             };
             const side = THREE.DoubleSide;
-            face(to, new THREE.MeshPhysicalMaterial({color: "#d9dce1", roughness: 0.7, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 0.45, side}));
+            face(to, this.#reflective(new THREE.MeshPhysicalMaterial({color: "#d9dce1", roughness: 0.7, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 0.6, side})));
             face(from, new THREE.MeshStandardMaterial({color: "#eceded", roughness: 1, envMapIntensity: 0.3, side}));
             const edges = this.#newBuilder();
             const edge = (list, x1, y1, x2, y2) => list.push(x1, y1, from, x2, y2, from, x2, y2, to, x1, y1, from, x2, y2, to, x1, y1, to);
@@ -1161,9 +1285,12 @@ class ModalLightbox3D extends ModalJoinHelper {
                   const length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
                   if(length < 0.01) continue;
                   //a little past each end, so bends have no gap; the section is a diamond, which shades like a round wire
-                  const along = b.map((value, k) => (value - a[k]) / length * radius * 0.7), across = [-along[1] / 0.7, along[0] / 0.7, 0];
+                  const along = b.map((value, k) => (value - a[k]) / length * radius * 0.7), flat = Math.hypot(along[0], along[1]);
+                  const across = flat > radius * 0.05 ? [-along[1] / flat * radius, along[0] / flat * radius, 0] : [radius, 0, 0];
+                  //square to both, so a wire keeps its thickness when it climbs
+                  const [lx, ly, lz] = along.map(value => value / 0.7 / radius), up = [ly * across[2] - lz * across[1], lz * across[0] - lx * across[2], lx * across[1] - ly * across[0]];
                   const from = a.map((value, k) => value - along[k]), to = b.map((value, k) => value + along[k]);
-                  const corner = (point, k) => [point[0] + across[0] * [1, 0, -1, 0][k], point[1] + across[1] * [1, 0, -1, 0][k], point[2] + radius * [0, 1, 0, -1][k]];
+                  const corner = (point, k) => point.map((value, axis) => value + across[axis] * [1, 0, -1, 0][k] + up[axis] * [0, 1, 0, -1][k]);
                   for(let k = 0; k < 4; k++) {
                         const p = corner(from, k), q = corner(from, (k + 1) % 4), r = corner(to, (k + 1) % 4), s = corner(to, k);
                         builder.walls.push(...p, ...q, ...r, ...p, ...r, ...s);
