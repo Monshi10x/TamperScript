@@ -232,11 +232,10 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
   - Both menus pass `wiring` (transformer name, amp, qty per box, amp per LED) to `LEDBoxPreview.setBox`. Cables, Wagos and rivets are drawn only, not priced.
   - Assumptions: 16 AWG is red and black; the first rivet is 50 mm from the edge; a double-sided box without a frame has its panel riveted to the supports.
 - No logarithmic depth buffer: with antialiasing it let LEDs show through the panel. `#onCameraMove` keeps the near / far planes tight round the box instead.
-- **Tampermonkey runs scripts in a sandbox where every use of a global (`Math`, `Array`, ...) goes through a slow lookup.** Never loop over pixels, or millions of anything, in script: the first sky did, took under 1 s in a plain test page and froze Corebridge for over a minute. Use a shader, and time heavy work inside a `with(new Proxy(window, ...))` wrapper.
+- **Tampermonkey runs scripts in a sandbox where every use of a global (`Math`, `Array`, ...) goes through a slow lookup.** Never loop over pixels, or millions of anything, in script: a sky drawn that way took under 1 s in a plain test page and froze Corebridge for over a minute. Use a shader, and time heavy work inside a `with(new Proxy(window, ...))` wrapper.
 - Opening the viewer: shaders are compiled in the background (`compileAsync`, no error checks), with the settings panel `inert` until they're ready (`#isPreparing`).
-- The sky (`#makeSky`) is drawn once by a shader, so nothing is downloaded. It's the backdrop (the **Sky** tick, remembered with `GM_setValue("lightbox3D_sky")`) and, with a few bright panels for glare, what the glossy metal reflects (`#makeReflections`), ticked or not.
 - Exploded view: the extrusion, sailtrack, capping and frame all come apart as four mitred lengths (`#mitreSplit`, wider on big boxes), with their cut ends outlined (`#addMitreLines`) and the gussets moving with their walls.
-- `#makeReflections` lights the metal, and `#addSeams` draws 1 px lines at the capping joins and mitres (`seam` in `#BUILDS`), because flush joins in one colour don't show.
+- Plain dark background: the user tried a sky and didn't want it. Metal is glossy through a small generated studio (`#makeReflections`), and `#addSeams` draws 1 px lines at the capping joins and mitres (`seam` in `#BUILDS`), because flush joins in one colour don't show.
 - It draws only when something changes (`#needsDraw`), and `hide()` frees the WebGL view. Headless tests need the graphics card (`--use-angle=d3d11`); software drawing takes minutes.
 
 ## Travel and fuel (Menus/LHS_Menu/MenuMap.js, the "Travel" menu)

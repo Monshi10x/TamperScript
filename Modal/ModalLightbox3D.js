@@ -63,7 +63,6 @@ class ModalLightbox3D extends ModalJoinHelper {
       #measures;
       #resizeObserver;
       #reflections;
-      #sky;
       /** the graphics card is preparing the materials: nothing may be rebuilt or freed until it's done */
       #isPreparing = false;
       #panel;
@@ -76,7 +75,7 @@ class ModalLightbox3D extends ModalJoinHelper {
       /** draw on the next frame; nothing is drawn while the view is still */
       #needsDraw = true;
       #profileCache = {};
-      #view = {explode: 0, cut: 0, peel: true, lit: true, measures: true, sky: GM_getValue("lightbox3D_sky", true), faceOpacity: 0.5, hidden: new Set(["groups"])};
+      #view = {explode: 0, cut: 0, peel: true, lit: true, measures: true, faceOpacity: 0.5, hidden: new Set(["groups"])};
       #inputs = {};
       /** part -> its tick box */
       #checks = {};
@@ -147,7 +146,6 @@ class ModalLightbox3D extends ModalJoinHelper {
             if(this.#measures) this.#clear(this.#measures);
             //the browser only allows a few live WebGL views
             this.#reflections?.dispose();
-            this.#sky?.dispose();
             this.#renderer?.dispose();
             this.#renderer?.forceContextLoss();
             this.#renderer = null;
@@ -176,18 +174,17 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.#renderer.debug.checkShaderErrors = false;//checking waits for the graphics card, with the page frozen
             this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             this.#scene = new THREE.Scene();
+            this.#scene.background = new THREE.Color("#17181b");
             this.#camera = new THREE.PerspectiveCamera(40, 1, 1, 100000);
-            this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9099, 1.1), this.#camera);
-            const key = new THREE.DirectionalLight(0xffffff, 1.1);
+            this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9099, 1.5), this.#camera);
+            const key = new THREE.DirectionalLight(0xffffff, 1.3);
             key.position.set(0.5, 1, 0.8);
-            const back = new THREE.DirectionalLight(0xffffff, 0.9);
+            const back = new THREE.DirectionalLight(0xffffff, 1.3);
             back.position.set(-0.7, 0.3, -1);
-            const head = new THREE.DirectionalLight(0xffffff, 0.6);//moves with the camera, so insides are never black
+            const head = new THREE.DirectionalLight(0xffffff, 0.8);//moves with the camera, so insides are never black
             head.position.set(0, 0, 1);
             this.#camera.add(head);
             this.#scene.add(key, back);
-            this.#sky = this.#makeSky();
-            this.#showSky();
             this.#reflections = this.#makeReflections();
             this.#scene.environment = this.#reflections.texture;
             this.#model = new THREE.Group();
@@ -229,76 +226,9 @@ class ModalLightbox3D extends ModalJoinHelper {
             loop();
       }
 
-      /** the sky is only the backdrop: the metal reflects it either way */
-      #showSky() {
-            this.#scene.background = this.#view.sky ? this.#sky.texture : new this.#THREE.Color("#17181b");
-            this.#needsDraw = true;
-      }
-
-      /**
-       * a late afternoon sky all round: clouds, a low sun, a line of trees and paving. The graphics card draws it, once: a loop over
-       * its two million pixels here freezes the page, because Tampermonkey makes every use of a global such as Math slow
-       */
-      #makeSky() {
-            const THREE = this.#THREE;
-            const target = new THREE.WebGLRenderTarget(2048, 1024, {type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping});
-            const material = new THREE.ShaderMaterial({
-                  depthTest: false, depthWrite: false,
-                  vertexShader: "varying vec2 at; void main() {at = uv; gl_Position = vec4(position.xy, 0.0, 1.0);}",
-                  fragmentShader: `
-                        varying vec2 at;
-                        float random(vec2 p) {
-                              vec3 q = fract(p.xyx * 0.1031);
-                              q += dot(q, q.yzx + 33.33);
-                              return fract((q.x + q.y) * q.z);
-                        }
-                        float noise(vec2 p) {
-                              vec2 cell = floor(p), f = fract(p);
-                              f = f * f * (3.0 - 2.0 * f);
-                              return mix(mix(random(cell), random(cell + vec2(1.0, 0.0)), f.x), mix(random(cell + vec2(0.0, 1.0)), random(cell + vec2(1.0, 1.0)), f.x), f.y);
-                        }
-                        float layers(vec2 p) {
-                              float sum = 0.0, size = 0.5;
-                              for(int i = 0; i < 5; i++) {
-                                    sum += noise(p) * size;
-                                    p = p * 2.0 + vec2(17.0, 31.0);
-                                    size *= 0.5;
-                              }
-                              return sum;
-                        }
-                        void main() {
-                              float up = 3.14159265 * (at.y - 0.5), turn = 6.2831853 * (at.x - 0.5);
-                              vec2 around = vec2(cos(turn), sin(turn));
-                              vec3 to = vec3(around.x * cos(up), sin(up), around.y * cos(up));
-                              vec3 colour = mix(vec3(0.87, 0.815, 0.745), vec3(0.41, 0.57, 0.745), smoothstep(0.0, 0.3, to.y));
-                              colour = mix(colour, vec3(0.15, 0.29, 0.5), smoothstep(0.3, 1.0, to.y));
-                              //the clouds are on a flat layer overhead, so they close up towards the horizon
-                              float cloud = smoothstep(0.47, 0.72, layers(to.xz * 1.6 / (max(to.y, 0.0) + 0.12) + 40.0)) * smoothstep(0.02, 0.2, to.y);
-                              colour = mix(colour, vec3(0.965, 0.953, 0.94), cloud * 0.8);
-                              float toSun = dot(to, normalize(vec3(0.62, 0.3, 0.72)));
-                              colour = mix(colour, vec3(1.0, 0.965, 0.886), min(1.0, 0.5 * smoothstep(0.86, 1.0, toSun) + smoothstep(0.9985, 0.9992, toSun)));
-                              float trees = 0.008 + 0.035 * layers(around * 9.0 + 60.0);
-                              colour = mix(vec3(0.173, 0.212, 0.204), colour, smoothstep(trees - 0.004, trees + 0.004, up));
-                              vec3 paving = mix(vec3(0.557, 0.557, 0.549), vec3(0.36, 0.373, 0.388), smoothstep(0.0, 0.5, -to.y));
-                              colour = mix(paving, colour, step(0.0, up));
-                              gl_FragColor = vec4(pow(colour, vec3(2.2)), 1.0);//the scene is lit in linear light
-                        }`
-            });
-            const canvas = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
-            canvas.frustumCulled = false;
-            this.#renderer.setRenderTarget(target);
-            this.#renderer.render(canvas, new THREE.Camera());
-            this.#renderer.setRenderTarget(null);
-            canvas.geometry.dispose();
-            material.dispose();
-            target.texture.mapping = THREE.EquirectangularReflectionMapping;
-            return target;
-      }
-
-      /** the sky, with bright panels standing in for its glare (a drawn sky can't be brighter than white), for the glossy metal to reflect */
+      /** a dim studio with bright strip lights for the glossy aluminium to reflect */
       #makeReflections() {
             const THREE = this.#THREE, studio = new THREE.Scene();
-            studio.background = this.#sky.texture;
             const add = (geometry, colour, brightness, position) => {
                   const material = new THREE.MeshBasicMaterial({color: new THREE.Color(colour).multiplyScalar(brightness), side: THREE.DoubleSide});
                   const mesh = new THREE.Mesh(geometry, material);
@@ -306,12 +236,13 @@ class ModalLightbox3D extends ModalJoinHelper {
                   mesh.lookAt(0, 0, 0);
                   studio.add(mesh);
             };
+            add(new THREE.SphereGeometry(20, 24, 16), "#6d747e", 0.55, [0, 0, 0.001]);
             add(new THREE.PlaneGeometry(14, 5), "#ffffff", 2.2, [0, 11, 5]);
             add(new THREE.PlaneGeometry(3, 14), "#ffffff", 2, [-11, 2, 6]);
             add(new THREE.PlaneGeometry(3, 14), "#eef4ff", 1.6, [11, 2, 4]);
             add(new THREE.PlaneGeometry(12, 3), "#ffffff", 1.6, [0, 4, -12]);
             const generator = new THREE.PMREMGenerator(this.#renderer);
-            const target = generator.fromScene(studio, 0.01);
+            const target = generator.fromScene(studio, 0.02);
             generator.dispose();
             this.#clear(studio);
             return target;
@@ -384,13 +315,6 @@ class ModalLightbox3D extends ModalJoinHelper {
                   }, parts);
             });
             if(spec.isLit) this.createCheckField("Lights on", true, (e) => {this.#view.lit = e.target.checked; this.#requestRebuild();}, parts);
-            this.createCheckField("Sky", this.#view.sky, (e) => {
-                  this.#view.sky = e.target.checked;
-                  GM_setValue("lightbox3D_sky", this.#view.sky);
-                  if(!this.#renderer) return;
-                  this.#showSky();
-                  this.#requestRebuild();//the measures are drawn to suit
-            }, parts);
             this.createCheckField("Measures", true, (e) => {this.#view.measures = e.target.checked; this.#requestRebuild();}, parts);
 
             this.#addLines("Construction", this.#constructionLines());
@@ -1063,7 +987,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             const v = (x, y, z) => new THREE.Vector3(x, y, z);
             const add = (a, b, direction, labelText) => svg3dViewerAddDraftDimension({
                   THREE, group: this.#measures, a, b, offsetDir: direction, offset, extOver: size * 0.012, arrowSize: size * 0.018, labelText, labelPx: 18, labelScale: 3,
-                  worldTextSize: size * 0.1, labelBgColor: "#101012", labelTextColor: "#e2e5ea", labelBorderColor: "#5c6470", color: this.#view.sky ? 0x10151c : 0xaeb9c8
+                  worldTextSize: size * 0.1, labelBgColor: "#101012", labelTextColor: "#e2e5ea", labelBorderColor: "#5c6470", color: 0xaeb9c8
             });
             const frontZ = this.#view.explode > 0 ? bounds.max.z : front;
             //cut away, there is no right-hand end to measure to
