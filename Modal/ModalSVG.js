@@ -71,6 +71,10 @@ class ModalSVG extends ModalJoinHelper {
       #knife = null;
       #combineStatus = null;
       #combineButtons = [];
+      #sizeSection = null;
+      #sizeWidthField = null;
+      #sizeHeightField = null;
+      #sizeLockField = null;
       #textSection = null;
       #textFields = null;
       #editingText = null;
@@ -254,6 +258,7 @@ class ModalSVG extends ModalJoinHelper {
 
             //editing tools only where the edits can be saved (the SVG Cut File card)
             if(savesToCard) {
+                  this.#buildSizeSection();
                   this.#buildCombineSection();
                   this.#buildTextSection();
             }
@@ -529,10 +534,119 @@ class ModalSVG extends ModalJoinHelper {
                         queueMicrotask(() => {
                               queued = false;
                               this.#updateCombineState();
+                              this.#updateSizeSection();
                         });
                   }).observe(this.#dragZoomSVG.svgG, {subtree: true, childList: true, attributes: true, attributeFilter: ["class"]});
             }
             this.#updateCombineState();
+      }
+
+      //SELECTED SHAPE: the width and height of the one selected shape, which can be typed in to resize it
+      //(scaled from its top-left corner). Hidden unless exactly one shape is selected.
+
+      #buildSizeSection() {
+            const content = this.addInspectorSection("Selected shape");
+            content.classList.add("cd-grid2");
+            this.#sizeSection = content.parentNode;
+            //top of the panel, so it's in view as soon as a shape is picked
+            const first = this.#sizeSection.parentNode?.querySelector(":scope > .cd-section");
+            if(first && first !== this.#sizeSection) this.#sizeSection.parentNode.insertBefore(this.#sizeSection, first);
+            this.#sizeWidthField = this.createNumberField("Width", "", () => this.#applySizeFields("width"), content, {step: "any", min: "0"});
+            this.#sizeHeightField = this.createNumberField("Height", "", () => this.#applySizeFields("height"), content, {step: "any", min: "0"});
+            this.#sizeLockField = this.createCheckField("Lock aspect", false, () => { }, content);
+            this.#sizeLockField[0].classList.add("cd-span2");
+            this.#updateSizeSection();
+      }
+
+      /** the one selected shape's paths and bounds, or null unless exactly one shape is selected */
+      #singleSelectedShape() {
+            const entries = this.#shapeEntries({selectedOnly: true});
+            if(entries.length !== 1) return null;
+            const elements = [entries[0].outer, ...entries[0].holes];
+            const box = this.#boxOf(elements);
+            return box ? {elements, box} : null;
+      }
+
+      #boxOf(elements) {
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            for(const element of elements) {
+                  try {
+                        const b = element.getBBox();
+                        if(!(b.width > 0 || b.height > 0)) continue;
+                        minX = Math.min(minX, b.x); minY = Math.min(minY, b.y);
+                        maxX = Math.max(maxX, b.x + b.width); maxY = Math.max(maxY, b.y + b.height);
+                  } catch(error) { }
+            }
+            const width = maxX - minX, height = maxY - minY;
+            return width > 0 && height > 0 ? {x: minX, y: minY, width, height} : null;
+      }
+
+      #updateSizeSection({force = false} = {}) {
+            if(!this.#sizeSection) return;
+            const shape = this.#singleSelectedShape();
+            this.#sizeSection.style.display = shape ? "" : "none";
+            if(!shape) return;
+            const fields = [[this.#sizeWidthField[1], shape.box.width], [this.#sizeHeightField[1], shape.box.height]];
+            for(const [input, size] of fields) {
+                  if(!force && document.activeElement === input) continue;
+                  const text = String(roundNumber(svg_pixelToMM(size), 1));
+                  if(input.value !== text) input.value = text;
+            }
+      }
+
+      #applySizeFields(changed) {
+            const shape = this.#singleSelectedShape();
+            if(!shape) return;
+            const currentWidth = svg_pixelToMM(shape.box.width), currentHeight = svg_pixelToMM(shape.box.height);
+            let width = parseFloat(this.#sizeWidthField[1].value);
+            let height = parseFloat(this.#sizeHeightField[1].value);
+            if(this.#sizeLockField[1].checked) {
+                  if(changed === "width") height = width * currentHeight / currentWidth;
+                  else width = height * currentWidth / currentHeight;
+            }
+            if(!(width > 0) || !(height > 0)) return this.#updateSizeSection({force: true});
+            this.#resizeElements(shape.elements, shape.box, width, height);
+            this.refreshMeasurements();
+            this.updateSavePulse();
+            this.#updateSizeSection({force: true});
+      }
+
+      /** scales paths from the bounds' top-left corner to widthMm x heightMm. Rounded rectangles are redrawn, keeping their corner radius. */
+      #resizeElements(elements, box, widthMm, heightMm) {
+            const scaleX = svg_mmToPixel(widthMm) / box.width;
+            const scaleY = svg_mmToPixel(heightMm) / box.height;
+            if(!Number.isFinite(scaleX) || !Number.isFinite(scaleY) || scaleX <= 0 || scaleY <= 0) return false;
+            const svgScale = Number(this.#svgScale) || 1;
+            for(const element of elements) {
+                  const pathData = element.getAttribute("d");
+                  if(!pathData) continue;
+                  try {
+                        let next;
+                        const roundRect = element.dataset.rrR !== undefined ? ModalSVG.#roundRectOf(element) : null;
+                        if(roundRect && Object.values(roundRect).every(Number.isFinite)) {
+                              const x = box.x + (roundRect.x - box.x) * scaleX;
+                              const y = box.y + (roundRect.y - box.y) * scaleY;
+                              const width = roundRect.width * scaleX;
+                              const height = roundRect.height * scaleY;
+                              const radius = Math.min(roundRect.radius, width / 2, height / 2);
+                              next = ModalSVG.roundedRectPathData(x, y, width, height, radius);
+                              Object.assign(element.dataset, {rrX: x, rrY: y, rrW: width, rrH: height, rrR: radius});
+                        } else {
+                              next = new SVGPathCommander(pathData)
+                                    .transform({translate: [-box.x, -box.y]})
+                                    .transform({scale: [scaleX, scaleY]})
+                                    .transform({translate: [box.x, box.y]})
+                                    .toString();
+                        }
+                        element.setAttribute("d", next);
+                        //the scale control rebuilds paths from data-base-d x the SVG scale, so the base is the new path at 1x
+                        element.dataset.baseD = svgScale === 1 ? next : new SVGPathCommander(next).transform({scale: 1 / svgScale}).toString();
+                  } catch(error) {
+                        console.warn("Unable to resize shape path.", error);
+                  }
+            }
+            this.#layoutRoundRectWidget();
+            return true;
       }
 
       #updateCombineState() {
@@ -2109,33 +2223,10 @@ class ModalSVG extends ModalJoinHelper {
 
             if(!boundingBox || boundingBox.width <= 0 || boundingBox.height <= 0) return;
 
-            let targetWidthPixels = svg_mmToPixel(targetWidth);
-            let targetHeightPixels = svg_mmToPixel(targetHeight);
-
-            let scaleX = targetWidthPixels / boundingBox.width;
-            let scaleY = targetHeightPixels / boundingBox.height;
-            if(!Number.isFinite(scaleX) || !Number.isFinite(scaleY) || scaleX <= 0 || scaleY <= 0) return;
-
-            let shapePaths = shapeGroup.querySelectorAll("path");
-            shapePaths.forEach((pathElement) => {
-                  let currentPathData = pathElement.getAttribute("d");
-                  if(!currentPathData) return;
-
-                  try {
-                        let resizedPath = new SVGPathCommander(currentPathData)
-                              .transform({translate: [-boundingBox.x, -boundingBox.y]})
-                              .transform({scale: [scaleX, scaleY]})
-                              .transform({translate: [boundingBox.x, boundingBox.y]})
-                              .toString();
-
-                        pathElement.setAttribute("d", resizedPath);
-                        pathElement.dataset.baseD = resizedPath;
-                  } catch(error) {
-                        console.warn("Unable to resize shape path.", error);
-                  }
-            });
+            if(!this.#resizeElements(Array.from(shapeGroup.querySelectorAll("path")), boundingBox, targetWidth, targetHeight)) return;
 
             this.refreshMeasurements();
+            this.#updateSizeSection({force: true});
             this.updateSavePulse();
       }
 
