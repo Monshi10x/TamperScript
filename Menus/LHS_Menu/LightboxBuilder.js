@@ -89,7 +89,7 @@ class LightboxMenu extends LHSMenuWindow {
         var numberColumns = 0;
         var totalLEDs = 0;
         var totalAmp = 0;
-        var productionMinsPerLED = 50 / (60);//50 leds per hour
+        var productionMinsPerLED = 60 / 50;//50 leds per hour
 
         var faceToBoxReductionAmount = 10;
         var supportSpacing = 600;
@@ -670,7 +670,7 @@ class LightboxMenu extends LHSMenuWindow {
             else {
                 await AddPart("Outsource - Sambo (ea)", productIndex);
                 partIndex++;
-                await setPartVendorCostEa(productIndex, partIndex, makeInhouse_OutsourceMarkup);
+                await setPartVendorCostEa(productIndex, partIndex, zeroIfNaNNullBlank(makeInhouse_OutsourceCost));
                 await setPartMarkupEa(productIndex, partIndex, makeInhouse_OutsourceMarkup);
                 await setPartDescription(productIndex, partIndex, "[BOX] Outsource (Sambo)");
                 await savePart(productIndex, partIndex);
