@@ -49,8 +49,10 @@ class ModalLightbox3D extends ModalJoinHelper {
       /** how far mitred lengths come out from their corners, as a share of that; more on a box over #MITRE_BOX_MM, so the gaps still show */
       static #MITRE_APART = 0.15;
       static #MITRE_BOX_MM = 1500;
-      /** a Wago's base above the panel */
-      static #WAGO_BASE = 1;
+      /** a Wago's base above the panel: they're glued to it */
+      static #WAGO_BASE = 0;
+      /** where the supports go, once worked out */
+      #supportPlaces = null;
 
       #spec;
       #build;
@@ -65,6 +67,8 @@ class ModalLightbox3D extends ModalJoinHelper {
       #measures;
       #resizeObserver;
       #reflections;
+      /** the lights that cast shadows when they're on; the second is for the back of a double-sided box */
+      #shadowLights = [];
       /** the graphics card is preparing the materials: nothing may be rebuilt or freed until it's done */
       #isPreparing = false;
       #panel;
@@ -77,7 +81,7 @@ class ModalLightbox3D extends ModalJoinHelper {
       /** draw on the next frame; nothing is drawn while the view is still */
       #needsDraw = true;
       #profileCache = {};
-      #view = {explode: 0, cut: 0, peel: true, lit: true, measures: true, faceOpacity: 0.5, hidden: new Set(["groups"])};
+      #view = {explode: 0, cut: 0, peel: true, lit: true, measures: true, faceOpacity: 0.5, shadows: false, hidden: new Set(["groups"])};
       #inputs = {};
       /** part -> its tick box */
       #checks = {};
@@ -186,7 +190,10 @@ class ModalLightbox3D extends ModalJoinHelper {
             const head = new THREE.DirectionalLight(0xffffff, 0.8);//moves with the camera, so insides are never black
             head.position.set(0, 0, 1);
             this.#camera.add(head);
-            this.#scene.add(key, back);
+            this.#scene.add(key, back, key.target, back.target);
+            this.#shadowLights = this.#spec.sides === 2 ? [key, back] : [key];
+            this.#renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            this.#renderer.shadowMap.autoUpdate = false;//they only change when the box does, not as the view turns
             this.#reflections = this.#makeReflections();
             this.#scene.environment = this.#reflections.texture;
             this.#model = new THREE.Group();
@@ -203,8 +210,24 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.#resizeObserver.observe(this.#canvas.parentElement);
             this.#rebuild();
             this.#lookFrom("front");
-            //in the background, or the first picture would freeze the page while it's done
+            if(!await this.#prepareMaterials()) return;
+            this.#message.remove();
+            this.#panel.inert = false;
+            const loop = () => {
+                  this.#controls.update();//fires "change" while it glides to a stop
+                  if(this.#needsDraw && !this.#isPreparing) {
+                        this.#needsDraw = false;
+                        this.#renderer.render(this.#scene, this.#camera);
+                  }
+                  this.#frame = requestAnimationFrame(loop);
+            };
+            loop();
+      }
+
+      /** gets the graphics card ready in the background, or the next picture would freeze the page while it's done. @returns {boolean} false if the viewer was closed meanwhile */
+      async #prepareMaterials() {
             this.#isPreparing = true;
+            this.#panel.inert = true;
             try {
                   await this.#renderer.compileAsync(this.#scene, this.#camera);
             } catch(error) {
@@ -213,19 +236,43 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.#isPreparing = false;
             if(this.#closed) {
                   this.#free();
-                  return;
+                  return false;
             }
-            this.#message.remove();
             this.#panel.inert = false;
-            const loop = () => {
-                  this.#controls.update();//fires "change" while it glides to a stop
-                  if(this.#needsDraw) {
-                        this.#needsDraw = false;
-                        this.#renderer.render(this.#scene, this.#camera);
-                  }
-                  this.#frame = requestAnimationFrame(loop);
-            };
-            loop();
+            this.#needsDraw = true;
+            return true;
+      }
+
+      async #setShadows(isOn) {
+            cancelAnimationFrame(this.#rebuildFrame);
+            this.#view.shadows = isOn;
+            if(!this.#renderer) return;
+            this.#renderer.shadowMap.enabled = isOn;
+            this.#shadowLights.forEach(light => {light.castShadow = isOn;});
+            this.#rebuild();
+            await this.#prepareMaterials();
+      }
+
+      /** fits the shadows to the box, and says what casts them. The face doesn't: light comes through it */
+      #castShadows() {
+            const {center, radius} = this.#bounds, size = this.#shadowLights.length > 1 ? 3072 : 4096;
+            this.#shadowLights.forEach(light => {
+                  const {shadow} = light, {camera} = shadow;
+                  light.userData.from ??= light.position.clone().normalize();
+                  light.target.position.copy(center);
+                  light.position.copy(center).addScaledVector(light.userData.from, radius * 2);
+                  Object.assign(camera, {left: -radius, right: radius, top: radius, bottom: -radius, near: radius * 0.9, far: radius * 3.1});
+                  camera.updateProjectionMatrix();
+                  shadow.mapSize.set(size, size);
+                  shadow.normalBias = 3 * radius / size;
+                  shadow.bias = -0.0003;
+            });
+            this.#model.traverse(child => {
+                  if(!child.isMesh || child.material.transparent) return;
+                  child.castShadow = !child.material.emissiveMap && !(child.material.emissive?.getHex() > 0);
+                  child.receiveShadow = true;
+            });
+            this.#renderer.shadowMap.needsUpdate = true;
       }
 
       /**
@@ -439,6 +486,8 @@ class ModalLightbox3D extends ModalJoinHelper {
             if(spec.isLit) this.createCheckField("Lights on", true, (e) => {this.#view.lit = e.target.checked; this.#requestRebuild();}, parts);
             this.createCheckField("Measures", true, (e) => {this.#view.measures = e.target.checked; this.#requestRebuild();}, parts);
 
+            this.createCheckField("Shadows", false, (e) => this.#setShadows(e.target.checked), parts);
+
             this.#addLines("Construction", this.#constructionLines());
             if(this.#wiring) this.#addLines("LED wiring", this.#wiringLines());
       }
@@ -476,7 +525,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             if(spec.isLit) lines.push(["LEDs", spec.columns + " x " + spec.rows + " = " + spec.columns * spec.rows + perSide]);
             if(spec.isLit) lines.push(["LED panel", "2 mm ACM, gloss white in, matte white out, " + this.#rivetPlaces().length + " rivets" + perSide]);
             if(spec.supports?.count > 0) lines.push(["Supports", spec.supports.count + " x RHS 25x25x3" + perSide + ", " + f(this.#span(spec.supports.vertical).size / (spec.supports.count + 1)) + " mm centres"
-                  + (this.#supportCentres.some((at, i) => at !== this.#spread(spec.supports)[i]) ? ", moved clear of the LEDs" : "")]);
+                  + (this.#supportCentres.some((at, i) => at !== this.#spread(spec.supports)[i]) ? ", moved clear of the LEDs and Wagos" : "")]);
             if(spec.frameDepth > 0) lines.push(["Frame", "RHS " + spec.frameMaterial + (spec.frameMembers?.count > 0 ? ", " + spec.frameMembers.count + " inner" : "")]);
             if(this.#hasGussets) lines.push(["Gussets", spec.gussets.perBox + " x 3 mm, about every 1 m"]);
             if(spec.extrusion === "flexface") lines.push(["Note", "Wall mount only: every side must be clear to take the capping off"]);
@@ -490,12 +539,18 @@ class ModalLightbox3D extends ModalJoinHelper {
             return Math.max(this.#build.inner, ...nearPanel.map(([, inwards]) => inwards));
       }
 
+      /** the wiring round the supports, after the supports have been moved clear of the groups' own Wagos */
       #planWiring() {
-            const {width, height, sides, supports, wiring} = this.#spec, inner = this.#inset + this.#build.inner, leg = this.#inset + this.#legReach;
+            const {supports, sides} = this.#spec, isInTheWay = supports?.count > 0 && sides === 1;
+            if(isInTheWay) this.#supportPlaces = this.#placeSupports(this.#makeWiringPlan([]).joints);
+            return this.#makeWiringPlan(isInTheWay && supports.vertical ? this.#supportPlaces : []);
+      }
+
+      /** avoidX = the upright supports in front of the panel; in a double-sided box they're behind it */
+      #makeWiringPlan(avoidX) {
+            const {width, height, sides, wiring} = this.#spec, inner = this.#inset + this.#build.inner, leg = this.#inset + this.#legReach;
             return new LEDWiringPlan({
-                  ...this.#ledCentres, sides, edge: {x: width / 2 - inner, y: height / 2 - inner}, clear: {x: width / 2 - leg, y: height / 2 - leg}, ...wiring,
-                  //in a double-sided box the supports are behind the panel
-                  avoidX: supports?.count > 0 && supports.vertical && sides === 1 ? this.#supportCentres : []
+                  ...this.#ledCentres, sides, edge: {x: width / 2 - inner, y: height / 2 - inner}, clear: {x: width / 2 - leg, y: height / 2 - leg}, ...wiring, avoidX
             });
       }
 
@@ -699,6 +754,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             if(measures) this.#addMeasures();
             this.#bounds = new THREE.Box3().setFromObject(this.#model).expandByObject(this.#measures).getBoundingSphere(new THREE.Sphere());
             this.#bounds.radius = Math.max(1, this.#bounds.radius) * 1.05;
+            if(this.#view.shadows) this.#castShadows();
             this.#onCameraMove();
       }
 
@@ -870,7 +926,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                         const isLead = kind === "lead", radius = isLead ? 0.9 : 1.4, apart = isLead ? 1.5 : 1.9;
                         const up = z + (height ?? (isLead ? 2.5 : kind === "loop" ? 5 : LEDWiringPlan.FEED_HEIGHT + level * LEDWiringPlan.FEED_LAYER));
                         ["red", "white"].forEach((colour, polarity) => {
-                              const sign = polarity ? -1 : 1, path = points.map(([x, y]) => [x + sign * apart, y + sign * apart, up]);
+                              const sign = polarity ? -1 : 1, path = points.map(([x, y, own]) => [x + sign * apart, y + sign * apart, own === undefined ? up : z + own]);
                               if(!ends) return this.#addWire(wires[colour], path, radius);
                               const [start, end] = ends.map((end, i) => end ? this.#portRun(end, polarity, path[i ? path.length - 1 : 0], z) : null);
                               this.#addTubeWire(wires[colour], this.#bend([...(start ? [...start.run].reverse() : []), ...path, ...(end ? end.run : [])]), radius);
@@ -906,12 +962,9 @@ class ModalLightbox3D extends ModalJoinHelper {
 
       /** a wire's way into its Wago's port, from the end of its path to just inside the entry, and the tip of its bare copper */
       #portRun({joint, way}, polarity, last, z) {
-            const {x, y, out, height} = LEDWiringPlan.port(joint, polarity, way), up = z + ModalLightbox3D.#WAGO_BASE + joint.lift + height;
+            const {x, y, out, height} = LEDWiringPlan.port(joint, polarity, way), up = z + ModalLightbox3D.#WAGO_BASE + height;
             const at = (distance) => [x + out[0] * distance, y + out[1] * distance, up];
-            const run = [at(joint.room), at(-2)], turn = run[0];
-            //over the feeds: up from them under the Wago, then round to its front
-            const under = z + joint.lift - 2;
-            if(joint.runY !== undefined && last[2] < under) run.unshift([turn[0], last[1], under], [turn[0], turn[1], under]);
+            const run = [at(joint.room), at(-2)];
             return {run, tip: at(-11)};
       }
 
@@ -962,8 +1015,8 @@ class ModalLightbox3D extends ModalJoinHelper {
             const THREE = this.#THREE, clear = this.#newBuilder(), ribs = this.#newBuilder(), levers = this.#newBuilder(), metal = this.#newBuilder(), entries = this.#newBuilder();
             const pitch = LEDWiringPlan.WAGO_PITCH;
             joints.forEach((joint) => {
-                  const {ways, x, y, facing: [fx, fy], lift} = joint, {width, height, depth} = LEDWiringPlan.WAGO[ways];
-                  const isInline = ways === 1, isDouble = ways === 10, columns = Math.min(5, ways), half = depth / 2, base = z + ModalLightbox3D.#WAGO_BASE + lift;
+                  const {ways, x, y, facing: [fx, fy]} = joint, {width, height, depth} = LEDWiringPlan.WAGO[ways];
+                  const isInline = ways === 1, isDouble = ways === 10, columns = Math.min(5, ways), half = depth / 2, base = z + ModalLightbox3D.#WAGO_BASE;
                   [0, 1].forEach(polarity => {
                         const centre = (polarity ? -1 : 1) * (width / 2 + 1);
                         //v = towards the wire entries from the middle, u = way by way, h = up from the base
@@ -1086,17 +1139,34 @@ class ModalLightbox3D extends ModalJoinHelper {
       }
 
       /**
-       * The LEDs stay evenly spaced so the light is even, so a support that would cover some moves to the middle of the nearest gap.
+       * The LEDs stay evenly spaced so the light is even, so a support that would cover some moves to the middle of the nearest gap
+       * that has no Wago in it: the Wagos are on the panel before the supports go on.
        * Only single-sided boxes: in a double-sided one the supports are behind the LED panel.
        */
-      get #supportCentres() {
-            const {supports, isLit, sides} = this.#spec, centres = this.#spread(supports);
+      get #supportCentres() {return this.#supportPlaces ??= this.#placeSupports([]);}
+
+      #placeSupports(joints) {
+            const {supports, isLit, sides} = this.#spec, centres = this.#spread(supports), {vertical} = supports, {size} = ModalLightbox3D.#SUPPORT;
             if(!isLit || sides === 2) return centres;
-            const leds = supports.vertical ? this.#ledCentres.columns : this.#ledCentres.rows;
-            const clearance = ((supports.vertical ? ModalLightbox3D.#LED.width : ModalLightbox3D.#LED.height) + ModalLightbox3D.#SUPPORT.size) / 2 + 2;
+            const leds = vertical ? this.#ledCentres.columns : this.#ledCentres.rows;
+            const clearance = ((vertical ? ModalLightbox3D.#LED.width : ModalLightbox3D.#LED.height) + size) / 2 + 2;
+            //upright supports only have to miss the groups' own Wagos: a transformer's go round them
+            const wagos = joints.filter(joint => !(vertical && joint.isFeed)).map(({ways, x, y, facing}) => {
+                  const {width, depth} = LEDWiringPlan.WAGO[ways];
+                  return {at: vertical ? x : y, reach: (vertical === (facing[1] !== 0) ? width + 1 : depth / 2) + size / 2 + 2};
+            });
+            const isOnLed = (at) => leds.some(led => Math.abs(led - at) < clearance), isOnWago = (at) => wagos.some(wago => Math.abs(wago.at - at) < wago.reach);
             const gaps = leds.slice(1).map((led, i) => (led + leds[i]) / 2);
-            if(!gaps.length) return centres;
-            return centres.map(at => leds.some(led => Math.abs(led - at) < clearance) ? gaps.reduce((best, gap) => Math.abs(gap - at) < Math.abs(best - at) ? gap : best) : at);
+            //beside a Wago can do too, where the gap is wide enough
+            const places = [...gaps, ...wagos.flatMap(({at, reach}) => [at - reach, at + reach]).filter(at => !isOnLed(at) && Math.abs(at) < this.#span(vertical).size / 2 - 60)].filter(at => !isOnWago(at));
+            const taken = [];
+            return centres.map(centre => {
+                  const isFree = (at) => taken.every(other => Math.abs(other - at) > size + 5);
+                  const choices = !isOnLed(centre) && !isOnWago(centre) && isFree(centre) ? [centre] : [places.filter(isFree), gaps.filter(isFree), [centre]].find(list => list.length);
+                  const place = choices.reduce((best, at) => Math.abs(at - centre) < Math.abs(best - centre) ? at : best);
+                  taken.push(place);
+                  return place;
+            });
       }
 
       /** the RHS frame between the two sides, 2.5 mm in from the outside so it fits inside the lips */

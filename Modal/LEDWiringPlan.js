@@ -39,9 +39,9 @@ class LEDWiringPlan {
        */
       cables = [];
       /**
-       * {ways: 1 (inline) | 2 | 3 | 5 | 10, side, x, y, facing: [x, y], room, lift, runY?} - one per polarity at each place, side by side.
-       * facing: the way its wire entries point; room: how far in front of them the wires turn; lift: its height off the panel;
-       * runY: it sits on the cables along the bottom, whose middle is at this y
+       * {ways: 1 (inline) | 2 | 3 | 5 | 10, side, x, y, facing: [x, y], room, isFeed?} - one per polarity at each place, side by side.
+       * facing: the way its wire entries point; room: how far in front of them the wires turn; isFeed: it
+       * shares out a transformer. They're all glued flat on the panel, so nothing goes under one
        */
       joints = [];
       /** {side, from, to, y, width, level}: where several feeds run along the bottom together; level = their top layer */
@@ -253,9 +253,6 @@ class LEDWiringPlan {
       /** the free height between the bottom wall and the first row */
       get #channel() {return this.#rows[0] - LEDWiringPlan.#LED_HEIGHT / 2 + this.#edge.y;}
 
-      /** the width of one side's Wagos beside a transformer, both polarities */
-      static #wagoRoom(groupCount) {return LEDWiringPlan.distributionWagos(groupCount).reduce((sum, ways) => sum + 2 * LEDWiringPlan.wagoWidth(ways) + 4, 0);}
-
       static wagoWidth(ways) {return LEDWiringPlan.WAGO[ways].width;}
 
       /**
@@ -275,17 +272,15 @@ class LEDWiringPlan {
       /** the free height between the box's leg and the first row's LEDs, on the panel */
       get #panelChannel() {return this.#rows[0] - LEDWiringPlan.#LED_HEIGHT / 2 + this.#clear.y;}
 
-      /** the Wagos beside a transformer fit under the first row, clear of the leg. If not they go over it, and the feeds stay by the wall */
-      get #hasRoomBelow() {return this.#panelChannel >= LEDWiringPlan.WAGO[2].depth + 1;}
-
       /** the feeds' run along the bottom: its middle and width */
       get #run() {
-            const isInside = this.#hasRoomBelow, width = Math.max(10, Math.min(24, (isInside ? this.#panelChannel : this.#channel) - 6));
+            //by the wall when there's no room between the leg and the first row
+            const isInside = this.#panelChannel >= 16, width = Math.max(10, Math.min(24, (isInside ? this.#panelChannel : this.#channel) - 6));
             return {width, y: -(isInside ? this.#clear : this.#edge).y + width / 2 + 1};
       }
 
       #addJoint(joint) {
-            const added = {room: 9, lift: 0, ...joint};
+            const added = {room: 9, ...joint};
             this.joints.push(added);
             return added;
       }
@@ -298,7 +293,7 @@ class LEDWiringPlan {
             return this.#addJoint({ways, side, x, y: face + LEDWiringPlan.WAGO[ways].depth / 2, facing: [0, -1], room: Math.min(14, Math.max(7, free))});
       }
 
-      /** on the bottom wall under the middle of their groups, clear of the supports, with their Wagos beside them */
+      /** on the bottom wall under the middle of their groups, clear of the supports and of the groups' own Wagos (their cables are cut to suit) */
       #makeTransformers(count, ampPerLed, avoidX) {
             this.transformers = Array.from({length: count}, (_, i) => {
                   const groups = this.groups.filter(group => group.transformer === i), leds = groups.reduce((sum, group) => sum + group.leds.length, 0);
@@ -308,25 +303,23 @@ class LEDWiringPlan {
             const edgeX = this.#edge.x, height = Math.max(12, Math.min(34, this.#channel - 4));
             [0, 1].forEach(side => {
                   const here = this.transformers.filter(transformer => transformer.side === side), slot = 2 * edgeX / Math.max(1, here.length);
-                  const lowJoints = this.groups.filter(group => group.side === side && (!this.#hasRoomBelow ? group.leds[0][1] === 0 : group.joint.y < this.#rows[0])).map(group => group.joint.x);
+                  const lowJoints = this.groups.filter(group => group.side === side && group.leds[0][1] === 0).map(group => group.joint.x);
                   here.forEach(transformer => {
                         const own = transformer.groups.filter(group => group.side === side);
                         transformer.ideal = own.reduce((sum, {joint}) => sum + joint.x, 0) / own.length;
-                        transformer.room = LEDWiringPlan.#wagoRoom(transformer.groups.length);
-                        transformer.length = Math.max(40, Math.min(170, slot - transformer.room - 14));
+                        transformer.length = Math.max(40, Math.min(170, slot - 14));
                   });
                   here.sort((a, b) => a.ideal - b.ideal);
                   let left = -edgeX;
                   here.forEach((transformer, i) => {
-                        const {ideal, length, room} = transformer, half = length / 2;
-                        const after = here.slice(i + 1).reduce((sum, next) => sum + next.length + next.room + 12, 0);//room for the ones still to come
-                        const lowest = left + half + 2, highest = Math.max(lowest, (after ? edgeX : Math.min(edgeX, this.#clear.x + 6)) - after - half - room - 6);
+                        const {ideal, length} = transformer, half = length / 2;
+                        const after = here.slice(i + 1).reduce((sum, next) => sum + next.length + 12, 0);//room for the ones still to come
+                        const lowest = left + half + 2, highest = Math.max(lowest, edgeX - after - half - 6);
                         const places = [ideal, ...Array.from({length: Math.floor((highest - lowest) / 5) + 1}, (_, k) => lowest + k * 5), highest].filter(x => x >= lowest && x <= highest);
-                        //room = its Wagos to its right
-                        const isClear = (x, list, gap, wagos = 0) => list.every(at => at < x - half - gap || at > x + half + wagos + gap);
-                        const usable = [places.filter(x => isClear(x, avoidX, 15) && isClear(x, lowJoints, 24, room)), places.filter(x => isClear(x, avoidX, 15)), places].find(list => list.length);
+                        const isClear = (x, list, gap) => list.every(at => at < x - half - gap || at > x + half + gap);
+                        const usable = [places.filter(x => isClear(x, avoidX, 15) && isClear(x, lowJoints, 24)), places.filter(x => isClear(x, avoidX, 15)), places].find(list => list.length);
                         const x = usable.reduce((best, place) => Math.abs(place - ideal) < Math.abs(best - ideal) ? place : best);
-                        left = x + half + room + 10;
+                        left = x + half + 10;
                         Object.assign(transformer, {x, height, y: -this.#edge.y + height / 2});
                   });
             });
@@ -459,92 +452,112 @@ class LEDWiringPlan {
             return one ? [one] : Array(Math.ceil((groupCount - 1) / 8)).fill(10);
       }
 
-      /** transformer -> the Wagos beside it -> along the bottom -> up to each group's joint */
+      /**
+       * Where the Wagos that share out a transformer go: flat on the panel just above a row, in line with a gap between two LEDs so their
+       * wires come up through it. Clear of every other Wago, lead, LED and support, and of the box's leg.
+       * @returns {{x: number, row: number, gap: number}} gap = the width between the LEDs under it; 0 = it's over an LED, which the wires cross
+       */
+      #findFeedSpot(side, ways, near) {
+            const {depth} = LEDWiringPlan.WAGO[ways], X = this.#columns, Y = this.#rows, half = LEDWiringPlan.LED_WIDTH / 2, reach = LEDWiringPlan.wagoWidth(ways) + 1;
+            const boxes = this.joints.filter(joint => joint.side === side).map(joint => {
+                  const wago = LEDWiringPlan.WAGO[joint.ways], across = wago.width + 1, along = wago.depth / 2;
+                  return joint.facing[1] ? {x: joint.x, y: joint.y, w: across, h: along} : {x: joint.x, y: joint.y, w: along, h: across};
+            });
+            const wires = this.cables.filter(cable => cable.side === side && cable.kind !== "feed").flatMap(({points}) => points.slice(1).map(([x, y], i) => {
+                  const [fromX, fromY] = points[i];
+                  return {x: (x + fromX) / 2, y: (y + fromY) / 2, w: Math.abs(x - fromX) / 2 + 2, h: Math.abs(y - fromY) / 2 + 2};
+            }));
+            const leds = Y.flatMap(y => X.map(x => ({x, y, w: half, h: LEDWiringPlan.#LED_HEIGHT / 2})));
+            const obstacles = [...boxes, ...wires, ...leds, ...this.#avoidX.map(x => ({x, y: 0, w: 13.5, h: Infinity}))];
+            const isClear = (x, y, w, h, list) => list.every(item => Math.abs(x - item.x) >= w + item.w || Math.abs(y - item.y) >= h + item.h);
+            const gaps = X.slice(1).map((x, i) => ({x: (x + X[i]) / 2, gap: x - X[i] - 2 * half, cost: 0}));
+            //over an LED only when no gap is free, as the wires would cross its bulbs
+            const others = [...X.map(x => ({x, gap: 0, cost: 5000})), ...Array.from({length: Math.floor(2 * this.#clear.x / 10)}, (_, i) => ({x: i * 10 - this.#clear.x, gap: 0, cost: 5150}))];
+            let best = null;
+            Y.forEach((rowY, row) => {
+                  const y = rowY + 14.5 + depth / 2;
+                  if(y + depth / 2 > this.#clear.y) return;
+                  (row ? gaps : [...gaps, ...others]).forEach(({x, gap, cost}) => {
+                        const total = Math.abs(x - near) + cost + row * 1000;
+                        if(best && total >= best.total || Math.abs(x) + reach > this.#clear.x || !isClear(x, y, reach + 1, depth / 2 + 1, obstacles)) return;
+                        //its wires come up past the rows below
+                        const isBlocked = row && !isClear(x, (y + Y[0]) / 2, gap / 2, (y - Y[0]) / 2, boxes);
+                        if(isBlocked && best && total + 1e5 >= best.total) return;//only when there's nowhere else, on a very narrow box
+                        best = {x, row, gap, total: total + (isBlocked ? 1e5 : 0)};
+                  });
+            });
+            const most = Math.max(0, this.#clear.x - reach);
+            return best ?? {x: Math.max(-most, Math.min(most, near)), row: 0, gap: 0};
+      }
+
+      /** transformer -> along the bottom -> its Wagos, up on the panel -> back along the bottom -> up to each group's joint */
       #runFeeds(side) {
-            const {width: runWidth, y: runY} = this.#run, isBelow = this.#hasRoomBelow, half = LEDWiringPlan.WAGO[2].depth / 2;
-            //the Wagos beside a transformer: over the feeds, or above the first row and facing back down to them
-            const wagoY = isBelow ? -this.#clear.y + half : this.#rows[0] + LEDWiringPlan.#LED_HEIGHT / 2 + 2 + half;
+            const {width: runWidth, y: runY} = this.#run;
             const allFed = this.groups.filter(group => group.transformer !== null), fed = allFed.filter(group => group.side === side);
             //groups on the other side, fed from here
             const across = allFed.filter(group => group.side !== side && this.transformers[group.transformer].side === side);
+            const here = this.transformers.filter(transformer => transformer.side === side), spans = [];
             const perLevel = Math.max(1, Math.min(3, Math.floor((runWidth - 4) / 5)));
-            const levelOf = (i) => Math.floor(i / perLevel) % 3;
-            const topLevel = Math.max(0, ...[...fed, ...across].map((_, i) => levelOf(i)));
-            //the Wagos beside a transformer rest on the cables, with room for their own to come up under them
-            const lift = LEDWiringPlan.FEED_HEIGHT + topLevel * LEDWiringPlan.FEED_LAYER + 5;
-            const here = this.transformers.filter(transformer => transformer.side === side).sort((a, b) => a.x - b.x);
-            //the groups' own Wagos that are down where the transformers' go
-            const low = this.joints.filter(joint => joint.side === side && Math.abs(joint.y - wagoY) < LEDWiringPlan.WAGO[joint.ways].depth + 1);
-            //what they can't sit on: those, the supports and, below the first row, the transformers
-            const taken = [...low.map(joint => ({x: joint.x, reach: (joint.facing[1] ? LEDWiringPlan.wagoWidth(joint.ways) : LEDWiringPlan.WAGO[joint.ways].depth / 2) + 2})), ...this.#avoidX.map(x => ({x, reach: 14})),
-                  ...(isBelow ? here.map(({x, length}) => ({x, reach: length / 2 + 6})) : [])];
-            /** the free spot nearest to x for a pair of Wagos so far each side of its middle */
-            const findSpot = (x, reach) => {
-                  const most = Math.max(0, this.#clear.x - reach), inside = (at) => Math.max(-most, Math.min(most, at));
-                  const isFree = (at) => taken.every(item => Math.abs(at - item.x) >= item.reach + reach - 0.01);
-                  //right beside something is always the nearest free spot
-                  const spots = [x, ...taken.flatMap(item => [item.x - item.reach - reach, item.x + item.reach + reach])].map(inside).filter(isFree);
-                  return spots.length ? spots.reduce((best, at) => Math.abs(at - x) < Math.abs(best - x) ? at : best) : inside(x);
+            let laneCount = 0;
+            /** the next cable's place in the run */
+            const nextLane = () => {
+                  const i = laneCount++;
+                  return {y: runY + (i % perLevel - (perLevel - 1) / 2) * 5, level: Math.floor(i / perLevel) % 3};
+            };
+            /** from a port, down through the gap under it (or over the LED) to the run. A third number is the height off the panel */
+            const drop = ({joint, way}, y) => {
+                  const {gap, row, x: middle, ways} = joint, columns = Math.min(5, ways), rowY = this.#rows[row], pitch = gap ? Math.min(LEDWiringPlan.WAGO_PITCH, (gap - 10) / columns) : 4;
+                  const x = middle + (way % 5 - (columns - 1) / 2 + (way > 4 ? 0.5 : 0)) * pitch;
+                  spans.push(x);
+                  if(!gap) return [[x, rowY + 10], [x, rowY + 9.5, 13], [x, rowY - 9.5, 13], [x, rowY - 11], [x, y]];
+                  //a gap as wide as the Wagos lets the wires fan out in it; otherwise they do once they're past the LEDs
+                  return [[x, rowY + (gap > 2 * LEDWiringPlan.wagoWidth(ways) ? -8 : 9.5)], [x, y]];
             };
             here.forEach(transformer => {
-                  const wagos = LEDWiringPlan.distributionWagos(transformer.groups.length);
                   transformer.ports = [];//one for each of its groups
-                  if(!wagos.length) return;
-                  let from = transformer.x + transformer.length / 2 + 6;
-                  const joints = wagos.map(ways => {
-                        const reach = LEDWiringPlan.wagoWidth(ways) + 2, x = findSpot(from + reach, reach);
-                        taken.push({x, reach});
-                        from = x + reach;
-                        return this.#addJoint({ways, side, x, y: wagoY, facing: [0, isBelow ? 1 : -1], room: 8, lift: isBelow ? lift : Math.max(lift, 10), ...(isBelow ? {runY} : {})});
+                  const joints = [];
+                  LEDWiringPlan.distributionWagos(transformer.groups.length).forEach(ways => {
+                        const {x, row, gap} = this.#findFeedSpot(side, ways, joints.length ? joints[joints.length - 1].x : transformer.x);
+                        joints.push(this.#addJoint({ways, side, x, y: this.#rows[row] + 14.5 + LEDWiringPlan.WAGO[ways].depth / 2, facing: [0, -1], room: 5, isFeed: true, row, gap}));
                   });
-                  const turnY = wagoY + (isBelow ? 1 : -1) * (half + 8), height = lift + 9;
-                  const toRight = joints[0].x < transformer.x ? -1 : 1, end = transformer.x + toRight * transformer.length / 2;
-                  this.cables.push({kind: "feed", side, height, ends: [null, {joint: joints[0], way: 0}], points: [[end - 3 * toRight, runY], [end + 3 * toRight, runY], [end + 3 * toRight, turnY]]});
                   joints.forEach((joint, k) => {
-                        const next = joints[k + 1];
+                        const next = joints[k + 1], {y, level} = nextLane(), port = {joint, way: 0}, last = joints[k - 1];
+                        if(last) {
+                              const from = {joint: last, way: last.ways - 1};
+                              this.cables.push({kind: "feed", side, level, ends: [from, port], points: [...drop(from, y), ...drop(port, y).reverse()]});
+                        } else {
+                              spans.push(transformer.x);
+                              this.cables.push({kind: "feed", side, level, ends: [null, port], points: [[transformer.x, y], ...drop(port, y).reverse()]});
+                        }
                         for(let way = 1; way < joint.ways - (next ? 1 : 0); way++) transformer.ports.push({joint, way});
-                        if(next) this.cables.push({kind: "feed", side, height, ends: [{joint, way: joint.ways - 1}, {joint: next, way: 0}], points: [[(joint.x + next.x) / 2, turnY]]});
                   });
             });
-            /** from a port beside a transformer, along the bottom to x; the wire comes down to the panel on the way */
-            const leave = ({joint, way}, x, y) => {
-                  const from = LEDWiringPlan.port(joint, 0, way).x / 2 + LEDWiringPlan.port(joint, 1, way).x / 2, along = Math.sign(x - from) * (joint.ways * 3 + 24);
-                  return Math.abs(x - from) > Math.abs(along) + 10 ? [[from + along, y], [x, y]] : [[x, y]];
-            };
             //groups on the other side: through the panel, behind the transformer
-            across.forEach((group, i) => {
+            across.forEach(group => {
                   const transformer = this.transformers[group.transformer], port = transformer.ports[transformer.groups.indexOf(group)];
-                  const y = runY + (i % perLevel - (perLevel - 1) / 2) * 5;
+                  const {y, level} = port ? nextLane() : {y: runY};
                   this.holes.push({side, x: transformer.x, y});
-                  if(port) this.cables.push({kind: "feed", side, level: levelOf(i), ends: [port, null], points: leave(port, transformer.x, y)});
+                  if(port) this.cables.push({kind: "feed", side, level, ends: [port, null], points: [...drop(port, y), [transformer.x, y]]});
             });
-            const spans = [];
             fed.forEach((group, i) => {
                   const transformer = this.transformers[group.transformer], {joint, leds, isRing, feedWay, feedPath} = group, [column, row] = leds[0], [upX] = feedPath[0];
-                  const port = transformer.side === side ? transformer.ports[transformer.groups.indexOf(group)] : null;
-                  const y = runY + (i % perLevel - (perLevel - 1) / 2) * 5, level = levelOf(i);
+                  const port = transformer.side === side ? transformer.ports[transformer.groups.indexOf(group)] : null, {y, level} = nextLane();
                   if(transformer.side !== side) this.holes.push({side, x: transformer.x, y});
-                  const goTo = (x) => port ? leave(port, x, y) : [[transformer.x, y], [x, y]];
-                  const points = [];
+                  const points = port ? drop(port, y) : [[transformer.x, y]];
+                  if(!port) spans.push(transformer.x);
                   if(row > 0) {
                         //up the gap beside the block, then across under its first row
                         const first = isRing ? Math.min(...leds.map(([c]) => c)) : column, out = isRing ? -1 : LEDWiringPlan.#ends(leds).start;
                         const laneX = this.#lane(first, out, 0.6 + 0.35 * (i % 8) / 8), under = this.#rows[row] - this.#rowPitch * 0.35;
-                        points.push(...goTo(laneX), [laneX, under], [upX, under]);
+                        points.push([laneX, y], [laneX, under], [upX, under]);
                         spans.push(laneX);
                   } else {
-                        points.push(...goTo(upX));
+                        points.push([upX, y]);
                         spans.push(upX);
                   }
                   points.push(...feedPath);
-                  spans.push(port ? port.joint.x : transformer.x);
                   this.cables.push({kind: "feed", side, level, ends: [port, {joint, way: feedWay}], points});
             });
-            if(fed.length > 1) this.runs.push({side, from: Math.max(-this.#edge.x, Math.min(...spans) - 12), to: Math.min(this.#edge.x, Math.max(...spans) + 12), y: runY, width: runWidth, level: topLevel});
-            //a group's Wago that has to sit over the feeds is lifted clear of them
-            this.runs.filter(run => run.side === side).forEach(run => this.joints.filter(joint => joint.side === side && !joint.lift).forEach(joint => {
-                  const isOver = Math.abs(joint.y - run.y) < (LEDWiringPlan.WAGO[joint.ways].depth + run.width) / 2 && joint.x > run.from - 20 && joint.x < run.to + 20;
-                  if(isOver) joint.lift = lift - 3;
-            }));
+            if(laneCount > 1) this.runs.push({side, from: Math.max(-this.#edge.x, Math.min(...spans) - 12), to: Math.min(this.#edge.x, Math.max(...spans) + 12), y: runY, width: runWidth, level: Math.min(2, Math.floor((laneCount - 1) / perLevel))});
       }
 }
