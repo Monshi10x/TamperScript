@@ -178,7 +178,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.#scene = new THREE.Scene();
             this.#scene.background = new THREE.Color("#17181b");
             this.#camera = new THREE.PerspectiveCamera(40, 1, 1, 100000);
-            this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9099, 1.5), this.#camera);
+            this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9099, 0.85), this.#camera);
             const key = new THREE.DirectionalLight(0xffffff, 1.3);
             key.position.set(0.5, 1, 0.8);
             const back = new THREE.DirectionalLight(0xffffff, 1.3);
@@ -229,41 +229,74 @@ class ModalLightbox3D extends ModalJoinHelper {
       }
 
       /**
-       * What the glossy parts reflect, as a cubemap: a workshop with rows of tube lights, an open roller door and dark racking. It's never
-       * seen itself. Drawn as if from the middle of the room; #reflective() corrects it for where on the box you're looking.
+       * What the glossy parts reflect, as a cubemap: a workshop with rows of tube lights, walls of hexagon LED tubes, an open roller door
+       * and a polished floor that mirrors it all, so there's something to reflect looking down as well as up. It's never seen itself. Drawn as if from the middle of the room; #reflective() corrects it for where on the box you're looking.
        */
       #makeReflections() {
-            const THREE = this.#THREE, room = new THREE.Scene();
+            const THREE = this.#THREE, scene = new THREE.Scene(), room = new THREE.Group();
             const add = (size, colour, brightness, position) => {
                   const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({color: new THREE.Color(colour).multiplyScalar(brightness)}));
                   mesh.position.set(...position);
                   room.add(mesh);
             };
-            const shell = (size, colour, brightness, position) => add(size, colour, brightness, position);
-            shell([20, 0.2, 20], "#6b6a67", 0.55, [0, -10, 0]);//floor
-            shell([20, 0.2, 20], "#8a9098", 0.4, [0, 10, 0]);
-            [[0, -10], [0, 10]].forEach(([x, z]) => {
-                  shell([20, 12, 0.2], "#aab0b8", 0.75, [x, 4, z]);
-                  shell([20, 8, 0.2], "#70777f", 0.6, [x, -6, z]);//darker up to bench height
-            });
-            [[-10, 0], [10, 0]].forEach(([x, z]) => {
-                  shell([0.2, 12, 20], "#aab0b8", 0.7, [x, 4, z]);
-                  shell([0.2, 8, 20], "#70777f", 0.55, [x, -6, z]);
+            add([20, 0.2, 20], "#8a9098", 0.4, [0, 10, 0]);//ceiling
+            [-10, 10].forEach(z => add([20, 20, 0.2], "#4a5058", 0.6, [0, 0, z]));//dark behind the hexagons
+            [-10, 10].forEach(x => {
+                  add([0.2, 12, 20], "#aab0b8", 0.7, [x, 4, 0]);
+                  add([0.2, 8, 20], "#70777f", 0.55, [x, -6, 0]);//darker up to bench height
             });
             //tube lights in rows, front to back
             [-7.5, -2.5, 2.5, 7.5].forEach(x => [-6.5, 0, 6.5].forEach(z => add([0.7, 0.15, 5], "#ffffff", 7, [x, 9.3, z])));
-            add([0.15, 11, 8], "#f4f8ff", 3, [-9.7, -4, 3]);//the roller door
-            add([9, 3, 0.15], "#eaf2ff", 2.2, [2, 6, 9.7]);//high windows
-            add([8, 3, 0.15], "#eaf2ff", 2, [-3, 6, -9.7]);
-            //racking and a bench
-            add([0.6, 12, 6], "#2c3036", 1, [9.4, -3.5, -5]);
-            add([5, 9, 0.6], "#33373d", 1, [-6, -5, 9.4]);
-            add([7, 4, 0.8], "#3a3632", 1, [4, -8, -9.2]);
+            add([0.15, 11, 4], "#f4f8ff", 3, [-9.7, -4, 6.5]);//the roller door
+            add([0.6, 12, 3], "#2c3036", 1, [9.4, -3.5, -8]);//racking
+
+            //the hexagon lights: the whole of the front and rear walls, and part of each side
+            const tubes = [...this.#honeycomb(9.4, 9.2).flatMap(edge => [[edge, "z", 9.7], [edge, "z", -9.7]]), ...this.#honeycomb(6, 9.2).flatMap(edge => [[edge, "x", 9.7], [edge, "x", -9.7]])];
+            //each tube has a soft glow round it, which also keeps its edges smooth
+            const lights = [[0.2, 5.5, 1], [0.3, 2.2, 0.4]].map(([thick, brightness, opacity]) => new THREE.InstancedMesh(new THREE.BoxGeometry(1, thick, thick),
+                  new THREE.MeshBasicMaterial({color: new THREE.Color("#f6faff").multiplyScalar(brightness), transparent: opacity < 1, opacity, depthWrite: opacity === 1}), tubes.length));
+            const tube = new THREE.Object3D();
+            tubes.forEach(([{x, y, angle, length}, axis, at], i) => {
+                  tube.rotation.set(0, axis === "x" ? Math.PI / 2 : 0, angle, "YXZ");
+                  tube.position.set(axis === "x" ? at : x, y, axis === "x" ? x + (at > 0 ? 2.5 : -2.5) : at);
+                  tube.scale.set(length, 1, 1);
+                  tube.updateMatrix();
+                  lights.forEach(light => light.setMatrixAt(i, tube.matrix));
+            });
+            lights.forEach(light => {light.frustumCulled = false;});
+            room.add(...lights);
+
+            //the polished floor: the room again, upside down under it, seen through the floor's own grey
+            const mirrored = room.clone();
+            mirrored.scale.y = -1;
+            mirrored.position.y = -20;
+            const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: "#4b4d50", transparent: true, opacity: 0.55}));
+            floor.position.y = -10;
+            floor.renderOrder = 1;//over the mirrored glow
+            scene.add(room, mirrored, floor);
             const generator = new THREE.PMREMGenerator(this.#renderer);
-            const target = generator.fromScene(room, 0);
+            const cube = new THREE.WebGLCubeRenderTarget(512, {type: THREE.HalfFloatType});
+            new THREE.CubeCamera(0.1, 100, cube).update(this.#renderer, scene);
+            const target = generator.fromCubemap(cube.texture);
             generator.dispose();
-            this.#clear(room);
+            cube.dispose();
+            this.#clear(scene);
             return target;
+      }
+
+      /** the edges of a wall of hexagons, each once, within so far of the middle: {x, y, angle, length}[] */
+      #honeycomb(halfWidth, halfHeight) {
+            const radius = 1.5, edges = new Map();
+            for(let column = -6; column <= 6; column++) for(let row = -5; row <= 5; row++) {
+                  const cx = column * radius * 1.5, cy = (row + (column % 2 ? 0.5 : 0)) * radius * Math.sqrt(3);
+                  const corners = Array.from({length: 6}, (_, i) => [cx + radius * Math.cos(i * Math.PI / 3), cy + radius * Math.sin(i * Math.PI / 3)]);
+                  if(corners.some(([x, y]) => Math.abs(x) > halfWidth || Math.abs(y) > halfHeight)) continue;
+                  corners.forEach(([x1, y1], i) => {
+                        const [x2, y2] = corners[(i + 1) % 6], x = (x1 + x2) / 2, y = (y1 + y2) / 2;
+                        edges.set(Math.round(x * 20) + "," + Math.round(y * 20), {x, y, angle: Math.atan2(y2 - y1, x2 - x1), length: radius});
+                  });
+            }
+            return [...edges.values()];
       }
 
       /**
