@@ -290,14 +290,46 @@ class LightboxMenu extends LHSMenuWindow {
         createProductButton.type = "button";
         createProductButton.className = "ld-action ld-primary";
         createProductButton.innerHTML = '<span aria-hidden="true">＋</span>Create New Lightbox Product';
-        createProductButton.addEventListener("click", () => {
-            if(!(parseFloat(fieldBoxWidth[1].value) > 0 && parseFloat(fieldBoxHeight[1].value) > 0)) {
-                Toast.warn("Enter the box width and height first.", 4000, {position: "top-right"});
-                return;
-            }
-            createLightboxProduct(0);
-        });
+        createProductButton.addEventListener("click", () => runCreate());
         this.footer.appendChild(createProductButton);
+
+        const dragButton = document.createElement("button");
+        dragButton.type = "button";
+        dragButton.className = "ld-action ld-drag";
+        dragButton.innerHTML = '<span aria-hidden="true">⠿</span>Drag onto product to populate';
+        dragButton.addEventListener("click", () => {
+            if(sizeIsEntered()) Toast.notify("Drag this button onto a product to add the lightbox parts to it.", 4000, {position: "top-right"});
+        });
+        //before ProductDropTarget's own dragstart, so a box with no size can't be dragged
+        dragButton.addEventListener("dragstart", (e) => {
+            if(sizeIsEntered()) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        });
+        ProductDropTarget.makeDraggable(dragButton, (productNo) => runCreate({existingProductNo: productNo}));
+        this.footer.appendChild(dragButton);
+
+        function sizeIsEntered() {
+            if(parseFloat(fieldBoxWidth[1].value) > 0 && parseFloat(fieldBoxHeight[1].value) > 0) return true;
+            Toast.warn("Enter the box width and height first.", 4000, {position: "top-right"});
+            return false;
+        }
+
+        //one at a time: part numbers would clash if two ran together
+        async function runCreate(options = {}) {
+            if(thisClass._isCreating || !sizeIsEntered()) return;
+            thisClass._isCreating = true;
+            thisClass.footer.classList.add("ld-busy");
+            try {
+                await createLightboxProduct(options);
+            } catch(error) {
+                console.error("[TamperScript] lightbox product failed", error);
+                Toast.error("Adding the lightbox parts failed: " + (error?.message || error), 8000, {position: "top-right"});
+            } finally {
+                thisClass._isCreating = false;
+                thisClass.footer.classList.remove("ld-busy");
+            }
+        }
 
         function updatePreview(transformerName, transformerQty) {
             const setOutput = (name, text) => {previewCard.querySelector('[data-out="' + name + '"]').textContent = text;};
@@ -428,8 +460,11 @@ class LightboxMenu extends LHSMenuWindow {
         //********************************************//
         //                  CREATE CB ITEMS
         //********************************************//
-        async function createLightboxProduct(partIndex) {
+        /** @param {{existingProductNo?: number}} options existingProductNo = add to that product (its name, wording and quantity are kept); left out = make a new product */
+        async function createLightboxProduct({existingProductNo = null} = {}) {
             thisClass.minimize();
+            const isNewProduct = existingProductNo === null;
+            var partIndex = 0;
 
             var makeInhouse = fieldMakeInhouse[1].checked;
             var makeInhouse_OutsourceMarkup = parseFloat(fieldMakeInhouse_OutsourceOption_Markup[1].value);
@@ -475,12 +510,18 @@ class LightboxMenu extends LHSMenuWindow {
 
             //-----------ADD QUICK PRODUCT-----------//
             //await AddQuickProduct("LIGHTBOX"+" "+FACETYPE + " - "+IH_OS);
-            await AddBlankProduct();
+            if(isNewProduct) await AddBlankProduct();
 
             //productIndex++;
 
-            var productNo = getNumProducts();
+            var productNo = isNewProduct ? getNumProducts() : existingProductNo;
             var productIndex = productNo;
+            const existingProduct = isNewProduct ? null : ko.contextFor(document.querySelector(Field.Product(productNo))).$data;
+            if(existingProduct) {
+                partIndex = getNumPartsInProduct(productNo);
+                //GroupParts groups every ticked part, so parts already ticked in this product would join the lightbox's groups
+                existingProduct.Parts().forEach(part => part.PartGroupSelected?.(false));
+            }
 
             partIndex = await thisClass.createSerializedStatePart(productIndex, partIndex, {
                 payload: {
@@ -500,7 +541,7 @@ class LightboxMenu extends LHSMenuWindow {
                 }
             });
 
-            await setProductName(productIndex, "LIGHTBOX " + FACETYPE + " - " + IH_OS);
+            if(isNewProduct) await setProductName(productIndex, "LIGHTBOX " + FACETYPE + " - " + IH_OS);
 
             //------------FACE-----------//
             if(faceType == 'Acrylic (Blank)') {
@@ -691,10 +732,18 @@ class LightboxMenu extends LHSMenuWindow {
                 + (install.required ? "<br>Includes Install<br>" : "<br>Supply Only or Install Separately</br>")
                 + (artwork.required ? "<br>Includes Artwork<br>" : "<br>Artwork Separately");
             //+
-            await setProductSummary(productIndex, productSummary);
+            if(isNewProduct) {
+                await setProductSummary(productIndex, productSummary);
 
-            //-----------SET PRODUCT QUANTITY----------//
-            await setProductQty(productIndex, boxQty);
+                //-----------SET PRODUCT QUANTITY----------//
+                await setProductQty(productIndex, boxQty);
+            } else {
+                //the parts are per box, so the product's own quantity decides how many boxes are charged
+                const existingQty = Number(existingProduct.Qty());
+                if(existingQty !== Number(boxQty)) {
+                    Toast.warn("Product " + productNo + " has a quantity of " + existingQty + ", but the menu's Total Quantity is " + boxQty + ". The parts are per box, so check the product's quantity.", 10000, {position: "top-right"});
+                }
+            }
 
             Toast.notify("Done.", 3000, {position: "top-right"});
         }

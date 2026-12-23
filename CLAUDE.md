@@ -205,6 +205,7 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - Same dark look and 3D drawing as the LED menu, but the form is still the standard `*_Infield` fields plus Production / Install / Artwork, restyled in place by `.ts-lightboxmenu` (`:has()` selectors on each field type, `!important` over inline styles; inline `display: none` is left alone because that is what hides fields).
 - **Most fields restore by DOM path**, so don't reorder or re-nest the `div`s. The page heading (`header`), card headings (`h3`) and the preview (after the form) don't shift any path.
 - The form is rebuilt on every `show()`. `lightboxState` also saves `faceType`, applied after the depth because the depth decides which face types are allowed.
+- **Drag onto product to populate** (same as the LED menu, `ProductDropTarget`) adds the parts after the product's own ones and keeps its name, summary and quantity. The parts are per box, so it warns when the product's quantity differs from the menu's Total Quantity. Parts already ticked in that product are unticked first, because `GroupParts` groups every ticked part.
 
 ## Travel and fuel (Menus/LHS_Menu/MenuMap.js, the "Travel" menu)
 - **Travel:** `Create()` adds or updates an `Install - IH` part described **`TRAVEL [Automatic]`** on each included product, splitting (km × 2 × mobilisations + packing time) by Split Equally or by $ share. Products excluded by the product list, EWP/artwork, or $0 have it removed.
