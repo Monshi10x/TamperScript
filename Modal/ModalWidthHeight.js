@@ -41,6 +41,7 @@ class ModalJoinHelper extends ModalWidthHeight {
       #measure;
       #pill;
       #zoomLabel;
+      #zoomControls;
       #work;
       #inspector;
       #applyArea;
@@ -153,6 +154,7 @@ class ModalJoinHelper extends ModalWidthHeight {
             make("span", "cd-glyph cd-mouse", hint);
             hint.appendChild(document.createTextNode(hintText));
             const zoomControls = make("div", "cd-zoomcontrols", canvasBottom);
+            this.#zoomControls = zoomControls;
             const zoomButton = (text, label, onClick, className = "cd-button cd-iconbtn") => {
                   const button = make("button", className, zoomControls, text);
                   button.type = "button";
@@ -280,6 +282,28 @@ class ModalJoinHelper extends ModalWidthHeight {
       setViewControls(controls) {
             this.#viewControls = controls;
             this.refreshZoomLabel();
+      }
+
+      /**
+       * an on/off view button in the bottom bar, before the zoom controls (e.g. ModalSVG X-ray). Returns the button;
+       * button.setPressed(bool) changes it without calling onChange.
+       */
+      addViewToggle({label, title = label, icon = "", pressed = false, onChange}) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "cd-button cd-viewtoggle";
+            button.title = title;
+            button.innerHTML = icon;
+            button.appendChild(document.createTextNode((icon ? " " : "") + label));
+            button.setPressed = (value) => button.setAttribute("aria-pressed", value ? "true" : "false");
+            button.setPressed(pressed);
+            button.addEventListener("click", () => {
+                  const next = button.getAttribute("aria-pressed") !== "true";
+                  button.setPressed(next);
+                  onChange?.(next);
+            });
+            this.#zoomControls.insertBefore(button, this.#zoomControls.firstChild);
+            return button;
       }
 
       /** re-reads the zoom label (call after the view changes, for setViewControls views) */

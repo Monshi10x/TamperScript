@@ -980,6 +980,13 @@
 
 /* DragZoomSVG: holes of split compound paths are cut out of their shape with a mask (view only), so they show the background */
 svg.tsvg-holemasks .innerPath { fill: none !important; pointer-events: all; }
+/* SVG viewer X-ray (bottom bar): every shape as a thin outline, so overlapped / hidden shapes show; selected ones in green */
+svg.tsvg-xray .outerPath, svg.tsvg-xray .innerPath { fill: none !important; mask: none !important; opacity: 1 !important;
+  stroke: #1d6fe0 !important; stroke-width: 1px !important; vector-effect: non-scaling-stroke; pointer-events: all; }
+svg.tsvg-xray .outerPath.SVGSelected, svg.tsvg-xray .innerPath.SVGSelected { fill: rgba(22,163,74,.14) !important; stroke: #16a34a !important; stroke-width: 2px !important; }
+svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !important; stroke: #1d6fe0 !important; stroke-width: 2px !important; }
+    .tsDarkModal .cd-viewtoggle .cd-xrayicon { width: 14px; height: 14px; }
+    .tsDarkModal .cd-viewtoggle[aria-pressed="true"] { background: var(--cd-primary); border-color: var(--cd-primary-border); }
 
 /* SVG viewer: Knife and Text tools, Combine section */
     .tsDarkModal .cd-tool.cd-svgtool { color: #fff; }

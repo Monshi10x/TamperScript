@@ -164,6 +164,20 @@ class ModalSVG extends ModalJoinHelper {
             //the rounded rectangle handle keeps its on-screen size at any zoom
             this.#dragZoomSVG.onTransform = () => this.#layoutRoundRectWidget();
             this.attachViewer(this.#dragZoomSVG);
+            //X-ray: every shape drawn as an outline, so shapes hidden behind others show (remembered)
+            const setXray = (on) => this.#dragZoomSVG.svg.classList.toggle("tsvg-xray", on);
+            const xrayOn = !!GM_getValue("svgViewer_xray", false);
+            this.addViewToggle({
+                  label: "X-ray",
+                  title: "X-ray: show every shape as an outline, including shapes hidden behind others",
+                  icon: '<svg class="cd-xrayicon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="1.5" y="1.5" width="9" height="9" rx="1"/><rect x="5.5" y="5.5" width="9" height="9" rx="1" stroke-dasharray="2 1.5"/></svg>',
+                  pressed: xrayOn,
+                  onChange: (on) => {
+                        setXray(on);
+                        GM_setValue("svgViewer_xray", on);
+                  }
+            });
+            setXray(xrayOn);
             this.#dragZoomSVG.onMouseUpdate = this.onMouseUpdate;
             this.#contextMenuRef = (event) => this.handleContextMenu(event);
             this.#keyDownRef = (event) => this.handleKeyDown(event);
