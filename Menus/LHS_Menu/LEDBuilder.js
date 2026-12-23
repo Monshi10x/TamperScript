@@ -261,6 +261,106 @@ class LEDBoxPreview {
     }
 }
 
+/**
+ * Card headings of the dark menus (LED and Lightbox): icon, title, an optional Included / Excluded switch and a collapse arrow.
+ * Styled by .mc-* under .ts-darkmenu in Styles_Sales.css. Collapsing and excluding are CSS classes only, so they never touch the
+ * inline display that hides individual fields. The switch is a button that clicks the card's own (hidden) tick box, so saved menu
+ * states, which hold the tick box, don't change.
+ *
+ * ICONS: Lucide (https://lucide.dev), ISC License, Copyright (c) 2026 Lucide Icons and Contributors. Permission to use, copy, modify,
+ * and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and
+ * this permission notice appear in all copies. THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO
+ * THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL,
+ * DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+ * OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+ */
+class MenuCard {
+    static ICONS = {
+        quantity: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
+        manufacture: '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1M12 18h1M7 18h1"/>',
+        box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>',
+        paint: '<rect width="16" height="6" x="2" y="2" rx="2"/><path d="M10 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect width="4" height="6" x="8" y="16" rx="1"/>',
+        light: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4"/>',
+        power: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+        welding: '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>',
+        install: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>',
+        artwork: '<path d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z"/><path d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18"/><path d="m2.3 2.3 7.286 7.286"/><circle cx="11" cy="11" r="2"/>'
+    };
+
+    static iconHtml(icon) {
+        return '<svg class="mc-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + MenuCard.ICONS[icon] + "</svg>";
+    }
+
+    /** Adds the heading to a plain card. It's a <header>, not a div, so the fields' saved DOM paths don't move. */
+    static addHeading(card, title, icon) {
+        card.classList.add("mc-card");
+        const head = document.createElement("header");
+        head.className = "mc-head";
+        head.innerHTML = MenuCard.iconHtml(icon) + "<h3></h3>";
+        head.querySelector("h3").textContent = title;
+        const arrow = document.createElement("button");
+        arrow.type = "button";
+        arrow.className = "mc-iconbtn mc-arrow";
+        arrow.setAttribute("aria-label", "Collapse or expand " + title);
+        arrow.addEventListener("click", () => MenuCard.setCollapsed(card, !card.classList.contains("mc-collapsed")));
+        head.appendChild(arrow);
+        card.prepend(head);
+        MenuCard.setCollapsed(card, false);
+    }
+
+    static setCollapsed(card, isCollapsed) {
+        card.classList.toggle("mc-collapsed", isCollapsed);
+        card.querySelector(".mc-arrow").setAttribute("aria-expanded", String(!isCollapsed));
+    }
+
+    /**
+     * Included / Excluded switch for a card that has a tick box for it. Excluding also closes the card.
+     * @param {HTMLElement} card
+     * @param {[HTMLElement, HTMLInputElement]} checkboxField the createCheckbox_Infield result (hidden while the card is in a dark menu)
+     * @param {{onInclude?: () => void}} options onInclude = opens the card again
+     */
+    static addIncludeSwitch(card, checkboxField, {onInclude = () => MenuCard.setCollapsed(card, false)} = {}) {
+        const [container, checkbox] = checkboxField;
+        container.classList.add("mc-source");
+        const heading = card.querySelector(".mc-head > h3");
+        const switchButton = document.createElement("button");
+        switchButton.type = "button";
+        switchButton.className = "mc-switch";
+        switchButton.setAttribute("role", "switch");
+        switchButton.setAttribute("aria-label", "Include " + heading.textContent);
+        switchButton.innerHTML = "<span></span><i></i>";
+        switchButton.addEventListener("click", () => checkbox.click());
+        heading.after(switchButton);
+
+        const sync = () => {
+            const isIncluded = checkbox.checked;
+            const wasExcluded = card.classList.contains("mc-excluded");
+            switchButton.setAttribute("aria-checked", String(isIncluded));
+            switchButton.querySelector("span").textContent = isIncluded ? "Included" : "Excluded";
+            card.classList.toggle("mc-excluded", !isIncluded);
+            if(isIncluded && wasExcluded) onInclude();
+        };
+        checkbox.addEventListener("change", sync);
+        sync();
+    }
+
+    /** Restyles a Production / Install / Artwork section (SubMenu). Its own minimise and pop-out buttons are kept. */
+    static styleSubMenu(subMenu, title, icon) {
+        const card = subMenu.container.container, head = subMenu.container.headingContainer;
+        card.classList.add("mc-card");
+        head.classList.add("mc-head");
+        head.insertAdjacentHTML("afterbegin", MenuCard.iconHtml(icon));
+        //the shown heading only: headerName also names the created part
+        subMenu.header.textContent = title;
+        head.querySelectorAll("button").forEach(button => {
+            const isArrow = button.id === "minimizeBtn";
+            button.classList.add("mc-iconbtn", isArrow ? "mc-arrow" : "mc-popout");
+            button.title = isArrow ? "Collapse or expand" : "Open in its own window";
+        });
+        MenuCard.addIncludeSwitch(card, subMenu.requiredField, {onInclude: () => subMenu.Maximize()});
+    }
+}
+
 /** Dark style: everything is scoped to .ts-darkmenu in Styles_Sales.css */
 class LEDMenu extends LHSMenuWindow {
 
@@ -342,9 +442,7 @@ class LEDMenu extends LHSMenuWindow {
                 <div class="ld-pageheader"><div class="ld-breadcrumb">Quick Price / LED</div><h1>LEDs</h1></div>
                 <div class="ld-workspace">
                     <div class="ld-form">
-                        <h2>LED configuration</h2>
-                        <div class="ld-section">
-                            <h3>Box dimensions</h3>
+                        <div class="ld-section" data-title="Box dimensions" data-icon="box">
                             <div class="ld-row">
                                 ${LEDMenu.#numberHtml("boxWidth", "Box width", "mm", {min: 1, increment: 100})}
                                 ${LEDMenu.#numberHtml("boxHeight", "Box height", "mm", {min: 1, increment: 100})}
@@ -352,8 +450,7 @@ class LEDMenu extends LHSMenuWindow {
                                 ${LEDMenu.#selectHtml("numberOfSides", "Number of sides", [["1", "1"], ["2", "2"]])}
                             </div>
                         </div>
-                        <div class="ld-section">
-                            <h3>LED specification</h3>
+                        <div class="ld-section" data-title="LED specification" data-icon="light">
                             <div class="ld-ledrow">
                                 ${LEDMenu.#selectHtml("ledWatt", "LED brightness", [["1.08", "1.08 W (Standard brightness)"], ["1.50", "1.50 W (Premium brightness)"]])}
                                 <div class="ld-colourrow">
@@ -362,8 +459,7 @@ class LEDMenu extends LHSMenuWindow {
                                 </div>
                             </div>
                         </div>
-                        <div class="ld-section">
-                            <h3>Power supply</h3>
+                        <div class="ld-section" data-title="LED power supply" data-icon="power">
                             <div class="ld-row">
                                 ${LEDMenu.#numberHtml("loading", "Transformer loading", "%", {min: 1, max: 100, value: 80})}
                                 ${LEDMenu.#numberHtml("ampAllowance", "Amperage allowance", "A", {min: 0, value: 0})}
@@ -387,6 +483,7 @@ class LEDMenu extends LHSMenuWindow {
                 </div>
             </div>`;
         this.#page = page;
+        page.querySelectorAll(".ld-section").forEach(section => MenuCard.addHeading(section, section.dataset.title, section.dataset.icon));
 
         this.#fields = {};
         page.querySelectorAll("[data-field]").forEach(field => {this.#fields[field.dataset.field] = field;});
@@ -446,7 +543,12 @@ class LEDMenu extends LHSMenuWindow {
 
     /** Shows the browser's own message on the first field that isn't filled in properly */
     #fieldsAreValid() {
-        return Object.values(this.#fields).every(field => field.reportValidity());
+        const invalidField = Object.values(this.#fields).find(field => !field.checkValidity());
+        if(!invalidField) return true;
+        //a field in a collapsed card can't show its message
+        MenuCard.setCollapsed(invalidField.closest(".mc-card"), false);
+        invalidField.reportValidity();
+        return false;
     }
 
     /** @returns {null|object} null until every field is valid */

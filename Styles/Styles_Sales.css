@@ -1092,9 +1092,40 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-darkmenu .ld-pageheader { padding: 0 2px; }
 .ts-darkmenu .ld-breadcrumb { font-size: 12px; color: var(--ld-muted); margin-bottom: 4px; }
 .ts-darkmenu .ld-workspace { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.08fr); gap: 14px; align-items: stretch; min-width: 0; flex: 1; }
-.ts-darkmenu .ld-form, .ts-darkmenu .ld-results { background: var(--ld-card); border: 1px solid var(--ld-edge); border-radius: 12px; box-shadow: var(--ld-cardshadow); min-width: 0; }
-.ts-darkmenu .ld-form { padding: 16px; display: grid; gap: 18px; align-content: start; }
-.ts-darkmenu .ld-section { display: grid; gap: 9px; min-width: 0; }
+.ts-darkmenu .ld-section, .ts-darkmenu .ld-results { background: var(--ld-card); border: 1px solid var(--ld-edge); border-radius: 12px; box-shadow: var(--ld-cardshadow); min-width: 0; }
+.ts-darkmenu .ld-form { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.ts-darkmenu .ld-section { display: grid; gap: 12px; padding: 0 14px 14px; }
+
+/* card headings (MenuCard): icon, title, Included switch, pop-out, collapse arrow. The icon and switch are only for the dark menus,
+   so a section that is popped out keeps its normal look and its own Required tick box. */
+.mc-icon, .mc-switch { display: none; }
+.ts-darkmenu .mc-source { display: none !important; }
+.ts-darkmenu .mc-head { display: flex; align-items: center; gap: 8px; min-width: 0; height: auto !important; min-height: 52px; }
+.ts-darkmenu .mc-icon { display: block; width: 17px; height: 17px; flex-shrink: 0; color: #b0c3dd; }
+.ts-darkmenu .mc-head > h3 { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; color: #fff !important;
+      font: 700 14px/1.25 Manrope, Inter, "Segoe UI", Arial, sans-serif !important; letter-spacing: -.2px; text-align: left !important; }
+.ts-darkmenu .mc-iconbtn { float: none !important; display: grid !important; place-items: center; flex-shrink: 0; width: 30px !important; height: 30px !important; min-width: 0; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: #29292b !important;
+      border: 1px solid #515157 !important; border-radius: 7px; box-shadow: var(--ld-shadow) !important; color: #e8e8ec !important; font-size: 12px; cursor: pointer; }
+.ts-darkmenu .mc-iconbtn:hover { background: var(--ld-hover) !important; }
+.ts-darkmenu .mc-arrow { order: 2; position: relative; font-size: 0 !important; }
+.ts-darkmenu .mc-arrow::after { content: ""; position: absolute; inset: 0; margin: auto; width: 11px; height: 7px; background: currentColor; clip-path: polygon(0 14%,8% 0,50% 70%,92% 0,100% 14%,50% 100%); transform: rotate(180deg); transition: transform .15s ease; }
+.ts-darkmenu .mc-collapsed .mc-arrow::after, .ts-darkmenu .mc-arrow[data-minimized-state="minimized"]::after { transform: none; }
+.ts-darkmenu .mc-switch { display: flex; align-items: center; gap: 7px; flex-shrink: 0; min-height: 29px; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; color: #dce8ff; font: 600 11px/1.4 Manrope, Inter, "Segoe UI", Arial, sans-serif; white-space: nowrap; cursor: pointer; }
+.ts-darkmenu .mc-switch > i { position: relative; width: 36px; height: 20px; border-radius: 12px; background: #3e3e43; border: 1px solid #73737a; box-shadow: inset 0 1px 2px rgba(0,0,0,.33); transition: background .14s ease, border-color .14s ease; }
+.ts-darkmenu .mc-switch > i::before { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #d3d3d8; box-shadow: 0 1px 3px rgba(0,0,0,.47); transition: transform .14s ease; }
+.ts-darkmenu .mc-switch[aria-checked="true"] > i { background: #245bc2; border-color: #6a9df6; }
+.ts-darkmenu .mc-switch[aria-checked="true"] > i::before { transform: translateX(16px); background: #fff; }
+.ts-darkmenu .mc-switch[aria-checked="false"] { color: var(--ld-muted); }
+.ts-darkmenu .mc-card > header.mc-head { border-bottom: 1px solid var(--ld-edge); }
+.ts-darkmenu .mc-collapsed > header.mc-head, .ts-darkmenu .mc-excluded > header.mc-head { border-bottom: 0; }
+.ts-darkmenu .mc-collapsed > :not(.mc-head), .ts-darkmenu .mc-excluded > :not(.mc-head) { display: none !important; }
+.ts-darkmenu .mc-card.mc-collapsed, .ts-darkmenu .mc-card.mc-excluded { padding-bottom: 0; }
+.ts-darkmenu .mc-card.mc-excluded { background: #151517 !important; box-shadow: inset 0 1px 1px rgba(255,255,255,.07), 0 2px 5px rgba(0,0,0,.27) !important; }
+.ts-darkmenu .mc-excluded .mc-head > h3 { color: #aeafb6 !important; }
+.ts-darkmenu .mc-excluded .mc-icon { color: #81838a; }
+.ts-darkmenu .mc-excluded .mc-iconbtn { opacity: .4; pointer-events: none; }
+.ts-darkmenu .mc-excluded .mc-arrow::after { transform: none; }
+@media (prefers-reduced-motion: reduce) { .ts-darkmenu .mc-head *, .ts-darkmenu .mc-head *::before, .ts-darkmenu .mc-head *::after { transition: none !important; } }
 .ts-darkmenu .ld-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 11px 8px; align-items: end; min-width: 0; }
 .ts-darkmenu .ld-ledrow { display: grid; grid-template-columns: 1fr; gap: 11px; align-items: end; min-width: 0; }
 .ts-darkmenu .ld-field { min-width: 0; }
@@ -1167,38 +1198,41 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 }
 @container (max-width: 330px) {
       .ts-darkmenu .ld-row { grid-template-columns: 1fr; }
+      /* minimised: the title gets its own line, above the switch and arrow */
+      .ts-darkmenu .mc-head { flex-wrap: wrap; gap: 6px; padding-top: 9px; padding-bottom: 9px; }
+      .ts-darkmenu .mc-head > h3 { flex-basis: 100%; }
+      .ts-darkmenu .mc-icon, .ts-darkmenu .mc-switch > span, .ts-darkmenu .mc-head > .mc-popout { display: none !important; }
 }
 
 /* ----- Lightbox menu: the standard *_Infield fields, restyled in place (label above a dark box, as in the LED menu).
    Hence !important over their inline styles, and :has() to tell the field types apart. Inline display is what hides fields, so it's
    never overridden while it is "none". Production / Install / Artwork look normal when popped out (they leave .ts-lightboxmenu). ----- */
-.ts-lightboxmenu .lb-page { background-color: var(--ld-background) !important; cursor: default !important; padding: 18px !important; scrollbar-width: thin; scrollbar-color: #4a4a4f transparent; }
+.ts-lightboxmenu .lb-page { container-type: inline-size; background-color: var(--ld-background) !important; cursor: default !important; padding: 18px !important; scrollbar-width: thin; scrollbar-color: #4a4a4f transparent; }
 .ts-lightboxmenu .lb-page:not([style*="display: none"]) { display: flex !important; flex-wrap: wrap; gap: 14px; align-items: flex-start; align-content: flex-start; }
 .ts-lightboxmenu .lb-page > .ld-pageheader { flex: 0 0 100%; }
-.ts-lightboxmenu .lb-form { flex: 1 1 min(420px, 100%); min-width: 0; display: grid; gap: 14px; }
+.ts-lightboxmenu .lb-form { flex: 1 1 min(420px, 100%); min-width: 0; display: grid; gap: 12px; }
 .ts-lightboxmenu .lb-preview { flex: 1.08 1 min(420px, 100%); position: sticky; top: 0; }
 .ts-lightboxmenu .lb-preview .ld-resultcanvas { flex: none; height: 340px; }
 .ts-lightboxmenu .lb-card, .ts-lightboxmenu .lb-submenu { background: var(--ld-card) !important; border: 1px solid var(--ld-edge); border-radius: 12px; box-shadow: var(--ld-cardshadow) !important; min-width: 0; }
-.ts-lightboxmenu .lb-card { padding: 14px 16px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 11px 8px; align-items: end; }
-.ts-lightboxmenu .lb-card > h3 { grid-column: 1 / -1; }
+.ts-lightboxmenu .lb-card { padding: 0 14px 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 11px 8px; align-items: end; }
+.ts-lightboxmenu .lb-card > .mc-head { grid-column: 1 / -1; }
 .ts-lightboxmenu .lb-card > div:empty { display: none !important; }
 
 /* Production / Install / Artwork */
 .ts-lightboxmenu .lb-submenu { width: 100% !important; margin: 0 !important; float: none !important; max-height: none !important; overflow: hidden; }
-.ts-lightboxmenu .lb-submenu > div:first-child { display: flex; align-items: center; height: 36px !important; padding: 0 6px 0 16px; }
-.ts-lightboxmenu .lb-submenu > div:first-child > h3 { flex: 1; height: auto !important; border: 0 !important; padding: 0 !important; background: none !important; color: #fff !important; font: 700 13px/1.45 Manrope, Inter, "Segoe UI", Arial, sans-serif !important;
-      text-align: left !important; text-transform: capitalize; box-shadow: none !important; }
-.ts-lightboxmenu .lb-submenu > div:first-child > button { width: 28px !important; height: 26px !important; min-height: 26px !important; background: transparent !important; color: #d4d4d7 !important; box-shadow: none !important; border-radius: 6px; order: 1; }
-.ts-lightboxmenu .lb-submenu > div:first-child > button:hover { background: var(--ld-hover) !important; color: #fff !important; }
-.ts-lightboxmenu .lb-submenu > div:nth-child(2) { max-height: none !important; overflow: visible !important; padding: 4px 16px 16px; }
-.ts-lightboxmenu .lb-submenu > div:nth-child(2):not([style*="display: none"]), .ts-lightboxmenu .lb-submenu div:has(> span):nth-child(2) + div:not([style*="display: none"]) {
-      display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr)); gap: 11px 8px; align-items: end; }
-/* their collapsible groups (createDivStyle5): heading, arrow, content */
-.ts-lightboxmenu .lb-submenu div:has(> div:nth-child(2) > span) { grid-column: 1 / -1; flex-wrap: wrap; align-items: center; background: none !important; border: 0 !important; border-top: 1px solid var(--ld-edge) !important;
-      box-shadow: none !important; max-height: none !important; padding: 9px 0 0 !important; }
-.ts-lightboxmenu .lb-submenu div:has(> span):not(:has(> span + *)) { width: auto !important; background: none !important; color: var(--ld-label) !important; font-size: 12px !important; font-weight: 700; cursor: pointer; }
-.ts-lightboxmenu .lb-submenu div:has(> span):nth-child(2) { margin-left: 6px !important; }
-.ts-lightboxmenu .lb-submenu div:has(> span):nth-child(2) + div { width: 100% !important; margin-top: 8px; }
+.ts-lightboxmenu .lb-submenu > .mc-head { padding: 0 14px; }
+.ts-lightboxmenu .lb-submenu > div:nth-child(2) { width: auto !important; max-height: none !important; overflow: visible !important; margin: 0 14px; padding: 12px 0 14px; border-top: 1px solid var(--ld-edge); }
+.ts-lightboxmenu .lb-submenu:not(.mc-excluded) > div:nth-child(2):not([style*="display: none"]), .ts-lightboxmenu .lb-submenu div:has(> span):nth-child(2) + div:not([style*="display: none"]) {
+      display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr)); gap: 11px 8px; align-items: end; }
+/* Production and Artwork: three across, with Modifiers beside Qty and Total or Each */
+.ts-lightboxmenu .lb-submenu.lb-thirds:not(.mc-excluded) > div:nth-child(2):not([style*="display: none"]) { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(30%, 90px)), 1fr)); }
+.ts-lightboxmenu .lb-thirds > div:nth-child(2) > * { order: 2; }
+.ts-lightboxmenu .lb-thirds > div:nth-child(2) > div:nth-child(-n+3) { order: 0; }
+.ts-lightboxmenu .lb-thirds > div:nth-child(2) > button:first-of-type { order: 1; }
+/* Install's groups (createDivStyle5: heading, arrow, content): only the content shows, the card's own heading is enough */
+.ts-lightboxmenu .lb-submenu div:has(> div:nth-child(2) > span) { grid-column: 1 / -1; background: none !important; border: 0 !important; box-shadow: none !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; padding: 0 !important; }
+.ts-lightboxmenu .lb-submenu div:has(> div:nth-child(2) > span) > div:has(> span) { display: none !important; }
+.ts-lightboxmenu .lb-submenu div:has(> span):nth-child(2) + div { width: 100% !important; }
 
 /* every field: no box of its own, label on top */
 .ts-lightboxmenu .lb-form div:has(> p + input, > p + p + input, > p + select, > p:first-child + div + button, > input[type="checkbox"] + p) { float: none !important; width: auto !important; min-width: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important;
@@ -1224,7 +1258,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-lightboxmenu .lb-form div:has(> p + input, > p + p + input) > button:hover { background: #5b5b61 !important; }
 /* "changed from the default" reset icon */
 .ts-lightboxmenu .lb-form div:has(> p + input, > p + p + input) > div:has(> svg) { position: absolute; left: 8px; bottom: 9px; float: none !important; margin: 0 !important; height: 20px; }
-.ts-lightboxmenu .lb-form div > svg path { fill: #91c9ff !important; }
+.ts-lightboxmenu .lb-form div > svg:not(.mc-icon) path { fill: #91c9ff !important; }
 /* dropdowns */
 .ts-lightboxmenu .lb-form p + select { text-align-last: center; text-overflow: ellipsis; cursor: pointer;
       background: var(--ld-field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 11px center !important; }
@@ -1241,7 +1275,6 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-lightboxmenu .lb-form #optionText { color: #fff !important; }
 /* tick boxes */
 .ts-lightboxmenu .lb-form div:has(> input[type="checkbox"] + p) { align-self: center; }
-.ts-lightboxmenu .lb-submenu > div:nth-child(2) > div:has(> input[type="checkbox"] + p):first-child { grid-column: 1 / -1; }
 .ts-lightboxmenu .lb-form input[type="checkbox"] { appearance: none; -webkit-appearance: none; display: grid !important; place-items: center; float: left !important; box-sizing: border-box; width: 17px !important; height: 17px !important; margin: 0 !important; padding: 0 !important;
       background: var(--ld-field) !important; border: 1px solid var(--ld-control); border-radius: 4px; box-shadow: var(--ld-shadow); cursor: pointer; }
 .ts-lightboxmenu .lb-form input[type="checkbox"]:checked { background: #55555a !important; border-color: #b3b3b7; }

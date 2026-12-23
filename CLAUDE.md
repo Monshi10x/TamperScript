@@ -195,6 +195,7 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 
 ## LED menu (Menus/LHS_Menu/LEDBuilder.js)
 - Dark window, built once on first `show()`; its CSS is `.ts-darkmenu` in `Styles_Sales.css` (shared with the Lightbox menu), all scoped to the window. Other LHS menus keep the old look.
+- **`MenuCard`** (LEDBuilder.js) makes the card headings of both dark menus: icon (Lucide, ISC notice in the class comment), title, Included / Excluded switch, collapse arrow (`.mc-*` in the CSS). `addHeading` is for plain cards, `styleSubMenu` for Production / Install / Artwork. The switch is a `<button>` that clicks the card's own hidden tick box (Required, Is Illuminated), so the saved state is unchanged. Collapse and exclude are classes only, scoped to `.ts-darkmenu`, so a popped-out section keeps its normal look. Don't use `headerName` to change a card's title: it also names the created part.
 - `LEDBoxPreview` is the 3D canvas drawing (drag to rotate, Front/Rear, dimensions), shared with the Lightbox menu, which also passes `bodyColour`, `frameDepth`, `faceLabel` and `hasFace`. `LEDBoxPreview.LIGHT` holds the LED colours. It redraws on demand only (no timer). Double sided is drawn as depth × 2 with a dashed centre plane.
 - The brightness/colour options must match the Corebridge part names (`LED Module - <colour> <watt>W...`); the part is looked up before anything is created.
 - The created ACM part carries a to-scale drawing in its notes (`#lightboxSvg`, root marked `data-lightbox="1"`), opened by the part's SVG button. Only the front panel is a shape; the LEDs, side view and labels are annotations, so the overall measures are the box size.
@@ -203,7 +204,7 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 
 ## Lightbox menu (Menus/LHS_Menu/LightboxBuilder.js)
 - Same dark look and 3D drawing as the LED menu, but the form is still the standard `*_Infield` fields plus Production / Install / Artwork, restyled in place by `.ts-lightboxmenu` (`:has()` selectors on each field type, `!important` over inline styles; inline `display: none` is left alone because that is what hides fields).
-- **Most fields restore by DOM path**, so don't reorder or re-nest the `div`s. The page heading (`header`), card headings (`h3`) and the preview (after the form) don't shift any path.
+- **Most fields restore by DOM path**, so don't reorder or re-nest the `div`s. The page heading (`header`), card headings (`header`) and the preview (after the form) don't shift any path.
 - The form is rebuilt on every `show()`. `lightboxState` also saves `faceType`, applied after the depth because the depth decides which face types are allowed.
 - **Drag onto product to populate** (same as the LED menu, `ProductDropTarget`) adds the parts after the product's own ones and keeps its name, summary and quantity. The parts are per box, so it warns when the product's quantity differs from the menu's Total Quantity. Parts already ticked in that product are unticked first, because `GroupParts` groups every ticked part.
 

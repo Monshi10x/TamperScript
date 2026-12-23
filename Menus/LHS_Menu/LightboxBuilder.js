@@ -1,7 +1,7 @@
 /**
  * Dark style: .ts-darkmenu + .ts-lightboxmenu in Styles_Sales.css restyle the standard fields in place.
  * Saved menu states restore most fields by DOM path, so keep the fields' order and nesting. Anything new goes after the form
- * (the preview) or uses a tag the paths don't count (header, h3).
+ * (the preview) or uses a tag the paths don't count (header, button).
  */
 class LightboxMenu extends LHSMenuWindow {
     /** spray colours as drawn; Custom Colour and unpainted boxes use the drawing's plain grey */
@@ -72,13 +72,10 @@ class LightboxMenu extends LHSMenuWindow {
         page.insertAdjacentHTML("beforeend", '<header class="ld-pageheader"><div class="ld-breadcrumb">Quick Price / Lightbox</div><h1>Lightbox</h1></header>');
         page.appendChild(lightboxContentContainer);
 
-        //a card with an h3 heading (not a div, so the fields' saved DOM paths don't move)
-        const styleAsCard = (container, heading) => {
+        const styleAsCard = (container, heading, icon) => {
             container.removeAttribute("style");
             container.className = "lb-card";
-            const headingElement = document.createElement("h3");
-            headingElement.textContent = heading;
-            container.prepend(headingElement);
+            MenuCard.addHeading(container, heading, icon);
         };
 
         var distanceToOutsideBox = 0;
@@ -104,10 +101,10 @@ class LightboxMenu extends LHSMenuWindow {
         var ACMReductionAmount_IfReinforced = 45 * 2;
 
         let totalQuantity = new TotalQuantity(lightboxContentContainer, null, lightboxUpdate);
-        styleAsCard(totalQuantity.container, "Quantity");
+        styleAsCard(totalQuantity.container, "Quantity", "quantity");
 
         var c1 = document.createElement('div');
-        styleAsCard(c1, "Manufacture");
+        styleAsCard(c1, "Manufacture", "manufacture");
         var fieldMakeInhouse = createCheckbox_Infield("Make Inhouse", true, "width:96%", lightboxUpdate, c1);
 
         var fieldMakeInhouse_OutsourceOption_Cost = createInput_Infield('Supplier Cost', null, "display:none;margin-right:500px;margin-left:50px;", lightboxUpdate, c1);
@@ -116,7 +113,7 @@ class LightboxMenu extends LHSMenuWindow {
         lightboxContentContainer.appendChild(c1);
 
         var c2 = document.createElement('div');
-        styleAsCard(c2, "Box dimensions");
+        styleAsCard(c2, "Box dimensions", "box");
 
         var fieldBoxWidth = createInput_Infield("Box Width", null, "width:47%", lightboxUpdate, c2, true, 100, {postfix: "mm"});
         fieldBoxWidth.id = "LightboxBuilder_BoxWidth";
@@ -155,7 +152,7 @@ class LightboxMenu extends LHSMenuWindow {
         lightboxContentContainer.appendChild(c2);
 
         var c3 = document.createElement('div');
-        styleAsCard(c3, "Face and finish");
+        styleAsCard(c3, "Face and finish", "paint");
 
         var fieldFaceTypeOptions = [createDropdownOption("Acrylic (Printed Translucent with Laminate)", "4.5mm Opal Acrylic with Printed Translucent Vinyl and Laminate"),
         createDropdownOption("Acrylic (Blank)", "Acrylic (Blank)"),
@@ -219,8 +216,9 @@ class LightboxMenu extends LHSMenuWindow {
         lightboxContentContainer.appendChild(c3);
 
         var c4 = document.createElement('div');
-        styleAsCard(c4, "Illumination");
+        styleAsCard(c4, "Illumination", "light");
         var fieldIsIlluminated = createCheckbox_Infield('Is Illuminated', true, "width:96%", lightboxUpdate, c4);
+        MenuCard.addIncludeSwitch(c4, fieldIsIlluminated);
 
         var fieldLEDWatt = createDropdown_Infield("LED Brightness", 0, "width:47%",
             [createDropdownOption("1.08w (Standard Brightness)", "1.08"),
@@ -262,7 +260,11 @@ class LightboxMenu extends LHSMenuWindow {
 
         let artwork = new Artwork(lightboxContentContainer, null, lightboxUpdate);
         this._lightboxArtwork = artwork;
-        [production, install, artwork].forEach(subMenu => subMenu.container.container.classList.add("lb-submenu"));
+        [[production, "Welding production", "welding"], [install, "Installation", "install"], [artwork, "Artwork", "artwork"]].forEach(([subMenu, title, icon]) => {
+            subMenu.container.container.classList.add("lb-submenu");
+            MenuCard.styleSubMenu(subMenu, title, icon);
+        });
+        [production, artwork].forEach(subMenu => subMenu.container.container.classList.add("lb-thirds"));
 
         const previewCard = document.createElement("div");
         previewCard.className = "ld-results lb-preview";
