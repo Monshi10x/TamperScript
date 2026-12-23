@@ -472,7 +472,7 @@ async function initLHSMenu() {
     menu_Area = new AreaMenu("400px", "calc(100% - 85px)", "Area", "Area");
     menu_Lnm = new LnmMenu("400px", "calc(100% - 85px)", "Lnm", "Linear Metre");
     menu_LED = new LEDMenu("1000px", "calc(100% - 85px)", "LED", "LEDs");
-    menu_Lightbox = new LightboxMenu("800px", "calc(100% - 85px)", "Lightbox", "Lightbox");
+    menu_Lightbox = new LightboxMenu("1100px", "calc(100% - 85px)", "Lightbox", "Lightbox");
     menu_Billboard = new BillboardMenu("1200px", "calc(100% - 85px)", "Billboard", "Billboard");
     menu_ProductCompare = new ProductCompareMenu("800px", "calc(100% - 85px)", "Compare", "Compare");
     menu_Window = new WindowMenu("800px", "calc(100% - 85px)", "Window", "Window");

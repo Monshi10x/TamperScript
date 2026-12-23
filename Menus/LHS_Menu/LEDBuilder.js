@@ -1,8 +1,20 @@
 /**
- * Interactive box drawing for the LED menu: a dimensioned lightbox on a canvas. Drag to rotate, or jump to the front/rear view.
+ * Interactive 3D box drawing (LED and Lightbox menus): a dimensioned lightbox on a canvas. Drag to rotate, or jump to the
+ * front/rear view. Adds its own heading, Front/Rear buttons and canvas to the parent (styled by .ts-darkmenu).
  * It only redraws when something changes (setBox, a drag, a view change or a resize).
  */
 class LEDBoxPreview {
+    /** how each LED colour is drawn (swatch, legend and drawing); ink = the text colour on top of it; summary = its line in the product summary */
+    static LIGHT = {
+        "3000K": {stops: ["#ffe7a7"], ink: "#223649", summary: "3000K (Warm White) Bright LED Lighting"},
+        "6500K": {stops: ["#edf6ff"], ink: "#223649", summary: "6500K (Cool White) Bright LED Lighting"},
+        "10000K": {stops: ["#97d3ff"], ink: "#223649", summary: "10000K Bright LED Lighting"},
+        "Red": {stops: ["#e5383b"], ink: "#ffffff", summary: "Bright Red LED Lighting"},
+        "Green": {stops: ["#2fa84f"], ink: "#ffffff", summary: "Bright Green LED Lighting"},
+        "Blue": {stops: ["#2f62e0"], ink: "#ffffff", summary: "Bright Blue LED Lighting"},
+        "RGB": {stops: ["#e5383b", "#2fa84f", "#2f62e0"], ink: "#ffffff", summary: "RGB (Colour Changing) LED Lighting"}
+    };
+
     static #START_YAW = 0.5;
     static #START_PITCH = 0.29;
 
@@ -13,20 +25,28 @@ class LEDBoxPreview {
     #view = "front";
     #drag = null;
     #frame = 0;
-    #onViewChange;
+    #viewButtons;
     /** null = nothing valid to draw */
     #box = null;
 
-    /**
-     * @param {HTMLElement} parentContainer
-     * @param {{onViewChange?: (view: "front"|"rear") => void}} options
-     */
-    constructor(parentContainer, {onViewChange = null} = {}) {
-        this.#onViewChange = onViewChange;
+    /** @param {HTMLElement} parentContainer */
+    constructor(parentContainer) {
+        parentContainer.insertAdjacentHTML("beforeend", `
+            <div class="ld-previewheading">
+                <div><h2>Box preview</h2><span class="ld-previewhint">Drag to rotate</span></div>
+                <div class="ld-viewbuttons">
+                    <button class="ld-smallbtn" type="button" data-view="front" aria-pressed="true">Front</button>
+                    <button class="ld-smallbtn" type="button" data-view="rear" aria-pressed="false">Rear</button>
+                </div>
+            </div>
+            <div class="ld-resultcanvas"></div>`);
+        this.#viewButtons = parentContainer.querySelectorAll("[data-view]");
+        this.#viewButtons.forEach(button => button.addEventListener("click", () => this.showView(button.dataset.view)));
+
         this.#canvas = document.createElement("canvas");
         this.#canvas.className = "ld-iso";
         this.#canvas.setAttribute("aria-label", "Interactive lightbox drawing with width, height and depth dimensions");
-        parentContainer.appendChild(this.#canvas);
+        parentContainer.querySelector(".ld-resultcanvas").appendChild(this.#canvas);
         this.#ctx = this.#canvas.getContext("2d");
 
         this.#canvas.addEventListener("pointerdown", (e) => {
@@ -47,9 +67,13 @@ class LEDBoxPreview {
         new ResizeObserver(() => this.#requestDraw()).observe(this.#canvas);
     }
 
-    /** @param {null|{width: number, height: number, depth: number, sides: number, light: {stops: string[], ink: string}}} box sizes in mm, depth is per side */
+    /**
+     * @param {null|{width: number, height: number, depth: number, sides: number, light: {stops: string[], ink: string}, frameDepth?: number,
+     *   bodyColour?: string, faceLabel?: string, hasFace?: boolean}} box sizes in mm. depth is per side; light = one of LIGHT (or any
+     *   face colour); frameDepth = a frame between the two sides; bodyColour = #rrggbb; hasFace: false draws the box open
+     */
     setBox(box) {
-        this.#box = box;
+        this.#box = box && {frameDepth: 0, bodyColour: null, faceLabel: "Illuminated face", hasFace: true, ...box};
         this.#requestDraw();
     }
 
@@ -63,7 +87,7 @@ class LEDBoxPreview {
     #setView(view) {
         if(view === this.#view) return;
         this.#view = view;
-        this.#onViewChange?.(view);
+        this.#viewButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === view)));
     }
 
     #requestDraw() {
@@ -137,8 +161,9 @@ class LEDBoxPreview {
             return;
         }
 
-        const {width: w, height: h, depth: d, sides, light} = this.#box;
-        const total = d * sides;
+        const {width: w, height: h, depth: d, sides, light, frameDepth, bodyColour, faceLabel, hasFace} = this.#box;
+        const total = d * sides + frameDepth;
+        const body = LEDBoxPreview.#bodyShades(bodyColour);
         const cosYaw = Math.cos(this.#yaw), sinYaw = Math.sin(this.#yaw);
         const cosPitch = Math.cos(this.#pitch), sinPitch = Math.sin(this.#pitch);
         const rotate = (x, y, z) => {
@@ -161,12 +186,12 @@ class LEDBoxPreview {
         const q = corners.map(corner => project(...corner));
 
         const faces = [
-            {ids: [0, 1, 2, 3], fill: "#333841", lit: sides === 2},
-            {ids: [4, 5, 6, 7], lit: true},
-            {ids: [0, 4, 7, 3], fill: "#3b4552"},
-            {ids: [1, 5, 6, 2], fill: "#434f5d"},
-            {ids: [3, 2, 6, 7], fill: "#56616d"},
-            {ids: [0, 1, 5, 4], fill: "#252a32"}
+            {ids: [0, 1, 2, 3], fill: "#333841", lit: hasFace && sides === 2},
+            {ids: [4, 5, 6, 7], fill: "#333841", lit: hasFace},
+            {ids: [0, 4, 7, 3], fill: body.left},
+            {ids: [1, 5, 6, 2], fill: body.right},
+            {ids: [3, 2, 6, 7], fill: body.top},
+            {ids: [0, 1, 5, 4], fill: body.bottom}
         ];
         //furthest first, so the nearer faces cover them
         const faceDepth = (face) => face.ids.reduce((sum, i) => sum + q[i].depth, 0);
@@ -182,12 +207,14 @@ class LEDBoxPreview {
             ctx.stroke();
         });
 
-        //double sided: the LEDs sit on a central plane
+        //double sided: the two halves meet on a central plane, or either side of the reinforcing frame
         if(sides === 2) {
             const sideX = sinYaw >= 0 ? w / 2 : -w / 2;
-            const centreLine = {stroke: "#ced8e3", dash: [4, 3]};
-            this.#line(project(-w / 2, h / 2, 0), project(w / 2, h / 2, 0), centreLine);
-            this.#line(project(sideX, -h / 2, 0), project(sideX, h / 2, 0), centreLine);
+            const centreLine = {stroke: body.line, dash: [4, 3]};
+            for(const z of frameDepth > 0 ? [-frameDepth / 2, frameDepth / 2] : [0]) {
+                this.#line(project(-w / 2, h / 2, z), project(w / 2, h / 2, z), centreLine);
+                this.#line(project(sideX, -h / 2, z), project(sideX, h / 2, z), centreLine);
+            }
         }
 
         const isFront = cosYaw >= 0;
@@ -197,19 +224,33 @@ class LEDBoxPreview {
         this.#dimension(q[leftEdge[0]], q[leftEdge[1]], {x: -20, y: 0}, h + " mm", "left");
         const [depthStart, depthEnd] = sinYaw >= 0 ? [q[2], q[6]] : [q[3], q[7]];
         this.#dimension(depthStart, depthEnd, {x: (depthStart.x + depthEnd.x) / 2 > canvasW / 2 ? 10 : -10, y: -24},
-            sides === 2 ? d + " × 2 = " + roundNumber(total, 2) + " mm" : d + " mm", "above");
+            sides === 2 ? d + " × 2 " + (frameDepth > 0 ? "+ " + frameDepth + " " : "") + "= " + roundNumber(total, 2) + " mm" : d + " mm", "above");
 
         const faceWidthPx = Math.abs(cosYaw) * w * scale;
         if(faceWidthPx > 70) {
-            const isLit = isFront || sides === 2;
+            const isLit = hasFace && (isFront || sides === 2);
             ctx.font = "600 12px Inter,Segoe UI,Arial,sans-serif";
             ctx.textAlign = "center";
             ctx.textBaseline = "middle";
             ctx.fillStyle = isLit ? light.ink : "#e4eaf0";
-            ctx.fillText(isFront ? "Illuminated face" : isLit ? "Illuminated rear face" : "Rear backing",
+            ctx.fillText(!isFront && sides !== 2 ? "Rear backing" : !hasFace ? "Open (no face)" : isFront ? faceLabel : faceLabel + " (rear)",
                 face.reduce((sum, i) => sum + q[i].x / 4, 0), face.reduce((sum, i) => sum + q[i].y / 4, 0),
                 Math.min(canvasW - 24, faceWidthPx * 0.85));
         }
+    }
+
+    /** Slightly different tones per side, so the box still reads as 3D in any colour (black and white included) */
+    static #bodyShades(colour) {
+        if(!/^#[0-9a-f]{6}$/i.test(colour || "")) return {left: "#3b4552", right: "#434f5d", top: "#56616d", bottom: "#252a32", line: "#ced8e3"};
+        const mix = (from, to, amount) => from.map((value, i) => value + (to[i] - value) * amount);
+        const css = (rgb) => "rgb(" + rgb.map(Math.round).join(",") + ")";
+        const base = mix([1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16)), [128, 128, 128], 0.12);
+        const isPale = base[0] * 0.3 + base[1] * 0.59 + base[2] * 0.11 > 140;
+        return {
+            left: css(mix(base, [0, 0, 0], 0.25)), right: css(mix(base, [0, 0, 0], 0.15)),
+            top: css(mix(base, [255, 255, 255], 0.12)), bottom: css(mix(base, [0, 0, 0], 0.5)),
+            line: isPale ? "#30363f" : "#ced8e3"
+        };
     }
 
     #lightFill(stops, xs) {
@@ -220,22 +261,12 @@ class LEDBoxPreview {
     }
 }
 
-/** Dark style: everything is scoped to .ts-ledmenu in Styles_Sales.css */
+/** Dark style: everything is scoped to .ts-darkmenu in Styles_Sales.css */
 class LEDMenu extends LHSMenuWindow {
 
     static #LED_WIDTH_MM = 66;
     static #LED_HEIGHT_MM = 15;//drawing only
     static #PRODUCTION_LEDS_PER_HOUR = 50;//1 bag
-    /** how each LED colour is drawn (swatch, legend and drawing); ink = the text colour on top of it; summary = its line in the product summary */
-    static #LIGHT = {
-        "3000K": {stops: ["#ffe7a7"], ink: "#223649", summary: "3000K (Warm White) Bright LED Lighting"},
-        "6500K": {stops: ["#edf6ff"], ink: "#223649", summary: "6500K (Cool White) Bright LED Lighting"},
-        "10000K": {stops: ["#97d3ff"], ink: "#223649", summary: "10000K Bright LED Lighting"},
-        "Red": {stops: ["#e5383b"], ink: "#ffffff", summary: "Bright Red LED Lighting"},
-        "Green": {stops: ["#2fa84f"], ink: "#ffffff", summary: "Bright Green LED Lighting"},
-        "Blue": {stops: ["#2f62e0"], ink: "#ffffff", summary: "Bright Blue LED Lighting"},
-        "RGB": {stops: ["#e5383b", "#2fa84f", "#2f62e0"], ink: "#ffffff", summary: "RGB (Colour Changing) LED Lighting"}
-    };
 
     #page = null;
     #fields = null;
@@ -245,7 +276,7 @@ class LEDMenu extends LHSMenuWindow {
 
     constructor(width, height, ID, windowTitle) {
         super(width, height, ID, windowTitle);
-        this.container.classList.add("ts-ledmenu");
+        this.container.classList.add("ts-darkmenu");
         this.header.classList.add("ld-head");
         this.addPages(1);
     }
@@ -326,7 +357,7 @@ class LEDMenu extends LHSMenuWindow {
                             <div class="ld-ledrow">
                                 ${LEDMenu.#selectHtml("ledWatt", "LED brightness", [["1.08", "1.08 W (Standard brightness)"], ["1.50", "1.50 W (Premium brightness)"]])}
                                 <div class="ld-colourrow">
-                                    ${LEDMenu.#selectHtml("ledColour", "LED colour", Object.keys(LEDMenu.#LIGHT).map(name => [name, name]), "6500K")}
+                                    ${LEDMenu.#selectHtml("ledColour", "LED colour", Object.keys(LEDBoxPreview.LIGHT).map(name => [name, name]), "6500K")}
                                     <span class="ld-swatch"></span>
                                 </div>
                             </div>
@@ -342,14 +373,7 @@ class LEDMenu extends LHSMenuWindow {
                         </div>
                     </div>
                     <div class="ld-results">
-                        <div class="ld-previewheading">
-                            <div><h2>Box preview</h2><span class="ld-previewhint">Drag to rotate</span></div>
-                            <div class="ld-viewbuttons">
-                                <button class="ld-smallbtn" type="button" data-view="front" aria-pressed="true">Front</button>
-                                <button class="ld-smallbtn" type="button" data-view="rear" aria-pressed="false">Rear</button>
-                            </div>
-                        </div>
-                        <div class="ld-resultcanvas"></div>
+                        <div class="ld-boxpreview"></div>
                         <div class="ld-previewdetails">
                             <div class="ld-previewrow"><span>Illuminated faces</span><strong data-out="faces"></strong></div>
                             <div class="ld-previewrow"><span>Depth to face</span><strong data-out="depth"></strong></div>
@@ -371,15 +395,9 @@ class LEDMenu extends LHSMenuWindow {
         page.addEventListener("click", (e) => {
             const stepButton = e.target.closest("[data-step]");
             if(stepButton) this.#stepField(stepButton);
-            const viewButton = e.target.closest("[data-view]");
-            if(viewButton) this.#preview.showView(viewButton.dataset.view);
         });
 
-        this.#preview = new LEDBoxPreview(page.querySelector(".ld-resultcanvas"), {
-            onViewChange: (view) => {
-                page.querySelectorAll("[data-view]").forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === view)));
-            }
-        });
+        this.#preview = new LEDBoxPreview(page.querySelector(".ld-boxpreview"));
 
         const footer = this.footer;
         footer.classList.add("ld-actions");
@@ -455,7 +473,7 @@ class LEDMenu extends LHSMenuWindow {
 
     #update() {
         const f = this.#fields;
-        const light = LEDMenu.#LIGHT[f.ledColour.value] || LEDMenu.#LIGHT["6500K"];
+        const light = LEDBoxPreview.LIGHT[f.ledColour.value] || LEDBoxPreview.LIGHT["6500K"];
         const css = light.stops.length === 1 ? light.stops[0] : "linear-gradient(to right," + light.stops.join(",") + ")";
         this.#page.querySelector(".ld-swatch").style.background = css;
         this.#page.querySelector(".ld-legendlit").style.background = css;
@@ -516,7 +534,7 @@ class LEDMenu extends LHSMenuWindow {
         //everything is read and checked before Corebridge is touched, so a problem can't leave half a product behind
         const result = this.#calculate();
         const {width, height, sides, totalLEDs, transformerName, transformerQty} = result;
-        const light = LEDMenu.#LIGHT[this.#fields.ledColour.value];
+        const light = LEDBoxPreview.LIGHT[this.#fields.ledColour.value];
         const ledName = "LED Module - " + this.#fields.ledColour.value + " " + this.#fields.ledWatt.value + "W";
         const ledPart = predefinedParts_Name_Id?.find(part => part.key.startsWith(ledName));
         let problem = null;

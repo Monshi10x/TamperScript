@@ -194,12 +194,17 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - The new fields sit **after** the existing ones in their containers, so saved menu states still restore by DOM path. Keep it that way.
 
 ## LED menu (Menus/LHS_Menu/LEDBuilder.js)
-- Dark window, built once on first `show()`; its CSS is `.ts-ledmenu` in `Styles_Sales.css`, all scoped to the window. Other LHS menus keep the old look.
-- `LEDBoxPreview` is the canvas drawing (drag to rotate, Front/Rear, dimensions). It redraws on demand only (no timer). Double sided is drawn as depth × 2 with a dashed centre plane.
+- Dark window, built once on first `show()`; its CSS is `.ts-darkmenu` in `Styles_Sales.css` (shared with the Lightbox menu), all scoped to the window. Other LHS menus keep the old look.
+- `LEDBoxPreview` is the 3D canvas drawing (drag to rotate, Front/Rear, dimensions), shared with the Lightbox menu, which also passes `bodyColour`, `frameDepth`, `faceLabel` and `hasFace`. `LEDBoxPreview.LIGHT` holds the LED colours. It redraws on demand only (no timer). Double sided is drawn as depth × 2 with a dashed centre plane.
 - The brightness/colour options must match the Corebridge part names (`LED Module - <colour> <watt>W...`); the part is looked up before anything is created.
 - The created ACM part carries a to-scale drawing in its notes (`#lightboxSvg`, root marked `data-lightbox="1"`), opened by the part's SVG button. Only the front panel is a shape; the LEDs, side view and labels are annotations, so the overall measures are the box size.
-- The product summary's lighting line comes from the chosen colour (`#LIGHT[colour].summary`).
+- The product summary's lighting line comes from the chosen colour (`LEDBoxPreview.LIGHT[colour].summary`).
 - The menu state is saved as `ledState` only (its fields are `data-serialization-skip`). Keep its keys and values unchanged so parts saved by older versions still restore.
+
+## Lightbox menu (Menus/LHS_Menu/LightboxBuilder.js)
+- Same dark look and 3D drawing as the LED menu, but the form is still the standard `*_Infield` fields plus Production / Install / Artwork, restyled in place by `.ts-lightboxmenu` (`:has()` selectors on each field type, `!important` over inline styles; inline `display: none` is left alone because that is what hides fields).
+- **Most fields restore by DOM path**, so don't reorder or re-nest the `div`s. The page heading (`header`), card headings (`h3`) and the preview (after the form) don't shift any path.
+- The form is rebuilt on every `show()`. `lightboxState` also saves `faceType`, applied after the depth because the depth decides which face types are allowed.
 
 ## Travel and fuel (Menus/LHS_Menu/MenuMap.js, the "Travel" menu)
 - **Travel:** `Create()` adds or updates an `Install - IH` part described **`TRAVEL [Automatic]`** on each included product, splitting (km × 2 × mobilisations + packing time) by Split Equally or by $ share. Products excluded by the product list, EWP/artwork, or $0 have it removed.
