@@ -13,6 +13,7 @@ class DragZoomSVG {
       #measurementOffset_Large = 50;
       #textOffset = 5;
       #holding = false;
+      #shapePress = null;
       #allowPanning = true;
       #allowZoom = true;
       supportedSVGTypes = ['rect', 'circle', 'ellipse', 'line', 'polygon', 'polyline', 'path', 'text'];
@@ -142,7 +143,9 @@ class DragZoomSVG {
                   scaleFontOnScroll: true,
                   defaultStrokeWidth: 1,
                   defaultFontSize: 16,
-                  overrideCssStyles: ""
+                  overrideCssStyles: "",
+                  //true: a click on a shape only adds it to the selection (Shift/Ctrl-click takes it off); false: a click toggles it
+                  clickAddsToSelection: false
             };
 
             this.options = {...defaultOptions, ...options};
@@ -435,10 +438,18 @@ class DragZoomSVG {
                   }
                   delete element.dataset.previousHoverFill;
             });
+            element.addEventListener("mousedown", (event) => {
+                  if(event.button === 0) this.#shapePress = {x: event.clientX, y: event.clientY};
+            });
             element.addEventListener("mouseup", (event) => {
                   if(event.button !== 0) return;
                   if(element.classList.contains("innerPath")) return;
-                  element.classList.toggle("SVGSelected");
+                  const press = this.#shapePress;
+                  this.#shapePress = null;
+                  //only a click changes the selection: dragging a shape (moving it) or panning over one leaves it as it was
+                  if(!press || Math.hypot(event.clientX - press.x, event.clientY - press.y) > 4) return;
+                  if(this.options.clickAddsToSelection && !(event.shiftKey || event.ctrlKey || event.metaKey)) element.classList.add("SVGSelected");
+                  else element.classList.toggle("SVGSelected");
             });
       }
 

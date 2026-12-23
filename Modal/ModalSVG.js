@@ -132,6 +132,8 @@ class ModalSVG extends ModalJoinHelper {
             delete dragZoomOptions.hideScaleControl;
             delete dragZoomOptions.hideSelectionTool;
             delete dragZoomOptions.hideDeleteTool;
+            //a click on a shape selects it; only a click on empty drawing deselects (#trackBackgroundClick)
+            dragZoomOptions.clickAddsToSelection = true;
 
             //only the SVG Cut File card's own visualiser saves back; part previews and View Pounce are view only
             const savesToCard = typeof SVGCutfile !== "undefined" && callerObject instanceof SVGCutfile;
