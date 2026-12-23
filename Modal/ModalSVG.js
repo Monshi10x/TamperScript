@@ -59,6 +59,8 @@ class ModalSVG extends ModalJoinHelper {
       #combineButton = null;
       #lastCombine = "merge";
       #draw = null;
+      #pasteRef = null;
+      #lastPointer = null;
       #lastAddTool = null;
       /** marquee selection: per-shape cache for the drag ({toDrawing, bounds, rings}), the shapes it would select, and the count bubble */
       #selectCache = null;
@@ -144,7 +146,8 @@ class ModalSVG extends ModalJoinHelper {
                   note: savesToCard ? "Save Changes writes the scale and drawn shapes back to the SVG Cut File card." : "",
                   applyText: savesToCard ? "Save changes →" : null,
                   onApply: () => this.#saveChanges(callerObject),
-                  closeText: savesToCard ? "Cancel" : "Close"
+                  closeText: savesToCard ? "Cancel" : "Close",
+                  hint: savesToCard ? "Scroll to zoom \u00b7 Drag to pan \u00b7 Ctrl+V pastes shapes copied in Illustrator" : undefined
             });
             this.#svgText = svgText;
             this.container.classList.add("cd-lightstage");
@@ -285,6 +288,9 @@ class ModalSVG extends ModalJoinHelper {
             if(savesToCard) {
                   this.#buildSizeSection();
                   this.#watchSelection();
+                  //Ctrl+V: shapes copied in Illustrator (or SVG code) become new shapes
+                  this.#pasteRef = (event) => this.#handlePaste(event);
+                  document.addEventListener("paste", this.#pasteRef);
                   this.#buildTextSection();
             }
 
@@ -1150,6 +1156,112 @@ class ModalSVG extends ModalJoinHelper {
             this.#addMenu = null;
       }
 
+      //PASTE: Illustrator puts copied art on the Windows clipboard as "image/svg+xml" (beside EPS, PDF, AI and PNG). Chrome lists that
+      //item in the paste event but hands it over empty, so it's read with navigator.clipboard.read() - Chrome asks for clipboard
+      //permission for the site once. SVG code pasted as text works too. The art goes through svg_normalizeImportedSvg (real size from
+      //its mm width/height, Large Canvas x10 included) and svg_formatCompoundPaths (outer shapes + holes), lands centred on the mouse
+      //(or the middle of the view) and is left selected.
+
+      async #handlePaste(event) {
+            const target = event.target;
+            const tag = target?.tagName ? target.tagName.toLowerCase() : "";
+            if(["input", "textarea", "select"].includes(tag) || target?.isContentEditable || this.#editingText) return;
+            if(!this.#dragZoomSVG?.svg?.isConnected) return;
+            const data = event.clipboardData;
+            let text = data?.getData("text/plain") || "";
+            if(!/<svg[\s>]/i.test(text)) text = "";
+            const types = Array.from(data?.types || []);
+            if(!text && types.length && !types.includes("image/svg+xml")) return;//something else (plain text, a picture): not ours
+            event.preventDefault();
+            if(!text) {
+                  try {
+                        const clipboard = (typeof unsafeWindow !== "undefined" ? unsafeWindow.navigator : navigator).clipboard;
+                        for(const item of await clipboard.read()) {
+                              if(!item.types.includes("image/svg+xml")) continue;
+                              text = await (await item.getType("image/svg+xml")).text();
+                              break;
+                        }
+                  } catch(error) {
+                        console.warn("[TamperScript ModalSVG] clipboard read failed", error);
+                        return Toast.error("Couldn't read the clipboard. Allow clipboard access for this site (the icon at the left of the address bar), then paste again.", 8000);
+                  }
+            }
+            if(!text) return Toast.notify("Nothing to paste: copy shapes in Illustrator first", 4000);
+            this.pasteSvgShapes(text);
+      }
+
+      /** adds the shapes of an SVG (markup) as new shapes, centred on the mouse or the view, and selects them; returns how many */
+      pasteSvgShapes(svgText) {
+            let source;
+            try {
+                  const normalized = svg_normalizeImportedSvg(svgText, {scale: "auto"});
+                  source = svg_makeFromString(normalized.svgText);
+                  //attached (hidden) while it's split, so computed fills read right
+                  source.style.cssText = "position:absolute;left:-10000px;top:0;width:10px;height:10px;visibility:hidden;";
+                  document.body.appendChild(source);
+                  try {
+                        svg_formatCompoundPaths(source);
+                  } finally {
+                        source.remove();
+                  }
+            } catch(error) {
+                  console.warn("[TamperScript ModalSVG] paste: couldn't read the SVG", error);
+                  Toast.error("The copied artwork couldn't be read as SVG", 5000);
+                  return 0;
+            }
+            const groups = Array.from(source.querySelectorAll("#pathGroup > g")).filter((group) => group.querySelector(".outerPath"));
+            if(!groups.length) {
+                  Toast.notify("The copied artwork has no shapes to paste", 4000);
+                  return 0;
+            }
+            //bounds of what's pasted, in its own coordinates
+            let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+            for(const path of source.querySelectorAll("#pathGroup .outerPath")) {
+                  try {
+                        const box = SVGPathCommander.getPathBBox(path.getAttribute("d") || "");
+                        minX = Math.min(minX, box.x); minY = Math.min(minY, box.y);
+                        maxX = Math.max(maxX, box.x + box.width); maxY = Math.max(maxY, box.y + box.height);
+                  } catch(error) { }
+            }
+            if(!Number.isFinite(minX)) return 0;
+            const centre = this.#pasteCentre();
+            const dx = centre.x - (minX + maxX) / 2, dy = centre.y - (minY + maxY) / 2;
+            const svgScale = Number(this.#svgScale) || 1;
+            const pathGroup = this.#dragZoomSVG.svg.querySelector("#pathGroup");
+            if(!pathGroup) return 0;
+            this.#dragZoomSVG.svg.querySelectorAll(".SVGSelected").forEach((element) => element.classList.remove("SVGSelected"));
+            let count = 0;
+            for(const group of groups) {
+                  const paths = Array.from(group.querySelectorAll("path"));
+                  for(const path of paths) {
+                        const moved = new SVGPathCommander(path.getAttribute("d") || "").transform({translate: [dx, dy]}).toString();
+                        path.setAttribute("d", moved);
+                        path.dataset.baseD = svgScale === 1 ? moved : new SVGPathCommander(moved).transform({scale: 1 / svgScale}).toString();
+                  }
+                  pathGroup.appendChild(group);
+                  for(const path of paths) {
+                        this.#dragZoomSVG.initPathElement(path);
+                        if(path.classList.contains("outerPath")) {
+                              path.classList.add("SVGSelected");
+                              count++;
+                        }
+                  }
+            }
+            this.#afterShapeEdit();
+            Toast.notify("Pasted " + count + " shape" + (count === 1 ? "" : "s") + " (" + roundNumber(svg_pixelToMM(maxX - minX), 1) + " x " + roundNumber(svg_pixelToMM(maxY - minY), 1) + " mm)", 3000);
+            return count;
+      }
+
+      /** the drawing point under the mouse if it's over the drawing, else the middle of the view */
+      #pasteCentre() {
+            const rect = this.#dragZoomSVG.svg.getBoundingClientRect();
+            const pointer = this.#lastPointer;
+            const inside = pointer && pointer.x >= rect.left && pointer.x <= rect.right && pointer.y >= rect.top && pointer.y <= rect.bottom;
+            const at = inside ? pointer : {x: rect.left + rect.width / 2, y: rect.top + rect.height / 2};
+            this.#dragZoomSVG.updateMouseXY({clientX: at.x, clientY: at.y});
+            return {...this.#dragZoomSVG.relativeMouseXY};
+      }
+
       //FREEHAND (drag a closed outline) and POINT TO POINT (click corners; click the first or last point again, or Enter, to close).
       //Both add a closed shape like the other Add tools. Escape drops a point-to-point shape, Backspace its last point.
 
@@ -1642,6 +1754,7 @@ class ModalSVG extends ModalJoinHelper {
             this.#endMarquee({apply: false});
             if(this.#contextMenuRef) this.#dragZoomSVG?.container?.removeEventListener('contextmenu', this.#contextMenuRef);
             if(this.#keyDownRef) window.removeEventListener('keydown', this.#keyDownRef);
+            if(this.#pasteRef) document.removeEventListener("paste", this.#pasteRef);
             closeCustomContextMenu();
             this.#dragZoomSVG.Close();
             //this.returnAllBorrowedFields();
@@ -2797,6 +2910,7 @@ class ModalSVG extends ModalJoinHelper {
 
       /**Overrides DragZoomSVG onMouseUpdate*/
       onMouseUpdate = (updateFrom, event) => {
+            if(event && Number.isFinite(event.clientX)) this.#lastPointer = {x: event.clientX, y: event.clientY};
             this.#trackBackgroundClick(updateFrom, event);
             this.updateTools(updateFrom, event);
       };
