@@ -178,7 +178,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.#scene = new THREE.Scene();
             this.#scene.background = new THREE.Color("#17181b");
             this.#camera = new THREE.PerspectiveCamera(40, 1, 1, 100000);
-            this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9099, 0.85), this.#camera);
+            this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x8a9099, 1.2), this.#camera);
             const key = new THREE.DirectionalLight(0xffffff, 1.3);
             key.position.set(0.5, 1, 0.8);
             const back = new THREE.DirectionalLight(0xffffff, 1.3);
@@ -229,42 +229,72 @@ class ModalLightbox3D extends ModalJoinHelper {
       }
 
       /**
-       * What the glossy parts reflect, as a cubemap: a workshop with rows of tube lights, walls of hexagon LED tubes, an open roller door
-       * and a polished floor that mirrors it all, so there's something to reflect looking down as well as up. It's never seen itself. Drawn as if from the middle of the room; #reflective() corrects it for where on the box you're looking.
+       * What the glossy parts reflect, as a cubemap: a sign shop's office, with job boards on TVs, computer screens, a few people and a
+       * polished floor that mirrors it all, so there's something to reflect looking down as well as up. It's never seen itself. Drawn as if
+       * from the middle of the room; #reflective() corrects it for where on the box you're looking. The room is about 4 m high for a 1 m box.
        */
       #makeReflections() {
             const THREE = this.#THREE, scene = new THREE.Scene(), room = new THREE.Group();
-            const add = (size, colour, brightness, position) => {
-                  const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({color: new THREE.Color(colour).multiplyScalar(brightness)}));
+            const place = (geometry, material, position) => {
+                  const mesh = new THREE.Mesh(geometry, material);
                   mesh.position.set(...position);
                   room.add(mesh);
             };
-            add([20, 0.2, 20], "#8a9098", 0.4, [0, 10, 0]);//ceiling
-            [-10, 10].forEach(z => add([20, 20, 0.2], "#4a5058", 0.6, [0, 0, z]));//dark behind the hexagons
-            [-10, 10].forEach(x => {
-                  add([0.2, 12, 20], "#aab0b8", 0.7, [x, 4, 0]);
-                  add([0.2, 8, 20], "#70777f", 0.55, [x, -6, 0]);//darker up to bench height
+            const paint = (colour, brightness = 1) => new THREE.MeshBasicMaterial({color: new THREE.Color(colour).multiplyScalar(brightness)});
+            const add = (size, colour, brightness, position) => place(new THREE.BoxGeometry(...size), paint(colour, brightness), position);
+            add([20, 0.2, 20], "#a5abb2", 0.55, [0, 10, 0]);//ceiling
+            [-10, 10].forEach(at => {
+                  add([20, 20, 0.2], "#a9b0b8", 0.75, [0, 0, at]);
+                  add([0.2, 20, 20], "#9ea5ad", 0.7, [at, 0, 0]);
             });
-            //tube lights in rows, front to back
-            [-7.5, -2.5, 2.5, 7.5].forEach(x => [-6.5, 0, 6.5].forEach(z => add([0.7, 0.15, 5], "#ffffff", 7, [x, 9.3, z])));
-            add([0.15, 11, 4], "#f4f8ff", 3, [-9.7, -4, 6.5]);//the roller door
-            add([0.6, 12, 3], "#2c3036", 1, [9.4, -3.5, -8]);//racking
+            //soft ceiling lights
+            [-5, 5].forEach(x => [-6, 0, 6].forEach(z => add([3.2, 0.15, 3.2], "#ffffff", 5, [x, 9.6, z])));
+            add([0.15, 13, 5], "#f4f8ff", 2.4, [-9.7, -3, -5.5]);//an open roller door
 
-            //the hexagon lights: the whole of the front and rear walls, and part of each side
-            const tubes = [...this.#honeycomb(9.4, 9.2).flatMap(edge => [[edge, "z", 9.7], [edge, "z", -9.7]]), ...this.#honeycomb(6, 9.2).flatMap(edge => [[edge, "x", 9.7], [edge, "x", -9.7]])];
-            //each tube has a soft glow round it, which also keeps its edges smooth
-            const lights = [[0.2, 5.5, 1], [0.3, 2.2, 0.4]].map(([thick, brightness, opacity]) => new THREE.InstancedMesh(new THREE.BoxGeometry(1, thick, thick),
-                  new THREE.MeshBasicMaterial({color: new THREE.Color("#f6faff").multiplyScalar(brightness), transparent: opacity < 1, opacity, depthWrite: opacity === 1}), tubes.length));
-            const tube = new THREE.Object3D();
-            tubes.forEach(([{x, y, angle, length}, axis, at], i) => {
-                  tube.rotation.set(0, axis === "x" ? Math.PI / 2 : 0, angle, "YXZ");
-                  tube.position.set(axis === "x" ? at : x, y, axis === "x" ? x + (at > 0 ? 2.5 : -2.5) : at);
-                  tube.scale.set(length, 1, 1);
-                  tube.updateMatrix();
-                  lights.forEach(light => light.setMatrixAt(i, tube.matrix));
-            });
-            lights.forEach(light => {light.frustumCulled = false;});
-            room.add(...lights);
+            const screens = [this.#drawScreen(true), this.#drawScreen(false)].map(map => new THREE.MeshBasicMaterial({map, color: new THREE.Color("#ffffff").multiplyScalar(3.2)}));
+            /** something on a wall: wall = its axis and side; along = how far along it, out = how far off it */
+            const onWall = ([axis, side], along, y, out, size, material) => {
+                  const at = side * (9.8 - out), [w, h, d] = size;
+                  place(new THREE.BoxGeometry(...(axis === "z" ? [w, h, d] : [d, h, w])), material, axis === "z" ? [along, y, at] : [at, y, along]);
+            };
+            const black = paint("#15171a"), wood = paint("#b08a5e", 0.9), skins = ["#d9a884", "#8d5b3f", "#eec3a2"].map(colour => paint(colour, 1.4)), trousers = paint("#232a3a", 0.8), hair = paint("#2b1d14");
+            const screen = (wall, along, y, out, width, isJobBoard) => {
+                  onWall(wall, along, y, out, [width + 0.3, width * 0.5625 + 0.3, 0.2], black);
+                  onWall(wall, along, y, out + 0.15, [width, width * 0.5625, 0.1], screens[isJobBoard ? 0 : 1]);
+            };
+            const desk = (wall, along, count) => {
+                  onWall(wall, along, -6.2, 1.2, [count * 3.6 + 0.6, 0.25, 2.4], wood);
+                  Array.from({length: count}, (_, i) => along + (i - (count - 1) / 2) * 3.6).forEach(at => screen(wall, at, -4.6, 1, 3.1, false));
+            };
+            //heads and arms are round, so they read as people even in a blurred reflection
+            const person = ([axis, side], along, out, shirt, look, height = 8.6) => {
+                  const at = side * (9.8 - out), foot = -9.9, scale = height / 8.6;
+                  const put = (geometry, material, across, y) => place(geometry.scale(scale, scale, scale), material, axis === "z" ? [along + across * scale, foot + y * scale, at] : [at, foot + y * scale, along + across * scale]);
+                  const cloth = paint(shirt, 1.6), skin = skins[look % skins.length];
+                  [-0.45, 0.45].forEach(across => put(new THREE.CapsuleGeometry(0.4, 3.2, 3, 8), trousers, across, 2));
+                  put(new THREE.CapsuleGeometry(0.95, 1.9, 4, 10), cloth, 0, 5.4);
+                  [-1.2, 1.2].forEach(across => put(new THREE.CapsuleGeometry(0.28, 2.3, 3, 8), cloth, across, 5.2));
+                  put(new THREE.SphereGeometry(0.66, 12, 10), skin, 0, 7.8);
+                  put(new THREE.SphereGeometry(0.7, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2.2), hair, 0, 7.95);
+            };
+            const front = ["z", 1], rear = ["z", -1], right = ["x", 1], left = ["x", -1];
+            screen(front, -4.6, 4.2, 0.2, 8.4, true);
+            screen(front, 5.2, 4.6, 0.2, 6, false);
+            desk(front, -4.4, 2);
+            person(front, 1.6, 2.2, "#c8322b", 0);
+            person(front, 5, 1.6, "#2f6db5", 1, 9.2);
+            person(front, 8, 2, "#e0a526", 2, 8.2);
+            screen(rear, 4.4, 4.2, 0.2, 8.4, true);
+            screen(rear, -5, 4.6, 0.2, 6, false);
+            desk(rear, 4.6, 2);
+            person(rear, -1.4, 2, "#2f8f5b", 2);
+            person(rear, -5.6, 1.6, "#d9dde2", 1, 9);
+            screen(right, 3.6, 3.6, 0.2, 7.4, true);
+            desk(right, -4, 2);
+            person(right, 4.4, 1.8, "#c8322b", 1);
+            screen(left, 4, 3.6, 0.2, 7.4, true);
+            person(left, 1, 1.8, "#2f6db5", 0);
+            person(left, 6.4, 1.8, "#e0a526", 2, 8.4);
 
             //the polished floor: the room again, upside down under it, seen through the floor's own grey
             const mirrored = room.clone();
@@ -272,7 +302,6 @@ class ModalLightbox3D extends ModalJoinHelper {
             mirrored.position.y = -20;
             const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: "#4b4d50", transparent: true, opacity: 0.55}));
             floor.position.y = -10;
-            floor.renderOrder = 1;//over the mirrored glow
             scene.add(room, mirrored, floor);
             const generator = new THREE.PMREMGenerator(this.#renderer);
             const cube = new THREE.WebGLCubeRenderTarget(512, {type: THREE.HalfFloatType});
@@ -284,24 +313,47 @@ class ModalLightbox3D extends ModalJoinHelper {
             return target;
       }
 
-      /** the edges of a wall of hexagons, each once, within so far of the middle: {x, y, angle, length}[] */
-      #honeycomb(halfWidth, halfHeight) {
-            const radius = 1.5, edges = new Map();
-            for(let column = -6; column <= 6; column++) for(let row = -5; row <= 5; row++) {
-                  const cx = column * radius * 1.5, cy = (row + (column % 2 ? 0.5 : 0)) * radius * Math.sqrt(3);
-                  const corners = Array.from({length: 6}, (_, i) => [cx + radius * Math.cos(i * Math.PI / 3), cy + radius * Math.sin(i * Math.PI / 3)]);
-                  if(corners.some(([x, y]) => Math.abs(x) > halfWidth || Math.abs(y) > halfHeight)) continue;
-                  corners.forEach(([x1, y1], i) => {
-                        const [x2, y2] = corners[(i + 1) % 6], x = (x1 + x2) / 2, y = (y1 + y2) / 2;
-                        edges.set(Math.round(x * 20) + "," + Math.round(y * 20), {x, y, angle: Math.atan2(y2 - y1, x2 - x1), length: radius});
+      /** what's on a screen in the reflected room: a job board, or artwork open in a drawing program */
+      #drawScreen(isJobBoard) {
+            const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+            canvas.width = 512;
+            canvas.height = 288;
+            const block = (colour, x, y, w, h) => {
+                  ctx.fillStyle = colour;
+                  ctx.fillRect(x, y, w, h);
+            };
+            if(isJobBoard) {
+                  block("#16202e", 0, 0, 512, 288);
+                  block("#2563eb", 0, 0, 512, 34);
+                  const colours = ["#f59e0b", "#3b82f6", "#22c55e", "#ef4444", "#a855f7"];
+                  [5, 3, 4, 2].forEach((cards, column) => {
+                        const x = 12 + column * 125;
+                        block("#24324a", x, 44, 113, 234);
+                        Array.from({length: cards}, (_, i) => 52 + i * 45).forEach((y, i) => {
+                              block("#f3f5f8", x + 7, y, 99, 38);
+                              block(colours[(column + i * 2) % 5], x + 7, y, 12, 38);
+                              block("#64748b", x + 26, y + 9, 66, 6);
+                              block("#a8b3c2", x + 26, y + 22, 44, 5);
+                        });
                   });
+            } else {
+                  block("#2b2d31", 0, 0, 512, 288);
+                  block("#4a4d54", 0, 0, 512, 22);
+                  block("#3a3c42", 0, 22, 40, 266);
+                  block("#3a3c42", 412, 22, 100, 266);
+                  block("#ffffff", 70, 50, 312, 208);
+                  block("#0ea5e9", 90, 75, 272, 74);
+                  block("#f97316", 90, 165, 128, 70);
+                  block("#16a34a", 234, 165, 128, 70);
             }
-            return [...edges.values()];
+            const map = new this.#THREE.CanvasTexture(canvas);
+            map.colorSpace = this.#THREE.SRGBColorSpace;
+            return map;
       }
 
       /**
        * A reflection map is normally treated as infinitely far away, so a flat sheet reflects one flat tone. This finds where each
-       * reflection really hits the workshop's walls, so its lights run across the sheet and slide as the view turns.
+       * reflection really hits the workshop's walls, so its lights and screens run across the sheet and slide as the view turns.
        */
       #reflective(material) {
             const {width, height} = this.#spec, half = Math.max(width, height) * 0.75 + 1200;
@@ -1017,7 +1069,9 @@ class ModalLightbox3D extends ModalJoinHelper {
             ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
             const map = new THREE.CanvasTexture(canvas);
             map.colorSpace = THREE.SRGBColorSpace;
-            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map, transparent: true, depthWrite: false}));
+            //a plain one lies on its part; the others turn to face you
+            const look = {map, transparent: true, depthWrite: false};
+            const sprite = isPlain ? new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial(look)) : new THREE.Sprite(new THREE.SpriteMaterial(look));
             const scale = Math.min(width / canvas.width, height / canvas.height);
             sprite.scale.set(canvas.width * scale, canvas.height * scale, 1);
             sprite.position.set(...position);
@@ -1098,11 +1152,12 @@ class ModalLightbox3D extends ModalJoinHelper {
                   mesh.computeBoundingSphere();
                   group.add(mesh);
             };
-            addAll(new THREE.BoxGeometry(led.width, led.height, led.depth).translate(0, 0, z + led.depth / 2), new THREE.MeshStandardMaterial({color: "#f7f7f2", roughness: 0.6}), [0]);
+            addAll(new THREE.BoxGeometry(led.width, led.height, led.depth).translate(0, 0, z + led.depth / 2), new THREE.MeshStandardMaterial({color: "#d8d9da", roughness: 1, envMapIntensity: 0.4}), [0]);//matte white; only the bulbs light up
             const isOn = this.#view.lit;
             light.stops.forEach((stop, i) => {
                   //RGB: each module shows its three colours
                   const offsets = light.stops.length === 1 ? [-22, 0, 22] : [(i - 1) * 22];
+                  addAll(new THREE.CylinderGeometry(6.4, 6.4, 1, 16).rotateX(Math.PI / 2).translate(0, 0, z + led.depth + 0.5), new THREE.MeshStandardMaterial({color: "#8b8e92", roughness: 1, envMapIntensity: 0.3}), offsets);//the rim round a bulb
                   addAll(new THREE.CylinderGeometry(5, 5, 2.5, 16).rotateX(Math.PI / 2).translate(0, 0, z + led.depth + 1),
                         new THREE.MeshStandardMaterial({color: stop, emissive: isOn ? stop : "#000000", emissiveIntensity: 1}), offsets);
             });
@@ -1280,11 +1335,13 @@ class ModalLightbox3D extends ModalJoinHelper {
       #paint() {
             const THREE = this.#THREE, {bodyColour, bodyFinish} = this.#spec, side = THREE.DoubleSide;
             if(!bodyColour) return this.#reflective(new THREE.MeshStandardMaterial({color: "#c3c8ce", roughness: 0.24, metalness: 0.55, side}));
-            const roughness = {Gloss: 0.3, Satin: 0.5, Matte: 0.85}[bodyFinish] ?? 0.3;
+            const roughness = {Gloss: 0.3, Satin: 0.4, Matte: 0.85}[bodyFinish] ?? 0.3;
+            //satin is halfway: it reflects, softly
+            const [clearcoat, clearcoatRoughness] = {Satin: [0.6, 0.18], Matte: [0, 0]}[bodyFinish] ?? [1, 0.05];
             //a near-white paint is toned down, or the lights bleach it and no highlight or join can show on it
             const color = new THREE.Color(bodyColour), brightest = Math.max(color.r, color.g, color.b);
             if(brightest > 0.5) color.multiplyScalar((0.5 + (brightest - 0.5) * 0.24) / brightest);
-            return this.#reflective(new THREE.MeshPhysicalMaterial({color, roughness, clearcoat: bodyFinish === "Gloss" ? 1 : 0, clearcoatRoughness: 0.05, envMapIntensity: 0.9, side}));
+            return this.#reflective(new THREE.MeshPhysicalMaterial({color, roughness, clearcoat, clearcoatRoughness, envMapIntensity: 0.9, side}));
       }
 
       /** the 2 mm ACM behind the LEDs: gloss white towards the LEDs, matte white on the back, with its dark core showing at the edges */
