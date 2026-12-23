@@ -52,6 +52,38 @@ class ModalJoinHelper extends ModalWidthHeight {
       /** the drawing area: put the DragZoomSVG in here */
       get stageElement() {return this.#stage;}
 
+      show() {
+            super.show();
+            //after the subclass has set its z-index
+            setTimeout(() => this.#clearPageHeader(), 0);
+      }
+
+      /**
+       * Corebridge's nav bar sits above the backdrop's z-index and hid the top of the modal.
+       * Find how far down the page's own elements cover the backdrop and start the backdrop below them.
+       */
+      #clearPageHeader() {
+            const overlay = this.modalOpaqueBackground;
+            overlay.style.top = "0px";
+            overlay.style.height = "100%";
+            const maxY = Math.floor(window.innerHeight / 2);
+            let clearY = 0;
+            for(const fraction of [0.1, 0.5, 0.9]) {
+                  const x = Math.floor(window.innerWidth * fraction);
+                  let y = 0;
+                  while(y < maxY) {
+                        const hit = document.elementFromPoint(x, y);
+                        if(!hit || overlay.contains(hit)) break;
+                        y += 2;
+                  }
+                  clearY = Math.max(clearY, y);
+            }
+            if(clearY > 0) {
+                  overlay.style.top = clearY + "px";
+                  overlay.style.height = "calc(100% - " + clearY + "px)";
+            }
+      }
+
       /**
        * @param {{path?: string, context?: string, pieceNoun?: string, note?: string}} [options]
        * path: small text above the title; context: top right label; pieceNoun: what the drawn numbers count ("sheet", "panel")
