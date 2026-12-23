@@ -64,6 +64,9 @@ class ModalLightbox3D extends ModalJoinHelper {
       #resizeObserver;
       #reflections;
       #sky;
+      /** the graphics card is preparing the materials: nothing may be rebuilt or freed until it's done */
+      #isPreparing = false;
+      #panel;
       #frame = 0;
       #rebuildFrame = 0;
       #fitDistance = 0;
@@ -109,6 +112,8 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.stageElement.appendChild(holder);
 
             this.#buildPanel();
+            this.#panel = this.stageElement.closest(".tsDarkModal").querySelector(".cd-inspector");
+            this.#panel.inert = true;//until the box is there to change
             this.setViewControls({zoomBy: (factor) => this.#zoomBy(factor), fit: () => this.#fit(), zoomPercent: () => this.#zoomPercent()});
             this.updateSummary(this.#spec.sides, {width: this.#spec.width, height: this.#spec.height});
             this.#start();
@@ -134,6 +139,10 @@ class ModalLightbox3D extends ModalJoinHelper {
             cancelAnimationFrame(this.#rebuildFrame);
             this.#resizeObserver?.disconnect();
             this.#controls?.dispose();
+            if(!this.#isPreparing) this.#free();
+      }
+
+      #free() {
             if(this.#model) this.#clear(this.#model);
             if(this.#measures) this.#clear(this.#measures);
             //the browser only allows a few live WebGL views
@@ -164,7 +173,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                   this.#message.textContent = "This browser couldn't start 3D graphics (WebGL).";
                   return;
             }
-            this.#message.remove();
+            this.#renderer.debug.checkShaderErrors = false;//checking waits for the graphics card, with the page frozen
             this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             this.#scene = new THREE.Scene();
             this.#camera = new THREE.PerspectiveCamera(40, 1, 1, 100000);
@@ -195,6 +204,20 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.#resizeObserver.observe(this.#canvas.parentElement);
             this.#rebuild();
             this.#lookFrom("front");
+            //in the background, or the first picture would freeze the page while it's done
+            this.#isPreparing = true;
+            try {
+                  await this.#renderer.compileAsync(this.#scene, this.#camera);
+            } catch(error) {
+                  console.warn("[TamperScript] 3D viewer materials will be prepared as they're drawn", error);
+            }
+            this.#isPreparing = false;
+            if(this.#closed) {
+                  this.#free();
+                  return;
+            }
+            this.#message.remove();
+            this.#panel.inert = false;
             const loop = () => {
                   this.#controls.update();//fires "change" while it glides to a stop
                   if(this.#needsDraw) {
@@ -208,68 +231,74 @@ class ModalLightbox3D extends ModalJoinHelper {
 
       /** the sky is only the backdrop: the metal reflects it either way */
       #showSky() {
-            this.#scene.background = this.#view.sky ? this.#sky : new this.#THREE.Color("#17181b");
+            this.#scene.background = this.#view.sky ? this.#sky.texture : new this.#THREE.Color("#17181b");
             this.#needsDraw = true;
       }
 
-      /** a late afternoon sky all round: clouds, a low sun, a line of trees and paving. Drawn here, so there's no picture to load */
+      /**
+       * a late afternoon sky all round: clouds, a low sun, a line of trees and paving. The graphics card draws it, once: a loop over
+       * its two million pixels here freezes the page, because Tampermonkey makes every use of a global such as Math slow
+       */
       #makeSky() {
-            const THREE = this.#THREE, width = 2048, height = 1024;
-            const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext("2d"), image = ctx.createImageData(width, height), data = image.data;
-            const smooth = (from, to, value) => {const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t);};
-            const random = (x, y) => {
-                  const h = Math.imul(Math.imul(x, 374761393) + Math.imul(y, 668265263) ^ 0x5bd1e995, 1274126177);
-                  return ((h ^ h >>> 15) >>> 0) / 4294967295;
-            };
-            const noise = (x, y) => {
-                  const ix = Math.floor(x), iy = Math.floor(y), fx = smooth(0, 1, x - ix), fy = smooth(0, 1, y - iy);
-                  const low = random(ix, iy) * (1 - fx) + random(ix + 1, iy) * fx, high = random(ix, iy + 1) * (1 - fx) + random(ix + 1, iy + 1) * fx;
-                  return low * (1 - fy) + high * fy;
-            };
-            const layers = (x, y, count) => {
-                  let sum = 0;
-                  for(let i = 0, size = 0.5; i < count; i++, size /= 2) sum += noise(x * 2 ** i + i * 17, y * 2 ** i + i * 31) * size;
-                  return sum;
-            };
-            const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-            const TOP = [38, 74, 128], MIDDLE = [104, 146, 190], HORIZON = [222, 208, 190], CLOUD = [246, 243, 240], TREES = [44, 54, 52], NEAR = [92, 95, 99], FAR = [142, 142, 140];
-            const sun = new THREE.Vector3(0.62, 0.3, 0.72).normalize();
-            for(let py = 0; py < height; py++) {
-                  const up = Math.PI * (0.5 - (py + 0.5) / height), y = Math.sin(up), flat = Math.cos(up);
-                  for(let px = 0; px < width; px++) {
-                        const turn = ((px + 0.5) / width - 0.5) * 2 * Math.PI, x = flat * Math.cos(turn), z = flat * Math.sin(turn);
-                        let colour;
-                        if(y > 0) {
-                              colour = y < 0.3 ? mix(HORIZON, MIDDLE, smooth(0, 0.3, y)) : mix(MIDDLE, TOP, smooth(0.3, 1, y));
-                              //on a flat layer overhead, so they close up towards the horizon
-                              const far = 1.6 / (y + 0.12), cloud = smooth(0.47, 0.72, layers(x * far + 40, z * far + 40, 5)) * smooth(0.02, 0.2, y);
-                              colour = mix(colour, CLOUD, cloud * 0.8);
-                              const toSun = x * sun.x + y * sun.y + z * sun.z;
-                              colour = mix(colour, [255, 246, 226], Math.min(1, 0.5 * smooth(0.86, 1, toSun) + smooth(0.9985, 0.9992, toSun)));
-                              const trees = 0.008 + 0.035 * layers(Math.cos(turn) * 9 + 60, Math.sin(turn) * 9 + 60, 6);
-                              colour = mix(TREES, colour, smooth(trees - 0.004, trees + 0.004, up));
-                        } else colour = mix(FAR, NEAR, smooth(0, 0.5, -y));
-                        const at = (py * width + px) * 4;
-                        data[at] = colour[0];
-                        data[at + 1] = colour[1];
-                        data[at + 2] = colour[2];
-                        data[at + 3] = 255;
-                  }
-            }
-            ctx.putImageData(image, 0, 0);
-            const sky = new THREE.CanvasTexture(canvas);
-            sky.mapping = THREE.EquirectangularReflectionMapping;
-            sky.colorSpace = THREE.SRGBColorSpace;
-            return sky;
+            const THREE = this.#THREE;
+            const target = new THREE.WebGLRenderTarget(2048, 1024, {type: THREE.HalfFloatType, depthBuffer: false, wrapS: THREE.RepeatWrapping});
+            const material = new THREE.ShaderMaterial({
+                  depthTest: false, depthWrite: false,
+                  vertexShader: "varying vec2 at; void main() {at = uv; gl_Position = vec4(position.xy, 0.0, 1.0);}",
+                  fragmentShader: `
+                        varying vec2 at;
+                        float random(vec2 p) {
+                              vec3 q = fract(p.xyx * 0.1031);
+                              q += dot(q, q.yzx + 33.33);
+                              return fract((q.x + q.y) * q.z);
+                        }
+                        float noise(vec2 p) {
+                              vec2 cell = floor(p), f = fract(p);
+                              f = f * f * (3.0 - 2.0 * f);
+                              return mix(mix(random(cell), random(cell + vec2(1.0, 0.0)), f.x), mix(random(cell + vec2(0.0, 1.0)), random(cell + vec2(1.0, 1.0)), f.x), f.y);
+                        }
+                        float layers(vec2 p) {
+                              float sum = 0.0, size = 0.5;
+                              for(int i = 0; i < 5; i++) {
+                                    sum += noise(p) * size;
+                                    p = p * 2.0 + vec2(17.0, 31.0);
+                                    size *= 0.5;
+                              }
+                              return sum;
+                        }
+                        void main() {
+                              float up = 3.14159265 * (at.y - 0.5), turn = 6.2831853 * (at.x - 0.5);
+                              vec2 around = vec2(cos(turn), sin(turn));
+                              vec3 to = vec3(around.x * cos(up), sin(up), around.y * cos(up));
+                              vec3 colour = mix(vec3(0.87, 0.815, 0.745), vec3(0.41, 0.57, 0.745), smoothstep(0.0, 0.3, to.y));
+                              colour = mix(colour, vec3(0.15, 0.29, 0.5), smoothstep(0.3, 1.0, to.y));
+                              //the clouds are on a flat layer overhead, so they close up towards the horizon
+                              float cloud = smoothstep(0.47, 0.72, layers(to.xz * 1.6 / (max(to.y, 0.0) + 0.12) + 40.0)) * smoothstep(0.02, 0.2, to.y);
+                              colour = mix(colour, vec3(0.965, 0.953, 0.94), cloud * 0.8);
+                              float toSun = dot(to, normalize(vec3(0.62, 0.3, 0.72)));
+                              colour = mix(colour, vec3(1.0, 0.965, 0.886), min(1.0, 0.5 * smoothstep(0.86, 1.0, toSun) + smoothstep(0.9985, 0.9992, toSun)));
+                              float trees = 0.008 + 0.035 * layers(around * 9.0 + 60.0);
+                              colour = mix(vec3(0.173, 0.212, 0.204), colour, smoothstep(trees - 0.004, trees + 0.004, up));
+                              vec3 paving = mix(vec3(0.557, 0.557, 0.549), vec3(0.36, 0.373, 0.388), smoothstep(0.0, 0.5, -to.y));
+                              colour = mix(paving, colour, step(0.0, up));
+                              gl_FragColor = vec4(pow(colour, vec3(2.2)), 1.0);//the scene is lit in linear light
+                        }`
+            });
+            const canvas = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+            canvas.frustumCulled = false;
+            this.#renderer.setRenderTarget(target);
+            this.#renderer.render(canvas, new THREE.Camera());
+            this.#renderer.setRenderTarget(null);
+            canvas.geometry.dispose();
+            material.dispose();
+            target.texture.mapping = THREE.EquirectangularReflectionMapping;
+            return target;
       }
 
       /** the sky, with bright panels standing in for its glare (a drawn sky can't be brighter than white), for the glossy metal to reflect */
       #makeReflections() {
             const THREE = this.#THREE, studio = new THREE.Scene();
-            studio.background = this.#sky;
+            studio.background = this.#sky.texture;
             const add = (geometry, colour, brightness, position) => {
                   const material = new THREE.MeshBasicMaterial({color: new THREE.Color(colour).multiplyScalar(brightness), side: THREE.DoubleSide});
                   const mesh = new THREE.Mesh(geometry, material);
