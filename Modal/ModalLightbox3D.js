@@ -22,13 +22,13 @@ class ModalLightbox3D extends ModalJoinHelper {
        * How each extrusion goes together, mm. lip = how far the wall runs past the flange at the back; frameOverlap = how much of it covers
        * the reinforcing frame; wall = outside to the inner face of the outer wall; support = where the 25 mm supports sit in a single-sided
        * box; leg = double-sided: the LED panel lies on the front of the back flange (depth), held in by the inner wall, or on the supports
-       * when there is no frame; inset = the capping's thickness where it sits outside the wall (the box size is outside the capping).
+       * when there is no frame; seam = where the capping's side ends (depth) and how wide its front is, for the join lines; inset = the capping's thickness where it sits outside the wall (the box size is outside the capping).
        */
       static #BUILDS = {
-            acrylic: {name: "SS 150D acrylic", box: "acrylicBox", capping: "acrylicCap", depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 141.9, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 30}},
+            acrylic: {name: "SS 150D acrylic", box: "acrylicBox", capping: "acrylicCap", seam: {side: 125, front: 25}, depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 141.9, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 30}},
             //a double-sided "flexface" box: its sides can't be reached to take flexface capping off, so it's the acrylic extrusion with a banner
-            banner: {name: "SS 150D acrylic", box: "acrylicBox", capping: "bannerCap", sailtrack: "bannerSailtrack", inset: 1.6, depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 147, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 30}},
-            flexface: {name: "Flexface 150", box: "flexBox", capping: "flexCover", sailtrack: "flexSailtrack", depth: 150, lip: 4.5, frameOverlap: 4.5, wall: 4, faceAt: 146.6, support: {depth: 6.75, inset: 12.5}}
+            banner: {name: "SS 150D acrylic", box: "acrylicBox", capping: "bannerCap", seam: {side: 110, front: 70}, sailtrack: "bannerSailtrack", inset: 1.6, depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 147, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 30}},
+            flexface: {name: "Flexface 150", box: "flexBox", capping: "flexCover", seam: {side: 0, front: 7}, sailtrack: "flexSailtrack", depth: 150, lip: 4.5, frameOverlap: 4.5, wall: 4, faceAt: 146.6, support: {depth: 6.75, inset: 12.5}}
       };
 
       /** how much of a reinforcing frame's depth the two sides' lips cover, mm: overall depth = both sides + frame - this */
@@ -52,6 +52,7 @@ class ModalLightbox3D extends ModalJoinHelper {
       #model;
       #measures;
       #resizeObserver;
+      #reflections;
       #frame = 0;
       #rebuildFrame = 0;
       #fitDistance = 0;
@@ -97,7 +98,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             const depth = this.#spec.depth;
             this.#profileCache.plainBox = [[[0, 0], [depth - 1.6, 0], [depth - 1.6, 2], [5, 2], [5, 25], [3, 25], [3, 2], [0, 2]]];
             this.#profileCache.plainCap = [[[depth - 1.6, 0], [depth, 0], [depth, 25], [depth - 1.6, 25]]];
-            return {name: "Plain 2 mm box", box: "plainBox", capping: "plainCap", depth, lip: 3, frameOverlap: 3, wall: 2, faceAt: depth - 1.6 - this.#spec.faceThickness, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 4}};
+            return {name: "Plain 2 mm box", box: "plainBox", capping: "plainCap", seam: {side: depth - 1.6, front: 25}, depth, lip: 3, frameOverlap: 3, wall: 2, faceAt: depth - 1.6 - this.#spec.faceThickness, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 4}};
       }
 
       /** the z of a side's back edge: half the frame, less what the extrusion's lip covers of it */
@@ -115,6 +116,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             if(this.#model) this.#clear(this.#model);
             if(this.#measures) this.#clear(this.#measures);
             //the browser only allows a few live WebGL views
+            this.#reflections?.dispose();
             this.#renderer?.dispose();
             this.#renderer?.forceContextLoss();
             this.#renderer = null;
@@ -146,8 +148,8 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.#scene = new THREE.Scene();
             this.#scene.background = new THREE.Color("#17181b");
             this.#camera = new THREE.PerspectiveCamera(40, 1, 1, 100000);
-            this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x5a5f68, 1.1), this.#camera);
-            const key = new THREE.DirectionalLight(0xffffff, 1.2);
+            this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x5a5f68, 0.45), this.#camera);
+            const key = new THREE.DirectionalLight(0xffffff, 0.9);
             key.position.set(0.5, 1, 0.8);
             const back = new THREE.DirectionalLight(0xffffff, 0.7);
             back.position.set(-0.7, 0.3, -1);
@@ -155,6 +157,8 @@ class ModalLightbox3D extends ModalJoinHelper {
             head.position.set(0, 0, 1);
             this.#camera.add(head);
             this.#scene.add(key, back);
+            this.#reflections = this.#makeReflections();
+            this.#scene.environment = this.#reflections.texture;
             this.#model = new THREE.Group();
             this.#measures = new THREE.Group();
             this.#scene.add(this.#model, this.#measures);
@@ -178,6 +182,28 @@ class ModalLightbox3D extends ModalJoinHelper {
                   this.#frame = requestAnimationFrame(loop);
             };
             loop();
+      }
+
+      /** a dim studio with bright strip lights for the glossy aluminium to reflect */
+      #makeReflections() {
+            const THREE = this.#THREE, studio = new THREE.Scene();
+            const add = (geometry, colour, brightness, position) => {
+                  const material = new THREE.MeshBasicMaterial({color: new THREE.Color(colour).multiplyScalar(brightness), side: THREE.DoubleSide});
+                  const mesh = new THREE.Mesh(geometry, material);
+                  mesh.position.set(...position);
+                  mesh.lookAt(0, 0, 0);
+                  studio.add(mesh);
+            };
+            add(new THREE.SphereGeometry(20, 24, 16), "#6d747e", 0.55, [0, 0, 0.001]);
+            add(new THREE.PlaneGeometry(14, 5), "#ffffff", 2.2, [0, 11, 5]);
+            add(new THREE.PlaneGeometry(3, 14), "#ffffff", 2, [-11, 2, 6]);
+            add(new THREE.PlaneGeometry(3, 14), "#eef4ff", 1.6, [11, 2, 4]);
+            add(new THREE.PlaneGeometry(12, 3), "#ffffff", 1.6, [0, 4, -12]);
+            const generator = new THREE.PMREMGenerator(this.#renderer);
+            const target = generator.fromScene(studio, 0.02);
+            generator.dispose();
+            this.#clear(studio);
+            return target;
       }
 
       // ----- settings panel -----
@@ -265,7 +291,8 @@ class ModalLightbox3D extends ModalJoinHelper {
             if(spec.extrusion === "banner") lines.push(["Capping", "70x40x1.6 angle, 70 on the front"]);
             if(spec.hasFace) lines.push(build.sailtrack ? ["Face", "Banner in sailtrack"] : ["Face", f(spec.width - 10) + " x " + f(spec.height - 10) + " x " + spec.faceThickness + " mm"]);
             if(spec.isLit) lines.push(["LEDs", spec.columns + " x " + spec.rows + " = " + spec.columns * spec.rows + perSide]);
-            if(spec.supports?.count > 0) lines.push(["Supports", spec.supports.count + " x RHS 25x25x3" + perSide + ", " + f(this.#span(spec.supports.vertical).size / (spec.supports.count + 1)) + " mm centres"]);
+            if(spec.supports?.count > 0) lines.push(["Supports", spec.supports.count + " x RHS 25x25x3" + perSide + ", " + f(this.#span(spec.supports.vertical).size / (spec.supports.count + 1)) + " mm centres"
+                  + (this.#supportCentres.some((at, i) => at !== this.#spread(spec.supports)[i]) ? ", moved clear of the LEDs" : "")]);
             if(spec.frameDepth > 0) lines.push(["Frame", "RHS " + spec.frameMaterial + (spec.frameMembers?.count > 0 ? ", " + spec.frameMembers.count + " inner" : "")]);
             if(this.#hasGussets) lines.push(["Gussets", spec.gussets.perBox + " x 3 mm, about every 1 m"]);
             if(spec.extrusion === "flexface") lines.push(["Note", "Wall mount only: every side must be clear to take the capping off"]);
@@ -436,7 +463,9 @@ class ModalLightbox3D extends ModalJoinHelper {
             if(isShown("box")) this.#addSweep(group, this.#profile(build.box), {colour: isFlex ? colours.mill : colours.body, out: -this.#inset});
             if(isShown("capping")) {
                   //the angle comes off forwards, the flexface cover plate snaps on from outside
-                  this.#addSweep(group, this.#profile(build.capping), {colour: colours.body, z: isFlex ? 0 : apart * (isDouble ? 1.3 : 1), out: isFlex ? apart * 0.4 : 0});
+                  const place = {z: isFlex ? 0 : apart * (isDouble ? 1.3 : 1), out: isFlex ? apart * 0.4 : 0};
+                  this.#addSweep(group, this.#profile(build.capping), {colour: colours.body, ...place});
+                  this.#addSeams(group, {colour: colours.body, ...place});
             }
             if(build.sailtrack && isShown("sailtrack")) this.#addSweep(group, this.#profile(build.sailtrack), {colour: "#8f98a3", out: -this.#inset, z: apart * (isDouble ? 0.75 : 0.55)});
 
@@ -465,14 +494,14 @@ class ModalLightbox3D extends ModalJoinHelper {
             const panelTop = isDouble ? restsOn + ModalLightbox3D.#PANEL_MM : build.lip;
             const panelZ = isDouble ? apart * 0.55 : -apart;
             if(spec.isLit && isShown("panel")) {
-                  this.#addSlab(group, {inset: this.#inset + (isDouble ? build.leg.panelInset : build.wall), from: panelTop - ModalLightbox3D.#PANEL_MM + panelZ, thickness: ModalLightbox3D.#PANEL_MM, colour: "#f2f3f5"});
+                  this.#addSlab(group, {inset: this.#inset + (isDouble ? build.leg.panelInset : build.wall), from: panelTop - ModalLightbox3D.#PANEL_MM + panelZ, thickness: ModalLightbox3D.#PANEL_MM, colour: "#c4c8ce", isGlossy: false});
             }
             if(spec.isLit && isShown("leds")) this.#addLeds(group, panelTop + panelZ);
 
             if(spec.supports?.count > 0 && isShown("supports")) {
                   const {size, wall} = ModalLightbox3D.#SUPPORT;
                   const inset = this.#inset + build.support.inset, z = build.support.depth;
-                  this.#spread(spec.supports).forEach(at => {
+                  this.#supportCentres.forEach(at => {
                         this.#addTube(group, {vertical: spec.supports.vertical, at, inset, z, width: size, depth: size, wall, colour: colours.mill});
                   });
             }
@@ -483,6 +512,27 @@ class ModalLightbox3D extends ModalJoinHelper {
       #spread({count, vertical}) {
             const {size} = this.#span(vertical);
             return Array.from({length: count}, (_, i) => size * (i + 1) / (count + 1) - size / 2);
+      }
+
+      /** centres of the LED columns and rows: from half a depth in, evenly spread; a single one sits in the middle (as in the drawing) */
+      get #ledCentres() {
+            const {width, height, depth, rows, columns} = this.#spec;
+            const spread = (count, size, inset) => Array.from({length: count}, (_, i) => count === 1 ? 0 : inset + i * (size - 2 * inset) / (count - 1) - size / 2);
+            return {columns: spread(columns, width, (depth + ModalLightbox3D.#LED.width) / 2), rows: spread(rows, height, depth / 2)};
+      }
+
+      /**
+       * The LEDs stay evenly spaced so the light is even, so a support that would cover some moves to the middle of the nearest gap.
+       * Only single-sided boxes: in a double-sided one the supports are behind the LED panel.
+       */
+      get #supportCentres() {
+            const {supports, isLit, sides} = this.#spec, centres = this.#spread(supports);
+            if(!isLit || sides === 2) return centres;
+            const leds = supports.vertical ? this.#ledCentres.columns : this.#ledCentres.rows;
+            const clearance = ((supports.vertical ? ModalLightbox3D.#LED.width : ModalLightbox3D.#LED.height) + ModalLightbox3D.#SUPPORT.size) / 2 + 2;
+            const gaps = leds.slice(1).map((led, i) => (led + leds[i]) / 2);
+            if(!gaps.length) return centres;
+            return centres.map(at => leds.some(led => Math.abs(led - at) < clearance) ? gaps.reduce((best, gap) => Math.abs(gap - at) < Math.abs(best - at) ? gap : best) : at);
       }
 
       /** the RHS frame between the two sides, 2.5 mm in from the outside so it fits inside the lips */
@@ -524,12 +574,10 @@ class ModalLightbox3D extends ModalJoinHelper {
       }
 
       #addLeds(group, z) {
-            const THREE = this.#THREE, {width, height, depth, rows, columns, light} = this.#spec, led = ModalLightbox3D.#LED;
-            //same places as the drawing: from half a depth in, evenly spread; a single row or column sits in the middle
-            const spread = (count, size, inset) => Array.from({length: count}, (_, i) => count === 1 ? 0 : inset + i * (size - 2 * inset) / (count - 1) - size / 2);
+            const THREE = this.#THREE, {light} = this.#spec, led = ModalLightbox3D.#LED, {columns, rows} = this.#ledCentres;
             const places = [];
-            spread(columns, width, (depth + led.width) / 2).filter(x => x + led.width / 2 < this.#cutX).forEach(x => {
-                  spread(rows, height, depth / 2).forEach(y => places.push([x, y]));
+            columns.filter(x => x + led.width / 2 < this.#cutX).forEach(x => {
+                  rows.forEach(y => places.push([x, y]));
             });
             if(!places.length) return;
             const matrix = new THREE.Matrix4();
@@ -640,7 +688,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             });
       }
 
-      #addMesh(group, {walls, cuts}, {colour = "#ffffff", material = null}) {
+      #addMesh(group, {walls, cuts}, {colour = "#ffffff", material = null, isGlossy = true}) {
             const THREE = this.#THREE;
             const add = (positions, meshMaterial) => {
                   if(!positions.length) return;
@@ -655,7 +703,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                   }
                   group.add(new THREE.Mesh(geometry, meshMaterial));
             };
-            add(walls, material ?? new THREE.MeshStandardMaterial({color: colour, roughness: 0.5, metalness: 0.15, side: THREE.DoubleSide}));
+            add(walls, material ?? new THREE.MeshStandardMaterial({color: colour, roughness: isGlossy ? 0.24 : 0.6, metalness: isGlossy ? 0.55 : 0, envMapIntensity: isGlossy ? 1 : 0.4, side: THREE.DoubleSide}));
             add(cuts, new THREE.MeshBasicMaterial({color: "#f08a3c", side: THREE.DoubleSide}));
       }
 
@@ -671,14 +719,36 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.#addMesh(group, builder, {colour, material});
       }
 
+      /** fine lines where the capping meets the box and along its mitres: flush joins in one colour can't be seen otherwise */
+      #addSeams(group, {colour, z, out}) {
+            const THREE = this.#THREE, {side, front} = this.#build.seam, cutX = this.#cutX, isCut = cutX < Infinity;
+            const x = this.#spec.width / 2 + out, y = this.#spec.height / 2 + out, clear = 0.3;//just off the surface
+            const points = [];
+            const line = (...ends) => points.push(...ends.map(end => new THREE.Vector3(...end)));
+            const loop = (d, u) => {
+                  const right = Math.min(x - u, cutX);
+                  line([-x + u, y - u, d], [right, y - u, d], [-x + u, -y + u, d], [right, -y + u, d], [-x + u, -y + u, d], [-x + u, y - u, d]);
+                  if(!isCut) line([x - u, -y + u, d], [x - u, y - u, d]);
+            };
+            const frontAt = this.#build.depth + clear + z;
+            loop(side + z, -clear);
+            loop(frontAt, 0);
+            loop(frontAt, front);
+            [-1, 1].filter(end => end < 0 || !isCut).forEach(end => [-1, 1].forEach(top => line([end * x, top * y, frontAt], [end * (x - front), top * (y - front), frontAt])));
+            const {r, g, b} = new THREE.Color(colour);//dark lines on light paint, light on dark
+            const isDark = 0.3 * r + 0.6 * g + 0.1 * b < 0.12;
+            group.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points),
+                  new THREE.LineBasicMaterial({color: isDark ? "#d5dae0" : "#20242a", transparent: true, opacity: 0.7})));
+      }
+
       /** a sheet the size of the box less inset on each edge */
-      #addSlab(group, {inset, from, thickness, colour, material, cutX = this.#cutX}) {
+      #addSlab(group, {inset, from, thickness, colour, material, isGlossy, cutX = this.#cutX}) {
             const x = this.#spec.width / 2 - inset, y = this.#spec.height / 2 - inset, right = Math.min(x, cutX);
             if(!(right > -x) || !(y > 0)) return;
             const builder = this.#newBuilder();
             const outline = [[[from, -y], [from + thickness, -y], [from + thickness, y], [from, y]]];
             this.#addPrism(builder, outline, ([d, across], t) => [t ? right : -x, across, d], {caps: right === x, cutEnd: right < x});
-            this.#addMesh(group, builder, {colour, material});
+            this.#addMesh(group, builder, {colour, material, isGlossy});
       }
 
       /** a straight RHS from edge to edge (less inset at each end), centred on `at`, its back at z */

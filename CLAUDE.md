@@ -217,9 +217,10 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
   - LED panel: single-sided boxes have it at the back (in the lip); double-sided boxes have it inside, on top of the extrusion's leg, between the inner walls.
   - Flexface is for wall mount only: every side must be accessible to take the capping off. So **"300 (DS Flexface)" isn't flexface extrusion**: it's a banner on the acrylic extrusion with 70x40x1.6 aluminium angle capping (`isBannerOnAcrylicExtrusion`; viewer build `banner`; the 70 leg is on the front) and mill sailtrack (`Sailtrack - (perimeter) - Aluminium Mill`, one box perimeter per side).
   - Its gussets are 3 mm, about every 1 m along each wall (`getGussets`), welded to the wall and to the foot / frame to stop banner tension pulling the walls in. Priced as 72 x 103 of 3 mm aluminium sheet; the welding time isn't added. Acrylic-faced boxes have none.
-  - The 25x25 supports are the same in every box: about every 600 mm.
+  - The 25x25 supports are the same in every box: about every 600 mm. LED spacing stays even (even light); a support that would cover LEDs moves to the nearest gap instead (`#supportCentres`, single-sided).
 - Corebridge has no 70x40 angle part (checked Dec 2026). `createLightboxProduct` uses `Angle - Aluminium 70x40x1.6` once it exists; until then it prices 50x50x1.6 and says so.
 - Assumptions: the banner box's sailtrack is on the inner wall behind the 70 leg, drawn with the flexface sailtrack's profile (no drawing of the mill one), and in a double-sided box without a frame the LED panel lies on the supports, which cross the leg.
+- Metal is glossy through a small generated studio (`#makeReflections`), and `#addSeams` draws 1 px lines at the capping joins and mitres (`seam` in `#BUILDS`), because flush joins in one colour don't show.
 - It draws only when something changes (`#needsDraw`), and `hide()` frees the WebGL view. Headless tests need the graphics card (`--use-angle=d3d11`); software drawing takes minutes.
 
 ## Travel and fuel (Menus/LHS_Menu/MenuMap.js, the "Travel" menu)
