@@ -93,6 +93,7 @@ class LightboxMenu extends LHSMenuWindow {
         var supportSpacing_ReinforcedFrame = 1000;
         var supportReductionAmount = 4;
         var supportOrientation = 'vertical';
+        var gussetSpacing = 1000;
 
         var spraying_2pac_LitrePerM2 = 0.5;
         var spray_MinsPerLnm = 1.5;
@@ -333,16 +334,25 @@ class LightboxMenu extends LHSMenuWindow {
             }
         }
 
+        /** gussets brace the walls of a banner box on the acrylic extrusion, about every metre along each wall. perBox = both sides */
+        function getGussets(width, height) {
+            const countAlong = (length) => Math.max(0, Math.ceil(length / gussetSpacing) - 1);
+            const alongWidth = countAlong(width), alongHeight = countAlong(height);
+            return {alongWidth, alongHeight, perBox: 2 * (alongWidth + alongHeight) * 2};
+        }
+
         /** how the box is built, for the 3D viewer: the same supports, frame and LEDs that createLightboxProduct prices */
         function getConstruction(width, height, sides, frameDepth) {
             const vertical = supportOrientation === "vertical", size = vertical ? width : height;
             const countAt = (spacing) => Math.ceil(Math.abs(size / spacing - 1));
             const [, frameWidth, frameWall] = fieldIsDoubleSidedReinforcementMaterial[1].value.split("x").map(parseFloat);
             const hasFrame = frameDepth > 0;
+            //depths 0 and 2 are the acrylic extrusion, 1 the flexface one, 3 (double-sided flexface) a banner on the acrylic extrusion
+            const extrusion = fieldBoxDepth[1].selectedIndex % 2 === 0 ? "acrylic" : sides === 2 ? "banner" : "flexface";
             return {
-                //depths 0 and 2 are the acrylic extrusion, 1 and 3 the flexface one
-                extrusion: fieldBoxDepth[1].selectedIndex % 2 === 0 ? "acrylic" : "flexface",
-                faceThickness: fieldFaceType[1].value.startsWith("ACM") ? 3 : 4.5,
+                extrusion,
+                gussets: extrusion === "banner" ? getGussets(width, height) : null,
+                faceThickness: extrusion === "banner" ? 0.6 : fieldFaceType[1].value.startsWith("ACM") ? 3 : 4.5,
                 isLit: fieldIsIlluminated[1].checked, rows: Math.max(0, zeroIfNaN(numberRows)), columns: Math.max(0, zeroIfNaN(numberColumns)),
                 supports: hasFrame ? null : {count: countAt(supportSpacing), vertical},
                 frameMembers: hasFrame ? {count: countAt(supportSpacing_ReinforcedFrame), vertical} : null,
@@ -598,7 +608,9 @@ class LightboxMenu extends LHSMenuWindow {
             if(IH_OS == "IH") {
                 //----------------EXTRUSION--------------//
                 //TODO: IH Flexface Extrusion
-                if(FACETYPE != "(Flex-face Banner Type)") {
+                //a double-sided flexface box can't have its flexface capping taken off, so it's the acrylic extrusion with 70x40 angle capping
+                const isBannerOnAcrylicExtrusion = FACETYPE == "(Flex-face Banner Type)" && boxIsDoubleSided;
+                if(FACETYPE != "(Flex-face Banner Type)" || isBannerOnAcrylicExtrusion) {
                     await q_AddPart_DimensionWH(productIndex, partIndex, true, "Extrusion - Lightbox SS 150D Aluminium Mill (DIR 263)", boxIsDoubleSided ? 2 : 1, boxWidth * 2 + boxHeight * 2, null, "[BOX] Extrusion",
                         "Cut To: \n" +
                         "Width: " + 2 * (boxIsDoubleSided ? 2 : 1) + " @ " + boxWidth + "mm mitred (per box)\n" +
@@ -606,13 +618,35 @@ class LightboxMenu extends LHSMenuWindow {
                         true);
                     partIndex++;
                     //----------------CAPPING--------------//
-                    await q_AddPart_DimensionWH(productIndex, partIndex, true, "Angle - Aluminium 25x25x1.6", boxIsDoubleSided ? 2 : 1, boxWidth * 2 + boxHeight * 2, null, "[BOX] Capping",
-                        "Cut To: \n" +
+                    let cappingPart = "Angle - Aluminium 25x25x1.6", cappingDescription = "[BOX] Capping", cappingNote = "";
+                    if(isBannerOnAcrylicExtrusion) {
+                        cappingPart = "Angle - Aluminium 70x40x1.6";
+                        cappingDescription = "[BOX] Capping 70x40x1.6 Angle";
+                        if(!predefinedParts_Name_Id.some(part => part.key === cappingPart)) {
+                            //not in Corebridge (Dec 2026): the closest weight of 1.6 mm angle stands in for its price
+                            cappingPart = "Angle - Aluminium 50x50x1.6";
+                            cappingNote = "Use 70x40x1.6 angle (priced as 50x50x1.6)\n";
+                            Toast.warn("Corebridge has no 'Angle - Aluminium 70x40x1.6' part, so the capping is priced as 50x50x1.6.", 10000, {position: "top-right"});
+                        }
+                    }
+                    await q_AddPart_DimensionWH(productIndex, partIndex, true, cappingPart, boxIsDoubleSided ? 2 : 1, boxWidth * 2 + boxHeight * 2, null, cappingDescription,
+                        cappingNote + "Cut To: \n" +
                         "Width: " + 2 * (boxIsDoubleSided ? 2 : 1) + " @ " + boxWidth + "mm mitred (per box)\n" +
                         "Height: " + 2 * (boxIsDoubleSided ? 2 : 1) + " @ " + boxHeight + "mm mitred (per box)\n",
                         true);
                     partIndex++;
                     await GroupParts(productIndex);
+
+                    //----------------GUSSETS--------------//
+                    const gussets = isBannerOnAcrylicExtrusion ? getGussets(boxWidth, boxHeight) : null;
+                    if(gussets?.perBox > 0) {
+                        await q_AddPart_DimensionWH(productIndex, partIndex, true, "Aluminium - (sqm) - 2400x1200x3 Mill (Ullrich)", gussets.perBox, 72, 103, "[BOX] Gussets",
+                            "3mm aluminium, welded to the wall and the foot of the extrusion, about every " + gussetSpacing + "mm\n" +
+                            "Width walls: " + gussets.alongWidth + " each (top and bottom, both sides)\n" +
+                            "Height walls: " + gussets.alongHeight + " each (left and right, both sides)",
+                            false);
+                        partIndex++;
+                    }
                 } else if(FACETYPE == "(Flex-face Banner Type)") {
                     await q_AddPart_DimensionWH(productIndex, partIndex, true, "Extrusion - Aluminium Lightbox Flexface 150 (Box)", boxIsDoubleSided ? 2 : 1, boxWidth * 2 + boxHeight * 2 - 4, null, "[BOX] Extrusion",
                         "Cut To: \n" +
@@ -641,11 +675,11 @@ class LightboxMenu extends LHSMenuWindow {
                     var supportExactSpacing = 0;
                     if(supportOrientation == 'vertical') {
                         numSupports = Math.ceil(Math.abs((boxWidth / supportSpacing) - 1)) * (boxIsDoubleSided ? 2 : 1);
-                        supportExactSpacing = boxWidth / (numSupports + 1);
+                        supportExactSpacing = roundNumber(boxWidth / (numSupports / (boxIsDoubleSided ? 2 : 1) + 1), 1);//numSupports covers both sides
                         supportLength = boxHeight - supportReductionAmount;
                     } else {
                         numSupports = Math.ceil(Math.abs((boxHeight / supportSpacing) - 1)) * (boxIsDoubleSided ? 2 : 1);
-                        supportExactSpacing = boxHeight / (numSupports + 1);
+                        supportExactSpacing = roundNumber(boxHeight / (numSupports / (boxIsDoubleSided ? 2 : 1) + 1), 1);//numSupports covers both sides
                         supportLength = boxWidth - supportReductionAmount;
                     }
                     await q_AddPart_DimensionWH(productIndex, partIndex, true, "RHS - Aluminium 25x25x3", numSupports, supportLength, null, "[Supports every " + supportExactSpacing + "mm centers]", null, false);

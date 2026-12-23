@@ -9,6 +9,8 @@ class ModalLightbox3D extends ModalJoinHelper {
       /** traced from "Signarama Springwood SS Lightbox Extrusion v2", "SS Flexface V6" and "Gussets.ai" (1:1) */
       static #PROFILES = {
             acrylicBox: "M5 2L31 2L31 23L31 25L33 25L84.91 25L86.91 25L139.9 25L141.9 25L141.9 23L141.9 3.6L141.9 1.6L125 1.6L125 0L0 0L0 2L3 2L3 44L5 44L5 2ZM139.9 3.6L139.9 22L86.91 22L86.91 2L123 2L123 3.6L139.9 3.6ZM33 22L33 2L84.91 2L84.91 22Z",
+            //70x40x1.6 aluminium angle: the 40 leg outside the wall, the 70 leg across the front over the banner's edge
+            bannerCap: "M150 0L110 0L110 1.6L148.4 1.6L148.4 70L150 70Z",
             acrylicCap: "M150 0L148.4 0L125 0L125 1.6L148.4 1.6L148.4 25L150 25L150 0Z",
             flexBox: "M146.24 4.98C111.9 40.36 93.94 40 93.94 40L81.46 40L81.16 39.74C80.93 39.55 80.58 39.56 80.36 39.77L80.12 40L68.32 40L68.02 39.74C67.78 39.55 67.44 39.56 67.22 39.77L66.98 40L59.79 40L57.79 40L57.17 40L56.87 39.74C56.64 39.55 56.29 39.56 56.07 39.77L55.83 40L40.92 40L40.62 39.74C40.39 39.55 40.04 39.56 39.82 39.77L39.58 40L34 40L32 40L32 38L32 12.5L6.5 12.5L6.5 48.5L6.25 48.8C6.05 49.03 6.06 49.38 6.27 49.6L6.5 49.84L6.5 60L4.5 60L4.5 4L0 4L0 2L29 2L31 2L36 2C36 2 37.45 2 37.45 2L39.26 2L39.58 2L39.88 2.25C40.11 2.45 40.46 2.44 40.68 2.23L40.92 2L46.5 2L48.5 2L48.5 2.35L48.5 2.72L48.5 2.86L48.5 3.02L49.88 4.4C50.04 4.56 50.04 4.81 49.88 4.97L48.5 6.35L48.5 20.5L62.5 20.5L62.5 20.01C62.09 20.01 61.75 19.68 61.75 19.26C61.75 18.85 62.09 18.51 62.5 18.51L62.5 18.02C62.09 18.02 61.75 17.68 61.75 17.27C61.75 16.85 62.09 16.52 62.5 16.52L62.5 16.02C62.09 16.02 61.75 15.68 61.75 15.27C61.75 14.86 62.09 14.52 62.5 14.52L62.5 14.03C62.09 14.03 61.75 13.69 61.75 13.28C61.75 13.28 61.75 13.28 61.75 13.28C61.75 13.28 61.75 13.27 61.75 13.27C61.75 12.86 62.09 12.52 62.5 12.52L62.5 12.04C62.09 12.04 61.75 11.71 61.75 11.29C61.75 10.88 62.09 10.54 62.5 10.54L62.5 10.06C62.09 10.06 61.75 9.72 61.75 9.31C61.75 8.89 62.09 8.56 62.5 8.56L62.5 8.07C62.09 8.07 61.75 7.73 61.75 7.32C61.75 6.91 62.09 6.57 62.5 6.57L62.5 6.35L61.12 4.97C60.96 4.81 60.96 4.56 61.12 4.4L62.5 3.02L62.5 2.89L62.5 2.71L62.5 2L64.5 2L66.98 2L67.28 2.25C67.51 2.45 67.86 2.44 68.08 2.23L68.32 2L70.79 2L72.79 2L72.79 4L72.79 4.5L72.79 20.5L122.52 20.5C123.65 20.5 124.74 20.12 125.62 19.41C131.03 15.11 136.06 11.65 143.11 3.95C143.66 3.36 144.38 3 145.19 3C145.79 3.05 146.29 3.5 146.38 4.09C146.44 4.45 146.41 4.81 146.24 4.98ZM120.69 22.5L71.79 22.5L70.85 22.5L70.79 22.5L70.79 4L64.5 4L64.5 22.5L63.8 22.5L62.5 22.5L48.5 22.5L48.5 38L90.79 38C93.29 38 95.88 37.8 98.21 36.92C103.23 35.02 112.83 30.13 121.18 23.99C121.82 23.52 121.49 22.5 120.69 22.5ZM46.5 4C46.5 4 34 4 34 4L34 5.26L34 38L46.5 38L46.5 4ZM32 4L6.5 4L6.5 10.5L32 10.5Z",
             flexCover: "M148 7L148 2L60.7 2L60.7 5.25L60.87 5.43C61.04 5.61 61.04 5.9 60.87 6.07L60.7 6.25L60.7 11C60.7 11 60.73 12.53 59.02 13.83C58.99 13.86 58.95 13.89 58.91 13.91C58.82 13.96 58.72 14 58.6 14C58.27 14 58 13.73 58 13.4C58 13.18 58.11 13 58.28 12.89C58.31 12.87 58.36 12.85 58.39 12.84C58.66 12.69 59.34 12.21 59.5 11L59.5 2L51.5 2L51.5 11C51.66 12.21 52.34 12.69 52.61 12.84C52.65 12.85 52.69 12.87 52.72 12.89C52.89 13 53 13.18 53 13.4C53 13.73 52.73 14 52.4 14C52.29 14 52.18 13.96 52.09 13.91C52.05 13.89 52.01 13.86 51.98 13.83C50.27 12.53 50.3 11 50.3 11L50.3 6.25L50.13 6.07C49.96 5.9 49.96 5.61 50.13 5.43L50.3 5.25L50.3 2L48.5 2L0 2L0 0L39.71 0L39.95 0.14C40.13 0.25 40.35 0.25 40.52 0.15L40.79 0L67.11 0L67.35 0.14C67.52 0.25 67.74 0.25 67.92 0.15L68.19 0L150 0L150 1.6L150 7L148 7Z",
@@ -19,11 +21,14 @@ class ModalLightbox3D extends ModalJoinHelper {
       /**
        * How each extrusion goes together, mm. lip = how far the wall runs past the flange at the back; frameOverlap = how much of it covers
        * the reinforcing frame; wall = outside to the inner face of the outer wall; support = where the 25 mm supports sit in a single-sided
-       * box; leg = double-sided: the LED panel lies on the front of the back flange (depth), panel and supports held in by the inner wall.
+       * box; leg = double-sided: the LED panel lies on the front of the back flange (depth), held in by the inner wall, or on the supports
+       * when there is no frame; inset = the capping's thickness where it sits outside the wall (the box size is outside the capping).
        */
       static #BUILDS = {
-            acrylic: {name: "SS 150D acrylic", box: "acrylicBox", capping: "acrylicCap", depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 141.9, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 30, supportInset: 25}},
-            flexface: {name: "Flexface 150", box: "flexBox", capping: "flexCover", sailtrack: "flexSailtrack", depth: 150, lip: 4.5, frameOverlap: 4.5, wall: 4, faceAt: 146.6, support: {depth: 6.75, inset: 12.5}, leg: {depth: 6.5, panelInset: 45, supportInset: 40}}
+            acrylic: {name: "SS 150D acrylic", box: "acrylicBox", capping: "acrylicCap", depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 141.9, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 30}},
+            //a double-sided "flexface" box: its sides can't be reached to take flexface capping off, so it's the acrylic extrusion with a banner
+            banner: {name: "SS 150D acrylic", box: "acrylicBox", capping: "bannerCap", inset: 1.6, depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 142, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 30}},
+            flexface: {name: "Flexface 150", box: "flexBox", capping: "flexCover", sailtrack: "flexSailtrack", depth: 150, lip: 4.5, frameOverlap: 4.5, wall: 4, faceAt: 146.6, support: {depth: 6.75, inset: 12.5}}
       };
 
       /** how much of a reinforcing frame's depth the two sides' lips cover, mm: overall depth = both sides + frame - this */
@@ -31,7 +36,7 @@ class ModalLightbox3D extends ModalJoinHelper {
 
       static #SUPPORT = {size: 25, wall: 3};
       static #PANEL_MM = 2;
-      static #GUSSET_MM = 3;//thickness isn't on the drawing
+      static #GUSSET_MM = 3;
       static #LED = {width: 66, height: 15, depth: 8};
       static #EXPLODE_MM = 320;
 
@@ -54,7 +59,7 @@ class ModalLightbox3D extends ModalJoinHelper {
       /** draw on the next frame; nothing is drawn while the view is still */
       #needsDraw = true;
       #profileCache = {};
-      #view = {explode: 0, cut: 0, peel: true, lit: true, measures: true, hidden: new Set(["gussets"])};
+      #view = {explode: 0, cut: 0, peel: true, lit: true, measures: true, hidden: new Set()};
       #inputs = {};
 
       /** @param {object} spec the box given to LEDBoxPreview.setBox */
@@ -66,7 +71,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.removeOnHide = true;
             this.shouldHideOnEnterKeyPress = false;//Enter in a field would close it
             this.modalOpaqueBackground.style.zIndex = "1004";
-            this.#spec = {extrusion: "plain", frameDepth: 0, frameWidth: 0, bodyColour: null, hasFace: true, faceThickness: 4.5, isLit: true, rows: 0, columns: 0, supports: null, frameMembers: null, ...spec};
+            this.#spec = {extrusion: "plain", frameDepth: 0, frameWidth: 0, bodyColour: null, hasFace: true, faceThickness: 4.5, isLit: true, rows: 0, columns: 0, supports: null, frameMembers: null, gussets: null, ...spec};
             this.#build = ModalLightbox3D.#BUILDS[this.#spec.extrusion] ?? this.#plainBuild();
 
             const holder = document.createElement("div");
@@ -90,7 +95,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             const depth = this.#spec.depth;
             this.#profileCache.plainBox = [[[0, 0], [depth - 1.6, 0], [depth - 1.6, 2], [5, 2], [5, 25], [3, 25], [3, 2], [0, 2]]];
             this.#profileCache.plainCap = [[[depth - 1.6, 0], [depth, 0], [depth, 25], [depth - 1.6, 25]]];
-            return {name: "Plain 2 mm box", box: "plainBox", capping: "plainCap", depth, lip: 3, frameOverlap: 3, wall: 2, faceAt: depth - 1.6 - this.#spec.faceThickness, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 4, supportInset: 2}};
+            return {name: "Plain 2 mm box", box: "plainBox", capping: "plainCap", depth, lip: 3, frameOverlap: 3, wall: 2, faceAt: depth - 1.6 - this.#spec.faceThickness, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 4}};
       }
 
       /** the z of a side's back edge: half the frame, less what the extrusion's lip covers of it */
@@ -220,11 +225,11 @@ class ModalLightbox3D extends ModalJoinHelper {
                   supports: spec.supports?.count > 0, frame: spec.frameDepth > 0, gussets: this.#hasGussets
             };
             const labels = {
-                  face: spec.extrusion === "flexface" ? "Banner" : "Face", capping: "Capping", sailtrack: "Sailtrack", box: "Extrusion", leds: "LEDs", panel: "LED panel",
+                  face: spec.extrusion === "flexface" || spec.extrusion === "banner" ? "Banner" : "Face", capping: "Capping", sailtrack: "Sailtrack", box: "Extrusion", leds: "LEDs", panel: "LED panel",
                   supports: "Supports", frame: "Reinforcing frame", gussets: "Gussets"
             };
             Object.keys(labels).filter(part => hasPart[part]).forEach(part => {
-                  this.createCheckField(labels[part], !this.#view.hidden.has(part), (e) => {
+                  this.createCheckField(labels[part], true, (e) => {
                         if(e.target.checked) this.#view.hidden.delete(part);
                         else this.#view.hidden.add(part);
                         this.#requestRebuild();
@@ -247,17 +252,20 @@ class ModalLightbox3D extends ModalJoinHelper {
             });
       }
 
-      /** only needed when a banner's tension pulls on the acrylic extrusion, so they start unticked */
-      get #hasGussets() {return this.#spec.frameDepth > 0 && this.#spec.extrusion === "acrylic";}
+      get #hasGussets() {return this.#spec.gussets?.perBox > 0;}
+
+      /** the thickness of capping outside the extrusion's wall */
+      get #inset() {return this.#build.inset ?? 0;}
 
       #constructionLines() {
             const spec = this.#spec, f = (value) => roundNumber(value, 1), perSide = spec.sides === 2 ? " per side" : "";
             const lines = [["Extrusion", this.#build.name + (spec.sides === 2 ? " x 2 sides" : "")], ["Overall depth", f(this.#totalDepth) + " mm"]];
-            if(spec.hasFace) lines.push(spec.extrusion === "flexface" ? ["Face", "Banner in sailtrack"] : ["Face", f(spec.width - 10) + " x " + f(spec.height - 10) + " x " + spec.faceThickness + " mm"]);
+            if(spec.extrusion === "banner") lines.push(["Capping", "70x40x1.6 angle"]);
+            if(spec.hasFace) lines.push(spec.extrusion === "banner" ? ["Face", "Banner, edges under the capping"] : spec.extrusion === "flexface" ? ["Face", "Banner in sailtrack"] : ["Face", f(spec.width - 10) + " x " + f(spec.height - 10) + " x " + spec.faceThickness + " mm"]);
             if(spec.isLit) lines.push(["LEDs", spec.columns + " x " + spec.rows + " = " + spec.columns * spec.rows + perSide]);
             if(spec.supports?.count > 0) lines.push(["Supports", spec.supports.count + " x RHS 25x25x3" + perSide + ", " + f(this.#span(spec.supports.vertical).size / (spec.supports.count + 1)) + " mm centres"]);
             if(spec.frameDepth > 0) lines.push(["Frame", "RHS " + spec.frameMaterial + (spec.frameMembers?.count > 0 ? ", " + spec.frameMembers.count + " inner" : "")]);
-            if(this.#hasGussets) lines.push(["Gussets", "Only for a banner on this extrusion (tick to show; not priced)"]);
+            if(this.#hasGussets) lines.push(["Gussets", spec.gussets.perBox + " x 3 mm, about every 1 m"]);
             if(spec.extrusion === "flexface") lines.push(["Note", "Wall mount only: every side must be clear to take the capping off"]);
             if(spec.extrusion === "plain") lines.push(["Note", "Drawn as a plain box: only 150 mm per side matches your extrusion"]);
             return lines;
@@ -423,7 +431,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             const isFlex = !!build.sailtrack;
             const isDouble = spec.sides === 2;
 
-            if(isShown("box")) this.#addSweep(group, this.#profile(build.box), {colour: isFlex ? colours.mill : colours.body});
+            if(isShown("box")) this.#addSweep(group, this.#profile(build.box), {colour: isFlex ? colours.mill : colours.body, out: -this.#inset});
             if(isShown("capping")) {
                   //the angle comes off forwards, the flexface cover plate snaps on from outside
                   this.#addSweep(group, this.#profile(build.capping), {colour: colours.body, z: isFlex ? 0 : apart * (isDouble ? 1.3 : 1), out: isFlex ? apart * 0.4 : 0});
@@ -445,17 +453,18 @@ class ModalLightbox3D extends ModalJoinHelper {
             }
 
             //single-sided: the panel closes the back, inside the lip. Double-sided: it goes in from the front and lies on the leg
-            const panelTop = isDouble ? build.leg.depth + ModalLightbox3D.#PANEL_MM : build.lip;
+            //(on the supports, if they cross the leg)
+            const restsOn = spec.supports?.count > 0 ? build.support.depth + ModalLightbox3D.#SUPPORT.size : build.leg?.depth;
+            const panelTop = isDouble ? restsOn + ModalLightbox3D.#PANEL_MM : build.lip;
             const panelZ = isDouble ? apart * 0.55 : -apart;
             if(spec.isLit && isShown("panel")) {
-                  this.#addSlab(group, {inset: isDouble ? build.leg.panelInset : build.wall, from: panelTop - ModalLightbox3D.#PANEL_MM + panelZ, thickness: ModalLightbox3D.#PANEL_MM, colour: "#f2f3f5"});
+                  this.#addSlab(group, {inset: this.#inset + (isDouble ? build.leg.panelInset : build.wall), from: panelTop - ModalLightbox3D.#PANEL_MM + panelZ, thickness: ModalLightbox3D.#PANEL_MM, colour: "#f2f3f5"});
             }
             if(spec.isLit && isShown("leds")) this.#addLeds(group, panelTop + panelZ);
 
             if(spec.supports?.count > 0 && isShown("supports")) {
                   const {size, wall} = ModalLightbox3D.#SUPPORT;
-                  const inset = isDouble ? build.leg.supportInset : build.support.inset;
-                  const z = isDouble ? panelTop + apart * 0.7 : build.support.depth;
+                  const inset = this.#inset + build.support.inset, z = build.support.depth;
                   this.#spread(spec.supports).forEach(at => {
                         this.#addTube(group, {vertical: spec.supports.vertical, at, inset, z, width: size, depth: size, wall, colour: colours.mill});
                   });
@@ -472,7 +481,7 @@ class ModalLightbox3D extends ModalJoinHelper {
       /** the RHS frame between the two sides, 2.5 mm in from the outside so it fits inside the lips */
       #addFrame() {
             const {frameDepth: depth, frameWidth: width, frameWall: wall, frameMembers} = this.#spec;
-            const half = depth / 2, inset = this.#build.wall + 0.5, colour = "#9ba3ad";
+            const half = depth / 2, inset = this.#inset + this.#build.wall + 0.5, colour = "#9ba3ad";
             const profile = [
                   [[-half, inset], [half, inset], [half, inset + width], [-half, inset + width]],
                   [[-half + wall, inset + wall], [half - wall, inset + wall], [half - wall, inset + width - wall], [-half + wall, inset + width - wall]]
@@ -485,19 +494,23 @@ class ModalLightbox3D extends ModalJoinHelper {
             }
       }
 
-      /** gussets stop a tensioned banner pulling the walls in: welded to the wall and to the foot / frame, at the frame's inner members */
+      /** gussets stop a tensioned banner pulling the walls in: welded to the wall and to the foot / frame, about every metre along all four walls */
       #addGussets(group) {
-            const {width, height, frameMembers} = this.#spec;
-            if(!(frameMembers?.count > 0)) return;
-            const outline = this.#profile("gusset"), half = ModalLightbox3D.#GUSSET_MM / 2;
-            const builder = this.#newBuilder();
-            this.#spread(frameMembers).forEach(at => {
-                  [1, -1].forEach(end => {
-                        const place = frameMembers.vertical
-                              ? ([d, u], t) => [at + (t ? half : -half), end * (height / 2 - u), d]
-                              : ([d, u], t) => [end * (width / 2 - u), at + (t ? half : -half), d];
-                        if(frameMembers.vertical ? at + half > this.#cutX : end > 0 && this.#cutX < Infinity) return;
-                        this.#addPrism(builder, outline, place, {caps: true});
+            const {width, height, gussets, supports} = this.#spec, inset = this.#inset, half = ModalLightbox3D.#GUSSET_MM / 2;
+            const outline = this.#profile("gusset"), builder = this.#newBuilder();
+            [true, false].forEach(isAlongWidth => {
+                  const count = isAlongWidth ? gussets.alongWidth : gussets.alongHeight;
+                  const supportsHere = supports?.count > 0 && supports.vertical === isAlongWidth ? this.#spread(supports) : [];
+                  this.#spread({count, vertical: isAlongWidth}).forEach(centre => {
+                        //beside a support, not through it
+                        const at = supportsHere.some(support => Math.abs(support - centre) < 20) ? centre + 25 : centre;
+                        [1, -1].forEach(end => {
+                              if(isAlongWidth ? at + half > this.#cutX : end > 0 && this.#cutX < Infinity) return;
+                              const place = isAlongWidth
+                                    ? ([d, u], t) => [at + (t ? half : -half), end * (height / 2 - inset - u), d]
+                                    : ([d, u], t) => [end * (width / 2 - inset - u), at + (t ? half : -half), d];
+                              this.#addPrism(builder, outline, place, {caps: true});
+                        });
                   });
             });
             this.#addMesh(group, builder, {colour: "#7f8a97"});
