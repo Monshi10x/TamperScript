@@ -52,9 +52,28 @@ class ModalSVG extends ModalJoinHelper {
       #toolColumnContainer;
       #selectionToolButton;
       #deleteToolButton;
-      #rectangleToolButton;
-      #circleToolButton;
       #grabToolButton;
+      /** the hold-to-open Add button (circle/rectangle/square/rounded rectangle fan) */
+      #addToolButton;
+      #addMenu = null;
+      #addHoldTimer = 0;
+      #lastAddTool = null;
+      /** marquee selection: per-shape cache for the drag ({toDrawing, bounds, rings}), the shapes it would select, and the count bubble */
+      #selectCache = null;
+      #selectPreview = new Set();
+      #selectCount = null;
+      /** rounded rectangle radius handle: {path, group, guide, handle, label, drag} */
+      #roundRect = null;
+      #roundRectLabelTimer = 0;
+      #grabDelta = null;
+
+      static ADD_TOOLS = [
+            {tool: "Circle Tool", label: "Circle", icon: '<circle cx="12" cy="12" r="8"/>'},
+            {tool: "Rectangle Tool", label: "Rectangle", icon: '<rect x="3" y="7" width="18" height="10"/>'},
+            {tool: "Square Tool", label: "Square", icon: '<rect x="5" y="5" width="14" height="14"/>'},
+            {tool: "Rounded Rectangle Tool", label: "Rounded rectangle", icon: '<rect x="3" y="6" width="18" height="12" rx="4.5"/>'}
+      ];
+      static #iconSvg(inner) {return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">' + inner + '</svg>';}
       #drawRectangleMouseDownPos;
       #drawRectanglePreview;
       #drawCircleMouseDownPos;
@@ -118,6 +137,8 @@ class ModalSVG extends ModalJoinHelper {
             this.#svgWorkspaceContainer.appendChild(this.#toolColumnContainer);
 
             this.#dragZoomSVG = new DragZoomSVG("100%", "100%", svgText, this.#svgWorkspaceContainer, dragZoomOptions);
+            //the rounded rectangle handle keeps its on-screen size at any zoom
+            this.#dragZoomSVG.onTransform = () => this.#layoutRoundRectWidget();
             this.attachViewer(this.#dragZoomSVG);
             this.#dragZoomSVG.onMouseUpdate = this.onMouseUpdate;
             this.#contextMenuRef = (event) => this.handleContextMenu(event);
@@ -209,6 +230,7 @@ class ModalSVG extends ModalJoinHelper {
                   this.#applyCalculatedScaleButton.type = "button";
                   this.#applyCalculatedScaleButton.className = "cd-button cd-span2";
                   this.#applyCalculatedScaleButton.textContent = "Apply calculated scale";
+                  this.#applyCalculatedScaleButton.style.display = "none";
                   this.#controlsContainer.appendChild(this.#applyCalculatedScaleButton);
                   this.#applyCalculatedScaleButton.addEventListener("click", () => {
                         if(!Number.isFinite(this.#calculatedScaleValue)) return;
@@ -223,8 +245,6 @@ class ModalSVG extends ModalJoinHelper {
 
             let deleteTool;
             let selectionTool;
-            let rectangleTool;
-            let circleTool;
             let grabTool;
 
             if(!controlOptions.hideSelectionTool) {
@@ -241,15 +261,7 @@ class ModalSVG extends ModalJoinHelper {
                   this.#deleteToolButton = deleteTool;
             }
 
-            rectangleTool = this.#toolButton(GM_getResourceURL("Icon_AddRectangle"), "Draw rectangle", () => {
-                  this.toggleTool("Rectangle Tool");
-            });
-            this.#rectangleToolButton = rectangleTool;
-
-            circleTool = this.#toolButton(GM_getResourceURL("Icon_AddCircle"), "Draw circle", () => {
-                  this.toggleTool("Circle Tool");
-            });
-            this.#circleToolButton = circleTool;
+            this.#addToolButton = this.#buildAddButton();
 
             grabTool = this.#toolButton(GM_getResourceURL("Icon_Grab"), "Move shape", () => {
                   this.toggleTool("Grab Tool");
@@ -301,6 +313,424 @@ class ModalSVG extends ModalJoinHelper {
             this.updateSummary(shapes, {width: valid ? svg_pixelToMM(bounds.width) : NaN, height: valid ? svg_pixelToMM(bounds.height) : NaN});
       }
 
+      //ADD BUTTON: hold 0.5 s to fan out the shapes
+
+      #buildAddButton() {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "cd-tool cd-addtool";
+            button.title = "Hold to add a shape";
+            button.setAttribute("aria-label", "Add a shape (hold)");
+            button.innerHTML = '<span class="cd-holdring"></span><span class="cd-addglyph"></span>';
+            this.#toolColumnContainer.appendChild(button);
+
+            const cancelHold = () => {
+                  clearTimeout(this.#addHoldTimer);
+                  this.#addHoldTimer = 0;
+                  button.classList.remove("cd-holding");
+            };
+            button.addEventListener("pointerdown", (event) => {
+                  if(event.button !== 0) return;
+                  event.preventDefault();
+                  if(this.#addMenu) return this.#closeAddMenu();
+                  button.classList.add("cd-holding");
+                  this.#addHoldTimer = setTimeout(() => {
+                        this.#addHoldTimer = 0;
+                        button.classList.remove("cd-holding");
+                        this.#openAddMenu();
+                  }, 500);
+            });
+            button.addEventListener("pointerup", () => {
+                  //a short press: stop drawing, or pick up the last shape again
+                  if(!this.#addHoldTimer) return;
+                  cancelHold();
+                  const drawing = ModalSVG.ADD_TOOLS.some((entry) => entry.tool === this.currentTool);
+                  if(drawing) this.setCurrentTool("null");
+                  else if(this.#lastAddTool) this.setCurrentTool(this.#lastAddTool);
+            });
+            button.addEventListener("pointerleave", () => {if(this.#addHoldTimer) cancelHold();});
+            button.addEventListener("pointercancel", cancelHold);
+            return button;
+      }
+
+      #openAddMenu() {
+            this.#closeAddMenu();
+            const workspace = this.#svgWorkspaceContainer;
+            const buttonRect = this.#addToolButton.getBoundingClientRect();
+            const workspaceRect = workspace.getBoundingClientRect();
+            const centerX = buttonRect.left + buttonRect.width / 2 - workspaceRect.left;
+            const centerY = buttonRect.top + buttonRect.height / 2 - workspaceRect.top;
+
+            const menu = document.createElement("div");
+            menu.className = "cd-addmenu";
+            menu.style.left = centerX + "px";
+            menu.style.top = centerY + "px";
+            //a spiral: each shape a little further round and a little further out
+            ModalSVG.ADD_TOOLS.forEach((entry, index) => {
+                  const angle = (-50 + index * 40) * Math.PI / 180;
+                  const radius = 62 + index * 12;
+                  const item = document.createElement("button");
+                  item.type = "button";
+                  item.className = "cd-additem";
+                  item.dataset.tool = entry.tool;
+                  item.dataset.label = entry.label;
+                  item.title = entry.label;
+                  item.setAttribute("aria-label", entry.label);
+                  item.innerHTML = ModalSVG.#iconSvg(entry.icon);
+                  item.style.setProperty("--tx", Math.round(Math.cos(angle) * radius) + "px");
+                  item.style.setProperty("--ty", Math.round(Math.sin(angle) * radius) + "px");
+                  item.style.setProperty("--d", (index * 45) + "ms");
+                  item.toggleAttribute("data-active", this.currentTool === entry.tool);
+                  item.addEventListener("click", () => this.#chooseAddTool(entry.tool));
+                  menu.appendChild(item);
+            });
+            workspace.appendChild(menu);
+            requestAnimationFrame(() => menu.classList.add("open"));
+
+            //release over a shape picks it (press, hold, slide, let go); clicking outside or Escape closes
+            const onPointerUp = (event) => {
+                  const item = document.elementFromPoint(event.clientX, event.clientY)?.closest?.(".cd-additem");
+                  if(item && menu.contains(item)) this.#chooseAddTool(item.dataset.tool);
+            };
+            const onPointerDown = (event) => {
+                  if(!menu.contains(event.target) && !this.#addToolButton.contains(event.target)) this.#closeAddMenu();
+            };
+            const onKeyDown = (event) => {if(event.key === "Escape") this.#closeAddMenu();};
+            window.addEventListener("pointerup", onPointerUp, {once: true});
+            document.addEventListener("pointerdown", onPointerDown, true);
+            document.addEventListener("keydown", onKeyDown, true);
+            this.#addMenu = {menu, cleanup: () => {
+                  window.removeEventListener("pointerup", onPointerUp);
+                  document.removeEventListener("pointerdown", onPointerDown, true);
+                  document.removeEventListener("keydown", onKeyDown, true);
+            }};
+      }
+
+      #closeAddMenu() {
+            if(!this.#addMenu) return;
+            this.#addMenu.cleanup();
+            this.#addMenu.menu.remove();
+            this.#addMenu = null;
+      }
+
+      #chooseAddTool(tool) {
+            this.#closeAddMenu();
+            this.setCurrentTool(tool);
+      }
+
+      /** the drag preview for the shape tools: "rectangle" (any size) or "square" (equal sides, sized like the circle tool) */
+      #beginDrawPreview(kind) {
+            const start = {...this.#dragZoomSVG.relativeMouseXY};
+            const preview = new TSVGRectangle(this.#dragZoomSVG.svg.querySelector("#mainGcreatedByT"), {
+                  x: start.x, y: start.y, width: 0, height: 0,
+                  strokeWidth: (1 / this.#dragZoomSVG.scale), stroke: "black", fill: "#fffffe", opacity: 0.5
+            });
+            if(kind === "square") {
+                  this.#drawCircleMouseDownPos = start;
+                  this.#drawCirclePreview = preview;
+            } else {
+                  this.#drawRectangleMouseDownPos = start;
+                  this.#drawRectanglePreview = preview;
+            }
+      }
+
+      #finalizeSquarePreview() {
+            if(!this.#drawCirclePreview) return;
+            const size = parseFloat(this.#drawCirclePreview.getAttribute("width")) || 0;
+            const x = parseFloat(this.#drawCirclePreview.getAttribute("x")) || 0;
+            const y = parseFloat(this.#drawCirclePreview.getAttribute("y")) || 0;
+            this.#drawCirclePreview.Delete();
+            this.#drawCirclePreview = null;
+            this.#drawCircleMouseDownPos = null;
+            if(size > 0) this.commitDrawnRectangle(x, y, size, size);
+      }
+
+      //ROUNDED RECTANGLES: drawn like a rectangle, then a handle inside the top left corner sets the radius (shown while it changes)
+
+      static roundedRectPathData(x, y, width, height, radius) {
+            const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+            if(r <= 0) return `M ${x} ${y} L ${x + width} ${y} L ${x + width} ${y + height} L ${x} ${y + height} Z`;
+            return `M ${x + r} ${y} L ${x + width - r} ${y} A ${r} ${r} 0 0 1 ${x + width} ${y + r} L ${x + width} ${y + height - r} ` +
+                  `A ${r} ${r} 0 0 1 ${x + width - r} ${y + height} L ${x + r} ${y + height} A ${r} ${r} 0 0 1 ${x} ${y + height - r} ` +
+                  `L ${x} ${y + r} A ${r} ${r} 0 0 1 ${x + r} ${y} Z`;
+      }
+
+      static #roundRectOf(path) {
+            const d = path.dataset;
+            return {x: Number(d.rrX), y: Number(d.rrY), width: Number(d.rrW), height: Number(d.rrH), radius: Number(d.rrR)};
+      }
+
+      #finalizeRoundRectPreview() {
+            const preview = this.#drawRectanglePreview;
+            if(!preview) return;
+            const x = parseFloat(preview.getAttribute("x")) || 0;
+            const y = parseFloat(preview.getAttribute("y")) || 0;
+            const width = parseFloat(preview.getAttribute("width")) || 0;
+            const height = parseFloat(preview.getAttribute("height")) || 0;
+            preview.Delete();
+            this.#drawRectanglePreview = null;
+            this.#drawRectangleMouseDownPos = null;
+            if(width <= 0 || height <= 0) return;
+            const radius = Math.min(width, height) * 0.15;
+            const path = this.#commitShapePath(ModalSVG.roundedRectPathData(x, y, width, height, radius));
+            Object.assign(path.dataset, {rrX: x, rrY: y, rrW: width, rrH: height, rrR: radius});
+            this.#showRoundRectWidget(path, {showLabel: true});
+      }
+
+      #showRoundRectWidget(path, {showLabel = false} = {}) {
+            this.#clearRoundRectWidget();
+            const ns = "http://www.w3.org/2000/svg";
+            const group = document.createElementNS(ns, "g");
+            group.id = "roundRectWidget";
+            const guide = document.createElementNS(ns, "path");
+            guide.setAttribute("class", "cd-rrguide");
+            guide.setAttribute("fill", "none");
+            const handle = document.createElementNS(ns, "circle");
+            handle.setAttribute("data-rr-handle", "1");
+            handle.setAttribute("class", "cd-rrhandle");
+            const label = document.createElementNS(ns, "text");
+            label.setAttribute("class", "cd-rrlabel");
+            group.append(guide, handle, label);
+            this.#dragZoomSVG.svg.querySelector("#mainGcreatedByT")?.appendChild(group);
+            this.#roundRect = {path, group, guide, handle, label, drag: false};
+            this.#layoutRoundRectWidget();
+            if(showLabel) this.#flashRadiusLabel();
+      }
+
+      #clearRoundRectWidget() {
+            clearTimeout(this.#roundRectLabelTimer);
+            this.#roundRect?.group.remove();
+            this.#roundRect = null;
+      }
+
+      /** puts the handle at the corner (a fixed size on screen), the corner's arc, and the radius label beside the handle */
+      #layoutRoundRectWidget() {
+            const widget = this.#roundRect;
+            if(!widget) return;
+            if(!widget.path.isConnected || widget.path.dataset.rrR === undefined) return this.#clearRoundRectWidget();
+            const scale = this.#dragZoomSVG.panZoomInstance?.getTransform().scale || this.#dragZoomSVG.scale || 1;
+            const {x, y, width, height, radius} = ModalSVG.#roundRectOf(widget.path);
+            //never right in the corner, so a 0 radius can still be grabbed
+            const inset = Math.min(Math.max(radius, 12 / scale), width / 2, height / 2);
+            widget.handle.setAttribute("cx", x + inset);
+            widget.handle.setAttribute("cy", y + inset);
+            widget.handle.setAttribute("r", 6 / scale);
+            widget.handle.style.strokeWidth = 1.5 / scale;
+            widget.guide.setAttribute("d", radius > 0 ? `M ${x} ${y + radius} A ${radius} ${radius} 0 0 1 ${x + radius} ${y}` : "");
+            widget.guide.style.strokeWidth = 2.5 / scale;
+            widget.label.setAttribute("x", x + inset + 12 / scale);
+            widget.label.setAttribute("y", y + inset - 10 / scale);
+            widget.label.style.fontSize = (13 / scale) + "px";
+            widget.label.style.strokeWidth = 3 / scale;
+            widget.label.textContent = "R " + roundNumber(svg_pixelToMM(radius), 1) + " mm";
+      }
+
+      #flashRadiusLabel() {
+            const widget = this.#roundRect;
+            if(!widget) return;
+            clearTimeout(this.#roundRectLabelTimer);
+            widget.group.classList.add("cd-showlabel");
+            if(!widget.drag) this.#roundRectLabelTimer = setTimeout(() => widget.group.classList.remove("cd-showlabel"), 1500);
+      }
+
+      #beginRadiusDrag() {
+            if(!this.#roundRect) return;
+            this.#roundRect.drag = true;
+            this.#flashRadiusLabel();
+      }
+
+      #updateRadiusDrag() {
+            const widget = this.#roundRect;
+            if(!widget) return;
+            const mouse = this.#dragZoomSVG.relativeMouseXY;
+            const {x, y, width, height} = ModalSVG.#roundRectOf(widget.path);
+            //along the corner's diagonal
+            const radius = Math.max(0, Math.min(((mouse.x - x) + (mouse.y - y)) / 2, width / 2, height / 2));
+            widget.path.dataset.rrR = radius;
+            const pathData = ModalSVG.roundedRectPathData(x, y, width, height, radius);
+            widget.path.setAttribute("d", pathData);
+            widget.path.dataset.baseD = pathData;
+            this.#layoutRoundRectWidget();
+      }
+
+      #endRadiusDrag() {
+            if(!this.#roundRect) return;
+            this.#roundRect.drag = false;
+            this.#flashRadiusLabel();
+            this.refreshMeasurements();
+            this.updateSavePulse();
+      }
+
+      //MARQUEE SELECTION: anything the box touches is selected, shown live while dragging
+
+      #beginMarquee() {
+            this.#endMarquee({apply: false});
+            const start = {...this.#dragZoomSVG.relativeMouseXY};
+            this.selectionRect_mouseDownPos = start;
+            this.selectionRect = new TSVGRectangle(this.#dragZoomSVG.svg.querySelector("#mainGcreatedByT"), {
+                  x: start.x, y: start.y, width: 0, height: 0,
+                  strokeWidth: (1 / this.#dragZoomSVG.scale), stroke: "#1d6fe0", fill: "#3b8bf5", opacity: 0.3
+            });
+            const rect = this.selectionRect.rect;
+            if(rect) {
+                  //hover and clicks still reach the shapes under it
+                  rect.style.pointerEvents = "none";
+                  rect.setAttribute("stroke-dasharray", (5 / this.#dragZoomSVG.scale) + " " + (3 / this.#dragZoomSVG.scale));
+            }
+            this.#selectCache = new Map();
+      }
+
+      /** the marquee follows the mouse; the shapes it touches are highlighted and counted */
+      #updateMarquee(event) {
+            const start = this.selectionRect_mouseDownPos;
+            const mouse = this.#dragZoomSVG.relativeMouseXY;
+            const box = {x0: Math.min(start.x, mouse.x), y0: Math.min(start.y, mouse.y), x1: Math.max(start.x, mouse.x), y1: Math.max(start.y, mouse.y)};
+            this.selectionRect.setAttribute("x", box.x0);
+            this.selectionRect.setAttribute("y", box.y0);
+            this.selectionRect.setAttribute("width", box.x1 - box.x0);
+            this.selectionRect.setAttribute("height", box.y1 - box.y0);
+
+            //a click (under 4px on screen) is left to the shape's own click-to-toggle
+            const scale = this.#dragZoomSVG.scale || 1;
+            const isClick = (box.x1 - box.x0) * scale < 4 && (box.y1 - box.y0) * scale < 4;
+            const hits = new Set();
+            if(!isClick) {
+                  for(const element of this.#dragZoomSVG.outerPathElements) {
+                        if(this.#marqueeTouches(element, box)) hits.add(element);
+                  }
+            }
+            for(const element of this.#selectPreview) if(!hits.has(element)) element.classList.remove("SVGSelectPreview");
+            for(const element of hits) element.classList.add("SVGSelectPreview");
+            this.#selectPreview = hits;
+            this.#showSelectCount(event, hits.size, isClick);
+      }
+
+      #endMarquee({apply}) {
+            if(apply) for(const element of this.#selectPreview) element.classList.add("SVGSelected");
+            for(const element of this.#selectPreview) element.classList.remove("SVGSelectPreview");
+            this.#selectPreview = new Set();
+            this.#selectCache = null;
+            this.#selectCount?.remove();
+            this.#selectCount = null;
+            if(this.selectionRect) this.selectionRect.Delete();
+            this.selectionRect = null;
+      }
+
+      /** a small "3 shapes" bubble beside the pointer while dragging */
+      #showSelectCount(event, count, hidden) {
+            if(!this.#selectCount) {
+                  this.#selectCount = document.createElement("div");
+                  this.#selectCount.className = "cd-selcount";
+                  this.#svgWorkspaceContainer.appendChild(this.#selectCount);
+            }
+            const bubble = this.#selectCount;
+            const show = !hidden && !!event;
+            bubble.style.display = show ? "" : "none";
+            if(!show) return;
+            const rect = this.#svgWorkspaceContainer.getBoundingClientRect();
+            bubble.style.left = (event.clientX - rect.left + 14) + "px";
+            bubble.style.top = (event.clientY - rect.top + 14) + "px";
+            setTextIfChanged(bubble, count + " shape" + (count === 1 ? "" : "s"));
+      }
+
+      /**
+       * A shape's place in the drawing's coordinates, cached for the drag: its bounds (from getBBox, cheap) and,
+       * only once the box reaches those bounds, its outline rings (outer + holes) sampled as points.
+       */
+      #shapeEntry(element) {
+            let entry = this.#selectCache?.get(element);
+            if(entry) return entry;
+            let toDrawing = null;
+            try {
+                  const matrix = this.#dragZoomSVG.svgG.getCTM().inverse().multiply(element.getCTM());
+                  if(!matrix.isIdentity) toDrawing = matrix;
+            } catch(error) { }
+            const map = (x, y) => toDrawing ? new DOMPoint(x, y).matrixTransform(toDrawing) : {x, y};
+            let bounds = null;
+            try {
+                  const b = element.getBBox();
+                  const corners = [map(b.x, b.y), map(b.x + b.width, b.y), map(b.x, b.y + b.height), map(b.x + b.width, b.y + b.height)];
+                  bounds = {
+                        minX: Math.min(...corners.map((c) => c.x)), maxX: Math.max(...corners.map((c) => c.x)),
+                        minY: Math.min(...corners.map((c) => c.y)), maxY: Math.max(...corners.map((c) => c.y))
+                  };
+            } catch(error) { }
+            entry = {map, bounds, rings: null};
+            this.#selectCache?.set(element, entry);
+            return entry;
+      }
+
+      #shapeRings(element, entry) {
+            if(entry.rings) return entry.rings;
+            const sample = (path) => {
+                  const points = [];
+                  try {
+                        const length = path.getTotalLength();
+                        const count = Math.max(24, Math.min(400, Math.ceil(length / 2)));
+                        for(let i = 0; i <= count; i++) {
+                              const point = path.getPointAtLength(length * i / count);
+                              const mapped = entry.map(point.x, point.y);
+                              points.push([mapped.x, mapped.y]);
+                        }
+                  } catch(error) { }
+                  return points;
+            };
+            const holes = Array.from(element.parentNode?.querySelectorAll(":scope > .innerPath") || []);
+            entry.rings = [sample(element), ...holes.map(sample)].filter((ring) => ring.length > 2);
+            return entry.rings;
+      }
+
+      /** true when any part of the box is over the shape (its fill, not its holes) or crosses its outline */
+      #marqueeTouches(element, box) {
+            const entry = this.#shapeEntry(element);
+            const b = entry.bounds;
+            if(!b || b.maxX < box.x0 || b.minX > box.x1 || b.maxY < box.y0 || b.minY > box.y1) return false;
+            //the box holds the whole shape
+            if(b.minX >= box.x0 && b.maxX <= box.x1 && b.minY >= box.y0 && b.maxY <= box.y1) return true;
+            const rings = this.#shapeRings(element, entry);
+            if(!rings.length) return false;
+            //an outline (outer or a hole's) crosses or lies in the box
+            for(const ring of rings) {
+                  for(let i = 1; i < ring.length; i++) {
+                        if(ModalSVG.#segmentTouchesBox(ring[i - 1], ring[i], box)) return true;
+                  }
+            }
+            //no outline in the box: it's wholly inside the shape or wholly outside it, so its middle decides
+            const middle = [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2];
+            if(!ModalSVG.#pointInRing(middle, rings[0])) return false;
+            return !rings.slice(1).some((hole) => ModalSVG.#pointInRing(middle, hole));
+      }
+
+      static #pointInRing([px, py], ring) {
+            let inside = false;
+            for(let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+                  const [xi, yi] = ring[i], [xj, yj] = ring[j];
+                  if((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) inside = !inside;
+            }
+            return inside;
+      }
+
+      /** Liang-Barsky: does the segment a-b touch the box */
+      static #segmentTouchesBox([ax, ay], [bx, by], box) {
+            let t0 = 0, t1 = 1;
+            const dx = bx - ax, dy = by - ay;
+            for(const [p, q] of [[-dx, ax - box.x0], [dx, box.x1 - ax], [-dy, ay - box.y0], [dy, box.y1 - ay]]) {
+                  if(p === 0) {
+                        if(q < 0) return false;
+                        continue;
+                  }
+                  const t = q / p;
+                  if(p < 0) {
+                        if(t > t1) return false;
+                        if(t > t0) t0 = t;
+                  } else {
+                        if(t < t0) return false;
+                        if(t < t1) t1 = t;
+                  }
+            }
+            return true;
+      }
+
       async loadPathArea() {
             let loader = new Loader(this.#totalShapeAreas[0]);
             let shapeAreaPolygonGroup = this.#dragZoomSVG.svg.querySelector("#shapeAreaPolygons");
@@ -333,6 +763,8 @@ class ModalSVG extends ModalJoinHelper {
       }
 
       hide() {
+            this.#closeAddMenu();
+            this.#endMarquee({apply: false});
             if(this.#contextMenuRef) this.#dragZoomSVG?.container?.removeEventListener('contextmenu', this.#contextMenuRef);
             if(this.#keyDownRef) window.removeEventListener('keydown', this.#keyDownRef);
             closeCustomContextMenu();
@@ -365,11 +797,16 @@ class ModalSVG extends ModalJoinHelper {
                   mainGroup.setAttribute("transform", "matrix(1 0 0 1 0 0)");
             }
 
-            let overlayGroupIds = ["overallMeasures", "itemMeasures", "shapeAreas", "shapeAreaPolygons", "partAreas", "shapeBoundingRects", "itemPoints"];
+            let overlayGroupIds = ["overallMeasures", "itemMeasures", "shapeAreas", "shapeAreaPolygons", "partAreas", "shapeBoundingRects", "itemPoints", "roundRectWidget"];
             overlayGroupIds.forEach((groupId) => {
                   let group = svgClone.querySelector(`#${groupId}`);
                   if(group) group.remove();
             });
+            //the rounded rectangle edit data only means something in this viewer (the import normaliser moves the artwork)
+            svgClone.querySelectorAll("[data-rr-r]").forEach((element) => {
+                  for(const name of ["data-rr-x", "data-rr-y", "data-rr-w", "data-rr-h", "data-rr-r"]) element.removeAttribute(name);
+            });
+            svgClone.querySelectorAll(".SVGSelectPreview").forEach((element) => element.classList.remove("SVGSelectPreview"));
 
             delete svgClone.__shapeAreaPolygons;
 
@@ -831,10 +1268,16 @@ class ModalSVG extends ModalJoinHelper {
             let buttons = [
                   {tool: "Selection Tool", button: this.#selectionToolButton},
                   {tool: "Delete Tool", button: this.#deleteToolButton},
-                  {tool: "Rectangle Tool", button: this.#rectangleToolButton},
-                  {tool: "Circle Tool", button: this.#circleToolButton},
                   {tool: "Grab Tool", button: this.#grabToolButton}
             ];
+            const addTool = ModalSVG.ADD_TOOLS.find((entry) => entry.tool === this.currentTool);
+            if(this.#addToolButton) {
+                  this.#addToolButton.toggleAttribute("data-active", !!addTool);
+                  //shows the shape being drawn, or + when none
+                  const glyph = this.#addToolButton.querySelector(".cd-addglyph");
+                  if(glyph) glyph.innerHTML = addTool ? ModalSVG.#iconSvg(addTool.icon) : "";
+                  this.#addToolButton.title = addTool ? "Drawing: " + addTool.label + " (hold for other shapes, click to stop)" : "Hold to add a shape";
+            }
 
             buttons.forEach((entry) => {
                   if(!entry.button) return;
@@ -929,6 +1372,7 @@ class ModalSVG extends ModalJoinHelper {
 
             let deltaX = mousePos.x - this.#grabStartMousePos.x;
             let deltaY = mousePos.y - this.#grabStartMousePos.y;
+            this.#grabDelta = {x: deltaX, y: deltaY};
 
             this.#grabOriginalPathData.forEach((entry) => {
                   if(!entry.d) return;
@@ -947,7 +1391,13 @@ class ModalSVG extends ModalJoinHelper {
             if(this.#grabOriginalPathData?.length) {
                   this.#grabOriginalPathData.forEach((entry) => {
                         entry.element.dataset.baseD = entry.element.getAttribute("d") || entry.d;
+                        //a moved rounded rectangle keeps its radius handle
+                        if(this.#grabDelta && entry.element.dataset.rrR !== undefined) {
+                              entry.element.dataset.rrX = Number(entry.element.dataset.rrX) + this.#grabDelta.x;
+                              entry.element.dataset.rrY = Number(entry.element.dataset.rrY) + this.#grabDelta.y;
+                        }
                   });
+                  this.#layoutRoundRectWidget();
                   this.refreshMeasurements();
                   this.updateSavePulse();
             }
@@ -955,6 +1405,7 @@ class ModalSVG extends ModalJoinHelper {
             this.#grabShapeTarget = null;
             this.#grabStartMousePos = null;
             this.#grabOriginalPathData = null;
+            this.#grabDelta = null;
       }
 
       deleteSelectedShapes() {
@@ -986,39 +1437,15 @@ class ModalSVG extends ModalJoinHelper {
       }
 
       commitDrawnRectangle(x, y, width, height) {
-            let pathGroup = this.#dragZoomSVG.svg.querySelector("#pathGroup");
-            if(!pathGroup) {
-                  pathGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
-                  pathGroup.id = "pathGroup";
-                  this.#dragZoomSVG.svg.querySelector("#mainGcreatedByT")?.appendChild(pathGroup);
-            }
-
-            let newPathGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
-            newPathGroup.id = "newPathGroup";
-
-            let outerPathElement = document.createElementNS("http://www.w3.org/2000/svg", "path");
-            let pathData = this.createRectanglePathData(x, y, width, height);
-
-            outerPathElement.setAttribute("d", pathData);
-            outerPathElement.dataset.baseD = pathData;
-            outerPathElement.className.baseVal = "outerPath";
-            outerPathElement.id = generateUniqueID("outerPath-");
-            outerPathElement.setAttribute("data-area", "0");
-            outerPathElement.setAttribute("fill", "#fffffe");
-            outerPathElement.setAttribute("stroke", "black");
-            outerPathElement.setAttribute("stroke-width", `${1 / this.#dragZoomSVG.scale}`);
-            outerPathElement.setAttribute("opacity", "1");
-
-            newPathGroup.appendChild(outerPathElement);
-            pathGroup.appendChild(newPathGroup);
-
-            this.#dragZoomSVG.initPathElement(outerPathElement);
-            this.#dragZoomSVG.refreshElementStyles();
-            this.refreshMeasurements();
-            this.updateSavePulse();
+            return this.#commitShapePath(this.createRectanglePathData(x, y, width, height));
       }
 
       commitDrawnCircle(x, y, size) {
+            return this.#commitShapePath(this.createCirclePathData(x, y, size));
+      }
+
+      /** adds a drawn shape (one outer path in its own group in #pathGroup) and returns the path */
+      #commitShapePath(pathData) {
             let pathGroup = this.#dragZoomSVG.svg.querySelector("#pathGroup");
             if(!pathGroup) {
                   pathGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
@@ -1030,7 +1457,6 @@ class ModalSVG extends ModalJoinHelper {
             newPathGroup.id = "newPathGroup";
 
             let outerPathElement = document.createElementNS("http://www.w3.org/2000/svg", "path");
-            let pathData = this.createCirclePathData(x, y, size);
 
             outerPathElement.setAttribute("d", pathData);
             outerPathElement.dataset.baseD = pathData;
@@ -1049,6 +1475,7 @@ class ModalSVG extends ModalJoinHelper {
             this.#dragZoomSVG.refreshElementStyles();
             this.refreshMeasurements();
             this.updateSavePulse();
+            return outerPathElement;
       }
 
       getContextTargetShape(event) {
@@ -1285,16 +1712,21 @@ class ModalSVG extends ModalJoinHelper {
       }
 
       setCurrentTool(tool) {
-            if(this.currentTool === "Selection Tool" && this.selectionRect) {
-                  this.selectionRect.Delete();
-                  this.selectionRect = null;
-            }
+            if(this.currentTool === "Selection Tool") this.#endMarquee({apply: false});
             if(this.currentTool === "Rectangle Tool") {
                   this.finalizeDrawRectanglePreview();
+            }
+            if(this.currentTool === "Rounded Rectangle Tool") {
+                  this.#finalizeRoundRectPreview();
+                  if(tool !== "Rounded Rectangle Tool") this.#clearRoundRectWidget();
             }
             if(this.currentTool === "Circle Tool") {
                   this.finalizeDrawCirclePreview();
             }
+            if(this.currentTool === "Square Tool") {
+                  this.#finalizeSquarePreview();
+            }
+            if(ModalSVG.ADD_TOOLS.some((entry) => entry.tool === tool)) this.#lastAddTool = tool;
             if(this.currentTool === "Grab Tool") {
                   this.finalizeGrabShape();
             }
@@ -1310,69 +1742,13 @@ class ModalSVG extends ModalJoinHelper {
                         this.#dragZoomSVG.allowPanning = false;
 
                         if(state == "Mouse Down") {
-                              this.selectionRect_mouseDownPos = this.#dragZoomSVG.relativeMouseXY;
-
-                              this.selectionRect = new TSVGRectangle(this.#dragZoomSVG.svg.querySelector("#mainGcreatedByT"), {
-                                    x: this.selectionRect_mouseDownPos.x,
-                                    y: this.selectionRect_mouseDownPos.y,
-                                    width: 0,
-                                    height: 0,
-                                    strokeWidth: (1 / this.#dragZoomSVG.scale),
-                                    stroke: "black",
-                                    fill: "#ddd",
-                                    opacity: 0.8
-                              });
-
+                              if(event && event.button !== 0) break;
+                              this.#beginMarquee();
                         } else if(state == "Mouse Move") {
-                              let mousePos = this.#dragZoomSVG.relativeMouseXY;
-                              if(this.#dragZoomSVG.isHolding) {
-                                    let distX = mousePos.x - this.selectionRect_mouseDownPos.x;
-                                    let distY = mousePos.y - this.selectionRect_mouseDownPos.y;
-
-                                    if(distX >= 0) {
-                                          this.selectionRect.setAttribute("width", distX);
-                                          this.selectionRect.setAttribute("x", this.selectionRect_mouseDownPos.x);
-                                    }
-                                    else {
-                                          this.selectionRect.setAttribute("width", Math.abs(this.selectionRect_mouseDownPos.x - mousePos.x));
-                                          this.selectionRect.setAttribute("x", mousePos.x);
-                                    }
-
-                                    if(distY >= 0) {
-                                          this.selectionRect.setAttribute("height", distY);
-                                          this.selectionRect.setAttribute("y", this.selectionRect_mouseDownPos.y);
-                                    }
-                                    else {
-                                          this.selectionRect.setAttribute("height", Math.abs(this.selectionRect_mouseDownPos.y - mousePos.y));
-                                          this.selectionRect.setAttribute("y", mousePos.y);
-                                    }
-                              }
+                              if(this.#dragZoomSVG.isHolding && this.selectionRect) this.#updateMarquee(event);
                         } else if(state == "Mouse Up") {
-                              if(!this.selectionRect) break;
-                              let _x = parseFloat(this.selectionRect.getAttribute("x")),
-                                    _y = parseFloat(this.selectionRect.getAttribute("y")),
-                                    _width = parseFloat(this.selectionRect.getAttribute("width")),
-                                    _height = parseFloat(this.selectionRect.getAttribute("height"));
-
-                              let selectionPolygon = [
-                                    {x: _x, y: _y},
-                                    {x: _x + _width, y: _y},
-                                    {x: _x + _width, y: _y + _height},
-                                    {x: _x, y: _y + _height}
-                              ];
-
-                              let pathElements = this.#dragZoomSVG.allPathElements;
-                              for(let i = 0; i < pathElements.length; i++) {
-                                    let element = pathElements[i];
-
-                                    let elementFirstPoint = element.getPointAtLength(0);
-                                    let isWithinSelection = svgNest_pointInPolygon(elementFirstPoint, selectionPolygon);
-                                    if(isWithinSelection) {
-                                          if(!element.classList.contains("innerPath")) element.classList.add("SVGSelected");
-                                    }
-                              }
-                              if(this.selectionRect) this.selectionRect.Delete();
-                              this.selectionRect = null;
+                              if(this.selectionRect) this.#updateMarquee(event);
+                              this.#endMarquee({apply: true});
                         }
                         break;
                   case "Rectangle Tool":
@@ -1398,6 +1774,45 @@ class ModalSVG extends ModalJoinHelper {
                         } else if(state == "Mouse Up") {
                               this.updateDragRectanglePreview(this.#dragZoomSVG.relativeMouseXY);
                               this.finalizeDrawRectanglePreview();
+                        }
+                        break;
+                  case "Square Tool":
+                        this.#dragZoomSVG.allowPanning = false;
+
+                        if(state == "Mouse Down") {
+                              if(event && event.button !== 0) break;
+                              this.#beginDrawPreview("square");
+                        } else if(state == "Mouse Move") {
+                              if(this.#dragZoomSVG.isHolding) this.updateDragCirclePreview(this.#dragZoomSVG.relativeMouseXY);
+                        } else if(state == "Mouse Up") {
+                              this.updateDragCirclePreview(this.#dragZoomSVG.relativeMouseXY);
+                              this.#finalizeSquarePreview();
+                        }
+                        break;
+                  case "Rounded Rectangle Tool":
+                        this.#dragZoomSVG.allowPanning = false;
+
+                        if(state == "Mouse Down") {
+                              if(event && event.button !== 0) break;
+                              //the radius handle, or an existing rounded rectangle (shows its handle), or draw a new one
+                              if(event?.target?.closest?.("[data-rr-handle]")) {
+                                    this.#beginRadiusDrag();
+                              } else if(event?.target?.dataset?.rrR !== undefined) {
+                                    this.#showRoundRectWidget(event.target, {showLabel: true});
+                              } else {
+                                    this.#beginDrawPreview("rectangle");
+                              }
+                        } else if(state == "Mouse Move") {
+                              if(!this.#dragZoomSVG.isHolding) break;
+                              if(this.#roundRect?.drag) this.#updateRadiusDrag();
+                              else this.updateDragRectanglePreview(this.#dragZoomSVG.relativeMouseXY);
+                        } else if(state == "Mouse Up") {
+                              if(this.#roundRect?.drag) {
+                                    this.#endRadiusDrag();
+                              } else if(this.#drawRectanglePreview) {
+                                    this.updateDragRectanglePreview(this.#dragZoomSVG.relativeMouseXY);
+                                    this.#finalizeRoundRectPreview();
+                              }
                         }
                         break;
                   case "Circle Tool":
@@ -1532,6 +1947,15 @@ class ModalSVG extends ModalJoinHelper {
       }
 
       updateCalculatedScaleFields() {
+            this.#updateCalculatedScaleFields();
+            //Apply only shows once there's a scale to apply
+            if(this.#applyCalculatedScaleButton) {
+                  const hasScale = /^Calculated Scale: [0-9.]/.test(this.#calculatedScaleText?.textContent || "") && Number.isFinite(this.#calculatedScaleValue) && this.#calculatedScaleValue > 0;
+                  this.#applyCalculatedScaleButton.style.display = hasScale ? "" : "none";
+            }
+      }
+
+      #updateCalculatedScaleFields() {
             if(!this.#widthShouldBeField || !this.#heightShouldBeField || !this.#calculatedScaleText) return;
             if(!this.#originalBoundsMm) this.cacheOriginalBounds();
             let boundsWidthMm = this.#originalBoundsMm?.width;
@@ -1581,6 +2005,13 @@ class ModalSVG extends ModalJoinHelper {
       }
 
       applySvgScale(scaleValue) {
+            //rescaled paths no longer match the rounded rectangle edit data: they stay as drawn, without the radius handle
+            if(scaleValue !== this.#svgScale) {
+                  this.#clearRoundRectWidget();
+                  this.#dragZoomSVG?.svg?.querySelectorAll("[data-rr-r]").forEach((element) => {
+                        for(const name of ["rrX", "rrY", "rrW", "rrH", "rrR"]) delete element.dataset[name];
+                  });
+            }
             this.#svgScale = scaleValue;
             let shapeAreaPolygonGroup = this.#dragZoomSVG?.svg?.querySelector("#shapeAreaPolygons");
             if(shapeAreaPolygonGroup) shapeAreaPolygonGroup.remove();

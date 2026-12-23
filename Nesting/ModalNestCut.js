@@ -15,7 +15,7 @@
  * }
  * A piece goes on the card's sheet when it fits, else on the smallest ticked size that fits (the Sheet card nests it there).
  */
-class ModalNestCut extends Modal {
+class ModalNestCut extends ModalJoinHelper {
       static SNAP_DEGREES = 3;
       /** On-screen sizes (px), kept the same at any zoom */
       static LABEL_PX = 13;
@@ -60,12 +60,21 @@ class ModalNestCut extends Modal {
       get lines() {return this.#lines.map(l => l.slice());}
 
       constructor(headerText, options = {}) {
-            super(headerText || "Cut Part Into Pieces", null);
+            super(headerText || "Cut Part Into Pieces", 1, null, {
+                  path: "Quick Price / SVG Cut File",
+                  context: "Cut into pieces",
+                  eyebrow: "Part size",
+                  pieceNoun: "piece",
+                  hint: "Drag across the part to cut · Scroll to zoom · Right-drag to pan",
+                  note: "Pieces are re-nested in the part's place.",
+                  applyText: "Apply cuts →",
+                  onApply: () => this.#apply(),
+                  closeText: "Cancel"
+            });
             this.#options = options;
             this.#part = options.part;
             this.shouldHideOnEnterKeyPress = false;
-            this.container.style.width = "70%";
-            this.container.style.height = "85%";
+            this.container.classList.add("cd-lightstage", "cd-nestcut");
             this.modalOpaqueBackground.style.zIndex = "1006";
 
             this.#sheets = ModalNestCut.#sheetList(options);
@@ -73,7 +82,11 @@ class ModalNestCut extends Modal {
             this.#bounds = {x: b.minX, y: b.minY, w: b.maxX - b.minX, h: b.maxY - b.minY};
 
             this.#buildBody();
-            this.#buildFooter();
+            this.setViewControls({
+                  zoomBy: (factor) => this.#zoomBy(factor),
+                  fit: () => this.#setView({...this.#fitView}),
+                  zoomPercent: () => this.#fitView.w / this.#view.w * 100
+            });
             this.#lines = (options.lines && options.lines.length ? options.lines : this.#suggest()).map(l => l.slice());
             this.#redraw();
 
@@ -146,51 +159,81 @@ class ModalNestCut extends Modal {
       }
 
       #buildBody() {
-            const body = this.getBodyElement();
-            const info = createDivStyle5(null, "Cut Lines", body)[1];
             const card = this.#sheets[0];
-            createText("Part " + Math.round(this.#bounds.w) + " x " + Math.round(this.#bounds.h) + "mm. The card's sheet fits " + Math.round(card.usableW) + " x " + Math.round(card.usableH) + "mm (after margins). " +
-                  "Drag across the part to add a cut (hold Shift for any angle; otherwise it snaps level/upright). Drag a cut's ends to move them, drag its middle to slide it, double-click (or select + Delete) to remove it. " +
-                  "Each cut runs right across the part. Scroll to zoom, right- or middle-drag to pan.", "width:calc(100% - 20px);margin:6px 10px;font-size:12px;", info);
+            const button = (text, onClick, parent, className = "cd-button") => {
+                  const element = document.createElement("button");
+                  element.type = "button";
+                  element.className = className;
+                  element.textContent = text;
+                  element.addEventListener("click", onClick);
+                  parent.appendChild(element);
+                  return element;
+            };
 
-            //sheet sizes for the job: the card's sheet always, plus any ticked sizes of the same material (pieces too big for the card's sheet go on them)
-            const sheetRow = createDiv("width:calc(100% - 20px);display:flex;align-items:center;gap:6px 14px;margin:6px 10px;flex-wrap:wrap;font-size:12px;", null, info);
-            createText("Sheet sizes for this job:", "font-weight:bold;", sheetRow);
-            this.#sheets.forEach(sheet => {
-                  const label = ModalNestCut.#sizeText(sheet) + (sheet.isCard ? " (card's sheet)" : sheet.stocked ? "" : " (not stocked)");
-                  const tick = createCheckbox_Infield(label, sheet.ticked, "width:auto;margin:0px;", () => {
-                        sheet.ticked = tick[1].checked;
-                        this.#redraw();
-                  }, sheetRow);
-                  //the card's own sheet is always used
-                  if(sheet.isCard) tick[1].disabled = true;
-            });
-            if(this.#sheets.length === 1) createText("(no other sizes of this material)", "color:#666;", sheetRow);
-
-            const row = createDiv("width:calc(100% - 20px);display:flex;align-items:center;gap:10px;margin:6px 10px;flex-wrap:wrap;", null, info);
+            const cuts = this.addInspectorSection("Cuts");
+            this.#f_status = document.createElement("p");
+            this.#f_status.className = "cd-stat";
+            cuts.appendChild(this.#f_status);
+            const methodRow = document.createElement("div");
+            cuts.appendChild(methodRow);
             const savedMethod = ModalNestCut.#readSetting(ModalNestCut.METHOD_SETTING, "even");
             const methodIndex = Math.max(0, NestGeometry.SUGGEST_METHODS.findIndex(([value]) => value === savedMethod));
-            this.#f_method = createDropdown_Infield("Suggest Method", methodIndex, "width:190px;margin:0px;", NestGeometry.SUGGEST_METHODS.map(([value, text]) => createDropdownOption(text, value)), () => {
+            this.#f_method = createDropdown_Infield("Suggest Method", methodIndex, "", NestGeometry.SUGGEST_METHODS.map(([value, text]) => createDropdownOption(text, value)), () => {
                   try {if(typeof GM_setValue === "function") GM_setValue(ModalNestCut.METHOD_SETTING, this.#method);} catch(error) { }
-            }, row);
-            createButton("Suggest Cuts", "width:130px;height:32px;margin:0px;", () => {
+            }, methodRow);
+            this.markFieldRoles(methodRow);
+            this.#f_method[0].dataset.cdRole = "wide";
+            const actions = document.createElement("div");
+            actions.className = "cd-grid2";
+            cuts.appendChild(actions);
+            button("Suggest cuts", () => {
                   this.#lines = this.#suggest();
                   this.#selected = -1;
                   this.#redraw();
-            }, row);
-            createButton("Add Upright Cut", "width:140px;height:32px;margin:0px;", () => this.#addLine("v"), row);
-            createButton("Add Level Cut", "width:130px;height:32px;margin:0px;", () => this.#addLine("h"), row);
-            createButton("Remove All", "width:120px;height:32px;margin:0px;", () => {
+            }, actions, "cd-button cd-primarybtn");
+            button("Remove all", () => {
                   this.#lines = [];
                   this.#selected = -1;
                   this.#redraw();
-            }, row);
-            createButton("Fit", "width:60px;height:32px;margin:0px;", () => this.#setView({...this.#fitView}), row);
-            createButton("+", "width:36px;height:32px;margin:0px;", () => this.#zoomBy(1.4), row);
-            createButton("-", "width:36px;height:32px;margin:0px;", () => this.#zoomBy(1 / 1.4), row);
-            this.#f_status = createText("", "font-size:14px;font-weight:bold;", row);
+            }, actions);
+            button("Add upright cut", () => this.#addLine("v"), actions);
+            button("Add level cut", () => this.#addLine("h"), actions);
+            if(this.#options.lines && this.#options.lines.length) {
+                  button("Don't cut (restore part)", () => {
+                        const jobSheets = this.jobSheets;
+                        this.hide();
+                        if(this.#options.onApply) this.#options.onApply([], jobSheets);
+                  }, actions, "cd-button cd-span2");
+            }
 
-            const holder = createDiv("width:calc(100% - 20px);height:calc(100% - 200px);min-height:380px;margin:6px 10px;border:1px solid #999;background:#fafafa;overflow:hidden;", null, body);
+            //sheet sizes for the job: the card's sheet always, plus any ticked sizes of the same material (pieces too big for the card's sheet go on them)
+            const sheetBox = this.addInspectorSection("Sheet sizes for this job");
+            sheetBox.classList.add("cd-checks");
+            this.#sheets.forEach(sheet => {
+                  const label = ModalNestCut.#sizeText(sheet) + (sheet.isCard ? " (card's sheet)" : sheet.stocked ? "" : " (not stocked)");
+                  const tick = this.createCheckField(label, sheet.ticked, () => {
+                        sheet.ticked = tick[1].checked;
+                        this.#redraw();
+                  }, sheetBox);
+                  //the card's own sheet is always used
+                  if(sheet.isCard) tick[1].disabled = true;
+            });
+            if(this.#sheets.length === 1) {
+                  const none = document.createElement("p");
+                  none.className = "cd-subtle";
+                  none.textContent = "(no other sizes of this material)";
+                  sheetBox.appendChild(none);
+            }
+
+            const help = this.addInspectorSection("How to cut");
+            const helpText = document.createElement("p");
+            helpText.className = "cd-subtle";
+            helpText.textContent = "The card's sheet fits " + Math.round(card.usableW) + " x " + Math.round(card.usableH) + "mm (after margins). " +
+                  "Drag across the part to add a cut (hold Shift for any angle; otherwise it snaps level/upright). Drag a cut's ends to move them, drag its middle to slide it, double-click (or select + Delete) to remove it. " +
+                  "Each cut runs right across the part. Pieces are green on the card's sheet, blue on a larger ticked sheet, red when no ticked sheet fits.";
+            help.appendChild(helpText);
+
+            const holder = this.stageElement;
             //room round the part for the sheet labels and the overall measures
             const pad = Math.max(this.#bounds.w, this.#bounds.h) * 0.09 + 20;
             const svg = document.createElementNS(SVG_NAMESPACE_URI, "svg");
@@ -202,7 +245,7 @@ class ModalNestCut extends Modal {
             this.#view = {...this.#fitView};
             svg.setAttribute("viewBox", [this.#view.x, this.#view.y, this.#view.w, this.#view.h].join(" "));
             svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-            svg.setAttribute("style", "width:100%;height:100%;cursor:crosshair;user-select:none;touch-action:none;");
+            svg.setAttribute("style", "position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;user-select:none;touch-action:none;");
             holder.appendChild(svg);
 
             //the ticked sheets' usable areas (for scale) and the overall measures: drawn by #drawSheets / #drawMeasures
@@ -240,6 +283,7 @@ class ModalNestCut extends Modal {
             this.#view = view;
             this.#svg.setAttribute("viewBox", [view.x, view.y, view.w, view.h].join(" "));
             this.#applyViewScale();
+            this.refreshZoomLabel();
       }
 
       /** factor > 1 zooms in, about a point in drawing units (default: the middle of the view) */
@@ -364,21 +408,12 @@ class ModalNestCut extends Modal {
             });
       }
 
-      #buildFooter() {
-            this.addFooterElement(createButton("Cancel", "width:100px;float:right;", () => this.hide()));
-            this.addFooterElement(createButton("Apply Cuts", "width:130px;float:right;background-color:" + COLOUR.Orange + ";color:white;", () => {
-                  const lines = this.lines;
-                  const jobSheets = this.jobSheets;
-                  this.hide();
-                  if(this.#options.onApply) this.#options.onApply(lines, jobSheets);
-            }));
-            if(this.#options.lines && this.#options.lines.length) {
-                  this.addFooterElement(createButton("Don't Cut (restore part)", "width:200px;float:right;", () => {
-                        const jobSheets = this.jobSheets;
-                        this.hide();
-                        if(this.#options.onApply) this.#options.onApply([], jobSheets);
-                  }));
-            }
+      /** Apply cuts (the settings panel's main button) */
+      #apply() {
+            const lines = this.lines;
+            const jobSheets = this.jobSheets;
+            this.hide();
+            if(this.#options.onApply) this.#options.onApply(lines, jobSheets);
       }
 
       /** a new cut through the middle of the part (relative coordinates) */
@@ -608,14 +643,17 @@ class ModalNestCut extends Modal {
                   this.#layerPieces.appendChild(label);
             });
             this.#applyViewScale();
+            this.updateSummary(pieces.length, {width: this.#bounds.w, height: this.#bounds.h});
             if(error) {
                   this.#f_status.textContent = "Can't cut: " + error;
-                  this.#f_status.style.color = COLOUR.Red;
+                  this.#f_status.classList.add("cd-bad");
+                  this.#f_status.classList.remove("cd-good");
             } else {
                   const onSheets = this.#tickedSheets.filter(s => perSheet.has(s)).map(s => perSheet.get(s) + " on " + ModalNestCut.#sizeText(s)).join(", ");
                   this.#f_status.textContent = pieces.length + " piece" + (pieces.length === 1 ? "" : "s") + (onSheets ? " - " + onSheets : "") +
                         (tooBig ? " - " + tooBig + " too big for every ticked sheet" : "");
-                  this.#f_status.style.color = tooBig ? COLOUR.Red : COLOUR.Green;
+                  this.#f_status.classList.toggle("cd-bad", !!tooBig);
+                  this.#f_status.classList.toggle("cd-good", !tooBig);
             }
       }
 

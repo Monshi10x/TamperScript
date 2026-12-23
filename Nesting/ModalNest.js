@@ -14,7 +14,7 @@
  *   initialExtra   {name, label, result}: the larger-sheet nest to show with initialResult
  * }
  */
-class ModalNest extends Modal {
+class ModalNest extends ModalJoinHelper {
       static SHEET_PRESETS = [[2440, 1220], [3050, 1500], [3050, 2050], [2400, 1200], [1830, 1220], [1220, 610]];
       static RESOLUTION_OPTIONS = [["1", "1 mm (tightest, slower)"], ["2", "2 mm (recommended)"], ["3", "3 mm"], ["5", "5 mm (fastest)"]];
       static TIME_OPTIONS = [["500", "Quick (0.5 s)"], ["1500", "Normal (1.5 s)"], ["5000", "Thorough (5 s)"]];
@@ -53,12 +53,20 @@ class ModalNest extends Modal {
       get result() {return this.#result;}
 
       constructor(headerText, options = {}) {
-            super(headerText || "Nest Shapes Onto Sheets", null);
+            super(headerText || "Nest Shapes Onto Sheets", 1, null, {
+                  path: options.lockSheet ? "Quick Price / Sheet" : "Quick Price / SVG Cut File",
+                  context: "Nest layout",
+                  eyebrow: "Sheet size",
+                  pieceNoun: "sheet",
+                  note: options.onApply ? "Apply saves these settings to the card, which then uses this layout." : "",
+                  applyText: options.onApply ? "Apply →" : null,
+                  onApply: () => this.#apply()
+            });
             this.#options = options;
             this.shouldHideOnEnterKeyPress = false;
-            this.container.style.width = "80%";
-            this.container.style.height = "90%";
+            this.container.classList.add("cd-nest");
             this.modalOpaqueBackground.style.zIndex = "1004";
+            this.#f_applyBtn = this.applyButton;
 
             if(options.parts) {
                   this.#parts = options.parts;
@@ -104,8 +112,7 @@ class ModalNest extends Modal {
       #buildSettings() {
             const o = this.#options;
             const s = {...NestEngineClient.loadSettings(), ...(o.settings || {})};
-            const body = this.getBodyElement();
-            const box = createDivStyle5(null, "Settings", body)[1];
+            const box = this.addInspectorSection("Sheet and nesting");
 
             let sheetW = o.sheetW || ModalNest.SHEET_PRESETS[0][0];
             let sheetH = o.sheetH || ModalNest.SHEET_PRESETS[0][1];
@@ -144,23 +151,43 @@ class ModalNest extends Modal {
                   ModalNest.TIME_OPTIONS.map(([v, t]) => createDropdownOption(t, v)), null, box);
             this.#f_lastSheet = createDropdown_Infield("Charge Last Sheet As", s.lastSheet === "used" ? 1 : 0, "width:200px;",
                   [createDropdownOption("Full sheet", "full"), createDropdownOption("Strip (used length)", "used")], () => this.#showStats(), box);
+            this.markFieldRoles(box);
+            for(const field of [this.#f_rotation, this.#f_lastSheet]) field[0].dataset.cdRole = "wide";
+            for(const field of [this.#f_sheetW, this.#f_sheetH]) field[1].addEventListener("change", () => this.#updateHeadline());
+      }
+
+      /** headline: the sheet size and how many sheets the result uses */
+      #updateHeadline() {
+            const [sheetW, sheetH] = this.sheetSize;
+            this.updateSummary(this.#combinedResult()?.sheets?.length || 0, {width: sheetW, height: sheetH});
+      }
+
+      #apply() {
+            if(this.#running) return;
+            const settings = this.settings;
+            NestEngineClient.saveSettings(settings);
+            this.#options.onApply(settings, this.#result, this.copies, this.qtyOverrides);
+            this.hide();
       }
 
       #buildParts() {
-            const box = createDivStyle5(null, "Shapes", this.getBodyElement())[1];
-            this.#f_partsSummary = createText(this.#parts.length + " unique shape(s), " + this.#shapeCount + " per artwork copy. Change a quantity below to nest more or fewer of one shape.",
-                  "width:calc(100% - 20px);margin:6px 10px;font-size:12px;", box);
-            const list = createDiv("width:calc(100% - 20px);max-height:160px;overflow-y:auto;margin:0px 10px 6px;", null, box);
+            const box = this.addInspectorSection("Shapes");
+            this.#f_partsSummary = createText(this.#parts.length + " unique shape(s), " + this.#shapeCount + " per artwork copy. Change a quantity below to nest more or fewer of one shape.", "", box);
+            this.#f_partsSummary.className = "cd-subtle";
+            this.#f_partsSummary.removeAttribute("style");
+            const list = box.appendChild(document.createElement("div"));
+            list.className = "cd-borrowed cd-shapelist";
             const maxListed = 200;
             this.#parts.slice(0, maxListed).forEach((part, index) => {
                   const label = "#" + (index + 1) + "  " + Math.round(part.widthMm) + " x " + Math.round(part.heightMm) + "mm";
                   //thumbnail beside the field, not inside it (the field's up/down arrows sit on its right edge)
-                  const tile = createDiv("display:inline-flex;align-items:center;vertical-align:top;margin:0px 4px 0px 0px;", null, list);
+                  const tile = list.appendChild(document.createElement("div"));
+                  tile.dataset.cdRole = "tile";
                   tile.appendChild(ModalNest.#thumbnail(part));
-                  const field = createInput_Infield(label, part.qty, "width:150px;", null, tile, false, 1);
+                  const field = createInput_Infield(label, part.qty, "", null, tile, false, 1);
                   this.#partQtyFields.set(part.id, field);
             });
-            if(this.#parts.length > maxListed) createText("(" + (this.#parts.length - maxListed) + " more not listed - they use their quantity from the file)", "font-size:11px;", list);
+            if(this.#parts.length > maxListed) createText("(" + (this.#parts.length - maxListed) + " more not listed - they use their quantity from the file)", "", box).className = "cd-subtle";
       }
 
       static #thumbnail(part) {
@@ -179,27 +206,38 @@ class ModalNest extends Modal {
       }
 
       #buildRunRow() {
-            const box = createDivStyle5(null, "Result", this.getBodyElement())[1];
-            const row = createDiv("width:100%;display:flex;align-items:center;gap:10px;margin:6px 10px;", null, box);
-            createButton("Nest", "width:120px;height:36px;margin:0px;background-color:" + COLOUR.Orange + ";color:white;", () => this.run(), row);
+            //goes first in the panel: the Nest button and the result are what you look at most
+            const box = this.addInspectorSection("Result");
+            box.parentElement.parentElement.insertBefore(box.parentElement, box.parentElement.parentElement.querySelector(".cd-section"));
+            const row = box.appendChild(document.createElement("div"));
+            row.className = "cd-runrow";
+            const nestButton = document.createElement("button");
+            nestButton.type = "button";
+            nestButton.className = "cd-button cd-primarybtn";
+            nestButton.textContent = "Nest";
+            nestButton.addEventListener("click", () => this.run());
+            row.appendChild(nestButton);
             this.#f_busy = createDiv("display:none;flex:none;width:30px;height:30px;margin:0px;padding:0px;border:none;box-shadow:none;background:none;", null, row);
-            this.#f_status = createText("", "font-size:12px;color:" + COLOUR.DarkGrey + ";", row);
-            this.#f_stats = createText("", "width:calc(100% - 20px);margin:4px 10px;font-size:14px;font-weight:bold;", box);
-            this.#f_oversize = createDiv("display:none;width:calc(100% - 20px);margin:4px 10px;", null, box);
-            this.#previewContainer = createDiv("width:calc(100% - 20px);height:480px;margin:6px 10px;border:1px solid #999;", null, box);
+            this.#f_status = document.createElement("p");
+            this.#f_status.className = "cd-subtle";
+            row.appendChild(this.#f_status);
+            this.#f_stats = document.createElement("p");
+            this.#f_stats.className = "cd-stat";
+            box.appendChild(this.#f_stats);
+            this.#f_oversize = box.appendChild(document.createElement("div"));
+            this.#f_oversize.style.display = "none";
+            this.#f_oversize.className = "cd-oversize";
+            this.#previewContainer = this.stageElement;
       }
 
+      /** Close/Apply are in the settings panel's footer (ModalJoinHelper); the download sits with the result */
       #buildFooter() {
-            this.addFooterElement(createButton("Close", "width:100px;float:right;", () => this.hide()));
-            this.#f_downloadBtn = this.addFooterElement(createButton("Download Sheet SVGs", "width:190px;float:right;", () => this.downloadSheets()));
-            if(this.#options.onApply) {
-                  this.#f_applyBtn = this.addFooterElement(createButton("Apply", "width:100px;float:right;", () => {
-                        const settings = this.settings;
-                        NestEngineClient.saveSettings(settings);
-                        this.#options.onApply(settings, this.#result, this.copies, this.qtyOverrides);
-                        this.hide();
-                  }));
-            }
+            this.#f_downloadBtn = document.createElement("button");
+            this.#f_downloadBtn.type = "button";
+            this.#f_downloadBtn.className = "cd-button";
+            this.#f_downloadBtn.textContent = "Download sheet SVGs";
+            this.#f_downloadBtn.addEventListener("click", () => this.downloadSheets());
+            this.#f_stats.parentElement.appendChild(this.#f_downloadBtn);
       }
 
       get copies() {return zeroIfNaNNullBlank(this.#f_copies[1].value);}
@@ -231,7 +269,7 @@ class ModalNest extends Modal {
 
       #setStatus(text, colour) {
             this.#f_status.textContent = text;
-            this.#f_status.style.color = colour || COLOUR.DarkGrey;
+            this.#f_status.classList.toggle("cd-bad", colour === COLOUR.Red);
       }
 
       async run() {
@@ -294,11 +332,14 @@ class ModalNest extends Modal {
             this.#showOversize();
             const svgText = ModalNest.layoutSvg(this.#combinedResult(), this.#parts, {forViewer: true});
             if(this.#dragZoom) this.#dragZoom.Close();
-            this.#dragZoom = new DragZoomSVG("calc(100%)", "100%", svgText, this.#previewContainer, {
+            this.#dragZoom = new DragZoomSVG("100%", "100%", svgText, this.#previewContainer, {
                   convertShapesToPaths: false,
                   splitCompoundPaths: false,
                   scaleStrokeOnScroll: false
             });
+            this.attachViewer(this.#dragZoom);
+            setTimeout(() => this.fitView(), 1);
+            this.#updateHeadline();
       }
 
       #showStats() {
@@ -316,7 +357,7 @@ class ModalNest extends Modal {
             }
             if(unplaced) text += "  |  " + unplaced + " shape(s) did NOT fit";
             this.#f_stats.textContent = text;
-            this.#f_stats.style.color = unplaced ? COLOUR.Red : "black";
+            this.#f_stats.classList.toggle("cd-bad", !!unplaced);
       }
 
       /** one row per shape too big for the sheet: its size, where it went (larger sheet) and Cut Into Pieces */
@@ -328,21 +369,35 @@ class ModalNest extends Modal {
             if(!oversize.length) return;
             const [sheetW, sheetH] = this.sheetSize;
             const settings = this.settings;
-            createText(oversize.length + " shape(s) are bigger than the " + sheetW + " x " + sheetH + "mm sheet. Either cut them into pieces (joined on site), or use a larger sheet:",
-                  "width:100%;font-size:12px;color:" + COLOUR.Red + ";", box);
+            const intro = createText(oversize.length + " shape(s) are bigger than the " + sheetW + " x " + sheetH + "mm sheet. Either cut them into pieces (joined on site), or use a larger sheet:", "", box);
+            intro.removeAttribute("style");
+            intro.className = "cd-subtle cd-bad";
             const extra = this.#extra;
             oversize.forEach(part => {
-                  const row = createDiv("width:100%;display:flex;align-items:center;gap:10px;margin:3px 0px;font-size:12px;", null, box);
+                  const row = box.appendChild(document.createElement("div"));
+                  row.className = "cd-oversizerow";
                   row.appendChild(ModalNest.#thumbnail(part));
                   const qty = Math.round((zeroIfNaNNullBlank(this.#partQtyFields.get(part.id)?.[1].value ?? part.qty)) * this.copies);
-                  createText(qty + " x " + Math.round(part.widthMm) + " x " + Math.round(part.heightMm) + "mm", "width:150px;flex:none;", row);
+                  const size = document.createElement("span");
+                  size.textContent = qty + " x " + Math.round(part.widthMm) + " x " + Math.round(part.heightMm) + "mm";
+                  row.appendChild(size);
                   if(this.#options.onCutPart) {
-                        createButton("Cut Into Pieces...", "width:150px;height:28px;margin:0px;", () => this.#options.onCutPart(part.id, {sheetW, sheetH, margin: settings.margin, rotation: settings.rotation}), row);
+                        const cut = document.createElement("button");
+                        cut.type = "button";
+                        cut.className = "cd-button";
+                        cut.textContent = "Cut into pieces...";
+                        cut.addEventListener("click", () => this.#options.onCutPart(part.id, {sheetW, sheetH, margin: settings.margin, rotation: settings.rotation}));
+                        row.appendChild(cut);
                   }
                   const placed = extra?.result && !(extra.result.unplaced || []).some(u => u.partId === part.id);
                   const text = placed ? "or on a larger sheet: " + extra.label + " (shown below the standard sheets)" :
                         this.#options.pickLargerSheet ? "no larger " + (extra ? "sheet fits it" : "sheet of this material fits it") : "";
-                  if(text) createText(text, "flex:1;width:auto;color:" + (placed ? COLOUR.Green : COLOUR.Red) + ";", row);
+                  if(text) {
+                        const note = document.createElement("span");
+                        note.className = placed ? "cd-good" : "cd-bad";
+                        note.textContent = text;
+                        row.appendChild(note);
+                  }
             });
       }
 

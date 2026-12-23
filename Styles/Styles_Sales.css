@@ -60,6 +60,11 @@
 .SVGSelected{
   fill:green !important ;
 }
+/* what a marquee drag would select (ModalSVG), shown over the current selection */
+.SVGSelectPreview{
+  fill:#7fb2ff !important;
+  stroke:#1d6fe0 !important;
+}
 
 .sortable-ghost{
       opacity: 0;
@@ -893,3 +898,74 @@
     .tsDarkModal .cd-borrowed > [data-cd-role="box"] > div > input[type="checkbox"]:checked::after { width: 7px; height: 7px; border: 0; border-radius: 50%; background: #fff; transform: none; }
     .tsDarkModal .cd-borrowed > [data-cd-role="box"] > div > p { margin: 0 6px !important; font-size: 12px !important; }
     .tsDarkModal .cd-borrowed input:disabled, .tsDarkModal .cd-borrowed select:disabled { color: var(--cd-muted) !important; }
+
+/* ---- dark visualiser extras: Nest windows, 3D viewer, SVG viewer tools ---- */
+    .tsDarkModal .cd-button.cd-primarybtn { background: var(--cd-primary); border-color: var(--cd-primary-border); color: #fff; }
+    .tsDarkModal .cd-button.cd-primarybtn:hover { background: #2c68d6; }
+    .tsDarkModal .cd-button:disabled { opacity: .5; cursor: default; }
+    .tsDarkModal .cd-bad { color: #ff8a80 !important; }
+    .tsDarkModal .cd-good { color: #7fd99a !important; }
+    .tsDarkModal .cd-stat { font-size: 12px; line-height: 1.45; color: #d6d6da; font-variant-numeric: tabular-nums; }
+    .tsDarkModal .cd-runrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .tsDarkModal .cd-runrow > p { flex: 1 1 140px; margin: 0; }
+    .tsDarkModal .cd-oversize { display: grid; gap: 6px; }
+    .tsDarkModal .cd-oversize:empty { display: none; }
+    .tsDarkModal .cd-oversizerow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #d6d6da;
+      padding: 7px 9px; border: 1px solid var(--cd-border); border-radius: 8px; background: var(--cd-paper); }
+    .tsDarkModal .cd-oversizerow > span:first-child { flex: 1 1 160px; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="wide"] { grid-column: 1 / -1; }
+    .tsDarkModal .cd-shapelist { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; max-height: 320px; overflow-y: auto; }
+    .tsDarkModal .cd-pill:empty { display: none; }
+    .tsDarkModal .cd-shapelist > [data-cd-role="tile"] { display: flex !important; align-items: center; gap: 4px; border: 1px solid var(--cd-border);
+      border-radius: 8px; background: var(--cd-paper); }
+    .tsDarkModal .cd-shapelist > [data-cd-role="tile"] > svg path { fill: #c8c8cc; }
+    .tsDarkModal .cd-shapelist > [data-cd-role="tile"] > div { flex: 1 1 auto; min-width: 0; float: none !important; width: auto !important; margin: 0 !important; }
+    /* nest preview: the sheet labels and outlines read on the dark plot */
+    .tsDarkModal.cd-nest .cd-stage text { fill: #e2e2e6; }
+
+    /* 3D viewer settings rows */
+    .tsDarkModal .cd-subhead { color: var(--cd-heading); font-size: 12px; font-weight: 700; margin-top: 4px; }
+    .tsDarkModal .cd-row { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+    .tsDarkModal .cd-rowlabel { flex: 0 0 96px; color: #d0d0d3; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tsDarkModal .cd-range { flex: 1 1 auto; min-width: 0; accent-color: var(--cd-primary-border); }
+    .tsDarkModal .cd-rownum { flex: 0 0 64px; width: 64px; height: 28px; background: var(--cd-field); color: #fff; border: 1px solid var(--cd-control-border);
+      border-radius: 6px; padding: 3px 6px; font-size: 12px; box-sizing: border-box; font-variant-numeric: tabular-nums; }
+    .tsDarkModal .cd-row input[type="color"] { width: 36px; height: 26px; padding: 2px; background: var(--cd-field); border: 1px solid var(--cd-control-border);
+      border-radius: 6px; cursor: pointer; }
+    .tsDarkModal .cd-row select { flex: 1 1 auto; min-width: 0; height: 28px; background: var(--cd-field); color: #fff; border: 1px solid var(--cd-control-border); border-radius: 6px; }
+    .tsDarkModal .cd-buttonlist .cd-sectionbody, .tsDarkModal .cd-section.cd-buttonlist { display: grid; gap: 6px; }
+
+    /* SVG viewer: marquee selection preview and count */
+    .tsDarkModal .cd-selcount { position: absolute; z-index: 4; pointer-events: none; padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 700;
+      color: #fff; background: #1d6fe0; box-shadow: 0 2px 6px rgba(0,0,0,.3); white-space: nowrap; }
+
+    /* SVG viewer: hold-to-open Add button and its spiral of shapes */
+    .tsDarkModal .cd-addtool { position: relative; color: #fff; }
+    .tsDarkModal .cd-addtool .cd-addglyph { width: 22px; height: 22px; display: grid; place-items: center; pointer-events: none; }
+    .tsDarkModal .cd-addtool .cd-addglyph:empty::before { content: "+"; font-size: 26px; line-height: 22px; font-weight: 400; }
+    .tsDarkModal .cd-addtool .cd-addglyph svg { width: 22px; height: 22px; }
+    .tsDarkModal .cd-addtool .cd-holdring { position: absolute; inset: 2px; border-radius: 50%; pointer-events: none; opacity: 0;
+      background: conic-gradient(var(--cd-primary-border) calc(var(--p, 0) * 1%), transparent 0);
+      -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%); mask: radial-gradient(circle, transparent 58%, #000 60%); }
+    @property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
+    .tsDarkModal .cd-addtool.cd-holding .cd-holdring { opacity: 1; animation: cdHoldFill .5s linear forwards; }
+    @keyframes cdHoldFill { from { --p: 0; } to { --p: 100; } }
+    .tsDarkModal .cd-addtool::after { content: ""; position: absolute; right: 3px; bottom: 3px; border: 3px solid transparent;
+      border-right-color: #9a9aa0; border-bottom-color: #9a9aa0; pointer-events: none; }
+    .tsDarkModal .cd-addmenu { position: absolute; z-index: 5; width: 0; height: 0; }
+    .tsDarkModal .cd-additem { position: absolute; left: -21px; top: -21px; width: 42px; height: 42px; padding: 0; margin: 0; display: grid; place-items: center;
+      border-radius: 50%; border: 1px solid var(--cd-control-border); background: var(--cd-field); color: #fff; cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,.4); opacity: 0; transform: translate(0, 0) scale(.3);
+      transition: transform .22s cubic-bezier(.2,.9,.3,1.3) var(--d), opacity .15s ease var(--d); }
+    .tsDarkModal .cd-addmenu.open .cd-additem { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1); }
+    .tsDarkModal .cd-additem svg { width: 22px; height: 22px; pointer-events: none; }
+    .tsDarkModal .cd-additem:hover, .tsDarkModal .cd-additem[data-active] { background: var(--cd-primary); border-color: var(--cd-primary-border); }
+    .tsDarkModal .cd-additem::after { content: attr(data-label); position: absolute; left: 50px; white-space: nowrap; font-size: 11px; font-weight: 600;
+      padding: 2px 7px; border-radius: 6px; background: rgba(23,23,25,.94); color: #fff; opacity: 0; pointer-events: none; transition: opacity .12s; }
+    .tsDarkModal .cd-additem:hover::after { opacity: 1; }
+
+    /* SVG viewer: rounded rectangle radius handle */
+    #roundRectWidget .cd-rrhandle { fill: #fff; stroke: #1d6fe0; cursor: nwse-resize; }
+    #roundRectWidget .cd-rrguide { stroke: #1d6fe0; stroke-dasharray: none; pointer-events: none; }
+    #roundRectWidget .cd-rrlabel { fill: #1d6fe0; stroke: #fff; paint-order: stroke; font-weight: 700; font-family: sans-serif; pointer-events: none; opacity: 0; transition: opacity .15s; }
+    #roundRectWidget.cd-showlabel .cd-rrlabel { opacity: 1; }

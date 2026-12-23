@@ -29,7 +29,8 @@ class ModalWidthHeight extends Modal {
 }
 
 /**
- * Dark visualiser look (drawing + settings panel), shared by ModalSheetJoins, ModalVinylJoins, ModalStandoffHelper2 and ModalSVG.
+ * Dark visualiser look (drawing + settings panel), shared by ModalSheetJoins, ModalVinylJoins, ModalStandoffHelper2, ModalSVG,
+ * ModalNest, ModalNestCut and ModalSVG3DViewer (the last two drive their own view through setViewControls).
  * Kept in this file so every bundle that loads ModalWidthHeight has it. Styles: .tsDarkModal in Styles/Styles_Sales.css,
  * all scoped to this modal, so borrowed card fields look normal again once they're returned to the card.
  * The drawing is still a DragZoomSVG (same mouse pan/scroll zoom); its dark colours come from CSS only, so the
@@ -94,7 +95,8 @@ class ModalJoinHelper extends ModalWidthHeight {
        * path: small text above the title; context: top right label; pieceNoun: what the drawn numbers count ("sheet", "panel");
        * applyText: the main button (null = no main button); onApply: what it does (default: the modal's callback)
        */
-      constructor(headerText, incrementAmount, callback, {path = "Quick Price", context = "", pieceNoun = "panel", note = "", applyText = "Apply layout \u2192", onApply = null, closeText = "Close"} = {}) {
+      constructor(headerText, incrementAmount, callback, {path = "Quick Price", context = "", pieceNoun = "panel", note = "", applyText = "Apply layout \u2192", onApply = null, closeText = "Close",
+            eyebrow = "Overall layout", hint: hintText = "Scroll to zoom \u00b7 Drag to pan"} = {}) {
             super(headerText, incrementAmount, callback);
             this.#pieceNoun = pieceNoun;
 
@@ -138,7 +140,7 @@ class ModalJoinHelper extends ModalWidthHeight {
             const drawing = make("section", "cd-drawing", this.#work);
             const drawingHead = make("div", "cd-drawinghead", drawing);
             const headline = make("div", null, drawingHead);
-            make("div", "cd-eyebrow", headline, "Overall layout");
+            make("div", "cd-eyebrow", headline, eyebrow);
             const measure = make("div", "cd-measure", headline);
             this.#measure = make("span", null, measure, "-");
             make("small", null, measure, " mm");
@@ -149,7 +151,7 @@ class ModalJoinHelper extends ModalWidthHeight {
             const canvasBottom = make("div", "cd-canvasbottom", canvasWrap);
             const hint = make("span", "cd-hint", canvasBottom);
             make("span", "cd-glyph cd-mouse", hint);
-            hint.appendChild(document.createTextNode("Scroll to zoom \u00b7 Drag to pan"));
+            hint.appendChild(document.createTextNode(hintText));
             const zoomControls = make("div", "cd-zoomcontrols", canvasBottom);
             const zoomButton = (text, label, onClick, className = "cd-button cd-iconbtn") => {
                   const button = make("button", className, zoomControls, text);
@@ -198,6 +200,14 @@ class ModalJoinHelper extends ModalWidthHeight {
                   if(element instanceof HTMLElement) element.dataset.cdRole = ModalJoinHelper.#roleOf(element);
             }
             return result;
+      }
+
+      /** marks a container's own fields (built straight into the panel, not borrowed) for the same layout and dark styling */
+      markFieldRoles(container) {
+            container.classList.add("cd-borrowed");
+            for(const element of container.children) {
+                  if(element instanceof HTMLElement && !element.dataset.cdRole) element.dataset.cdRole = ModalJoinHelper.#roleOf(element);
+            }
       }
 
       static #roleOf(element) {
@@ -262,6 +272,19 @@ class ModalJoinHelper extends ModalWidthHeight {
             return [wrap, input];
       }
 
+      #viewControls = null;
+      /**
+       * For a view that isn't a DragZoomSVG (ModalNestCut's viewBox, the 3D viewer's camera): the zoom buttons, Fit and the zoom label use these.
+       * @param {{zoomBy: (factor: number) => void, fit: () => void, zoomPercent: () => number}} controls
+       */
+      setViewControls(controls) {
+            this.#viewControls = controls;
+            this.refreshZoomLabel();
+      }
+
+      /** re-reads the zoom label (call after the view changes, for setViewControls views) */
+      refreshZoomLabel() {this.#updateZoomLabel();}
+
       /** call once the subclass has made its DragZoomSVG (after setting its onTransform) */
       attachViewer(dragZoomSVG) {
             this.#viewer = dragZoomSVG;
@@ -278,6 +301,11 @@ class ModalJoinHelper extends ModalWidthHeight {
        * slightly off. Fit again on the next frames until the view stops moving (it settles in 2-3 passes).
        */
       fitView() {
+            if(this.#viewControls) {
+                  this.#viewControls.fit();
+                  this.#updateZoomLabel();
+                  return;
+            }
             if(!this.#viewer) return;
             const run = ++this.#fitRun;
             let last = null;
@@ -307,6 +335,11 @@ class ModalJoinHelper extends ModalWidthHeight {
       setNote(text) {setTextIfChanged(this.#note, text || "");}
 
       #zoomBy(factor) {
+            if(this.#viewControls) {
+                  this.#viewControls.zoomBy(factor);
+                  this.#updateZoomLabel();
+                  return;
+            }
             const panZoom = this.#viewer?.panZoomInstance;
             if(!panZoom) return;
             const rect = this.#viewer.svg.getBoundingClientRect();
@@ -315,6 +348,11 @@ class ModalJoinHelper extends ModalWidthHeight {
       }
 
       #updateZoomLabel() {
+            if(this.#viewControls) {
+                  const percent = this.#viewControls.zoomPercent();
+                  if(Number.isFinite(percent) && this.#zoomLabel) setTextIfChanged(this.#zoomLabel, Math.round(percent) + "%");
+                  return;
+            }
             const scale = this.#viewer?.panZoomInstance?.getTransform().scale;
             if(!(scale > 0) || !this.#zoomLabel) return;
             setTextIfChanged(this.#zoomLabel, Math.round(scale / this.#fitScale * 100) + "%");
