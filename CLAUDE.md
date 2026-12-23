@@ -211,8 +211,13 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 ## Lightbox 3D viewer (Modal/ModalLightbox3D.js)
 - Opened by the **3D viewer** button under the Box preview of both dark menus (`LEDBoxPreview`), from the same object given to `setBox`. `LightboxBuilder.getConstruction` adds the supports, frame, LED grid and extrusion that `createLightboxProduct` prices, so change the two together. The LED menu uses the acrylic extrusion at 150 mm per side, otherwise a plain 2 mm box.
 - `#PROFILES` are the real extrusions traced 1:1 from the supplier drawings (acrylic v2, Flexface V6) and Gussets.ai, as `[depth from the back, distance in from the outside]` in mm. `#BUILDS` says how they go together. Sides are the profile run round the box with mitred corners; the rear side is the front mirrored.
-- With a reinforcing frame, the extrusion's lip covers part of the frame (3 mm acrylic, 2.5 mm flexface), so the real overall depth is 5-6 mm less than the menu's "Box size" (150 + 150 + frame).
-- Assumptions, not from a drawing: the flexface box size is measured outside the cover plate, gussets are 3 mm and sit at the ends of the frame's inner members (acrylic only; not priced), and the LED panel sits in the lip behind the supports.
+- With a reinforcing frame, each side's lip covers part of the frame (3 mm acrylic, 4.5 mm flexface), so the overall depth is 150 + 150 + frame less 6 or 9 mm (`frameCover`, confirmed by the user). The Box size, the drawing and the viewer all show it; the painted area in `createLightboxProduct` still uses the full depths.
+- **Construction rules from the user:**
+  - Box size is measured to the outside of the finished capping.
+  - LED panel: single-sided boxes have it at the back (in the lip); double-sided boxes have it inside, on top of the extrusion's leg, between the inner walls.
+  - Flexface is for wall mount only: every side must be accessible to take the capping off.
+  - Gussets are welded to the wall and to the foot / frame to stop banner tension pulling the acrylic extrusion inwards. They were for one job (Hotel Virginia: a banner on the acrylic extrusion with a 70x40 extrusion, because the box is screwed between two poles, so flexface couldn't be used). They aren't part of an acrylic-faced box, so their tick starts off.
+- Assumptions: gussets are 3 mm thick; in a double-sided box without a frame the 25x25 supports lie on the LED panel between the inner walls (panel and support together are 1 mm too deep for the channel).
 - It draws only when something changes (`#needsDraw`), and `hide()` frees the WebGL view. Headless tests need the graphics card (`--use-angle=d3d11`); software drawing takes minutes.
 
 ## Travel and fuel (Menus/LHS_Menu/MenuMap.js, the "Travel" menu)

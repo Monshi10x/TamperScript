@@ -75,14 +75,14 @@ class LEDBoxPreview {
     }
 
     /**
-     * @param {null|{width: number, height: number, depth: number, sides: number, light: {stops: string[], ink: string}, frameDepth?: number,
+     * @param {null|{width: number, height: number, depth: number, sides: number, light: {stops: string[], ink: string}, frameDepth?: number, frameCover?: number,
      *   bodyColour?: string, faceLabel?: string, hasFace?: boolean}} box sizes in mm. depth is per side; light = one of LIGHT (or any
-     *   face colour); frameDepth = a frame between the two sides; bodyColour = #rrggbb; hasFace: false draws the box open.
+     *   face colour); frameDepth = a frame between the two sides, frameCover = how much of it the sides' lips cover; bodyColour = #rrggbb; hasFace: false draws the box open.
      *   For the 3D viewer only (see ModalLightbox3D): extrusion ("acrylic" / "flexface" / "plain"), isLit, rows, columns, faceThickness,
      *   supports and frameMembers ({count, vertical}), frameMaterial, frameWidth, frameWall
      */
     setBox(box) {
-        this.#box = box && {frameDepth: 0, bodyColour: null, faceLabel: "Illuminated face", hasFace: true, ...box};
+        this.#box = box && {frameDepth: 0, frameCover: 0, bodyColour: null, faceLabel: "Illuminated face", hasFace: true, ...box};
         this.#button3D.disabled = !this.#box;
         this.#requestDraw();
     }
@@ -171,8 +171,8 @@ class LEDBoxPreview {
             return;
         }
 
-        const {width: w, height: h, depth: d, sides, light, frameDepth, bodyColour, faceLabel, hasFace} = this.#box;
-        const total = d * sides + frameDepth;
+        const {width: w, height: h, depth: d, sides, light, frameDepth, frameCover, bodyColour, faceLabel, hasFace} = this.#box;
+        const shownFrame = frameDepth - frameCover, total = d * sides + shownFrame;
         const body = LEDBoxPreview.#bodyShades(bodyColour);
         const cosYaw = Math.cos(this.#yaw), sinYaw = Math.sin(this.#yaw);
         const cosPitch = Math.cos(this.#pitch), sinPitch = Math.sin(this.#pitch);
@@ -221,7 +221,7 @@ class LEDBoxPreview {
         if(sides === 2) {
             const sideX = sinYaw >= 0 ? w / 2 : -w / 2;
             const centreLine = {stroke: body.line, dash: [4, 3]};
-            for(const z of frameDepth > 0 ? [-frameDepth / 2, frameDepth / 2] : [0]) {
+            for(const z of shownFrame > 0 ? [-shownFrame / 2, shownFrame / 2] : [0]) {
                 this.#line(project(-w / 2, h / 2, z), project(w / 2, h / 2, z), centreLine);
                 this.#line(project(sideX, -h / 2, z), project(sideX, h / 2, z), centreLine);
             }
@@ -234,7 +234,7 @@ class LEDBoxPreview {
         this.#dimension(q[leftEdge[0]], q[leftEdge[1]], {x: -20, y: 0}, h + " mm", "left");
         const [depthStart, depthEnd] = sinYaw >= 0 ? [q[2], q[6]] : [q[3], q[7]];
         this.#dimension(depthStart, depthEnd, {x: (depthStart.x + depthEnd.x) / 2 > canvasW / 2 ? 10 : -10, y: -24},
-            sides === 2 ? d + " × 2 " + (frameDepth > 0 ? "+ " + frameDepth + " " : "") + "= " + roundNumber(total, 2) + " mm" : d + " mm", "above");
+            sides === 2 ? d + " × 2 " + (frameDepth > 0 ? "+ " + frameDepth + (frameCover > 0 ? " − " + frameCover : "") + " " : "") + "= " + roundNumber(total, 2) + " mm" : d + " mm", "above");
 
         const faceWidthPx = Math.abs(cosYaw) * w * scale;
         if(faceWidthPx > 70) {

@@ -366,9 +366,13 @@ class LightboxMenu extends LHSMenuWindow {
             const bodyColour = sprayHex?.startsWith("#") ? sprayHex : null;
             const faceLabel = isIlluminated ? "Illuminated face" : "Face (not lit)";
 
-            boxPreview.setBox(isValid ? {width, height, depth, sides, light, frameDepth, bodyColour, faceLabel, hasFace, ...getConstruction(width, height, sides, frameDepth)} : null);
+            const construction = getConstruction(width, height, sides, frameDepth);
+            //the lips of the two sides cover the edges of the frame, so the finished box is that much shallower
+            const frameCover = frameDepth > 0 ? ModalLightbox3D.frameCover(construction.extrusion) : 0;
 
-            setOutput("size", isValid ? width + " x " + height + " x " + (depth * sides + frameDepth) + " mm" : "—");
+            boxPreview.setBox(isValid ? {width, height, depth, sides, light, frameDepth, frameCover, bodyColour, faceLabel, hasFace, ...construction} : null);
+
+            setOutput("size", isValid ? width + " x " + height + " x " + (depth * sides + frameDepth - frameCover) + " mm" : "—");
             setOutput("faces", (sides === 2 ? "Double-sided" : "Single-sided") + (hasFace ? "" : ", no face"));
             setOutput("finish", isPainted ? [fieldSprayColour[1].value, fieldSprayFinish[1].value, fieldSprayType[1].value].join(" ") : "No painting");
             setOutput("legendFace", faceLabel);

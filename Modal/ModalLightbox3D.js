@@ -18,12 +18,16 @@ class ModalLightbox3D extends ModalJoinHelper {
 
       /**
        * How each extrusion goes together, mm. lip = how far the wall runs past the flange at the back; frameOverlap = how much of it covers
-       * the reinforcing frame; channel = where the 25 mm supports sit (depth, clearance from the outside); wall = outside to the inner wall.
+       * the reinforcing frame; wall = outside to the inner face of the outer wall; support = where the 25 mm supports sit in a single-sided
+       * box; leg = double-sided: the LED panel lies on the front of the back flange (depth), panel and supports held in by the inner wall.
        */
       static #BUILDS = {
-            acrylic: {name: "SS 150D acrylic", box: "acrylicBox", capping: "acrylicCap", depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 141.9, support: {depth: 5.5, inset: 2}},
-            flexface: {name: "Flexface 150", box: "flexBox", capping: "flexCover", sailtrack: "flexSailtrack", depth: 150, lip: 4.5, frameOverlap: 2.5, wall: 4, faceAt: 146.6, support: {depth: 6.75, inset: 12.5}}
+            acrylic: {name: "SS 150D acrylic", box: "acrylicBox", capping: "acrylicCap", depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 141.9, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 30, supportInset: 25}},
+            flexface: {name: "Flexface 150", box: "flexBox", capping: "flexCover", sailtrack: "flexSailtrack", depth: 150, lip: 4.5, frameOverlap: 4.5, wall: 4, faceAt: 146.6, support: {depth: 6.75, inset: 12.5}, leg: {depth: 6.5, panelInset: 45, supportInset: 40}}
       };
+
+      /** how much of a reinforcing frame's depth the two sides' lips cover, mm: overall depth = both sides + frame - this */
+      static frameCover(extrusion) {return 2 * (ModalLightbox3D.#BUILDS[extrusion]?.frameOverlap ?? 0);}
 
       static #SUPPORT = {size: 25, wall: 3};
       static #PANEL_MM = 2;
@@ -50,7 +54,7 @@ class ModalLightbox3D extends ModalJoinHelper {
       /** draw on the next frame; nothing is drawn while the view is still */
       #needsDraw = true;
       #profileCache = {};
-      #view = {explode: 0, cut: 0, peel: true, lit: true, measures: true, hidden: new Set()};
+      #view = {explode: 0, cut: 0, peel: true, lit: true, measures: true, hidden: new Set(["gussets"])};
       #inputs = {};
 
       /** @param {object} spec the box given to LEDBoxPreview.setBox */
@@ -86,7 +90,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             const depth = this.#spec.depth;
             this.#profileCache.plainBox = [[[0, 0], [depth - 1.6, 0], [depth - 1.6, 2], [5, 2], [5, 25], [3, 25], [3, 2], [0, 2]]];
             this.#profileCache.plainCap = [[[depth - 1.6, 0], [depth, 0], [depth, 25], [depth - 1.6, 25]]];
-            return {name: "Plain 2 mm box", box: "plainBox", capping: "plainCap", depth, lip: 3, frameOverlap: 3, wall: 2, faceAt: depth - 1.6 - this.#spec.faceThickness, support: {depth: 5.5, inset: 2}};
+            return {name: "Plain 2 mm box", box: "plainBox", capping: "plainCap", depth, lip: 3, frameOverlap: 3, wall: 2, faceAt: depth - 1.6 - this.#spec.faceThickness, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 4, supportInset: 2}};
       }
 
       /** the z of a side's back edge: half the frame, less what the extrusion's lip covers of it */
@@ -220,7 +224,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                   supports: "Supports", frame: "Reinforcing frame", gussets: "Gussets"
             };
             Object.keys(labels).filter(part => hasPart[part]).forEach(part => {
-                  this.createCheckField(labels[part], true, (e) => {
+                  this.createCheckField(labels[part], !this.#view.hidden.has(part), (e) => {
                         if(e.target.checked) this.#view.hidden.delete(part);
                         else this.#view.hidden.add(part);
                         this.#requestRebuild();
@@ -243,6 +247,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             });
       }
 
+      /** only needed when a banner's tension pulls on the acrylic extrusion, so they start unticked */
       get #hasGussets() {return this.#spec.frameDepth > 0 && this.#spec.extrusion === "acrylic";}
 
       #constructionLines() {
@@ -252,7 +257,8 @@ class ModalLightbox3D extends ModalJoinHelper {
             if(spec.isLit) lines.push(["LEDs", spec.columns + " x " + spec.rows + " = " + spec.columns * spec.rows + perSide]);
             if(spec.supports?.count > 0) lines.push(["Supports", spec.supports.count + " x RHS 25x25x3" + perSide + ", " + f(this.#span(spec.supports.vertical).size / (spec.supports.count + 1)) + " mm centres"]);
             if(spec.frameDepth > 0) lines.push(["Frame", "RHS " + spec.frameMaterial + (spec.frameMembers?.count > 0 ? ", " + spec.frameMembers.count + " inner" : "")]);
-            if(this.#hasGussets) lines.push(["Gussets", "Shown where the frame's inner members end; not priced"]);
+            if(this.#hasGussets) lines.push(["Gussets", "Only for a banner on this extrusion (tick to show; not priced)"]);
+            if(spec.extrusion === "flexface") lines.push(["Note", "Wall mount only: every side must be clear to take the capping off"]);
             if(spec.extrusion === "plain") lines.push(["Note", "Drawn as a plain box: only 150 mm per side matches your extrusion"]);
             return lines;
       }
@@ -395,7 +401,7 @@ class ModalLightbox3D extends ModalJoinHelper {
 
             const side = new THREE.Group();
             this.#addSide(side, apart, part => !hidden.has(part));
-            side.position.z = this.#sideOffset + (spec.sides === 2 ? apart * 1.3 : 0);
+            side.position.z = this.#sideOffset + (spec.sides === 2 ? apart * 0.8 : 0);
             this.#model.add(side);
             if(spec.sides === 2) {
                   const rear = new THREE.Group();
@@ -415,40 +421,43 @@ class ModalLightbox3D extends ModalJoinHelper {
       #addSide(group, apart, isShown) {
             const spec = this.#spec, build = this.#build, colours = {body: spec.bodyColour ?? "#c3c8ce", mill: "#aeb4bb"};
             const isFlex = !!build.sailtrack;
-            const reinforced = spec.frameDepth > 0;
+            const isDouble = spec.sides === 2;
 
             if(isShown("box")) this.#addSweep(group, this.#profile(build.box), {colour: isFlex ? colours.mill : colours.body});
             if(isShown("capping")) {
                   //the angle comes off forwards, the flexface cover plate snaps on from outside
-                  this.#addSweep(group, this.#profile(build.capping), {colour: colours.body, z: isFlex ? 0 : apart, out: isFlex ? apart * 0.4 : 0});
+                  this.#addSweep(group, this.#profile(build.capping), {colour: colours.body, z: isFlex ? 0 : apart * (isDouble ? 1.3 : 1), out: isFlex ? apart * 0.4 : 0});
             }
-            if(isFlex && isShown("sailtrack")) this.#addSweep(group, this.#profile(build.sailtrack), {colour: "#8f98a3", z: apart * 0.55});
+            if(isFlex && isShown("sailtrack")) this.#addSweep(group, this.#profile(build.sailtrack), {colour: "#8f98a3", z: apart * (isDouble ? 0.75 : 0.55)});
 
             if(spec.hasFace && isShown("face")) {
                   const cutX = this.#faceCutX;
                   const material = this.#faceMaterial();
+                  const faceZ = apart * (isDouble ? 0.95 : isFlex ? 0.75 : 0.6);
                   if(isFlex) {
                         //from the sailtrack out to the nose of the extrusion, round it and across the front
                         const banner = [[[98, 13.2], [145.4, 2.5], [147, 3], [147.2, 5], [147.2, 60], [146.6, 60], [146.6, 5], [146.3, 3.6], [145.4, 3.1], [98, 13.8]]];
-                        this.#addSweep(group, banner, {material, cutX, z: apart * 0.75});
-                        this.#addSlab(group, {inset: 60, from: 146.6 + apart * 0.75, thickness: 0.6, material, cutX});
+                        this.#addSweep(group, banner, {material, cutX, z: faceZ});
+                        this.#addSlab(group, {inset: 60, from: 146.6 + faceZ, thickness: 0.6, material, cutX});
                   } else {
-                        this.#addSlab(group, {inset: 5, from: build.faceAt + apart * 0.6, thickness: spec.faceThickness, material, cutX});
+                        this.#addSlab(group, {inset: 5, from: build.faceAt + faceZ, thickness: spec.faceThickness, material, cutX});
                   }
             }
 
-            const panelTop = reinforced && !isFlex ? build.lip + ModalLightbox3D.#PANEL_MM : build.lip;
-            const panelZ = spec.sides === 2 || !apart ? -apart * 0.5 : -apart;
+            //single-sided: the panel closes the back, inside the lip. Double-sided: it goes in from the front and lies on the leg
+            const panelTop = isDouble ? build.leg.depth + ModalLightbox3D.#PANEL_MM : build.lip;
+            const panelZ = isDouble ? apart * 0.55 : -apart;
             if(spec.isLit && isShown("panel")) {
-                  //cut 2 mm in from each edge, or 45 mm when it sits on the reinforcing frame
-                  this.#addSlab(group, {inset: reinforced ? 45 : build.wall, from: panelTop - ModalLightbox3D.#PANEL_MM + panelZ, thickness: ModalLightbox3D.#PANEL_MM, colour: "#f2f3f5"});
+                  this.#addSlab(group, {inset: isDouble ? build.leg.panelInset : build.wall, from: panelTop - ModalLightbox3D.#PANEL_MM + panelZ, thickness: ModalLightbox3D.#PANEL_MM, colour: "#f2f3f5"});
             }
             if(spec.isLit && isShown("leds")) this.#addLeds(group, panelTop + panelZ);
 
             if(spec.supports?.count > 0 && isShown("supports")) {
                   const {size, wall} = ModalLightbox3D.#SUPPORT;
+                  const inset = isDouble ? build.leg.supportInset : build.support.inset;
+                  const z = isDouble ? panelTop + apart * 0.7 : build.support.depth;
                   this.#spread(spec.supports).forEach(at => {
-                        this.#addTube(group, {vertical: spec.supports.vertical, at, inset: build.support.inset, z: build.support.depth, width: size, depth: size, wall, colour: colours.mill});
+                        this.#addTube(group, {vertical: spec.supports.vertical, at, inset, z, width: size, depth: size, wall, colour: colours.mill});
                   });
             }
             if(this.#hasGussets && isShown("gussets")) this.#addGussets(group);
@@ -476,7 +485,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             }
       }
 
-      /** gussets hook into the extrusion's channel and brace its wall off the ends of the frame's inner members */
+      /** gussets stop a tensioned banner pulling the walls in: welded to the wall and to the foot / frame, at the frame's inner members */
       #addGussets(group) {
             const {width, height, frameMembers} = this.#spec;
             if(!(frameMembers?.count > 0)) return;
