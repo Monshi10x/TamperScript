@@ -744,13 +744,14 @@ class Sheet extends Material {
 
 
             this.#joinHelperBtn = createIconButton("https://cdn.gorilladash.com/images/media/6195615/signarama-australia-searching-63ad3d8672602.png", "Visualiser", "width:calc(100% - 20px);margin-right:55%;height:40px;background-color:" + COLOUR.Orange + ";", () => {
-                  this.#visualiser.borrowFields(sheetFilterContainer[0], this.#sheetMaterial[0], this.#flip[0], this.#hasGrain[0], methodContainer, this.#f_foldSideContainer);
+                  //the filter dropdowns on their own (not their Filters box), so the Join Helper can lay them out
+                  this.#visualiser.borrowFields(this.#material[0], this.#sheetSize[0], this.#thickness[0], this.#finish[0], this.#sheetMaterial[0], this.#flip[0], this.#hasGrain[0], methodContainer, this.#f_foldSideContainer);
                   this.#visualiser.setFlippedField(this.#flip[1]);
                   this.#visualiser.setSheetSizeField(this.#sheetSize[1]);
                   this.#visualiser.setHasGrainField(this.#hasGrain[1]);
                   this.#visualiser.setGrainDirectionField(this.#grainDirection[1]);
                   this.#visualiser.setFoldFields(this.#foldedTop[1], this.#foldedLeft[1], this.#foldedRight[1], this.#foldedBottom[1]);
-                  this.#visualiser.setFoldDepth(parseFloat(this.#f_returnDepth[1].value)/*this.getQWHD().depth*/);//TODO
+                  this.#visualiser.setFoldDepth(this.#f_returnDepth[1]);//read live by the modal
                   this.#visualiser.setIsFoldedField(this.#isFolded[1]);
                   this.#visualiser.width = this.getQWHD().width;
                   this.#visualiser.height = this.getQWHD().height;
@@ -781,6 +782,7 @@ class Sheet extends Material {
                   this.UpdateFromFields();
             }, f_container_joins, true);
             flipDiagram = createDiv("background-color:yellow;width:30px;height:10px;margin-top:10px;", null, this.#flip[0]);
+            flipDiagram.className = "sheetFlipDiagram";//the Join Helper's dark look draws it as a small swatch
 
             this.#hasGrain = createCheckbox_Infield("Has Grain", false, "width:calc(50% - 20px);margin:10px;", () => {
                   setFieldHidden(!this.#hasGrain[1].checked, this.#grainDirection[1], this.#grainDirection[0]);

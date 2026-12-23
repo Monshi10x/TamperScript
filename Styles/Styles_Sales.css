@@ -716,11 +716,21 @@
     .tsDarkModal > .modalContainerHeader, .tsDarkModal > .modalContainerFooter { display: none !important; }
     .tsDarkModal > .modalContainerBody {
       height: 100% !important; margin: 0 !important; background-color: var(--cd-surface) !important;
-      border-radius: 16px; display: flex !important; flex-direction: column; overflow: auto;
+      border-radius: 16px; display: flex !important; flex-direction: column; overflow: hidden !important;
     }
+    /* blur the page behind, not just darken it */
+    .modalOpaqueBackground:has(> .tsDarkModal) { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); background-color: rgba(0,0,0,.45) !important; }
+    .tsDarkModal ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+    .tsDarkModal ::-webkit-scrollbar-track { background: transparent; }
+    .tsDarkModal ::-webkit-scrollbar-thumb { background: #4a4a4f; border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
+    .tsDarkModal ::-webkit-scrollbar-thumb:hover { background-color: #606066; }
     .tsDarkModal > .windowResizeCorner:hover { background: radial-gradient(circle, rgba(145,201,255,.55) 0 3px, transparent 4px); }
     .tsDarkModal button, .tsDarkModal select, .tsDarkModal input { font: inherit; }
-    .tsDarkModal h1, .tsDarkModal h2, .tsDarkModal h3, .tsDarkModal p { margin: 0; }
+    .tsDarkModal p { margin: 0; }
+    /* the page's own heading styles (grey band, padding) don't apply in here */
+    .tsDarkModal h1, .tsDarkModal h2, .tsDarkModal h3 { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important;
+      box-shadow: none !important; text-shadow: none !important; text-transform: none !important; font-family: inherit !important;
+      width: auto !important; height: auto !important; min-height: 0 !important; text-align: left !important; }
     .tsDarkModal button:focus-visible, .tsDarkModal select:focus-visible, .tsDarkModal input:focus-visible { outline: 2px solid #91c9ff; outline-offset: 2px; }
 
     .tsDarkModal .cd-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-shrink: 0;
@@ -741,9 +751,7 @@
       border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 600; box-shadow: var(--cd-soft-shadow); }
     .tsDarkModal .cd-canvaswrap { flex: 1; min-height: 300px; display: flex; flex-direction: column; position: relative;
       border: 1px solid var(--cd-border); border-radius: 8px; overflow: hidden; background: var(--cd-plot); }
-    .tsDarkModal .cd-stage { flex: 1; min-height: 240px; position: relative; overflow: hidden; overscroll-behavior: contain;
-      background-image: linear-gradient(var(--cd-grid) 1px, transparent 1px), linear-gradient(90deg, var(--cd-grid) 1px, transparent 1px);
-      background-size: 24px 24px; }
+    .tsDarkModal .cd-stage { flex: 1; min-height: 240px; position: relative; overflow: hidden; overscroll-behavior: contain; }
     .tsDarkModal .cd-stage > .svgContainerDiv { position: absolute; inset: 0; width: auto !important; height: auto !important; float: none !important; }
     .tsDarkModal .cd-stage svg { background-color: transparent !important; }
     /* drawing colours on the dark plot (modal only) */
@@ -781,6 +789,8 @@
 
     .tsDarkModal .cd-inspector { margin: 0; padding: 18px; background: var(--cd-raised); border: 1px solid var(--cd-border); border-radius: 12px;
       box-shadow: var(--cd-card-shadow); min-width: 0; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; align-self: start; }
+    /* the panel scrolls when it's taller than the window: its rows keep their height instead of squashing */
+    .tsDarkModal .cd-inspector > * { flex-shrink: 0; }
     .tsDarkModal .cd-inspector h2 { color: #fff; font-size: 17px; letter-spacing: -.3px; font-weight: 650; line-height: 1.2; }
     .tsDarkModal .cd-section { display: grid; gap: 8px; min-width: 0; }
     .tsDarkModal .cd-section h3 { font-size: 14px; font-weight: 700; color: #fff; }
@@ -810,9 +820,10 @@
     .tsDarkModal .cd-inspector input[type="checkbox"]:hover { border-color: #eee; }
 
     /* borrowed card fields (UI.js *_Infield helpers, inline styles, hence !important) */
-    .tsDarkModal .cd-borrowed { display: flow-root; color: #fff; line-height: 1.2; }
-    /* Div4 boxes (e.g. the join method pair) take the full row; their checkboxes fit inside */
-    .tsDarkModal .cd-borrowed div[style*="border-collapse"] { width: calc(100% - 20px) !important; }
+    .tsDarkModal .cd-borrowed { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; align-items: start; color: #fff; line-height: 1.2; }
+    /* each borrowed field (data-cd-role, set by ModalJoinHelper.borrowFields) is a grid cell; lists, boxes and groups take the full row */
+    .tsDarkModal .cd-borrowed > [data-cd-role] { float: none !important; width: auto !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="search"], .tsDarkModal .cd-borrowed > [data-cd-role="box"], .tsDarkModal .cd-borrowed > [data-cd-role="group"] { grid-column: 1 / -1; }
     .tsDarkModal .cd-borrowed div:has(> input[type="checkbox"]) { min-width: 0 !important; }
     .tsDarkModal .cd-borrowed div[style*="background-color: white"],
     .tsDarkModal .cd-borrowed div[style*="background-color: rgb(255, 255, 255)"] {
@@ -829,5 +840,37 @@
     .tsDarkModal .cd-borrowed p, .tsDarkModal .cd-borrowed label { color: #d0d0d3 !important; }
     .tsDarkModal .cd-borrowed input, .tsDarkModal .cd-borrowed select, .tsDarkModal .cd-borrowed div[style*="color: black"] { color: #fff !important; }
     .tsDarkModal .cd-borrowed select option { color: #fff; background: var(--cd-field); }
-    .tsDarkModal .cd-borrowed button[style*="position: absolute"] { background-color: #4a4a4f !important; border-color: #4a4a4f !important; border-radius: 0 8px 8px 0; }
+    /* dropdown arrows: a chevron with room on the right; long values end in an ellipsis */
+    .tsDarkModal .cd-borrowed select { appearance: none !important; -webkit-appearance: none !important;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ededf1' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px bottom 13px / 10px 6px !important;
+      padding-right: 30px !important; width: calc(100% - 34px) !important; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+    .tsDarkModal .cd-borrowed [data-cd-role="search"] > button { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ededf1' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / 10px 6px transparent !important;
+      border: 0 !important; width: 30px !important; right: 4px !important; color: transparent !important; font-size: 0 !important; }
+    .tsDarkModal .cd-borrowed [data-cd-role="search"] > div:not([style*="position: fixed"]) { width: calc(100% - 44px) !important; }
+    .tsDarkModal .cd-borrowed [data-cd-role="search"] > div[style*="position: fixed"] { width: 460px !important; max-width: calc(100vw - 40px); border-radius: 8px; overflow: hidden; }
+    /* searchable list rows: one line each, icon then text */
+    .tsDarkModal .cd-borrowed div:has(> p#optionText) { display: flex !important; align-items: center; float: none !important; min-height: 44px;
+      border: 0 !important; border-bottom: 1px solid var(--cd-border) !important; border-radius: 0; box-shadow: none !important; cursor: pointer; }
+    .tsDarkModal .cd-borrowed div:has(> p#optionText) > :first-child { flex: none; margin: 4px 10px !important; }
+    .tsDarkModal .cd-borrowed p#optionText { flex: 1 1 auto; min-width: 0; width: auto !important; height: auto !important; line-height: 1.3 !important;
+      display: block !important; float: none !important; padding: 8px 12px 8px 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff !important; }
+    /* Flip's yellow diagram: a small swatch (portrait when flipped) */
+    .tsDarkModal .cd-borrowed .sheetFlipDiagram { flex: none; float: none !important; width: 13px !important; height: 8px !important; margin: 0 0 0 -2px !important;
+      background: #e7cd72 !important; border: 1px solid #b5a251; border-radius: 1px; }
+    .tsDarkModal .cd-borrowed div:has(> input:checked) > .sheetFlipDiagram { width: 8px !important; height: 13px !important; }
+    /* Join Method box (createDivStyle4): a radio list like the section headings */
+    .tsDarkModal .cd-borrowed > div[data-cd-role="box"] { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
+      display: grid !important; gap: 2px; border-radius: 0; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="box"] > p { color: #fff !important; font-size: 14px !important; font-weight: 700 !important; margin: 4px 0 6px !important;
+      padding: 0 !important; height: auto !important; line-height: 1.3 !important; background: none !important; text-align: left !important; float: none !important;
+      width: auto !important; border: 0 !important; box-shadow: none !important; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="box"] > div:has(> input[type="checkbox"]) { background: transparent !important; border: 0 !important; box-shadow: none !important;
+      min-height: 31px !important; margin: 0 !important; width: auto !important; float: none !important; padding: 0 8px !important; border-radius: 6px; transition: background-color .12s ease; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="box"] > div:has(> input[type="checkbox"]:not(:checked)):hover { background: #29292c !important; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="box"] > div:has(> input[type="checkbox"]:checked) { background: var(--cd-soft) !important;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,.13), 0 2px 4px rgba(0,0,0,.16) !important; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="box"] > div:has(> input[type="checkbox"]:checked) > p { color: #fff !important; font-weight: 600; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="box"] > div > input[type="checkbox"] { border-radius: 50% !important; margin: 0 !important; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="box"] > div > input[type="checkbox"]:checked::after { width: 7px; height: 7px; border: 0; border-radius: 50%; background: #fff; transform: none; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="box"] > div > p { margin: 0 6px !important; font-size: 12px !important; }
     .tsDarkModal .cd-borrowed input:disabled, .tsDarkModal .cd-borrowed select:disabled { color: var(--cd-muted) !important; }

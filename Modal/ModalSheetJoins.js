@@ -136,8 +136,12 @@ class ModalSheetJoins extends ModalJoinHelper {
       }
 
       #foldDepth;
-      setFoldDepth(field) {this.#foldDepth = field;}
-      get foldDepth() {return this.#foldDepth;}
+      /** the Return Depth input (read live, so a depth typed while the modal is open draws straight away) or a number */
+      setFoldDepth(fieldOrValue) {this.#foldDepth = fieldOrValue;}
+      get foldDepth() {
+            const value = this.#foldDepth instanceof HTMLElement ? this.#foldDepth.value : this.#foldDepth;
+            return Math.max(0, zeroIfNaNNullBlank(value) || 0);
+      }
 
       get svgFile() {return this.dragZoomSVG.svgFile;}
       get unscaledSVGString() {return this.dragZoomSVG.unscaledSVGString;}
@@ -283,12 +287,28 @@ class ModalSheetJoins extends ModalJoinHelper {
 
                                     let rectWidth_Initial = rectWidth;
 
+                                    //folds on this piece's outside edges; where two meet, the corner is cut out
+                                    const depth = this.isFolded ? this.foldDepth : 0;
+                                    const fold = {
+                                          top: depth > 0 && this.folds[0].checked && isFirstRow,
+                                          left: depth > 0 && this.folds[1].checked && isFirstColumn,
+                                          right: depth > 0 && this.folds[2].checked && isLastColumn,
+                                          bottom: depth > 0 && this.folds[3].checked && isLastRow
+                                    };
+                                    const notchSides = [];
+                                    if(fold.top && fold.left) notchSides.push("top-left");
+                                    if(fold.top && fold.right) notchSides.push("top-right");
+                                    if(fold.bottom && fold.right) notchSides.push("bottom-right");
+                                    if(fold.bottom && fold.left) notchSides.push("bottom-left");
+
                                     //draw matrixSize
                                     let rect = this.DrawRect({
                                           x: xo,
                                           y: yo,
                                           width: rectWidth,
                                           height: rectHeight,
+                                          notch: depth,
+                                          notchSides,
                                           usePattern: this.hasGrain,
                                           patternType: ((this.flipped && this.grainDirection == "With Short Side") || (!this.flipped && this.grainDirection == "With Long Side")) ? 'hatchHorizontal' : 'hatchVertical'
 
@@ -369,69 +389,14 @@ class ModalSheetJoins extends ModalJoinHelper {
                                           rect.setAttribute('useHatch', 'hatchHorizontal');
                                     }
 
-                                    if(this.isFolded) {
-                                          //top
-                                          if(this.folds[0].checked && isFirstRow) {
-                                                this.DrawLine({
-                                                      x1: xo,
-                                                      y1: yo + this.foldDepth,
-                                                      x2: xo + rectWidth,
-                                                      y2: yo + this.foldDepth,
-                                                      stroke: "red"
-                                                });
-                                                ///drawLine_WH(canvasCtx, xo, yo + this.foldDepth, rectWidth, 0, COLOUR.Black, 1, 1, {stroke: [10, 10]});
-                                          }
-                                          //left
-                                          if(this.folds[1].checked && isFirstColumn) {
-                                                this.DrawLine({
-                                                      x1: xo + this.foldDepth,
-                                                      y1: yo,
-                                                      x2: xo + this.foldDepth,
-                                                      y2: yo + rectHeight,
-                                                      stroke: "red"
-                                                });
-                                                ///drawLine_WH(canvasCtx, xo + this.foldDepth, yo, 0, rectHeight, COLOUR.Black, 1, 1, {stroke: [10, 10]});
-                                          }
-                                          //right
-                                          if(this.folds[2].checked && isLastColumn) {
-                                                this.DrawLine({
-                                                      x1: xo + rectWidth - this.foldDepth,
-                                                      y1: yo,
-                                                      x2: xo + rectWidth - this.foldDepth,
-                                                      y2: yo + rectHeight,
-                                                      stroke: "red"
-                                                });
-                                                ///drawLine_WH(canvasCtx, xo + rectWidth - this.foldDepth, yo, 0, rectHeight, COLOUR.Black, 1, 1, {stroke: [10, 10]});
-                                          }
-                                          //bottom
-                                          if(this.folds[3].checked && isLastRow) {
-                                                this.DrawLine({
-                                                      x1: xo,
-                                                      y1: yo + rectHeight - this.foldDepth,
-                                                      x2: xo + rectWidth,
-                                                      y2: yo + rectHeight - this.foldDepth,
-                                                      stroke: "red"
-                                                });
-                                                ///drawLine_WH(canvasCtx, xo, yo + rectHeight - this.foldDepth, rectWidth, 0, COLOUR.Black, 1, 1, {stroke: [10, 10]});
-                                          }
-
-                                          //top/Left corner
-                                          if(this.folds[0].checked && this.folds[1].checked && isFirstRow && isFirstColumn) {
-                                                ///drawFillRect(canvasCtx, xo - 1, yo - 1, this.foldDepth + 2, this.#foldDepth + 2, "TL", COLOUR.White, 1);
-                                          }
-                                          //top/right corner
-                                          if(this.folds[0].checked && this.folds[2].checked && isFirstRow && isLastColumn) {
-                                                ///drawFillRect(canvasCtx, xo + rectWidth + 1, yo - 1, this.foldDepth + 2, this.#foldDepth + 2, "TR", COLOUR.White, 1);
-                                          }
-                                          //bottom/left corner
-                                          if(this.folds[3].checked && this.folds[1].checked && isLastRow && isFirstColumn) {
-                                                ///drawFillRect(canvasCtx, xo - 1, yo + rectHeight - this.foldDepth - 1, this.foldDepth + 2, this.#foldDepth + 2, "TL", COLOUR.White, 1);
-                                          }
-                                          //bottom/right corner
-                                          if(this.folds[3].checked && this.folds[2].checked && isLastRow && isLastColumn) {
-                                                ///drawFillRect(canvasCtx, xo + rectWidth + 1, yo + rectHeight - this.foldDepth - 1, this.foldDepth + 2, this.#foldDepth + 2, "TR", COLOUR.White, 1);
-                                          }
-                                    }
+                                    //fold lines (red), stopping at the cut-out corners
+                                    const foldLine = (x1, y1, x2, y2) => this.DrawLine({x1, y1, x2, y2, stroke: "red"});
+                                    const startX = xo + (fold.left ? depth : 0), endX = xo + rectWidth - (fold.right ? depth : 0);
+                                    const startY = yo + (fold.top ? depth : 0), endY = yo + rectHeight - (fold.bottom ? depth : 0);
+                                    if(fold.top) foldLine(startX, yo + depth, endX, yo + depth);
+                                    if(fold.bottom) foldLine(startX, yo + rectHeight - depth, endX, yo + rectHeight - depth);
+                                    if(fold.left) foldLine(xo + depth, startY, xo + depth, endY);
+                                    if(fold.right) foldLine(xo + rectWidth - depth, startY, xo + rectWidth - depth, endY);
 
                                     xo += rectWidth_Initial + this.#gapBetweenX;
                               }

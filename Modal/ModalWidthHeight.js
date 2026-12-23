@@ -149,6 +149,25 @@ class ModalJoinHelper extends ModalWidthHeight {
             this.#note = make("div", "cd-note", this.#applyArea, note);
       }
 
+      /** marks each borrowed field with its kind (data-cd-role) so the settings panel can lay them out (CSS: .cd-borrowed) */
+      borrowFields(...fieldContainers) {
+            const result = super.borrowFields(...fieldContainers);
+            for(const element of fieldContainers) {
+                  if(element instanceof HTMLElement) element.dataset.cdRole = ModalJoinHelper.#roleOf(element);
+            }
+            return result;
+      }
+
+      static #roleOf(element) {
+            const child = (selector) => element.querySelector(":scope > " + selector);
+            if(child("select")) return "select";
+            if(element.querySelector("p#optionText")) return "search";//createDropdown_Infield_Icons_Search
+            if(child("input[type=checkbox]")) return "check";
+            if(child("input")) return "input";
+            if(element.style.borderCollapse === "collapse") return "box";//createDivStyle4
+            return "group";
+      }
+
       /** adds a titled section to the settings panel (above Close/Apply) and returns its content element */
       addInspectorSection(title) {
             const section = document.createElement("section");
