@@ -224,16 +224,17 @@ class LEDBoxPreview {
 class LEDMenu extends LHSMenuWindow {
 
     static #LED_WIDTH_MM = 66;
+    static #LED_HEIGHT_MM = 15;//drawing only
     static #PRODUCTION_LEDS_PER_HOUR = 50;//1 bag
-    /** how each LED colour is drawn (swatch, legend and drawing); ink = the text colour on top of it */
+    /** how each LED colour is drawn (swatch, legend and drawing); ink = the text colour on top of it; summary = its line in the product summary */
     static #LIGHT = {
-        "3000K": {stops: ["#ffe7a7"], ink: "#223649"},
-        "6500K": {stops: ["#edf6ff"], ink: "#223649"},
-        "10000K": {stops: ["#97d3ff"], ink: "#223649"},
-        "Red": {stops: ["#e5383b"], ink: "#ffffff"},
-        "Green": {stops: ["#2fa84f"], ink: "#ffffff"},
-        "Blue": {stops: ["#2f62e0"], ink: "#ffffff"},
-        "RGB": {stops: ["#e5383b", "#2fa84f", "#2f62e0"], ink: "#ffffff"}
+        "3000K": {stops: ["#ffe7a7"], ink: "#223649", summary: "3000K (Warm White) Bright LED Lighting"},
+        "6500K": {stops: ["#edf6ff"], ink: "#223649", summary: "6500K (Cool White) Bright LED Lighting"},
+        "10000K": {stops: ["#97d3ff"], ink: "#223649", summary: "10000K Bright LED Lighting"},
+        "Red": {stops: ["#e5383b"], ink: "#ffffff", summary: "Bright Red LED Lighting"},
+        "Green": {stops: ["#2fa84f"], ink: "#ffffff", summary: "Bright Green LED Lighting"},
+        "Blue": {stops: ["#2f62e0"], ink: "#ffffff", summary: "Bright Blue LED Lighting"},
+        "RGB": {stops: ["#e5383b", "#2fa84f", "#2f62e0"], ink: "#ffffff", summary: "RGB (Colour Changing) LED Lighting"}
     };
 
     #page = null;
@@ -445,7 +446,7 @@ class LEDMenu extends LHSMenuWindow {
 
         const transformer = getCheapestTransformer(totalAmp, parseFloat(f.ampAllowance.value), f.dimmable.checked, f.voltage.value);
         return {
-            width, height, depth, sides, totalLEDs, totalAmp,
+            width, height, depth, sides, rows, columns, totalLEDs, totalAmp,
             transformerName: transformer?.name ?? null,
             //0 when the amperage allowance covers the whole load
             transformerQty: Math.max(0, transformer?.i_totalComputedQuantity ?? 0)
@@ -475,12 +476,47 @@ class LEDMenu extends LHSMenuWindow {
         setOutput("transformer", !result ? "—" : result.transformerName ? "(x" + result.transformerQty + ") " + result.transformerName : "None match this voltage / dimming");
     }
 
+    /**
+     * To-scale drawing (mm) stored on the ACM part: the front view with every LED, and a side view showing the depth.
+     * Only the front panel is a shape, so the viewer's overall measures are the box size; the rest is marked as annotation.
+     */
+    static #lightboxSvg({width, height, depth, sides, rows, columns}, light) {
+        const f = (value) => roundNumber(value, 2);
+        const ledW = LEDMenu.#LED_WIDTH_MM, ledH = LEDMenu.#LED_HEIGHT_MM;
+        //centres from half a depth in, evenly spread; a single row/column sits in the middle
+        const spread = (count, size, inset) => Array.from({length: count}, (_, i) => count === 1 ? size / 2 : inset + i * (size - 2 * inset) / (count - 1));
+        const ledX = spread(columns, width, (depth + ledW) / 2), ledY = spread(rows, height, depth / 2);
+        const leds = ledY.map(y => ledX.map(x => "M" + f(x - ledW / 2) + " " + f(y - ledH / 2) + "h" + ledW + "v" + ledH + "h-" + ledW + "z").join("")).join("");
+
+        const totalDepth = depth * sides;
+        const sideX = width + Math.max(150, width * 0.12), dimY = height + Math.max(40, height * 0.06);
+        const reference = 'fill="none" data-tsvg-reference="1"';
+        const label = (x, y, text, anchor = "start") => '<g data-tsvg-measurement="1"><text x="' + f(x) + '" y="' + f(y) + '" font-size="40" fill="#333" text-anchor="' + anchor + '">' + text + "</text></g>";
+        const line = (x1, y1, x2, y2) => '<line x1="' + f(x1) + '" y1="' + f(y1) + '" x2="' + f(x2) + '" y2="' + f(y2) + '" stroke="#000" stroke-width="2"/>';
+
+        let body = '<path d="M0 0H' + f(width) + "V" + f(height) + 'H0Z" fill="' + (light.stops.length === 1 ? light.stops[0] : "#d9d9e3") + '" stroke="#000" stroke-width="2" opacity="0.55" data-tsvg-translucent="1"/>';
+        body += '<path d="' + leds + '" stroke="#245bc2" stroke-width="2" ' + reference + "/>";
+        body += label(0, dimY, "Front: " + columns + " x " + rows + " = " + columns * rows + " LEDs" + (sides === 2 ? " per side" : ""));
+        body += '<rect x="' + f(sideX) + '" y="0" width="' + f(totalDepth) + '" height="' + f(height) + '" stroke="#000" stroke-width="2" ' + reference + "/>";
+        if(sides === 2) body += '<line x1="' + f(sideX + depth) + '" y1="0" x2="' + f(sideX + depth) + '" y2="' + f(height) + '" stroke="#245bc2" stroke-width="2" ' + reference + "/>";
+        const tick = Math.max(10, height * 0.015);
+        body += '<g data-tsvg-measurement="1">' + line(sideX, dimY, sideX + totalDepth, dimY) + line(sideX, dimY - tick, sideX, dimY + tick) + line(sideX + totalDepth, dimY - tick, sideX + totalDepth, dimY + tick) + "</g>";
+        body += label(sideX + totalDepth / 2, dimY + Math.max(50, height * 0.07), "Depth " + (sides === 2 ? f(depth) + " x 2 = " : "") + f(totalDepth) + " mm", "middle");
+
+        const k = svg_mmToPixel(1);
+        const viewW = f((sideX + totalDepth) * k), viewH = f((dimY + Math.max(80, height * 0.1)) * k);
+        return '<svg xmlns="' + SVG_NAMESPACE_URI + '" data-lightbox="1" width="' + viewW + '" height="' + viewH + '" viewBox="0 0 ' + viewW + " " + viewH + '">'
+            + '<g id="mainGcreatedByT" transform="matrix(' + k + " 0 0 " + k + ' 0 0)">' + body + "</g></svg>";
+    }
+
     /** @param {{productNo?: number}} options productNo = add to that product; left out = make a new product */
     async #createProduct({productNo = null} = {}) {
         if(this.#isCreating || !this.#fieldsAreValid()) return;
 
         //everything is read and checked before Corebridge is touched, so a problem can't leave half a product behind
-        const {width, height, sides, totalLEDs, transformerName, transformerQty} = this.#calculate();
+        const result = this.#calculate();
+        const {width, height, sides, totalLEDs, transformerName, transformerQty} = result;
+        const light = LEDMenu.#LIGHT[this.#fields.ledColour.value];
         const ledName = "LED Module - " + this.#fields.ledColour.value + " " + this.#fields.ledWatt.value + "W";
         const ledPart = predefinedParts_Name_Id?.find(part => part.key.startsWith(ledName));
         let problem = null;
@@ -491,6 +527,8 @@ class LEDMenu extends LHSMenuWindow {
             Toast.warn(problem, 6000, {position: "top-right"});
             return;
         }
+
+        const lightboxSvg = LEDMenu.#lightboxSvg(result, light);
 
         this.#isCreating = true;
         this.footer.classList.add("ld-busy");
@@ -506,8 +544,8 @@ class LEDMenu extends LHSMenuWindow {
                 partIndex = getNumPartsInProduct(productNo);
             }
 
-            //ACM
-            await q_AddPart_DimensionWH(productNo, partIndex, true, ACMLookup["Standard White Gloss"], sides, width, height, "[LED] ACM Panel", false);
+            //ACM, with the lightbox drawing in its notes (opened by the part's SVG button)
+            await q_AddPart_DimensionWH(productNo, partIndex, true, ACMLookup["Standard White Gloss"], sides, width, height, "[LED] ACM Panel", false, false, lightboxSvg);
             partIndex++;
 
             //LED
@@ -536,7 +574,7 @@ class LEDMenu extends LHSMenuWindow {
 
             if(isNewProduct) {
                 const sideDescription = sides === 2 ? "Double-Sided" : "Single-Sided";
-                await setProductSummary(productNo, "<div>LED light panels</div><div><ul><li>" + sideDescription + "<br></li><li>6500K (Cool White) Bright LED Lighting</li><li>Outdoor use<br></li></ul></div><div>Includes supply of transformers and connectors.</div><div>Install price not included - see install item below if applicable.</div><div>Final connection to mains to be done by licenced electrician - see other information below.</div>");
+                await setProductSummary(productNo, "<div>LED light panels</div><div><ul><li>" + sideDescription + "<br></li><li>" + light.summary + "</li><li>Outdoor use<br></li></ul></div><div>Includes supply of transformers and connectors.</div><div>Install price not included - see install item below if applicable.</div><div>Final connection to mains to be done by licenced electrician - see other information below.</div>");
             }
             Toast.notify("Done.", 3000, {position: "top-right"});
         } catch(error) {

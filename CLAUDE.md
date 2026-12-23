@@ -197,6 +197,8 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - Dark window, built once on first `show()`; its CSS is `.ts-ledmenu` in `Styles_Sales.css`, all scoped to the window. Other LHS menus keep the old look.
 - `LEDBoxPreview` is the canvas drawing (drag to rotate, Front/Rear, dimensions). It redraws on demand only (no timer). Double sided is drawn as depth × 2 with a dashed centre plane.
 - The brightness/colour options must match the Corebridge part names (`LED Module - <colour> <watt>W...`); the part is looked up before anything is created.
+- The created ACM part carries a to-scale drawing in its notes (`#lightboxSvg`, root marked `data-lightbox="1"`), opened by the part's SVG button. Only the front panel is a shape; the LEDs, side view and labels are annotations, so the overall measures are the box size.
+- The product summary's lighting line comes from the chosen colour (`#LIGHT[colour].summary`).
 - The menu state is saved as `ledState` only (its fields are `data-serialization-skip`). Keep its keys and values unchanged so parts saved by older versions still restore.
 
 ## Travel and fuel (Menus/LHS_Menu/MenuMap.js, the "Travel" menu)
