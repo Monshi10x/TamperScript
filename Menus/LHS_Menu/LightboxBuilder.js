@@ -637,6 +637,12 @@ class LightboxMenu extends LHSMenuWindow {
                     partIndex++;
                     await GroupParts(productIndex);
 
+                    //----------------SAILTRACK--------------//
+                    if(isBannerOnAcrylicExtrusion) {
+                        await q_AddPart_DimensionWH(productIndex, partIndex, true, "Sailtrack - (perimeter) - Aluminium Mill", 2, boxWidth, boxHeight, "[BOX] Sailtrack - Aluminium Mill", null, false);
+                        partIndex++;
+                    }
+
                     //----------------GUSSETS--------------//
                     const gussets = isBannerOnAcrylicExtrusion ? getGussets(boxWidth, boxHeight) : null;
                     if(gussets?.perBox > 0) {

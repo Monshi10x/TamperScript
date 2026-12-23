@@ -27,7 +27,7 @@ class ModalLightbox3D extends ModalJoinHelper {
       static #BUILDS = {
             acrylic: {name: "SS 150D acrylic", box: "acrylicBox", capping: "acrylicCap", depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 141.9, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 30}},
             //a double-sided "flexface" box: its sides can't be reached to take flexface capping off, so it's the acrylic extrusion with a banner
-            banner: {name: "SS 150D acrylic", box: "acrylicBox", capping: "bannerCap", inset: 1.6, depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 142, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 30}},
+            banner: {name: "SS 150D acrylic", box: "acrylicBox", capping: "bannerCap", sailtrack: "bannerSailtrack", inset: 1.6, depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 147, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 30}},
             flexface: {name: "Flexface 150", box: "flexBox", capping: "flexCover", sailtrack: "flexSailtrack", depth: 150, lip: 4.5, frameOverlap: 4.5, wall: 4, faceAt: 146.6, support: {depth: 6.75, inset: 12.5}}
       };
 
@@ -72,6 +72,8 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.shouldHideOnEnterKeyPress = false;//Enter in a field would close it
             this.modalOpaqueBackground.style.zIndex = "1004";
             this.#spec = {extrusion: "plain", frameDepth: 0, frameWidth: 0, bodyColour: null, hasFace: true, faceThickness: 4.5, isLit: true, rows: 0, columns: 0, supports: null, frameMembers: null, gussets: null, ...spec};
+            //on the inner wall behind the 70 mm leg, its track towards the front; drawn with the flexface sailtrack's profile
+            this.#profileCache.bannerSailtrack = this.#profile("flexSailtrack").map(outline => outline.map(([d, u]) => [d + 36, 45.1 - u]));
             this.#build = ModalLightbox3D.#BUILDS[this.#spec.extrusion] ?? this.#plainBuild();
 
             const holder = document.createElement("div");
@@ -258,10 +260,10 @@ class ModalLightbox3D extends ModalJoinHelper {
       get #inset() {return this.#build.inset ?? 0;}
 
       #constructionLines() {
-            const spec = this.#spec, f = (value) => roundNumber(value, 1), perSide = spec.sides === 2 ? " per side" : "";
+            const spec = this.#spec, build = this.#build, f = (value) => roundNumber(value, 1), perSide = spec.sides === 2 ? " per side" : "";
             const lines = [["Extrusion", this.#build.name + (spec.sides === 2 ? " x 2 sides" : "")], ["Overall depth", f(this.#totalDepth) + " mm"]];
-            if(spec.extrusion === "banner") lines.push(["Capping", "70x40x1.6 angle"]);
-            if(spec.hasFace) lines.push(spec.extrusion === "banner" ? ["Face", "Banner, edges under the capping"] : spec.extrusion === "flexface" ? ["Face", "Banner in sailtrack"] : ["Face", f(spec.width - 10) + " x " + f(spec.height - 10) + " x " + spec.faceThickness + " mm"]);
+            if(spec.extrusion === "banner") lines.push(["Capping", "70x40x1.6 angle, 70 on the front"]);
+            if(spec.hasFace) lines.push(build.sailtrack ? ["Face", "Banner in sailtrack"] : ["Face", f(spec.width - 10) + " x " + f(spec.height - 10) + " x " + spec.faceThickness + " mm"]);
             if(spec.isLit) lines.push(["LEDs", spec.columns + " x " + spec.rows + " = " + spec.columns * spec.rows + perSide]);
             if(spec.supports?.count > 0) lines.push(["Supports", spec.supports.count + " x RHS 25x25x3" + perSide + ", " + f(this.#span(spec.supports.vertical).size / (spec.supports.count + 1)) + " mm centres"]);
             if(spec.frameDepth > 0) lines.push(["Frame", "RHS " + spec.frameMaterial + (spec.frameMembers?.count > 0 ? ", " + spec.frameMembers.count + " inner" : "")]);
@@ -428,7 +430,7 @@ class ModalLightbox3D extends ModalJoinHelper {
       /** one lit side, its back edge at z 0 and its face towards +z. apart = how far the parts are pulled from each other */
       #addSide(group, apart, isShown) {
             const spec = this.#spec, build = this.#build, colours = {body: spec.bodyColour ?? "#c3c8ce", mill: "#aeb4bb"};
-            const isFlex = !!build.sailtrack;
+            const isFlex = spec.extrusion === "flexface", isBanner = spec.extrusion === "banner";
             const isDouble = spec.sides === 2;
 
             if(isShown("box")) this.#addSweep(group, this.#profile(build.box), {colour: isFlex ? colours.mill : colours.body, out: -this.#inset});
@@ -436,7 +438,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                   //the angle comes off forwards, the flexface cover plate snaps on from outside
                   this.#addSweep(group, this.#profile(build.capping), {colour: colours.body, z: isFlex ? 0 : apart * (isDouble ? 1.3 : 1), out: isFlex ? apart * 0.4 : 0});
             }
-            if(isFlex && isShown("sailtrack")) this.#addSweep(group, this.#profile(build.sailtrack), {colour: "#8f98a3", z: apart * (isDouble ? 0.75 : 0.55)});
+            if(build.sailtrack && isShown("sailtrack")) this.#addSweep(group, this.#profile(build.sailtrack), {colour: "#8f98a3", out: -this.#inset, z: apart * (isDouble ? 0.75 : 0.55)});
 
             if(spec.hasFace && isShown("face")) {
                   const cutX = this.#faceCutX;
@@ -447,6 +449,11 @@ class ModalLightbox3D extends ModalJoinHelper {
                         const banner = [[[98, 13.2], [145.4, 2.5], [147, 3], [147.2, 5], [147.2, 60], [146.6, 60], [146.6, 5], [146.3, 3.6], [145.4, 3.1], [98, 13.8]]];
                         this.#addSweep(group, banner, {material, cutX, z: faceZ});
                         this.#addSlab(group, {inset: 60, from: 146.6 + faceZ, thickness: 0.6, material, cutX});
+                  } else if(isBanner) {
+                        //forwards out of the sailtrack, then across behind the 70 mm leg
+                        const banner = [[[132, 31.2], [147.6, 31.2], [147.6, 60], [147, 60], [147, 31.8], [132, 31.8]]];
+                        this.#addSweep(group, banner, {material, cutX, out: -this.#inset, z: faceZ});
+                        this.#addSlab(group, {inset: 60 + this.#inset, from: build.faceAt + faceZ, thickness: spec.faceThickness, material, cutX});
                   } else {
                         this.#addSlab(group, {inset: 5, from: build.faceAt + faceZ, thickness: spec.faceThickness, material, cutX});
                   }
