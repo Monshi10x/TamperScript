@@ -86,7 +86,7 @@ class ModalSVG extends ModalJoinHelper {
 
       get getTotalPathLengths() {return this.#dragZoomSVG.getTotalPathLengths();}
       get currentTool() {return this.#activeTool;}
-      get svgFile() {return this.#dragZoomSVG.svg.outerHTML;}
+      get svgFile() {return this.#dragZoomSVG.svgFile;}
 
       constructor(headerText, incrementAmount, callback, svgText, callerObject, options = {}) {
             const defaultOptions = {
@@ -808,6 +808,7 @@ class ModalSVG extends ModalJoinHelper {
             });
             svgClone.querySelectorAll(".SVGSelectPreview").forEach((element) => element.classList.remove("SVGSelectPreview"));
 
+            DragZoomSVG.stripViewOnly(svgClone);
             delete svgClone.__shapeAreaPolygons;
 
             return svgClone.outerHTML;

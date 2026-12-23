@@ -969,3 +969,6 @@
     #roundRectWidget .cd-rrguide { stroke: #1d6fe0; stroke-dasharray: none; pointer-events: none; }
     #roundRectWidget .cd-rrlabel { fill: #1d6fe0; stroke: #fff; paint-order: stroke; font-weight: 700; font-family: sans-serif; pointer-events: none; opacity: 0; transition: opacity .15s; }
     #roundRectWidget.cd-showlabel .cd-rrlabel { opacity: 1; }
+
+/* DragZoomSVG: holes of split compound paths are cut out of their shape with a mask (view only), so they show the background */
+svg.tsvg-holemasks .innerPath { fill: none !important; pointer-events: all; }

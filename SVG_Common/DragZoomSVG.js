@@ -70,12 +70,12 @@ class DragZoomSVG {
       get allowZoom() {return this.#allowZoom;}
       get relativeMouseXY() {return this.#relativeMouseXY;}
       get isHolding() {return this.#holding;}
-      get svgFile() {return this.#f_svg.outerHTML;}
+      get svgFile() {return DragZoomSVG.stripViewOnly(this.#f_svg.cloneNode(true)).outerHTML;}
       get container() {return this.#f_container;}
       get shapeAreaPolygons() {return this.#shapeAreaPolygons;}
 
       get unscaledSVGString() {
-            let svgClone = this.svg.cloneNode(true);
+            let svgClone = DragZoomSVG.stripViewOnly(this.svg.cloneNode(true));
             let group = svgClone.getElementById("mainGcreatedByT");
             if(group) {
                   group.setAttribute('transform', `matrix(${svg_mmToPixel(1)} 0 0 ${svg_mmToPixel(1)} 0 0)`);
@@ -202,6 +202,7 @@ class DragZoomSVG {
             //this.#scale = this.#panZoomInstance.getTransform().scale;
 
             this.initSVGStyles();
+            this.#watchHoles();
 
             this.#f_mouseUpRef = (e) => this.onMouseUp(e);//necessary for removeEventListener
             this.#f_mouseDownRef = (e) => this.onMouseDown(e);//necessary for removeEventListener
@@ -273,6 +274,8 @@ class DragZoomSVG {
       }
 
       Close() {
+            this.#holeObserver?.disconnect();
+            this.#holeObserver = null;
             this.#f_svg.removeEventListener('mousedown', this.#f_mouseDownRef);
             window.removeEventListener('mousemove', this.#f_mouseMoveRef);
             window.removeEventListener('mouseup', this.#f_mouseUpRef);
@@ -435,6 +438,92 @@ class DragZoomSVG {
                   if(element.classList.contains("innerPath")) return;
                   element.classList.toggle("SVGSelected");
             });
+      }
+
+      //HOLES: a split compound path keeps its holes as .innerPath shapes filled #fffffe (that's what's stored and calculated on).
+      //The viewer draws them see-through instead: each outer shape gets a mask cutting its holes out, and the holes are drawn
+      //unfilled (CSS on svg.tsvg-holemasks). View only: stripViewOnly() takes it all out again when the SVG is read back.
+
+      #holeObserver = null;
+      static #maskCount = 0;
+
+      /** removes what the viewer adds for display (hole masks) from an svg element, usually a clone; returns it */
+      static stripViewOnly(svgElement) {
+            if(!svgElement?.querySelector) return svgElement;
+            svgElement.querySelector("#tsvgHoleMasks")?.remove();
+            svgElement.querySelectorAll("[data-tsvg-holemask]").forEach((element) => {
+                  element.removeAttribute("mask");
+                  element.removeAttribute("data-tsvg-holemask");
+            });
+            svgElement.classList?.remove("tsvg-holemasks");
+            if(svgElement.getAttribute("class") === "") svgElement.removeAttribute("class");
+            return svgElement;
+      }
+
+      /** rebuilds the hole masks when shapes change (moved, scaled, added, deleted) */
+      #watchHoles() {
+            this.refreshHoleMasks();
+            if(typeof MutationObserver === "undefined" || !this.#f_svgG) return;
+            this.#holeObserver?.disconnect();
+            const isShape = (node) => node.nodeType === 1 && (node.matches?.(".outerPath, .innerPath, #newPathGroup, #pathGroup") || node.querySelector?.(".innerPath"));
+            this.#holeObserver = new MutationObserver((mutations) => {
+                  const shapesChanged = mutations.some((mutation) => mutation.type === "attributes"
+                        ? mutation.target.classList?.contains("innerPath") || mutation.target.classList?.contains("outerPath")
+                        : [...mutation.addedNodes, ...mutation.removedNodes].some(isShape));
+                  if(shapesChanged) this.refreshHoleMasks();
+            });
+            this.#holeObserver.observe(this.#f_svgG, {subtree: true, childList: true, attributes: true, attributeFilter: ["d", "transform"]});
+      }
+
+      refreshHoleMasks() {
+            const svg = this.#f_svg, group = this.#f_svgG;
+            if(!svg || !group) return;
+            DragZoomSVG.stripViewOnly(svg);
+            const holes = Array.from(group.querySelectorAll(".innerPath"));
+            if(!holes.length) return;
+            const ns = "http://www.w3.org/2000/svg";
+            //holes per outer shape: by data-outerPathParent, else every outer shape beside it
+            const holesByOuter = new Map();
+            for(const hole of holes) {
+                  const parentId = hole.getAttribute("data-outerPathParent");
+                  const parent = hole.parentNode;
+                  let outers = [];
+                  if(parentId && parent) outers = Array.from(parent.children).filter((child) => child.id === parentId && child.classList.contains("outerPath"));
+                  if(!outers.length && parent) outers = Array.from(parent.children).filter((child) => child.classList?.contains("outerPath"));
+                  for(const outer of outers) {
+                        if(!holesByOuter.has(outer)) holesByOuter.set(outer, []);
+                        holesByOuter.get(outer).push(hole);
+                  }
+            }
+            if(!holesByOuter.size) return;
+            const defs = document.createElementNS(ns, "defs");
+            defs.id = "tsvgHoleMasks";
+            const big = ["-10000000", "-10000000", "20000000", "20000000"];
+            for(const [outer, outerHoles] of holesByOuter) {
+                  const mask = document.createElementNS(ns, "mask");
+                  const id = "tsvgHoleMask" + (++DragZoomSVG.#maskCount);
+                  mask.id = id;
+                  mask.setAttribute("maskUnits", "userSpaceOnUse");
+                  ["x", "y", "width", "height"].forEach((name, index) => mask.setAttribute(name, big[index]));
+                  const rect = document.createElementNS(ns, "rect");
+                  ["x", "y", "width", "height"].forEach((name, index) => rect.setAttribute(name, big[index]));
+                  rect.setAttribute("fill", "#fff");
+                  mask.appendChild(rect);
+                  for(const hole of outerHoles) {
+                        const cut = document.createElementNS(ns, "path");
+                        cut.setAttribute("d", hole.getAttribute("d") || "");
+                        //the mask is in the outer shape's coordinates: only a transform of the hole's own (not shared) is added
+                        const holeTransform = hole.getAttribute("transform");
+                        if(holeTransform && holeTransform !== outer.getAttribute("transform")) cut.setAttribute("transform", holeTransform);
+                        cut.setAttribute("fill", "#000");
+                        mask.appendChild(cut);
+                  }
+                  defs.appendChild(mask);
+                  outer.setAttribute("mask", "url(#" + id + ")");
+                  outer.setAttribute("data-tsvg-holemask", "1");
+            }
+            svg.insertBefore(defs, svg.firstChild);
+            svg.classList.add("tsvg-holemasks");
       }
 
       initSVGStyles() {
