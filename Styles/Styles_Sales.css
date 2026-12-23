@@ -1063,3 +1063,106 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-svgfile .ts-cube { transform-origin: 16px 16px; transition: transform .35s cubic-bezier(.2,.9,.3,1.3); }
 .ts-svgfile .ts-viewbtn:hover .ts-cube { transform: rotate(-12deg) scale(1.06); }
 @media (prefers-reduced-motion: reduce) { .ts-svgfile .ts-viewbtn:hover .ts-lensglint { animation: none; opacity: .6; transform: translateX(12px); } .ts-svgfile .ts-cube { transition: none; } }
+
+/* ===== LED menu (Menus/LHS_Menu/LEDBuilder.js): dark window, all scoped to .ts-ledmenu =====
+   !important only where it has to beat LHSMenuWindow's inline styles. */
+.ts-ledmenu {
+      --ld-background: #0c0c0d; --ld-chrome: #171719; --ld-card: #1b1b1d; --ld-field: #343437; --ld-hover: #3b3b3e;
+      --ld-muted: #b5b5b9; --ld-label: #d0d0d3; --ld-edge: rgba(255,255,255,.11); --ld-control: #808086;
+      --ld-shadow: inset 0 1px 2px rgba(255,255,255,.16), 0 2px 4px rgba(0,0,0,.22), 0 4px 8px rgba(0,0,0,.10);
+      --ld-cardshadow: inset 0 1px 2px rgba(255,255,255,.20), 0 2px 4px rgba(0,0,0,.25), 0 6px 16px rgba(0,0,0,.18);
+      box-sizing: border-box; max-width: calc(100vw - 170px); color-scheme: dark;
+      background-color: var(--ld-background) !important; border: 1px solid var(--ld-edge); border-radius: 0 14px 14px 0;
+      font: 13px/1.45 Manrope, Inter, "Segoe UI", Arial, sans-serif;
+}
+.ts-ledmenu *, .ts-ledmenu *::before, .ts-ledmenu *::after { box-sizing: border-box; }
+.ts-ledmenu .ld-head { background-color: var(--ld-chrome) !important; border-bottom: 1px solid var(--ld-edge); min-height: 36px !important; align-items: center; cursor: move; padding: 0 5px; gap: 4px; }
+.ts-ledmenu .ld-head > :not(button) { font: 700 13px/1.2 Manrope, Inter, "Segoe UI", Arial, sans-serif !important; padding-left: 6px; }
+.ts-ledmenu .ld-head > button { background-color: transparent !important; color: #d4d4d7 !important; border-radius: 6px !important; box-shadow: none !important;
+      width: 28px !important; min-height: 26px !important; height: 26px; flex-shrink: 0; font-size: 12px; line-height: 1; }
+.ts-ledmenu .ld-head > button:hover { background-color: var(--ld-hover) !important; color: #fff !important; }
+.ts-ledmenu .ld-head > button:last-child:hover { background-color: #aa3138 !important; }
+.ts-ledmenu .ld-page { background-color: var(--ld-background) !important; cursor: default !important; container-type: inline-size; scrollbar-width: thin; scrollbar-color: #4a4a4f transparent; }
+
+.ts-ledmenu h1, .ts-ledmenu h2, .ts-ledmenu h3 { margin: 0; padding: 0; border: 0; background: none; color: #fff; font-family: inherit; text-transform: none; text-shadow: none; }
+.ts-ledmenu h1 { font-size: 23px; line-height: 1.2; font-weight: 650; letter-spacing: -.55px; }
+.ts-ledmenu h2 { font-size: 16px; line-height: 1.25; font-weight: 650; letter-spacing: -.25px; }
+.ts-ledmenu h3 { font-size: 13px; line-height: 1.45; font-weight: 700; }
+.ts-ledmenu .ld-main { min-height: 100%; min-width: 0; display: flex; flex-direction: column; padding: 18px; gap: 15px; }
+.ts-ledmenu .ld-pageheader { padding: 0 2px; }
+.ts-ledmenu .ld-breadcrumb { font-size: 12px; color: var(--ld-muted); margin-bottom: 4px; }
+.ts-ledmenu .ld-workspace { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.08fr); gap: 14px; align-items: stretch; min-width: 0; flex: 1; }
+.ts-ledmenu .ld-form, .ts-ledmenu .ld-results { background: var(--ld-card); border: 1px solid var(--ld-edge); border-radius: 12px; box-shadow: var(--ld-cardshadow); min-width: 0; }
+.ts-ledmenu .ld-form { padding: 16px; display: grid; gap: 18px; align-content: start; }
+.ts-ledmenu .ld-section { display: grid; gap: 9px; min-width: 0; }
+.ts-ledmenu .ld-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 11px 8px; align-items: end; min-width: 0; }
+.ts-ledmenu .ld-ledrow { display: grid; grid-template-columns: 1fr; gap: 11px; align-items: end; min-width: 0; }
+.ts-ledmenu .ld-field { min-width: 0; }
+.ts-ledmenu label.ld-fieldlabel { display: block; float: none; width: auto; margin: 0 0 5px; padding: 0; text-align: left; font: inherit; font-size: 12px; font-weight: 600; color: var(--ld-label); line-height: 1.2; cursor: default; }
+
+.ts-ledmenu .ld-num, .ts-ledmenu .ld-select { display: block; position: relative; min-width: 0; }
+.ts-ledmenu .ld-num input[type="number"], .ts-ledmenu .ld-select select { appearance: none; -webkit-appearance: none; display: block; float: none; width: 100%; min-width: 0; max-width: 100%; height: 38px;
+      background: var(--ld-field); border: 1px solid var(--ld-control); border-radius: 8px; color: #fff; box-shadow: var(--ld-shadow); margin: 0; padding: 0 12px;
+      font: inherit; font-size: 13px; line-height: normal; font-variant-numeric: tabular-nums; text-align: center; }
+.ts-ledmenu .ld-num input[type="number"] { padding-right: 51px; appearance: textfield; -moz-appearance: textfield; }
+.ts-ledmenu .ld-num input::-webkit-inner-spin-button, .ts-ledmenu .ld-num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.ts-ledmenu .ld-num input::placeholder { color: #c3c3c6; opacity: 1; }
+.ts-ledmenu .ld-num input:hover, .ts-ledmenu .ld-select select:hover { border-color: #d7d7db; }
+.ts-ledmenu .ld-num input:invalid { border-color: #c56b73; }
+.ts-ledmenu input:focus-visible, .ts-ledmenu select:focus-visible, .ts-ledmenu button:focus-visible { outline: 2px solid #91c9ff; outline-offset: 2px; }
+.ts-ledmenu .ld-numunit { position: absolute; top: 50%; right: 30px; transform: translateY(-50%); font-size: 12px; color: var(--ld-muted); pointer-events: none; }
+.ts-ledmenu .ld-stepper { position: absolute; top: 5px; bottom: 5px; right: 5px; width: 20px; border-left: 1px solid #6a6a70; display: grid; grid-template-rows: 1fr 1fr; padding-left: 3px; }
+.ts-ledmenu .ld-stepper button { background: transparent; border: 0; margin: 0; padding: 0; display: grid; place-items: center; color: #eee; min-width: 0; min-height: 0; border-radius: 3px; cursor: pointer; }
+.ts-ledmenu .ld-stepper button:hover { background: #5b5b61; }
+.ts-ledmenu .ld-stepper button::after { content: ""; width: 8px; height: 5px; background: currentColor; clip-path: polygon(0 100%,50% 0,100% 100%,100% 72%,50% 36%,0 72%); }
+.ts-ledmenu .ld-stepper button[data-step="-1"]::after { transform: rotate(180deg); }
+.ts-ledmenu .ld-select select { padding: 0 24px; text-align-last: center; text-overflow: ellipsis; cursor: pointer; }
+.ts-ledmenu .ld-select select option { color: #fff; background: #343437; text-align: left; }
+.ts-ledmenu .ld-select::after { content: ""; position: absolute; top: 50%; right: 11px; transform: translateY(-50%); width: 10px; height: 6px; background: #f2f2f5; clip-path: polygon(0 0,50% 67%,100% 0,100% 33%,50% 100%,0 33%); pointer-events: none; }
+.ts-ledmenu .ld-colourrow { display: grid; grid-template-columns: minmax(0,1fr) 38px; gap: 8px; align-items: end; min-width: 0; }
+.ts-ledmenu .ld-swatch { height: 38px; border: 1px solid #909197; border-radius: 8px; box-shadow: var(--ld-shadow); }
+.ts-ledmenu label.ld-check { display: flex; float: none; gap: 8px; align-items: center; min-height: 25px; width: fit-content; margin: 0; padding: 0; font: inherit; font-size: 12px; color: #fff; cursor: pointer; }
+.ts-ledmenu .ld-check input[type="checkbox"] { appearance: none; -webkit-appearance: none; display: inline-grid; place-items: center; float: none; width: 17px; height: 17px; border: 1px solid var(--ld-control); border-radius: 4px;
+      background: var(--ld-field); box-shadow: var(--ld-shadow); margin: 0; padding: 0; flex-shrink: 0; cursor: pointer; }
+.ts-ledmenu .ld-check input[type="checkbox"]:checked { background: #55555a; border-color: #b3b3b7; }
+.ts-ledmenu .ld-check input[type="checkbox"]:checked::after { content: ""; height: 9px; width: 5px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+
+.ts-ledmenu .ld-results { gap: 12px; display: flex; flex-direction: column; padding: 14px; }
+.ts-ledmenu .ld-previewheading { display: flex; gap: 8px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.ts-ledmenu .ld-previewhint { font-size: 11px; color: var(--ld-muted); display: block; margin-top: 3px; }
+.ts-ledmenu .ld-viewbuttons { display: flex; gap: 4px; }
+.ts-ledmenu .ld-smallbtn { min-height: 31px; margin: 0; font: inherit; font-size: 12px; font-weight: 600; padding: 5px 8px; background: var(--ld-field); border: 1px solid var(--ld-control); border-radius: 7px; color: #fff; box-shadow: var(--ld-shadow); cursor: pointer; }
+.ts-ledmenu .ld-smallbtn:hover { background: var(--ld-hover); }
+.ts-ledmenu .ld-smallbtn[aria-pressed="true"] { background: #254777; border-color: #6799de; }
+.ts-ledmenu .ld-resultcanvas { position: relative; background: #101012; min-height: 315px; flex: 1; overflow: hidden; border: 1px solid var(--ld-edge); border-radius: 8px; }
+.ts-ledmenu .ld-iso { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.ts-ledmenu .ld-iso:active { cursor: grabbing; }
+.ts-ledmenu .ld-previewdetails { display: grid; gap: 8px; padding: 0 1px; }
+.ts-ledmenu .ld-previewrow { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; align-items: baseline; color: var(--ld-muted); }
+.ts-ledmenu .ld-previewrow > span { white-space: nowrap; }
+.ts-ledmenu .ld-previewrow strong { color: #fff; font-weight: 650; text-align: right; }
+.ts-ledmenu .ld-divider { padding-top: 10px; border-top: 1px solid var(--ld-edge); }
+.ts-ledmenu .ld-legend { display: flex; gap: 11px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--ld-edge); font-size: 11px; color: var(--ld-muted); }
+.ts-ledmenu .ld-legend span { display: flex; align-items: center; gap: 6px; }
+.ts-ledmenu .ld-legend i { width: 10px; height: 10px; display: block; border-radius: 2px; border: 1px solid #a3a3ac; }
+.ts-ledmenu .ld-legend .ld-legendlit { border-color: #dff4ff; }
+.ts-ledmenu .ld-legend .ld-legendframe { background: #3d4550; border-color: #8697ad; }
+
+.ts-ledmenu .ld-actions { background-color: var(--ld-chrome) !important; border-top: 1px solid var(--ld-edge) !important; padding: 12px 18px !important; cursor: default !important;
+      display: flex !important; flex-wrap: wrap; gap: 9px; max-height: none !important; }
+.ts-ledmenu .ld-action { flex: 1 1 150px; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 7px; margin: 0; padding: 9px 12px; min-height: 39px; border-radius: 8px; border: 1px solid var(--ld-control);
+      color: #fff; background: var(--ld-field); box-shadow: var(--ld-shadow); font: inherit; font-size: 12px; font-weight: 650; text-align: center; cursor: pointer; }
+.ts-ledmenu .ld-action:hover { background: var(--ld-hover); }
+.ts-ledmenu .ld-action.ld-primary { background: #245bc2; border-color: #5d92f6; font-size: 13px; }
+.ts-ledmenu .ld-action.ld-primary:hover { filter: brightness(1.1); }
+.ts-ledmenu .ld-drag { flex: 1.25 1 190px; cursor: grab; }
+.ts-ledmenu .ld-drag:active { cursor: grabbing; }
+.ts-ledmenu .ld-busy { pointer-events: none; opacity: .5; }
+
+@container (max-width: 700px) {
+      .ts-ledmenu .ld-workspace { grid-template-columns: 1fr; }
+      .ts-ledmenu .ld-main { padding: 10px; gap: 12px; }
+}
+@container (max-width: 330px) {
+      .ts-ledmenu .ld-row { grid-template-columns: 1fr; }
+}

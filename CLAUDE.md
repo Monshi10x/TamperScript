@@ -193,6 +193,12 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - **UI:** the Nesting (Method 3) settings box (`#f_nestContainer`) only shows while Method 3 is ticked (`#updateNestVisibility`, run from `UpdateFromFields`). The Method 3 tick shows `Images/Icon-Nested.svg` (`@resource Icon_Nested`, the A/B/C letters of Icon-BoundingArea laid out by the engine; the used length is hatched red (what is charged, like the other method icons) and the offcut after the dashed line is left empty; it only loads once it's on GitHub `main`, like every icon). While a nest runs, the Sheet's status and the Nest window show the `Loader` spinner, and the window's Apply is disabled. The Sheet's spinner is a `<span>` inside the status `<p>`, so it doesn't shift the saved DOM paths of the fields after it.
 - The new fields sit **after** the existing ones in their containers, so saved menu states still restore by DOM path. Keep it that way.
 
+## LED menu (Menus/LHS_Menu/LEDBuilder.js)
+- Dark window, built once on first `show()`; its CSS is `.ts-ledmenu` in `Styles_Sales.css`, all scoped to the window. Other LHS menus keep the old look.
+- `LEDBoxPreview` is the canvas drawing (drag to rotate, Front/Rear, dimensions). It redraws on demand only (no timer). Double sided is drawn as depth × 2 with a dashed centre plane.
+- The brightness/colour options must match the Corebridge part names (`LED Module - <colour> <watt>W...`); the part is looked up before anything is created.
+- The menu state is saved as `ledState` only (its fields are `data-serialization-skip`). Keep its keys and values unchanged so parts saved by older versions still restore.
+
 ## Travel and fuel (Menus/LHS_Menu/MenuMap.js, the "Travel" menu)
 - **Travel:** `Create()` adds or updates an `Install - IH` part described **`TRAVEL [Automatic]`** on each included product, splitting (km × 2 × mobilisations + packing time) by Split Equally or by $ share. Products excluded by the product list, EWP/artwork, or $0 have it removed.
 - **Fuel** rides on the same per-product share: a **`Fuel - Diesel 1L`** part (id 2475) described **`FUEL [Automatic]`**, plus a calculation note in the part notes. It's added, updated or removed wherever travel is, and removed when "Add Fuel" is off.
