@@ -774,11 +774,11 @@ class ModalLightbox3D extends ModalJoinHelper {
       #addWiring(group, {side, z, isShown}) {
             const THREE = this.#THREE, plan = this.#wiring, cutX = this.#cutX;
             if(isShown("cables")) {
-                  const wires = {red: this.#newBuilder(), white: this.#newBuilder(), black: this.#newBuilder()}, copper = this.#newBuilder();
+                  const wires = {red: this.#newBuilder(), white: this.#newBuilder()}, copper = this.#newBuilder();
                   plan.cables.filter(cable => cable.side === side).forEach(({kind, points, ends, level = 0, height}) => {
                         const isLead = kind === "lead", radius = isLead ? 0.9 : 1.4, apart = isLead ? 1.5 : 1.9;
-                        const up = z + (height ?? (isLead ? 2.5 : kind === "loop" ? 5 : 7 + level * 4));
-                        ["red", isLead ? "white" : "black"].forEach((colour, polarity) => {
+                        const up = z + (height ?? (isLead ? 2.5 : kind === "loop" ? 5 : LEDWiringPlan.FEED_HEIGHT + level * LEDWiringPlan.FEED_LAYER));
+                        ["red", "white"].forEach((colour, polarity) => {
                               const sign = polarity ? -1 : 1, path = points.map(([x, y]) => [x + sign * apart, y + sign * apart, up]);
                               if(!ends) return this.#addWire(wires[colour], path, radius);
                               const [start, end] = ends.map((end, i) => end ? this.#portRun(end, polarity, path[i ? path.length - 1 : 0], z) : null);
@@ -788,16 +788,9 @@ class ModalLightbox3D extends ModalJoinHelper {
                         });
                   });
                   this.#addMesh(group, copper, {material: new THREE.MeshStandardMaterial({color: "#d08a5a", roughness: 0.35, metalness: 0.5, side: THREE.DoubleSide})});
-                  Object.entries({red: "#d22f2f", white: "#fafafa", black: "#1d1f23"}).forEach(([name, colour]) =>
+                  Object.entries({red: "#d22f2f", white: "#fafafa"}).forEach(([name, colour]) =>
                         this.#addMesh(group, wires[name], {material: name === "white" ? new THREE.MeshBasicMaterial({color: colour, side: THREE.DoubleSide}) : new THREE.MeshStandardMaterial({color: colour, roughness: 0.5, side: THREE.DoubleSide})}));
 
-                  const tray = this.#newBuilder();
-                  plan.trays.filter(({side: own, from}) => own === side && from < cutX).forEach(({from, to, y, height}) => {
-                        const right = Math.min(to, cutX), x = (from + right) / 2, w = right - from;
-                        this.#addBlock(tray, [x, y, z + 3], [w, height, 1]);
-                        [-1, 1].forEach(edge => this.#addBlock(tray, [x, y + edge * (height / 2 - 0.5), z + 9], [w, 1, 12]));
-                  });
-                  this.#addMesh(group, tray, {colour: "#8e97a2", isGlossy: false});
                   this.#addWagos(group, plan.joints.filter(joint => joint.side === side && joint.x + 60 < cutX), z, isShown("groups"));
                   const holes = this.#newBuilder();
                   plan.holes.filter(hole => hole.side === side && hole.x < cutX).forEach(({x, y}) => this.#addBlock(holes, [x, y, z + 1.5], [14, 14, 3]));
@@ -805,8 +798,9 @@ class ModalLightbox3D extends ModalJoinHelper {
             }
 
             if(isShown("transformers")) {
-                  //in front of the tray, and never through the face
-                  const base = z + (plan.trays.some(tray => tray.side === side) ? 24 : 3), deep = Math.max(10, Math.min(50, this.#build.faceAt - (base - (this.#view.explode > 0 ? z - 3 : 0)) - 6));
+                  //in front of the cables along the bottom, and never through the face
+                  const run = plan.runs.find(run => run.side === side);
+                  const base = z + (run ? LEDWiringPlan.FEED_HEIGHT + run.level * LEDWiringPlan.FEED_LAYER + 3 : 3), deep = Math.max(10, Math.min(50, this.#build.faceAt - (base - (this.#view.explode > 0 ? z - 3 : 0)) - 6));
                   plan.transformers.filter(transformer => transformer.side === side && transformer.x + transformer.length / 2 < cutX).forEach(({number, x, y, length, height}) => {
                         const box = this.#newBuilder(), stripe = this.#newBuilder();
                         this.#addBlock(box, [x, y, base + deep / 2], [length, height, deep]);
@@ -824,8 +818,9 @@ class ModalLightbox3D extends ModalJoinHelper {
             const {x, y, out, height} = LEDWiringPlan.port(joint, polarity, way), up = z + ModalLightbox3D.#WAGO_BASE + joint.lift + height;
             const at = (distance) => [x + out[0] * distance, y + out[1] * distance, up];
             const run = [at(joint.room), at(-2)], turn = run[0];
-            //over a tray: up out of it under the Wago, then round to its front
-            if(joint.trayY !== undefined && last[2] < z + 17) run.unshift([turn[0], last[1], z + 17], [turn[0], turn[1], z + 17]);
+            //over the feeds: up from them under the Wago, then round to its front
+            const under = z + joint.lift - 2;
+            if(joint.runY !== undefined && last[2] < under) run.unshift([turn[0], last[1], under], [turn[0], turn[1], under]);
             return {run, tip: at(-11)};
       }
 
