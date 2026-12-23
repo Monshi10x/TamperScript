@@ -333,6 +333,23 @@ class LightboxMenu extends LHSMenuWindow {
             }
         }
 
+        /** how the box is built, for the 3D viewer: the same supports, frame and LEDs that createLightboxProduct prices */
+        function getConstruction(width, height, sides, frameDepth) {
+            const vertical = supportOrientation === "vertical", size = vertical ? width : height;
+            const countAt = (spacing) => Math.ceil(Math.abs(size / spacing - 1));
+            const [, frameWidth, frameWall] = fieldIsDoubleSidedReinforcementMaterial[1].value.split("x").map(parseFloat);
+            const hasFrame = frameDepth > 0;
+            return {
+                //depths 0 and 2 are the acrylic extrusion, 1 and 3 the flexface one
+                extrusion: fieldBoxDepth[1].selectedIndex % 2 === 0 ? "acrylic" : "flexface",
+                faceThickness: fieldFaceType[1].value.startsWith("ACM") ? 3 : 4.5,
+                isLit: fieldIsIlluminated[1].checked, rows: Math.max(0, zeroIfNaN(numberRows)), columns: Math.max(0, zeroIfNaN(numberColumns)),
+                supports: hasFrame ? null : {count: countAt(supportSpacing), vertical},
+                frameMembers: hasFrame ? {count: countAt(supportSpacing_ReinforcedFrame), vertical} : null,
+                frameMaterial: fieldIsDoubleSidedReinforcementMaterial[1].value, frameWidth: frameWidth || frameDepth, frameWall: frameWall || 3
+            };
+        }
+
         function updatePreview(transformerName, transformerQty) {
             const setOutput = (name, text) => {previewCard.querySelector('[data-out="' + name + '"]').textContent = text;};
             const width = parseFloat(fieldBoxWidth[1].value), height = parseFloat(fieldBoxHeight[1].value);
@@ -349,7 +366,7 @@ class LightboxMenu extends LHSMenuWindow {
             const bodyColour = sprayHex?.startsWith("#") ? sprayHex : null;
             const faceLabel = isIlluminated ? "Illuminated face" : "Face (not lit)";
 
-            boxPreview.setBox(isValid ? {width, height, depth, sides, light, frameDepth, bodyColour, faceLabel, hasFace} : null);
+            boxPreview.setBox(isValid ? {width, height, depth, sides, light, frameDepth, bodyColour, faceLabel, hasFace, ...getConstruction(width, height, sides, frameDepth)} : null);
 
             setOutput("size", isValid ? width + " x " + height + " x " + (depth * sides + frameDepth) + " mm" : "—");
             setOutput("faces", (sides === 2 ? "Double-sided" : "Single-sided") + (hasFace ? "" : ", no face"));

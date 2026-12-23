@@ -1,0 +1,668 @@
+/**
+ * 3D view of a lightbox, built from the real extrusion profiles. Opened by the "3D viewer" button under the Box preview
+ * (LEDBoxPreview), from the same box that drawing shows.
+ *
+ * A profile is an outline in mm: [depth from the back of the extrusion, distance in from the outside of the box]. Sides are the
+ * profile run along each edge with mitred corners. One side is built facing the front; the rear of a double-sided box is its mirror image.
+ */
+class ModalLightbox3D extends ModalJoinHelper {
+      /** traced from "Signarama Springwood SS Lightbox Extrusion v2", "SS Flexface V6" and "Gussets.ai" (1:1) */
+      static #PROFILES = {
+            acrylicBox: "M5 2L31 2L31 23L31 25L33 25L84.91 25L86.91 25L139.9 25L141.9 25L141.9 23L141.9 3.6L141.9 1.6L125 1.6L125 0L0 0L0 2L3 2L3 44L5 44L5 2ZM139.9 3.6L139.9 22L86.91 22L86.91 2L123 2L123 3.6L139.9 3.6ZM33 22L33 2L84.91 2L84.91 22Z",
+            acrylicCap: "M150 0L148.4 0L125 0L125 1.6L148.4 1.6L148.4 25L150 25L150 0Z",
+            flexBox: "M146.24 4.98C111.9 40.36 93.94 40 93.94 40L81.46 40L81.16 39.74C80.93 39.55 80.58 39.56 80.36 39.77L80.12 40L68.32 40L68.02 39.74C67.78 39.55 67.44 39.56 67.22 39.77L66.98 40L59.79 40L57.79 40L57.17 40L56.87 39.74C56.64 39.55 56.29 39.56 56.07 39.77L55.83 40L40.92 40L40.62 39.74C40.39 39.55 40.04 39.56 39.82 39.77L39.58 40L34 40L32 40L32 38L32 12.5L6.5 12.5L6.5 48.5L6.25 48.8C6.05 49.03 6.06 49.38 6.27 49.6L6.5 49.84L6.5 60L4.5 60L4.5 4L0 4L0 2L29 2L31 2L36 2C36 2 37.45 2 37.45 2L39.26 2L39.58 2L39.88 2.25C40.11 2.45 40.46 2.44 40.68 2.23L40.92 2L46.5 2L48.5 2L48.5 2.35L48.5 2.72L48.5 2.86L48.5 3.02L49.88 4.4C50.04 4.56 50.04 4.81 49.88 4.97L48.5 6.35L48.5 20.5L62.5 20.5L62.5 20.01C62.09 20.01 61.75 19.68 61.75 19.26C61.75 18.85 62.09 18.51 62.5 18.51L62.5 18.02C62.09 18.02 61.75 17.68 61.75 17.27C61.75 16.85 62.09 16.52 62.5 16.52L62.5 16.02C62.09 16.02 61.75 15.68 61.75 15.27C61.75 14.86 62.09 14.52 62.5 14.52L62.5 14.03C62.09 14.03 61.75 13.69 61.75 13.28C61.75 13.28 61.75 13.28 61.75 13.28C61.75 13.28 61.75 13.27 61.75 13.27C61.75 12.86 62.09 12.52 62.5 12.52L62.5 12.04C62.09 12.04 61.75 11.71 61.75 11.29C61.75 10.88 62.09 10.54 62.5 10.54L62.5 10.06C62.09 10.06 61.75 9.72 61.75 9.31C61.75 8.89 62.09 8.56 62.5 8.56L62.5 8.07C62.09 8.07 61.75 7.73 61.75 7.32C61.75 6.91 62.09 6.57 62.5 6.57L62.5 6.35L61.12 4.97C60.96 4.81 60.96 4.56 61.12 4.4L62.5 3.02L62.5 2.89L62.5 2.71L62.5 2L64.5 2L66.98 2L67.28 2.25C67.51 2.45 67.86 2.44 68.08 2.23L68.32 2L70.79 2L72.79 2L72.79 4L72.79 4.5L72.79 20.5L122.52 20.5C123.65 20.5 124.74 20.12 125.62 19.41C131.03 15.11 136.06 11.65 143.11 3.95C143.66 3.36 144.38 3 145.19 3C145.79 3.05 146.29 3.5 146.38 4.09C146.44 4.45 146.41 4.81 146.24 4.98ZM120.69 22.5L71.79 22.5L70.85 22.5L70.79 22.5L70.79 4L64.5 4L64.5 22.5L63.8 22.5L62.5 22.5L48.5 22.5L48.5 38L90.79 38C93.29 38 95.88 37.8 98.21 36.92C103.23 35.02 112.83 30.13 121.18 23.99C121.82 23.52 121.49 22.5 120.69 22.5ZM46.5 4C46.5 4 34 4 34 4L34 5.26L34 38L46.5 38L46.5 4ZM32 4L6.5 4L6.5 10.5L32 10.5Z",
+            flexCover: "M148 7L148 2L60.7 2L60.7 5.25L60.87 5.43C61.04 5.61 61.04 5.9 60.87 6.07L60.7 6.25L60.7 11C60.7 11 60.73 12.53 59.02 13.83C58.99 13.86 58.95 13.89 58.91 13.91C58.82 13.96 58.72 14 58.6 14C58.27 14 58 13.73 58 13.4C58 13.18 58.11 13 58.28 12.89C58.31 12.87 58.36 12.85 58.39 12.84C58.66 12.69 59.34 12.21 59.5 11L59.5 2L51.5 2L51.5 11C51.66 12.21 52.34 12.69 52.61 12.84C52.65 12.85 52.69 12.87 52.72 12.89C52.89 13 53 13.18 53 13.4C53 13.73 52.73 14 52.4 14C52.29 14 52.18 13.96 52.09 13.91C52.05 13.89 52.01 13.86 51.98 13.83C50.27 12.53 50.3 11 50.3 11L50.3 6.25L50.13 6.07C49.96 5.9 49.96 5.61 50.13 5.43L50.3 5.25L50.3 2L48.5 2L0 2L0 0L39.71 0L39.95 0.14C40.13 0.25 40.35 0.25 40.52 0.15L40.79 0L67.11 0L67.35 0.14C67.52 0.25 67.74 0.25 67.92 0.15L68.19 0L150 0L150 1.6L150 7L148 7Z",
+            flexSailtrack: "M75.21 4.18C75.62 4.18 75.95 4.52 75.95 4.93C75.95 5.34 75.62 5.68 75.21 5.68L75.21 6.15C75.62 6.15 75.95 6.48 75.95 6.89C75.95 7.31 75.62 7.64 75.21 7.64L75.21 8.11C75.62 8.11 75.95 8.45 75.95 8.86C75.95 9.27 75.62 9.61 75.21 9.61L75.21 10.07C75.62 10.08 75.95 10.41 75.95 10.82C75.95 11.24 75.62 11.57 75.21 11.57L75.21 12.04C75.62 12.04 75.95 12.37 75.95 12.79C75.95 13.2 75.62 13.53 75.21 13.54L75.21 14C75.62 14 75.95 14.34 75.95 14.75C75.95 15.16 75.62 15.5 75.21 15.5L75.21 16.55C75.21 17.38 75.88 18.06 76.71 18.06L82.07 18.06L82.43 18.43C82.62 18.61 82.92 18.61 83.11 18.43L83.48 18.06L88.08 18.06C88.9 18.06 89.57 17.39 89.57 16.57L89.58 13.56C89.58 13.56 89.58 13.56 89.58 13.56C89.58 13.56 89.58 13.56 89.58 13.56L89.58 13.51L89.58 13.5C89.61 9.94 92.5 7.06 96.07 7.06C98.5 7.06 100.61 8.39 101.72 10.36C102.09 11.01 101.62 11.81 100.88 11.81L100.84 11.81C100.47 11.81 100.14 11.6 99.96 11.29C99.07 9.78 97.33 8.83 95.4 9.11C93.41 9.4 91.83 11.04 91.6 13.04C91.3 15.76 93.42 18.06 96.07 18.06C97.73 18.06 99.18 17.16 99.96 15.83C100.15 15.5 100.52 15.31 100.9 15.31C101.63 15.31 102.1 16.1 101.74 16.74C100.62 18.72 98.51 20.06 96.07 20.06L75.21 20.06L74.72 20.06C73.88 20.06 73.21 19.38 73.21 18.55L73.21 18.06L73.21 4.06L75.21 4.06L75.21 4.18Z",
+            gusset: "M30 3L5 3L5 40.65C5 41 5.12 41.34 5.31 41.64C5.64 42.14 5.83 42.74 5.83 43.39C5.83 44.66 5.1 45.77 4.03 46.3C3.39 46.62 3 47.3 3 48.02L3 75C59.89 75 106 52.62 106 25L35.79 25C35.06 25 34.37 25.29 33.82 25.77C33.11 26.38 32.14 26.7 31.09 26.51C29.78 26.28 28.72 25.22 28.49 23.91C28.3 22.86 28.62 21.89 29.23 21.19C29.72 20.63 30 19.94 30 19.21L30 3Z"
+      };
+
+      /**
+       * How each extrusion goes together, mm. lip = how far the wall runs past the flange at the back; frameOverlap = how much of it covers
+       * the reinforcing frame; channel = where the 25 mm supports sit (depth, clearance from the outside); wall = outside to the inner wall.
+       */
+      static #BUILDS = {
+            acrylic: {name: "SS 150D acrylic", box: "acrylicBox", capping: "acrylicCap", depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 141.9, support: {depth: 5.5, inset: 2}},
+            flexface: {name: "Flexface 150", box: "flexBox", capping: "flexCover", sailtrack: "flexSailtrack", depth: 150, lip: 4.5, frameOverlap: 2.5, wall: 4, faceAt: 146.6, support: {depth: 6.75, inset: 12.5}}
+      };
+
+      static #SUPPORT = {size: 25, wall: 3};
+      static #PANEL_MM = 2;
+      static #GUSSET_MM = 3;//thickness isn't on the drawing
+      static #LED = {width: 66, height: 15, depth: 8};
+      static #EXPLODE_MM = 320;
+
+      #spec;
+      #build;
+      #THREE;
+      #renderer;
+      #scene;
+      #camera;
+      #controls;
+      #canvas;
+      #message;
+      #model;
+      #measures;
+      #resizeObserver;
+      #frame = 0;
+      #rebuildFrame = 0;
+      #fitDistance = 0;
+      #closed = false;
+      /** draw on the next frame; nothing is drawn while the view is still */
+      #needsDraw = true;
+      #profileCache = {};
+      #view = {explode: 0, cut: 0, peel: true, lit: true, measures: true, hidden: new Set()};
+      #inputs = {};
+
+      /** @param {object} spec the box given to LEDBoxPreview.setBox */
+      constructor(spec) {
+            super("Lightbox 3D viewer", 1, () => { }, {
+                  path: "Quick Price / Lightbox", context: "3D viewer", eyebrow: "Overall size", pieceNoun: "side",
+                  hint: "Drag to orbit \u00b7 Right-drag to pan \u00b7 Scroll to zoom", applyText: null
+            });
+            this.removeOnHide = true;
+            this.shouldHideOnEnterKeyPress = false;//Enter in a field would close it
+            this.modalOpaqueBackground.style.zIndex = "1004";
+            this.#spec = {extrusion: "plain", frameDepth: 0, frameWidth: 0, bodyColour: null, hasFace: true, faceThickness: 4.5, isLit: true, rows: 0, columns: 0, supports: null, frameMembers: null, ...spec};
+            this.#build = ModalLightbox3D.#BUILDS[this.#spec.extrusion] ?? this.#plainBuild();
+
+            const holder = document.createElement("div");
+            holder.style = "position:absolute;inset:0;background-color:#17181b;";
+            this.#canvas = document.createElement("canvas");
+            this.#canvas.style = "width:100%;height:100%;display:block;touch-action:none;";
+            this.#message = document.createElement("div");
+            this.#message.style = "position:absolute;inset:0;display:grid;place-items:center;color:#d0d0d3;font-size:13px;pointer-events:none;";
+            this.#message.textContent = "Loading 3D viewer...";
+            holder.append(this.#canvas, this.#message);
+            this.stageElement.appendChild(holder);
+
+            this.#buildPanel();
+            this.setViewControls({zoomBy: (factor) => this.#zoomBy(factor), fit: () => this.#fit(), zoomPercent: () => this.#zoomPercent()});
+            this.updateSummary(this.#spec.sides, {width: this.#spec.width, height: this.#spec.height});
+            this.#start();
+      }
+
+      /** a box whose extrusion isn't known: 2 mm walls, a return at the back and a 25 mm angle at the front */
+      #plainBuild() {
+            const depth = this.#spec.depth;
+            this.#profileCache.plainBox = [[[0, 0], [depth - 1.6, 0], [depth - 1.6, 2], [5, 2], [5, 25], [3, 25], [3, 2], [0, 2]]];
+            this.#profileCache.plainCap = [[[depth - 1.6, 0], [depth, 0], [depth, 25], [depth - 1.6, 25]]];
+            return {name: "Plain 2 mm box", box: "plainBox", capping: "plainCap", depth, lip: 3, frameOverlap: 3, wall: 2, faceAt: depth - 1.6 - this.#spec.faceThickness, support: {depth: 5.5, inset: 2}};
+      }
+
+      /** the z of a side's back edge: half the frame, less what the extrusion's lip covers of it */
+      get #sideOffset() {return this.#spec.frameDepth > 0 ? this.#spec.frameDepth / 2 - this.#build.frameOverlap : 0;}
+
+      get #totalDepth() {return (this.#build.depth + this.#sideOffset) * this.#spec.sides;}
+
+      hide() {
+            super.hide();
+            this.#closed = true;
+            cancelAnimationFrame(this.#frame);
+            cancelAnimationFrame(this.#rebuildFrame);
+            this.#resizeObserver?.disconnect();
+            this.#controls?.dispose();
+            if(this.#model) this.#clear(this.#model);
+            if(this.#measures) this.#clear(this.#measures);
+            //the browser only allows a few live WebGL views
+            this.#renderer?.dispose();
+            this.#renderer?.forceContextLoss();
+            this.#renderer = null;
+      }
+
+      async #start() {
+            let OrbitControls;
+            try {
+                  await injectSvg3DViewerImportMap();
+                  this.#THREE = await import("three");
+                  ({OrbitControls} = await import("three/examples/jsm/controls/OrbitControls.js"));
+            } catch(error) {
+                  console.error("[TamperScript] 3D viewer could not load three.js", error);
+                  this.#message.textContent = "The 3D viewer couldn't load. Check the internet connection and open it again.";
+                  return;
+            }
+            if(this.#closed) return;
+            const THREE = this.#THREE;
+            try {
+                  //millimetre details on a box several metres wide need the finer depth buffer
+                  this.#renderer = new THREE.WebGLRenderer({canvas: this.#canvas, antialias: true, logarithmicDepthBuffer: true});
+            } catch(error) {
+                  console.error("[TamperScript] 3D viewer could not start WebGL", error);
+                  this.#message.textContent = "This browser couldn't start 3D graphics (WebGL).";
+                  return;
+            }
+            this.#message.remove();
+            this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            this.#scene = new THREE.Scene();
+            this.#scene.background = new THREE.Color("#17181b");
+            this.#camera = new THREE.PerspectiveCamera(40, 1, 1, 100000);
+            this.#scene.add(new THREE.HemisphereLight(0xffffff, 0x5a5f68, 1.1), this.#camera);
+            const key = new THREE.DirectionalLight(0xffffff, 1.2);
+            key.position.set(0.5, 1, 0.8);
+            const back = new THREE.DirectionalLight(0xffffff, 0.7);
+            back.position.set(-0.7, 0.3, -1);
+            const head = new THREE.DirectionalLight(0xffffff, 0.4);//moves with the camera, so insides are never black
+            head.position.set(0, 0, 1);
+            this.#camera.add(head);
+            this.#scene.add(key, back);
+            this.#model = new THREE.Group();
+            this.#measures = new THREE.Group();
+            this.#scene.add(this.#model, this.#measures);
+
+            this.#controls = new OrbitControls(this.#camera, this.#canvas);
+            this.#controls.enableDamping = true;
+            this.#controls.dampingFactor = 0.1;
+            this.#controls.addEventListener("change", () => this.#onCameraMove());
+
+            this.#resize();
+            this.#resizeObserver = new ResizeObserver(() => this.#resize());
+            this.#resizeObserver.observe(this.#canvas.parentElement);
+            this.#rebuild();
+            this.#lookFrom("front");
+            const loop = () => {
+                  this.#controls.update();//fires "change" while it glides to a stop
+                  if(this.#needsDraw) {
+                        this.#needsDraw = false;
+                        this.#renderer.render(this.#scene, this.#camera);
+                  }
+                  this.#frame = requestAnimationFrame(loop);
+            };
+            loop();
+      }
+
+      // ----- settings panel -----
+
+      #buildPanel() {
+            const spec = this.#spec, build = this.#build;
+            const button = (parent, text, onClick) => {
+                  const element = document.createElement("button");
+                  element.type = "button";
+                  element.className = "cd-button";
+                  element.textContent = text;
+                  element.addEventListener("click", onClick);
+                  parent.appendChild(element);
+                  return element;
+            };
+
+            const show = this.addInspectorSection("Show");
+            show.classList.add("cd-grid2");
+            button(show, "Finished", () => this.#setView({explode: 0, cut: 0}));
+            button(show, "Cutaway", () => this.#setView({explode: 0, cut: 25, peel: true}));
+            button(show, "Exploded", () => this.#setView({explode: 100, cut: 0}));
+            button(show, "Corner profile", () => this.#showCorner());
+
+            const camera = this.addInspectorSection("Look from");
+            camera.classList.add("cd-grid2");
+            button(camera, "Front", () => this.#lookFrom("front"));
+            button(camera, "Rear", () => this.#lookFrom("rear"));
+            button(camera, "Straight on", () => this.#lookFrom("straight"));
+            button(camera, "Side", () => this.#lookFrom("side"));
+
+            const sliders = this.addInspectorSection("Adjust");
+            const slider = (label, key, max) => {
+                  const row = document.createElement("label");
+                  row.className = "cd-row";
+                  row.innerHTML = '<span class="cd-rowlabel">' + label + '</span><input class="cd-range" type="range" min="0" max="' + max + '" step="1" value="0">';
+                  this.#inputs[key] = row.querySelector("input");
+                  this.#inputs[key].addEventListener("input", () => this.#setView({[key]: parseFloat(this.#inputs[key].value)}, {refit: false}));
+                  sliders.appendChild(row);
+            };
+            slider("Cut away", "cut", 95);
+            slider("Pull apart", "explode", 100);
+
+            const parts = this.addInspectorSection("Parts");
+            parts.classList.add("cd-checks");
+            const hasPart = {
+                  face: spec.hasFace, capping: true, sailtrack: !!build.sailtrack, box: true, leds: spec.isLit && spec.rows * spec.columns > 0, panel: spec.isLit,
+                  supports: spec.supports?.count > 0, frame: spec.frameDepth > 0, gussets: this.#hasGussets
+            };
+            const labels = {
+                  face: spec.extrusion === "flexface" ? "Banner" : "Face", capping: "Capping", sailtrack: "Sailtrack", box: "Extrusion", leds: "LEDs", panel: "LED panel",
+                  supports: "Supports", frame: "Reinforcing frame", gussets: "Gussets"
+            };
+            Object.keys(labels).filter(part => hasPart[part]).forEach(part => {
+                  this.createCheckField(labels[part], true, (e) => {
+                        if(e.target.checked) this.#view.hidden.delete(part);
+                        else this.#view.hidden.add(part);
+                        this.#requestRebuild();
+                  }, parts);
+            });
+            if(spec.isLit) this.createCheckField("Lights on", true, (e) => {this.#view.lit = e.target.checked; this.#requestRebuild();}, parts);
+            this.createCheckField("Measures", true, (e) => {this.#view.measures = e.target.checked; this.#requestRebuild();}, parts);
+
+            const list = this.addInspectorSection("Construction");
+            this.#constructionLines().forEach(([name, text]) => {
+                  const row = document.createElement("div");
+                  row.className = "cd-row cd-subtle";
+                  const label = document.createElement("span");
+                  label.className = "cd-rowlabel";
+                  label.textContent = name;
+                  const value = document.createElement("span");
+                  value.textContent = text;
+                  row.append(label, value);
+                  list.appendChild(row);
+            });
+      }
+
+      get #hasGussets() {return this.#spec.frameDepth > 0 && this.#spec.extrusion === "acrylic";}
+
+      #constructionLines() {
+            const spec = this.#spec, f = (value) => roundNumber(value, 1), perSide = spec.sides === 2 ? " per side" : "";
+            const lines = [["Extrusion", this.#build.name + (spec.sides === 2 ? " x 2 sides" : "")], ["Overall depth", f(this.#totalDepth) + " mm"]];
+            if(spec.hasFace) lines.push(spec.extrusion === "flexface" ? ["Face", "Banner in sailtrack"] : ["Face", f(spec.width - 10) + " x " + f(spec.height - 10) + " x " + spec.faceThickness + " mm"]);
+            if(spec.isLit) lines.push(["LEDs", spec.columns + " x " + spec.rows + " = " + spec.columns * spec.rows + perSide]);
+            if(spec.supports?.count > 0) lines.push(["Supports", spec.supports.count + " x RHS 25x25x3" + perSide + ", " + f(this.#span(spec.supports.vertical).size / (spec.supports.count + 1)) + " mm centres"]);
+            if(spec.frameDepth > 0) lines.push(["Frame", "RHS " + spec.frameMaterial + (spec.frameMembers?.count > 0 ? ", " + spec.frameMembers.count + " inner" : "")]);
+            if(this.#hasGussets) lines.push(["Gussets", "Shown where the frame's inner members end; not priced"]);
+            if(spec.extrusion === "plain") lines.push(["Note", "Drawn as a plain box: only 150 mm per side matches your extrusion"]);
+            return lines;
+      }
+
+      /** changes the cut / pull-apart sliders and redraws */
+      #setView({cut = this.#view.cut, explode = this.#view.explode, peel = this.#view.peel}, {refit = true} = {}) {
+            this.#view.cut = cut;
+            this.#view.explode = explode;
+            this.#view.peel = peel;
+            this.#inputs.cut.value = cut;
+            this.#inputs.explode.value = explode;
+            if(!this.#renderer) return;
+            if(!refit) return this.#requestRebuild();
+            this.#rebuild();
+            //the cut face is on the right
+            if(cut > 0) this.#lookAlong([0.8, 0.3, 1]);
+            else if(explode > 0) this.#lookAlong([1.2, 0.4, 0.8]);//side on, so the layers separate
+            else this.#lookFrom("front");
+      }
+
+      /** close up on the cut end of the top side, showing the profile */
+      #showCorner() {
+            if(!this.#renderer) return;
+            this.#setView({explode: 0, cut: 35, peel: false});
+            const depth = this.#totalDepth;
+            const centreZ = this.#spec.sides === 2 ? 0 : depth / 2;
+            this.#controls.target.set(this.#cutX, this.#spec.height / 2 - 45, centreZ);
+            const distance = Math.max(depth, 130) * 1.9;
+            this.#camera.position.copy(this.#controls.target).add(new this.#THREE.Vector3(1, 0.16, 0.3).normalize().multiplyScalar(distance));
+            this.#onCameraMove();
+      }
+
+      // ----- camera -----
+
+      #resize() {
+            if(!this.#renderer) return;
+            const width = this.#canvas.parentElement.clientWidth || 1, height = this.#canvas.parentElement.clientHeight || 1;
+            this.#renderer.setSize(width, height, false);
+            this.#camera.aspect = width / height;
+            this.#camera.updateProjectionMatrix();
+            this.#needsDraw = true;
+      }
+
+      #lookFrom(view) {
+            const isDouble = this.#spec.sides === 2;
+            this.#lookAlong({front: [0.6, 0.3, 1], rear: [-0.6, 0.3, -1], straight: [0, 0, 1], side: isDouble ? [1, 0.001, 0] : [1, 0.05, 0.15]}[view]);
+      }
+
+      #lookAlong(direction) {
+            if(!this.#renderer) return;
+            this.#camera.position.copy(this.#controls.target).add(new this.#THREE.Vector3(...direction));
+            this.#fit();
+      }
+
+      /** fits the whole box (and its measures) from the current direction */
+      #fit() {
+            if(!this.#renderer) return;
+            const THREE = this.#THREE;
+            const bounds = new THREE.Box3().setFromObject(this.#model).expandByObject(this.#measures);
+            if(bounds.isEmpty()) return;
+            const centre = bounds.getCenter(new THREE.Vector3()), half = bounds.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+            const direction = this.#camera.position.clone().sub(this.#controls.target).normalize();
+            const right = new THREE.Vector3(0, 1, 0).cross(direction).normalize(), up = direction.clone().cross(right);
+            const tanY = Math.tan(this.#camera.fov * Math.PI / 360), tanX = tanY * this.#camera.aspect;
+            //far enough back that every corner of the box is inside the view
+            let distance = 0;
+            for(let i = 0; i < 8; i++) {
+                  const corner = new THREE.Vector3(i & 1 ? half.x : -half.x, i & 2 ? half.y : -half.y, i & 4 ? half.z : -half.z);
+                  distance = Math.max(distance, corner.dot(direction) + Math.max(Math.abs(corner.dot(right)) / tanX, Math.abs(corner.dot(up)) / tanY));
+            }
+            this.#fitDistance = distance * 1.04;
+            this.#controls.target.copy(centre);
+            this.#camera.position.copy(centre).addScaledVector(direction, this.#fitDistance);
+            this.#onCameraMove();
+      }
+
+      #distance() {return this.#camera.position.distanceTo(this.#controls.target);}
+
+      #onCameraMove() {
+            this.#needsDraw = true;
+            const distance = this.#distance();
+            this.#camera.near = Math.max(0.5, distance / 500);
+            this.#camera.far = (distance + this.#fitDistance) * 10;
+            this.#camera.updateProjectionMatrix();
+            this.refreshZoomLabel();
+      }
+
+      #zoomBy(factor) {
+            if(!this.#renderer || !(factor > 0)) return;
+            const target = this.#controls.target;
+            this.#camera.position.sub(target).multiplyScalar(1 / factor).add(target);
+            this.#onCameraMove();
+      }
+
+      #zoomPercent() {return this.#renderer && this.#fitDistance > 0 ? this.#fitDistance / this.#distance() * 100 : 100;}
+
+      // ----- model -----
+
+      #requestRebuild() {
+            if(!this.#renderer || this.#rebuildFrame) return;
+            this.#rebuildFrame = requestAnimationFrame(() => {
+                  this.#rebuildFrame = 0;
+                  this.#rebuild();
+            });
+      }
+
+      #clear(group) {
+            group.traverse(child => {
+                  child.geometry?.dispose();
+                  child.material?.map?.dispose();
+                  child.material?.emissiveMap?.dispose();
+                  child.material?.dispose();
+                  if(child.isInstancedMesh) child.dispose();
+            });
+            group.clear();
+      }
+
+      /** where the box is cut off on the right; a cut always clears the right-hand side's extrusion */
+      get #cutX() {
+            const {width} = this.#spec;
+            if(!(this.#view.cut > 0)) return Infinity;
+            const right = width / 2 - 75, left = -width / 2 + 75;
+            return right <= left ? 0 : right - (right - left) * this.#view.cut / 100;
+      }
+
+      /** Cutaway takes the face back further than the box, so the LEDs behind it show; the profile view cuts both together */
+      get #faceCutX() {
+            const cutX = this.#cutX, left = -this.#spec.width / 2 + 75;
+            return cutX < Infinity && this.#view.peel ? Math.max(Math.min(left, cutX), cutX - (cutX - left) * 0.55) : cutX;
+      }
+
+      /** the run across the box that evenly spaced vertical (or horizontal) members divide up */
+      #span(vertical) {return vertical ? {size: this.#spec.width, length: this.#spec.height} : {size: this.#spec.height, length: this.#spec.width};}
+
+      #rebuild() {
+            const {hidden, explode, measures} = this.#view, spec = this.#spec, THREE = this.#THREE;
+            this.#clear(this.#model);
+            this.#clear(this.#measures);
+            const apart = explode / 100 * ModalLightbox3D.#EXPLODE_MM;
+
+            const side = new THREE.Group();
+            this.#addSide(side, apart, part => !hidden.has(part));
+            side.position.z = this.#sideOffset + (spec.sides === 2 ? apart * 1.3 : 0);
+            this.#model.add(side);
+            if(spec.sides === 2) {
+                  const rear = new THREE.Group();
+                  rear.scale.z = -1;
+                  const mirrored = new THREE.Group();
+                  this.#addSide(mirrored, apart, part => !hidden.has(part));
+                  mirrored.position.copy(side.position);
+                  rear.add(mirrored);
+                  this.#model.add(rear);
+            }
+            if(spec.frameDepth > 0 && !hidden.has("frame")) this.#addFrame();
+            if(measures) this.#addMeasures();
+            this.#needsDraw = true;
+      }
+
+      /** one lit side, its back edge at z 0 and its face towards +z. apart = how far the parts are pulled from each other */
+      #addSide(group, apart, isShown) {
+            const spec = this.#spec, build = this.#build, colours = {body: spec.bodyColour ?? "#c3c8ce", mill: "#aeb4bb"};
+            const isFlex = !!build.sailtrack;
+            const reinforced = spec.frameDepth > 0;
+
+            if(isShown("box")) this.#addSweep(group, this.#profile(build.box), {colour: isFlex ? colours.mill : colours.body});
+            if(isShown("capping")) {
+                  //the angle comes off forwards, the flexface cover plate snaps on from outside
+                  this.#addSweep(group, this.#profile(build.capping), {colour: colours.body, z: isFlex ? 0 : apart, out: isFlex ? apart * 0.4 : 0});
+            }
+            if(isFlex && isShown("sailtrack")) this.#addSweep(group, this.#profile(build.sailtrack), {colour: "#8f98a3", z: apart * 0.55});
+
+            if(spec.hasFace && isShown("face")) {
+                  const cutX = this.#faceCutX;
+                  const material = this.#faceMaterial();
+                  if(isFlex) {
+                        //from the sailtrack out to the nose of the extrusion, round it and across the front
+                        const banner = [[[98, 13.2], [145.4, 2.5], [147, 3], [147.2, 5], [147.2, 60], [146.6, 60], [146.6, 5], [146.3, 3.6], [145.4, 3.1], [98, 13.8]]];
+                        this.#addSweep(group, banner, {material, cutX, z: apart * 0.75});
+                        this.#addSlab(group, {inset: 60, from: 146.6 + apart * 0.75, thickness: 0.6, material, cutX});
+                  } else {
+                        this.#addSlab(group, {inset: 5, from: build.faceAt + apart * 0.6, thickness: spec.faceThickness, material, cutX});
+                  }
+            }
+
+            const panelTop = reinforced && !isFlex ? build.lip + ModalLightbox3D.#PANEL_MM : build.lip;
+            const panelZ = spec.sides === 2 || !apart ? -apart * 0.5 : -apart;
+            if(spec.isLit && isShown("panel")) {
+                  //cut 2 mm in from each edge, or 45 mm when it sits on the reinforcing frame
+                  this.#addSlab(group, {inset: reinforced ? 45 : build.wall, from: panelTop - ModalLightbox3D.#PANEL_MM + panelZ, thickness: ModalLightbox3D.#PANEL_MM, colour: "#f2f3f5"});
+            }
+            if(spec.isLit && isShown("leds")) this.#addLeds(group, panelTop + panelZ);
+
+            if(spec.supports?.count > 0 && isShown("supports")) {
+                  const {size, wall} = ModalLightbox3D.#SUPPORT;
+                  this.#spread(spec.supports).forEach(at => {
+                        this.#addTube(group, {vertical: spec.supports.vertical, at, inset: build.support.inset, z: build.support.depth, width: size, depth: size, wall, colour: colours.mill});
+                  });
+            }
+            if(this.#hasGussets && isShown("gussets")) this.#addGussets(group);
+      }
+
+      /** centres of evenly spaced members, from the middle of the box */
+      #spread({count, vertical}) {
+            const {size} = this.#span(vertical);
+            return Array.from({length: count}, (_, i) => size * (i + 1) / (count + 1) - size / 2);
+      }
+
+      /** the RHS frame between the two sides, 2.5 mm in from the outside so it fits inside the lips */
+      #addFrame() {
+            const {frameDepth: depth, frameWidth: width, frameWall: wall, frameMembers} = this.#spec;
+            const half = depth / 2, inset = this.#build.wall + 0.5, colour = "#9ba3ad";
+            const profile = [
+                  [[-half, inset], [half, inset], [half, inset + width], [-half, inset + width]],
+                  [[-half + wall, inset + wall], [half - wall, inset + wall], [half - wall, inset + width - wall], [-half + wall, inset + width - wall]]
+            ];
+            this.#addSweep(this.#model, profile, {colour});
+            if(frameMembers?.count > 0) {
+                  this.#spread(frameMembers).forEach(at => {
+                        this.#addTube(this.#model, {vertical: frameMembers.vertical, at, inset: inset + width, z: -half, width, depth, wall, colour});
+                  });
+            }
+      }
+
+      /** gussets hook into the extrusion's channel and brace its wall off the ends of the frame's inner members */
+      #addGussets(group) {
+            const {width, height, frameMembers} = this.#spec;
+            if(!(frameMembers?.count > 0)) return;
+            const outline = this.#profile("gusset"), half = ModalLightbox3D.#GUSSET_MM / 2;
+            const builder = this.#newBuilder();
+            this.#spread(frameMembers).forEach(at => {
+                  [1, -1].forEach(end => {
+                        const place = frameMembers.vertical
+                              ? ([d, u], t) => [at + (t ? half : -half), end * (height / 2 - u), d]
+                              : ([d, u], t) => [end * (width / 2 - u), at + (t ? half : -half), d];
+                        if(frameMembers.vertical ? at + half > this.#cutX : end > 0 && this.#cutX < Infinity) return;
+                        this.#addPrism(builder, outline, place, {caps: true});
+                  });
+            });
+            this.#addMesh(group, builder, {colour: "#7f8a97"});
+      }
+
+      #addLeds(group, z) {
+            const THREE = this.#THREE, {width, height, depth, rows, columns, light} = this.#spec, led = ModalLightbox3D.#LED;
+            //same places as the drawing: from half a depth in, evenly spread; a single row or column sits in the middle
+            const spread = (count, size, inset) => Array.from({length: count}, (_, i) => count === 1 ? 0 : inset + i * (size - 2 * inset) / (count - 1) - size / 2);
+            const places = [];
+            spread(columns, width, (depth + led.width) / 2).filter(x => x + led.width / 2 < this.#cutX).forEach(x => {
+                  spread(rows, height, depth / 2).forEach(y => places.push([x, y]));
+            });
+            if(!places.length) return;
+            const matrix = new THREE.Matrix4();
+            const addAll = (geometry, material, offsets) => {
+                  const mesh = new THREE.InstancedMesh(geometry, material, places.length * offsets.length);
+                  places.forEach(([x, y], i) => offsets.forEach((offset, k) => mesh.setMatrixAt(i * offsets.length + k, matrix.makeTranslation(x + offset, y, 0))));
+                  mesh.computeBoundingSphere();
+                  group.add(mesh);
+            };
+            addAll(new THREE.BoxGeometry(led.width, led.height, led.depth).translate(0, 0, z + led.depth / 2), new THREE.MeshStandardMaterial({color: "#f7f7f2", roughness: 0.6}), [0]);
+            const isOn = this.#view.lit;
+            light.stops.forEach((stop, i) => {
+                  //RGB: each module shows its three colours
+                  const offsets = light.stops.length === 1 ? [-22, 0, 22] : [(i - 1) * 22];
+                  addAll(new THREE.CylinderGeometry(5, 5, 2.5, 16).rotateX(Math.PI / 2).translate(0, 0, z + led.depth + 1),
+                        new THREE.MeshStandardMaterial({color: stop, emissive: isOn ? stop : "#000000", emissiveIntensity: 1}), offsets);
+            });
+      }
+
+      #faceMaterial() {
+            const THREE = this.#THREE, {isLit, light} = this.#spec, isOn = isLit && this.#view.lit;
+            const material = new THREE.MeshStandardMaterial({color: "#f1f2f4", roughness: 0.35, side: THREE.DoubleSide});
+            if(!isOn) return material;
+            material.color.set("#3a3a3a");//the light coming through does the rest
+            material.emissive.set(light.stops.length === 1 ? light.stops[0] : "#ffffff");
+            material.emissiveIntensity = 0.85;
+            if(light.stops.length > 1) {
+                  const canvas = document.createElement("canvas");
+                  canvas.width = 256;
+                  canvas.height = 1;
+                  const ctx = canvas.getContext("2d"), gradient = ctx.createLinearGradient(0, 0, 256, 0);
+                  light.stops.forEach((stop, i) => gradient.addColorStop(i / (light.stops.length - 1), stop));
+                  ctx.fillStyle = gradient;
+                  ctx.fillRect(0, 0, 256, 1);
+                  material.emissiveMap = new THREE.CanvasTexture(canvas);
+                  material.emissiveMap.colorSpace = THREE.SRGBColorSpace;
+            }
+            return material;
+      }
+
+      #addMeasures() {
+            const THREE = this.#THREE, {width, height} = this.#spec;
+            const bounds = new THREE.Box3().setFromObject(this.#model);
+            if(bounds.isEmpty()) return;
+            const back = this.#spec.sides === 2 ? -this.#totalDepth / 2 : 0, front = back + this.#totalDepth;
+            const size = Math.max(width, height), offset = size * 0.05 + 40;
+            const f = (value) => roundNumber(value, 1) + " mm";
+            const v = (x, y, z) => new THREE.Vector3(x, y, z);
+            const add = (a, b, direction, labelText) => svg3dViewerAddDraftDimension({
+                  THREE, group: this.#measures, a, b, offsetDir: direction, offset, extOver: size * 0.012, arrowSize: size * 0.018, labelText, labelPx: 18, labelScale: 3,
+                  worldTextSize: size * 0.1, labelBgColor: "#101012", labelTextColor: "#e2e5ea", labelBorderColor: "#5c6470", color: 0xaeb9c8
+            });
+            const frontZ = this.#view.explode > 0 ? bounds.max.z : front;
+            //cut away, there is no right-hand end to measure to
+            if(!(this.#view.cut > 0)) add(v(-width / 2, -height / 2, frontZ), v(width / 2, -height / 2, frontZ), v(0, -1, 0), f(width));
+            add(v(-width / 2, -height / 2, frontZ), v(-width / 2, height / 2, frontZ), v(-1, 0, 0), f(height));
+            //pulled apart, the depth between the parts means nothing
+            if(!(this.#view.explode > 0)) add(v(-width / 2, height / 2, back), v(-width / 2, height / 2, front), v(0, 1, 0), f(this.#totalDepth));
+      }
+
+      // ----- geometry -----
+
+      /** outlines of a profile: the outside first, then any hollows */
+      #profile(name) {
+            return this.#profileCache[name] ??= ModalLightbox3D.#PROFILES[name].split("M").filter(Boolean).map(outline => {
+                  const points = [];
+                  for(const [, type, numbers] of ("L" + outline).matchAll(/([LC])([^LCZ]*)/g)) {
+                        const n = numbers.trim().split(/\s+/).map(Number);
+                        if(type === "L") {
+                              points.push([n[0], n[1]]);
+                              continue;
+                        }
+                        const [x0, y0] = points[points.length - 1], steps = 5;
+                        for(let i = 1; i <= steps; i++) {
+                              const t = i / steps, s = 1 - t, a = s * s * s, b = 3 * s * s * t, c = 3 * s * t * t, d = t * t * t;
+                              points.push([a * x0 + b * n[0] + c * n[2] + d * n[4], a * y0 + b * n[1] + c * n[3] + d * n[5]]);
+                        }
+                  }
+                  //repeated points (and the closing one) would break the end caps
+                  return points.filter((p, i) => {
+                        const next = points[(i + 1) % points.length];
+                        return Math.hypot(p[0] - next[0], p[1] - next[1]) > 0.001;
+                  });
+            });
+      }
+
+      #newBuilder() {return {walls: [], cuts: []};}
+
+      /**
+       * a profile run from place(point, 0) to place(point, 1)
+       * @param {{caps?: boolean, cutEnd?: boolean}} options caps: close both ends; cutEnd: the far end is where the box is cut away
+       */
+      #addPrism(builder, outlines, place, {caps = false, cutEnd = false} = {}) {
+            for(const outline of outlines) {
+                  outline.forEach((point, i) => {
+                        const next = outline[(i + 1) % outline.length];
+                        const a = place(point, 0), b = place(next, 0), c = place(next, 1), d = place(point, 1);
+                        builder.walls.push(...a, ...b, ...c, ...a, ...c, ...d);
+                  });
+            }
+            if(!caps && !cutEnd) return;
+            const Vector2 = this.#THREE.Vector2, toVectors = (outline) => outline.map(([x, y]) => new Vector2(x, y));
+            const triangles = this.#THREE.ShapeUtils.triangulateShape(toVectors(outlines[0]), outlines.slice(1).map(toVectors));
+            const points = outlines.flat();
+            triangles.forEach(triangle => {
+                  if(caps) builder.walls.push(...triangle.flatMap(i => place(points[i], 0)));
+                  (cutEnd ? builder.cuts : builder.walls).push(...triangle.flatMap(i => place(points[i], 1)));
+            });
+      }
+
+      #addMesh(group, {walls, cuts}, {colour = "#ffffff", material = null}) {
+            const THREE = this.#THREE;
+            const add = (positions, meshMaterial) => {
+                  if(!positions.length) return;
+                  const geometry = new THREE.BufferGeometry();
+                  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+                  geometry.computeVertexNormals();
+                  if(meshMaterial.emissiveMap) {
+                        //across the box
+                        const uv = [];
+                        for(let i = 0; i < positions.length; i += 3) uv.push(positions[i] / this.#spec.width + 0.5, 0.5);
+                        geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+                  }
+                  group.add(new THREE.Mesh(geometry, meshMaterial));
+            };
+            add(walls, material ?? new THREE.MeshStandardMaterial({color: colour, roughness: 0.5, metalness: 0.15, side: THREE.DoubleSide}));
+            add(cuts, new THREE.MeshBasicMaterial({color: "#f08a3c", side: THREE.DoubleSide}));
+      }
+
+      /** a profile round all four sides, mitred. z / out move it forwards / away from the box */
+      #addSweep(group, outlines, {colour, material, z = 0, out = 0, cutX = this.#cutX}) {
+            const x = this.#spec.width / 2 + out, y = this.#spec.height / 2 + out, isCut = cutX < Infinity;
+            const builder = this.#newBuilder();
+            [1, -1].forEach(end => {
+                  this.#addPrism(builder, outlines, ([d, u], t) => [t ? Math.min(x - u, cutX) : -x + u, end * (y - u), d + z], {cutEnd: isCut});
+                  if(end > 0 && isCut) return;//the right-hand side is cut away
+                  this.#addPrism(builder, outlines, ([d, u], t) => [end * (x - u), (t ? 1 : -1) * (y - u), d + z]);
+            });
+            this.#addMesh(group, builder, {colour, material});
+      }
+
+      /** a sheet the size of the box less inset on each edge */
+      #addSlab(group, {inset, from, thickness, colour, material, cutX = this.#cutX}) {
+            const x = this.#spec.width / 2 - inset, y = this.#spec.height / 2 - inset, right = Math.min(x, cutX);
+            if(!(right > -x) || !(y > 0)) return;
+            const builder = this.#newBuilder();
+            const outline = [[[from, -y], [from + thickness, -y], [from + thickness, y], [from, y]]];
+            this.#addPrism(builder, outline, ([d, across], t) => [t ? right : -x, across, d], {caps: right === x, cutEnd: right < x});
+            this.#addMesh(group, builder, {colour, material});
+      }
+
+      /** a straight RHS from edge to edge (less inset at each end), centred on `at`, its back at z */
+      #addTube(group, {vertical, at, inset, z, width, depth, wall, colour}) {
+            const half = width / 2, end = this.#span(vertical).length / 2 - inset, cutX = this.#cutX;
+            if(!(end > 0) || (vertical && at + half > cutX)) return;
+            const outlines = [
+                  [[z, -half], [z + depth, -half], [z + depth, half], [z, half]],
+                  [[z + wall, -half + wall], [z + depth - wall, -half + wall], [z + depth - wall, half - wall], [z + wall, half - wall]]
+            ];
+            const builder = this.#newBuilder();
+            if(vertical) this.#addPrism(builder, outlines, ([d, across], t) => [at + across, t ? end : -end, d], {caps: true});
+            else this.#addPrism(builder, outlines, ([d, across], t) => [t ? Math.min(end, cutX) : -end, at + across, d], {caps: cutX >= end, cutEnd: cutX < end});
+            this.#addMesh(group, builder, {colour});
+      }
+}

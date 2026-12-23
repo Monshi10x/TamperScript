@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.751
+// @version      10.752
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -145,6 +145,7 @@
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalVinylJoins.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalSVG.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalSVG3DViewer.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalLightbox3D.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Nesting/NestGeometry.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Nesting/NestEngineClient.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Nesting/NestSheetPicker.js

@@ -15,6 +15,9 @@ class LEDBoxPreview {
         "RGB": {stops: ["#e5383b", "#2fa84f", "#2f62e0"], ink: "#ffffff", summary: "RGB (Colour Changing) LED Lighting"}
     };
 
+    /** Lucide "box" (ISC) */
+    static #ICON_3D = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
+
     static #START_YAW = 0.5;
     static #START_PITCH = 0.29;
 
@@ -26,6 +29,7 @@ class LEDBoxPreview {
     #drag = null;
     #frame = 0;
     #viewButtons;
+    #button3D;
     /** null = nothing valid to draw */
     #box = null;
 
@@ -39,7 +43,10 @@ class LEDBoxPreview {
                     <button class="ld-smallbtn" type="button" data-view="rear" aria-pressed="false">Rear</button>
                 </div>
             </div>
-            <div class="ld-resultcanvas"></div>`);
+            <div class="ld-resultcanvas"></div>
+            <button class="ld-smallbtn ld-3dbtn" type="button" disabled>${LEDBoxPreview.#ICON_3D}3D viewer</button>`);
+        this.#button3D = parentContainer.querySelector(".ld-3dbtn");
+        this.#button3D.addEventListener("click", () => {if(this.#box) new ModalLightbox3D(this.#box);});
         this.#viewButtons = parentContainer.querySelectorAll("[data-view]");
         this.#viewButtons.forEach(button => button.addEventListener("click", () => this.showView(button.dataset.view)));
 
@@ -70,10 +77,13 @@ class LEDBoxPreview {
     /**
      * @param {null|{width: number, height: number, depth: number, sides: number, light: {stops: string[], ink: string}, frameDepth?: number,
      *   bodyColour?: string, faceLabel?: string, hasFace?: boolean}} box sizes in mm. depth is per side; light = one of LIGHT (or any
-     *   face colour); frameDepth = a frame between the two sides; bodyColour = #rrggbb; hasFace: false draws the box open
+     *   face colour); frameDepth = a frame between the two sides; bodyColour = #rrggbb; hasFace: false draws the box open.
+     *   For the 3D viewer only (see ModalLightbox3D): extrusion ("acrylic" / "flexface" / "plain"), isLit, rows, columns, faceThickness,
+     *   supports and frameMembers ({count, vertical}), frameMaterial, frameWidth, frameWall
      */
     setBox(box) {
         this.#box = box && {frameDepth: 0, bodyColour: null, faceLabel: "Illuminated face", hasFace: true, ...box};
+        this.#button3D.disabled = !this.#box;
         this.#requestDraw();
     }
 
@@ -344,7 +354,7 @@ class MenuCard {
         sync();
     }
 
-    /** Restyles a Production / Install / Artwork section (SubMenu). Its own minimise and pop-out buttons are kept. */
+    /** Restyles a Production / Install / Artwork section (SubMenu). Its minimise button is kept; its pop-out button is taken off. */
     static styleSubMenu(subMenu, title, icon) {
         const card = subMenu.container.container, head = subMenu.container.headingContainer;
         card.classList.add("mc-card");
@@ -353,9 +363,9 @@ class MenuCard {
         //the shown heading only: headerName also names the created part
         subMenu.header.textContent = title;
         head.querySelectorAll("button").forEach(button => {
-            const isArrow = button.id === "minimizeBtn";
-            button.classList.add("mc-iconbtn", isArrow ? "mc-arrow" : "mc-popout");
-            button.title = isArrow ? "Collapse or expand" : "Open in its own window";
+            if(button.id !== "minimizeBtn") return button.remove();
+            button.classList.add("mc-iconbtn", "mc-arrow");
+            button.title = "Collapse or expand";
         });
         MenuCard.addIncludeSwitch(card, subMenu.requiredField, {onInclude: () => subMenu.Maximize()});
     }
@@ -583,14 +593,16 @@ class LEDMenu extends LHSMenuWindow {
         //the drawing only needs the box; the totals need every field
         const boxIsValid = [f.boxWidth, f.boxHeight, f.depthPerSide].every(field => field.checkValidity());
         const depth = parseFloat(f.depthPerSide.value), sides = parseInt(f.numberOfSides.value) || 1;
-        this.#preview.setBox(boxIsValid ? {width: parseFloat(f.boxWidth.value), height: parseFloat(f.boxHeight.value), depth, sides, light} : null);
+        const result = this.#calculate();
+        //150 mm per side is the depth of our acrylic extrusion
+        const construction = {extrusion: depth === 150 ? "acrylic" : "plain", rows: Math.max(0, result?.rows ?? 0), columns: Math.max(0, result?.columns ?? 0)};
+        this.#preview.setBox(boxIsValid ? {width: parseFloat(f.boxWidth.value), height: parseFloat(f.boxHeight.value), depth, sides, light, ...construction} : null);
 
         const setOutput = (name, text) => {this.#page.querySelector(`[data-out="${name}"]`).textContent = text;};
         setOutput("faces", sides + (sides === 1 ? " face" : " faces"));
         setOutput("depth", boxIsValid ? depth + " mm per side" : "—");
         setOutput("totalDepth", boxIsValid ? roundNumber(depth * sides, 2) + " mm" : "—");
 
-        const result = this.#calculate();
         setOutput("leds", result ? result.totalLEDs : "—");
         setOutput("amps", result ? roundNumber(result.totalAmp, 2) + " A @ " + f.loading.value + "% loading" : "—");
         setOutput("transformer", !result ? "—" : result.transformerName ? "(x" + result.transformerQty + ") " + result.transformerName : "None match this voltage / dimming");

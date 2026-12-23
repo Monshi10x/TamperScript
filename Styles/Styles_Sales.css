@@ -1096,8 +1096,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-darkmenu .ld-form { display: grid; gap: 12px; align-content: start; min-width: 0; }
 .ts-darkmenu .ld-section { display: grid; gap: 12px; padding: 0 14px 14px; }
 
-/* card headings (MenuCard): icon, title, Included switch, pop-out, collapse arrow. The icon and switch are only for the dark menus,
-   so a section that is popped out keeps its normal look and its own Required tick box. */
+/* card headings (MenuCard): icon, title, Included switch, collapse arrow. The icon and switch are only for the dark menus. */
 .mc-icon, .mc-switch { display: none; }
 .ts-darkmenu .mc-source { display: none !important; }
 .ts-darkmenu .mc-head { display: flex; align-items: center; gap: 8px; min-width: 0; height: auto !important; min-height: 52px; }
@@ -1166,6 +1165,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-darkmenu .ld-smallbtn { min-height: 31px; margin: 0; font: inherit; font-size: 12px; font-weight: 600; padding: 5px 8px; background: var(--ld-field); border: 1px solid var(--ld-control); border-radius: 7px; color: #fff; box-shadow: var(--ld-shadow); cursor: pointer; }
 .ts-darkmenu .ld-smallbtn:hover { background: var(--ld-hover); }
 .ts-darkmenu .ld-smallbtn[aria-pressed="true"] { background: #254777; border-color: #6799de; }
+.ts-darkmenu .ld-3dbtn { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 38px; font-size: 13px; }
+.ts-darkmenu .ld-3dbtn:disabled { opacity: .45; cursor: not-allowed; }
 .ts-darkmenu .ld-resultcanvas { position: relative; background: #101012; min-height: 315px; flex: 1; overflow: hidden; border: 1px solid var(--ld-edge); border-radius: 8px; }
 .ts-darkmenu .ld-iso { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .ts-darkmenu .ld-iso:active { cursor: grabbing; }
@@ -1201,12 +1202,12 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
       /* minimised: the title gets its own line, above the switch and arrow */
       .ts-darkmenu .mc-head { flex-wrap: wrap; gap: 6px; padding-top: 9px; padding-bottom: 9px; }
       .ts-darkmenu .mc-head > h3 { flex-basis: 100%; }
-      .ts-darkmenu .mc-icon, .ts-darkmenu .mc-switch > span, .ts-darkmenu .mc-head > .mc-popout { display: none !important; }
+      .ts-darkmenu .mc-icon, .ts-darkmenu .mc-switch > span { display: none !important; }
 }
 
 /* ----- Lightbox menu: the standard *_Infield fields, restyled in place (label above a dark box, as in the LED menu).
    Hence !important over their inline styles, and :has() to tell the field types apart. Inline display is what hides fields, so it's
-   never overridden while it is "none". Production / Install / Artwork look normal when popped out (they leave .ts-lightboxmenu). ----- */
+   never overridden while it is "none". ----- */
 .ts-lightboxmenu .lb-page { container-type: inline-size; background-color: var(--ld-background) !important; cursor: default !important; padding: 18px !important; scrollbar-width: thin; scrollbar-color: #4a4a4f transparent; }
 .ts-lightboxmenu .lb-page:not([style*="display: none"]) { display: flex !important; flex-wrap: wrap; gap: 14px; align-items: flex-start; align-content: flex-start; }
 .ts-lightboxmenu .lb-page > .ld-pageheader { flex: 0 0 100%; }
