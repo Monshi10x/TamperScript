@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.721
+// @version      10.769
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -85,6 +85,7 @@
 // @require      https://unpkg.com/panzoom@9.4.0/dist/panzoom.min.js
 // @require      https://cdn.jsdelivr.net/npm/svg-path-commander/dist/svg-path-commander.js
 // @require      https://cdn.jsdelivr.net/npm/polygon-clipping@0.15.7/dist/polygon-clipping.umd.min.js
+// @require      https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js
 // @require      https://cdn.jsdelivr.net/npm/path-data-polyfill@1.0.6/path-data-polyfill.min.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Charts\Chart.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Loaders\Loader.js
@@ -92,6 +93,7 @@
 // @require      file://C:\Users\monsh\Documents\TamperScript\UI\UI.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\UI\UIContainerType3.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\UI\TDropdown.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\UI\TCardPicker.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\UI\TNode.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\UI\Toast.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\UI\VersionBadge.js
@@ -146,6 +148,8 @@
 // @require      file://C:\Users\monsh\Documents\TamperScript\Modal\ModalVinylJoins.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Modal\ModalSVG.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Modal\ModalSVG3DViewer.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\Modal\LEDWiringPlan.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\Modal\ModalLightbox3D.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Nesting\NestGeometry.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Nesting\NestEngineClient.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Nesting\NestSheetPicker.js

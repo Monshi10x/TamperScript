@@ -96,6 +96,9 @@ class MenuPanelSigns extends LHSMenuWindow {
 		};
 	}
 
+	/** the Magnetic Whiteboard template picture (magnetic ACM with magnets and marker writing), inline so it needs no resource */
+	static #magneticWhiteboardSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200" width="300" height="200"><defs><linearGradient id="face" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.55" stop-color="#F3F5F7"/><stop offset="1" stop-color="#E3E7EB"/></linearGradient><linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9CED3"/><stop offset="0.45" stop-color="#8E959C"/><stop offset="0.55" stop-color="#2E3236"/><stop offset="1" stop-color="#9AA1A8"/></linearGradient><linearGradient id="sideEdge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#B9BFC5"/><stop offset="0.5" stop-color="#3A3F44"/><stop offset="1" stop-color="#8E959C"/></linearGradient><radialGradient id="magRed" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#FF8A80"/><stop offset="0.6" stop-color="#E53935"/><stop offset="1" stop-color="#9E1C1A"/></radialGradient><radialGradient id="magBlue" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#90CAF9"/><stop offset="0.6" stop-color="#1E88E5"/><stop offset="1" stop-color="#0D47A1"/></radialGradient><radialGradient id="magYellow" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#FFF59D"/><stop offset="0.6" stop-color="#FBC02D"/><stop offset="1" stop-color="#C17900"/></radialGradient><filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="1.5" dy="2.5" stdDeviation="1.6" flood-color="#000" flood-opacity="0.35"/></filter></defs><rect width="300" height="200" fill="#DDE3EA"/><g filter="url(#shadow)"><polygon points="30,24 266,14 280,170 22,182" fill="url(#face)" stroke="#AEB4BA" stroke-width="1"/><polygon points="22,182 280,170 280,177 22,189" fill="url(#edge)"/><polygon points="266,14 272,16 286,172 280,170" fill="url(#sideEdge)"/><polygon points="280,170 286,172 286,179 280,177" fill="#5B6167"/></g><polygon points="40,30 120,27 70,176 28,177" fill="#FFFFFF" opacity="0.45"/><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M52 52 H74 M63 52 V74" stroke="#1565C0" stroke-width="3.2"/><path d="M86 64 c-6 0 -7 10 0 10 c6 0 7 -10 0 -10 z" stroke="#1565C0" stroke-width="3"/><path d="M112 50 V74 M112 74 c-10 1 -10 -12 0 -10" stroke="#1565C0" stroke-width="3"/><path d="M128 64 c-6 0 -7 10 0 10 c6 0 7 -10 0 -10 z" stroke="#1565C0" stroke-width="3"/><path d="M56 92 l4 5 l8 -10" stroke="#2E7D32" stroke-width="3"/><path d="M76 92 c10 -4 18 4 28 0 s18 -4 28 0 s14 3 22 -1" stroke="#263238" stroke-width="2.6"/><path d="M56 114 l4 5 l8 -10" stroke="#2E7D32" stroke-width="3"/><path d="M76 114 c8 -5 16 5 26 0 s16 -4 24 1" stroke="#263238" stroke-width="2.6"/><path d="M56 134 h12 v-0" stroke="#263238" stroke-width="2.6"/><path d="M76 135 c9 -5 15 4 24 0 s14 -4 22 0 s12 3 18 -2" stroke="#263238" stroke-width="2.6"/><path d="M150 140 c10 -14 18 12 28 -2 s16 12 26 -2 s14 10 22 -4" stroke="#D32F2F" stroke-width="3"/><ellipse cx="200" cy="96" rx="34" ry="17" transform="rotate(-6 200 96)" stroke="#D32F2F" stroke-width="2.6"/><path d="M180 98 c5 -6 9 4 14 -2 s9 5 14 -1 s7 4 11 -1" stroke="#263238" stroke-width="2.4"/><path d="M150 118 C160 112 166 108 172 104 M164 102 l9 1 l-4 8" stroke="#D32F2F" stroke-width="2.6"/></g><g transform="rotate(-28 210 160)" filter="url(#shadow)"><rect x="176" y="153" width="58" height="13" rx="3" fill="#ECEFF1" stroke="#90A4AE" stroke-width="1"/><rect x="176" y="153" width="14" height="13" rx="2" fill="#1565C0"/><polygon points="234,155 244,158 244,161 234,164" fill="#37474F"/><polygon points="244,158 250,159.5 244,161" fill="#1565C0"/></g><g filter="url(#shadow)"><circle cx="238" cy="44" r="13" fill="url(#magRed)"/><circle cx="238" cy="44" r="13" fill="none" stroke="#7F1513" stroke-width="1"/><circle cx="44" cy="160" r="11" fill="url(#magBlue)"/><circle cx="44" cy="160" r="11" fill="none" stroke="#0B3A80" stroke-width="1"/><polygon points="196,38 226,40 224,66 194,64" fill="#FFF59D" stroke="#E0C542" stroke-width="0.8"/><path d="M200 50 h18 M200 56 h14" stroke="#8D6E00" stroke-width="1.6" stroke-linecap="round"/><circle cx="211" cy="40" r="7.5" fill="url(#magYellow)"/></g><g transform="translate(246 96) rotate(18)"><g filter="url(#shadow)"><path d="M-14 -16 V6 a14 14 0 0 0 28 0 V-16 h-8 V6 a6 6 0 0 1 -12 0 V-16 z" fill="#E53935" stroke="#8E1B19" stroke-width="1"/><rect x="-14" y="-24" width="8" height="8" fill="#ECEFF1" stroke="#78909C" stroke-width="0.8"/><rect x="6" y="-24" width="8" height="8" fill="#ECEFF1" stroke="#78909C" stroke-width="0.8"/></g><g fill="none" stroke="#546E7A" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="2 3"><path d="M-10 -26 C-10 -38 10 -38 10 -26"/><path d="M-10 -27 C-12 -46 12 -46 10 -27"/></g></g></svg>`;
+
 	quickTemplates = [
 		["ACM", "https://d2ngzhadqk6uhe.cloudfront.net/deanssign/images/product/Deans-Aluminum-Composite-Board.jpg"],
 		["Aluminium", "https://github.com/Monshi10x/TamperScript/raw/main/Images/AluminiumPanelWithPrint.png"],
@@ -103,7 +106,8 @@ class MenuPanelSigns extends LHSMenuWindow {
 		["Clear Acrylic", "https://m.media-amazon.com/images/I/71hK5AoWC-L._AC_UF894,1000_QL80_.jpg"],
 		["Foam PVC", "https://5.imimg.com/data5/RN/UM/MY-14219350/white-pvc-foam-sheet-500x500.jpg"],
 		["Signwhite", "https://img.archiexpo.com/images_ae/photo-g/158002-12419012.jpg"],
-		["Corflute", GM_getResourceURL("Image_Corflute")],
+		["Corflute (Direct Print)", GM_getResourceURL("Image_Corflute")],
+		["Magnetic Whiteboard", "data:image/svg+xml;charset=utf-8," + encodeURIComponent(MenuPanelSigns.#magneticWhiteboardSvg)],
 		["Wall Graphics", "https://cdn.gorilladash.com/images/media/6161323/signarama-australia-img-3113-thumbnail-638306a183cd0.jpg"]
 	];
 
@@ -123,11 +127,15 @@ class MenuPanelSigns extends LHSMenuWindow {
 			ToggleClosed */
 			let toggleClosedBtn = createButton("Close All", "width:20%;height:40px;margin:0px;", () => {this.#toggleAllClosed();}, this.page1);
 
-			this.#addQuickTemplateBtn = createDropdown_Infield_Icons_Search("Add Quick Template Product", 0, "width:40%;height:35px;margin:0px;box-sizing:border-box;", 150, false,
-				this.quickTemplates,
-				() => {this.#addQuickTemplate();},
-				this.page1, false
-			);
+			//picture cards in 2+ columns (TCardPicker); picking one adds that template
+			this.#addQuickTemplateBtn = new TCardPicker({
+				label: "Add Quick Template Product",
+				options: this.quickTemplates,
+				//40px like the old field (its 40px min-height won over height:35px) and the Open All / Close All buttons
+				style: "width:40%;height:40px;margin:0px;",
+				parent: this.page1,
+				onChange: () => {this.#addQuickTemplate();}
+			});
 
 			this.#viewMode = createDropdown_Infield('View Mode', 1, "width:calc(20% - 42px);height:35px;margin:0px;box-sizing:border-box;", [createDropdownOption("Per Type", "Per Type"), createDropdownOption("Per Product", "Per Product"), createDropdownOption("Per Type2", "Per Type2")], () => {this.#updateViewMode();}, this.page1);
 
@@ -135,8 +143,12 @@ class MenuPanelSigns extends LHSMenuWindow {
 			settingsButton.innerHTML = "&#9881";
 		});
 
-		this.#createProductBtn = createButton("Create Product   " + "\u25BA", "width:100%;margin:0px;", () => {this.CreateProduct(this);});
+		this.#createProductBtn = createButton("Create Product   " + "\u25BA", "width:50%;margin:0px;", () => {this.CreateProduct(this);});
 		this.footer.appendChild(this.#createProductBtn);
+		//drag over an existing quote product: the parts go into it instead of a new product
+		let populateProductBtn = createButton("Drag and Drop over Product to Populate", "width:50%;margin:0px;cursor:grab;", () => { }, null);
+		ProductDropTarget.makeDraggable(populateProductBtn, (productNo) => this.PopulateProduct(productNo));
+		this.footer.appendChild(populateProductBtn);
 	}
 
 	getSerializationMenuType() {
@@ -356,7 +368,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 		let artwork = null;
 		let install = null;
 
-		switch(this.#addQuickTemplateBtn[1].value) {
+		switch(this.#addQuickTemplateBtn.value) {
 			case "ACM":
 				productDetails = this.#add(ProductDetails, this.page1, [], {
 					UPDATES_PAUSED: true,
@@ -599,7 +611,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 				artwork.artworkItem.artworkTime = 60;
 				install = this.#add(InstallSubscribable, this.page1, [Sheet]);
 				break;
-			case "Corflute":
+			case "Corflute (Direct Print)":
 				productDetails = this.#add(ProductDetails, this.page1, [], {
 					UPDATES_PAUSED: true,
 					propertiesToAssign: {
@@ -626,18 +638,63 @@ class MenuPanelSigns extends LHSMenuWindow {
 					}, itemUpdateOnCompletion: true
 				});
 
-				vinyl = this.#add(Vinyl, this.page1, [Sheet], {
+				//printed straight onto the corflute (no vinyl, laminate, trimming or mounting)
+				this.#add(DirectPrint, this.page1, [Sheet]);
+				artwork = this.#add(ArtworkSubscribable, this.page1, [Size]);
+				artwork.artworkItem.artworkTime = 60;
+				install = this.#add(InstallSubscribable, this.page1, [Sheet]);
+				break;
+			case "Magnetic Whiteboard": {
+				//part names come from Corebridge's list, so find them by name (a Toast says if one isn't there)
+				const magneticSheet = MenuPanelSigns.#findMagneticAcmSheet();
+				const dryEraseLaminate = MenuPanelSigns.#findDryEraseLaminate();
+				const sheetSize = magneticSheet ? MenuPanelSigns.#sheetSizeOf(magneticSheet) : null;
+
+				productDetails = this.#add(ProductDetails, this.page1, [], {
+					UPDATES_PAUSED: true,
 					propertiesToAssign: {
-						bleedDropdown: "Corflutes"
-					},
+						productLocation: "",
+						productName: "Magnetic Whiteboard",
+						description: "Magnetic ACM Whiteboard with Digitally Printed Vinyl and Dry Erase Laminate"
+					}, itemUpdateOnCompletion: true
 				});
-				laminate = this.#add(Laminate, this.page1, [Vinyl]);
+
+				size = this.#add(Size, this.page1, [], {
+					UPDATES_PAUSED: true,
+					propertiesToAssign: {
+						width: sheetSize ? sheetSize.width : 2440,
+						height: sheetSize ? sheetSize.height : 1220
+					}, itemUpdateOnCompletion: true
+				});
+
+				sheet = this.#add(Sheet, this.page1, [Size], {
+					UPDATES_PAUSED: true,
+					propertiesToAssign: magneticSheet ? {
+						material: magneticSheet.Name.split(" - (sqm) -")[0].trim(),
+						sheetSize: sheetSize.width + "x" + sheetSize.height,
+						//Charge Full Sheet stays off: the Sheet card flags it with a hazard icon for magnetic sheets, the user decides
+						sheetMaterial: magneticSheet.Name
+					} : {
+						//no magnetic ACM part found: white ACM, so the card still prices (the Toast says to pick the sheet)
+						material: "ACM",
+						sheetSize: "2440x1220",
+						sheetMaterial: ACMLookup["Standard White Gloss"]
+					}, itemUpdateOnCompletion: true
+				});
+
+				vinyl = this.#add(Vinyl, this.page1, [Sheet]);
+				laminate = this.#add(Laminate, this.page1, [Vinyl], dryEraseLaminate ? {
+					propertiesToAssign: {
+						material: dryEraseLaminate.Name
+					},
+				} : undefined);
 				handTrimming = this.#add(HandTrimming, this.page1, [Vinyl]);
 				printMounting = this.#add(PrintMounting, this.page1, [Sheet]);
 				artwork = this.#add(ArtworkSubscribable, this.page1, [Size]);
 				artwork.artworkItem.artworkTime = 60;
 				install = this.#add(InstallSubscribable, this.page1, [Sheet]);
 				break;
+			}
 			case "Wall Graphics":
 				productDetails = this.#add(ProductDetails, this.page1, [], {
 					UPDATES_PAUSED: true,
@@ -677,6 +734,34 @@ class MenuPanelSigns extends LHSMenuWindow {
 				break;
 		}
 		this.#updateViewMode();
+	}
+
+	/** the magnetic ACM sheet part (stocked first, then 2440x1220), or null with a Toast */
+	static #findMagneticAcmSheet() {
+		const parts = (predefinedParts_obj || []).filter(p => p.Name && p.Name.includes("- (sqm) -") && /magnet/i.test(p.Name));
+		const acm = parts.filter(p => p.Name.trim().toUpperCase().startsWith("ACM"));
+		const pool = acm.length ? acm : parts;
+		if(!pool.length) {
+			Toast.warn("Magnetic Whiteboard: no magnetic ACM sheet part found in Corebridge - pick the sheet on the Sheet card", 8000);
+			return null;
+		}
+		const score = (p) => (p.IsStocked ? 0 : 2) + (MenuPanelSigns.#sheetSizeOf(p).width === 2440 ? 0 : 1);
+		return pool.slice().sort((a, b) => score(a) - score(b))[0];
+	}
+
+	/** the whiteboard / dry erase laminate part (a "Laminate - " part first), or null with a Toast */
+	static #findDryEraseLaminate() {
+		const isDryErase = (p) => p.Name && /dry.?erase|whiteboard/i.test(p.Name);
+		const parts = (predefinedParts_obj || []).filter(isDryErase);
+		const found = parts.find(p => p.Name.includes("Laminate - ")) || parts.find(p => !p.Name.includes("- (sqm) -"));
+		if(!found) Toast.warn("Magnetic Whiteboard: no whiteboard dry erase laminate part found in Corebridge - pick it on the Laminate card", 8000);
+		return found || null;
+	}
+
+	/** a sheet part's size from its ParentSize ("2440mm x 1220mm"): {width, height} mm */
+	static #sheetSizeOf(part) {
+		const [width, height] = String(part.ParentSize || "").replaceAll("mm", "").replaceAll(" ", "").split("x").map(v => zeroIfNaNNullBlank(parseFloat(v)));
+		return {width, height};
 	}
 
 	#add(classType, container, subscribeTo = [], options = {
@@ -914,59 +999,101 @@ class MenuPanelSigns extends LHSMenuWindow {
 		}
 	}
 
-	async CreateProduct(parent) {
-		parent.minimize();
-
-		let pNo = 0;
-		let productNo = 0;
-		let partIndex = 0;
-		let productDescription = "";
-
+	/** the menu's product numbers, in order */
+	#menuProductNumbers() {
 		let uniqueProductNumbers = [];
 		for(let i = 0; i < this.#allMaterials.length; i++) {
 			let item = this.#allMaterials[i];
-			//make unique list of product numbers
 			if(!uniqueProductNumbers.includes(item.productNumber)) uniqueProductNumbers.push(item.productNumber);
 		}
-		uniqueProductNumbers.sort((a, b) => a - b);
+		return uniqueProductNumbers.sort((a, b) => a - b);
+	}
 
-		for(let i = 0; i < uniqueProductNumbers.length; i++) {
-			let currentProductNumber = uniqueProductNumbers[i];
+	/**
+	 * Adds one menu product's parts to quote product productNo after partIndex.
+	 * intoExisting: the quote product already exists, so its name and qty are kept (PRODUCT DETAILS isn't created).
+	 * @returns {Promise<{partIndex: number, description: string}>}
+	 */
+	async #createMenuProduct(menuProductNumber, productNo, partIndex, {intoExisting = false} = {}) {
+		let description = "";
+		partIndex = await this.createSerializedStatePart(productNo, partIndex, {
+			payload: {sourceProductNumber: menuProductNumber}
+		});
 
+		let hasVinyl = false;
+		for(let j = 0; j < this.#allMaterials.length; j++) {
+			let item = this.#allMaterials[j];
+			if(item.productNumber != menuProductNumber) continue;
+			if(item instanceof Vinyl) hasVinyl = true;
+		}
+
+		for(let j = 0; j < this.#allMaterials.length; j++) {
+			let item = this.#allMaterials[j];
+			if(item.productNumber != menuProductNumber) continue;
+			if(intoExisting && item instanceof ProductDetails) continue;
+
+			partIndex = await item.Create(productNo, partIndex);
+			let itemDescription = item.Description();
+			if(itemDescription && !hasVinyl) itemDescription = itemDescription.replace(" with Digitally Printed Vinyl", "");
+			if(itemDescription != "") description += itemDescription + "<br>";
+		}
+		return {partIndex, description};
+	}
+
+	async CreateProduct(parent) {
+		parent.minimize();
+
+		const menuProductNumbers = this.#menuProductNumbers();
+		for(let i = 0; i < menuProductNumbers.length; i++) {
 			await AddBlankProduct();
-			productNo = getNumProducts();
-			partIndex = 0;
-
-			partIndex = await this.createSerializedStatePart(productNo, partIndex, {
-				payload: { sourceProductNumber: currentProductNumber }
-			});
-
-			let hasVinyl = false;
-			for(let j = 0; j < this.#allMaterials.length; j++) {
-				let item = this.#allMaterials[j];
-				if(item.productNumber != currentProductNumber) continue;
-				if(item instanceof Vinyl) hasVinyl = true;
-			}
-
-			for(let j = 0; j < this.#allMaterials.length; j++) {
-				let item = this.#allMaterials[j];
-				if(item.productNumber != currentProductNumber) continue;
-
-				partIndex = await item.Create(productNo, partIndex);
-				let itemDescription = item.Description();
-				if(itemDescription && !hasVinyl) itemDescription = itemDescription.replace(" with Digitally Printed Vinyl", "");
-				if(itemDescription != "") productDescription += itemDescription + "<br>";
-			}
-
-			await setProductSummary(productNo, productDescription);
-			productDescription = "";
+			const productNo = getNumProducts();
+			const result = await this.#createMenuProduct(menuProductNumbers[i], productNo, 0);
+			await setProductSummary(productNo, result.description);
 		}
 
 		Toast.notify("done", 3000, {position: "top-right"});
 	}
 
+	/**
+	 * Drag and Drop over Product: every menu product's parts go into that quote product, after its own parts.
+	 * Its name and qty are kept, and the new wording is added after its existing wording.
+	 */
+	async PopulateProduct(productNo) {
+		const menuProductNumbers = this.#menuProductNumbers();
+		if(!menuProductNumbers.length) {
+			Toast.warn("Panel Signs has nothing to add - add a template or components first", 5000);
+			return;
+		}
+		this.minimize();
+
+		const productEl = document.querySelector(Field.Product(productNo));
+		const koProduct = productEl ? ko.contextFor(productEl)?.$data : null;
+		if(!koProduct) {
+			Toast.error("Product " + productNo + " wasn't found on the quote", 6000);
+			return;
+		}
+
+		let partIndex = getNumPartsInProduct(productNo);
+		let description = "";
+		for(let i = 0; i < menuProductNumbers.length; i++) {
+			const result = await this.#createMenuProduct(menuProductNumbers[i], productNo, partIndex, {intoExisting: true});
+			partIndex = result.partIndex;
+			description += result.description;
+		}
+
+		//add to the product's wording, never replace it
+		if(description) {
+			const existing = String(koProduct.ProductSummary?.() ?? "").trim();
+			await setProductSummary(productNo, existing ? existing + "<br>" + description : description);
+		}
+
+		Toast.notify("Added to product " + productNo, 3000, {position: "top-right"});
+	}
+
 	hide() {
 		super.hide();
+		//the template cards panel sits on <body>, so it doesn't hide with the menu
+		this.#addQuickTemplateBtn?.close();
 
 		if(this.#numProducts > 0) {
 			this.DeleteProductsAll();

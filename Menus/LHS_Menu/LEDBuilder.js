@@ -1,11 +1,394 @@
+/**
+ * Interactive 3D box drawing (LED and Lightbox menus): a dimensioned lightbox on a canvas. Drag to rotate, or jump to the
+ * front/rear view. Adds its own heading, Front/Rear buttons and canvas to the parent (styled by .ts-darkmenu).
+ * It only redraws when something changes (setBox, a drag, a view change or a resize).
+ */
+class LEDBoxPreview {
+    /** how each LED colour is drawn (swatch, legend and drawing); ink = the text colour on top of it; summary = its line in the product summary */
+    static LIGHT = {
+        "3000K": {stops: ["#ffe7a7"], ink: "#223649", summary: "3000K (Warm White) Bright LED Lighting"},
+        "6500K": {stops: ["#edf6ff"], ink: "#223649", summary: "6500K (Cool White) Bright LED Lighting"},
+        "10000K": {stops: ["#97d3ff"], ink: "#223649", summary: "10000K Bright LED Lighting"},
+        "Red": {stops: ["#e5383b"], ink: "#ffffff", summary: "Bright Red LED Lighting"},
+        "Green": {stops: ["#2fa84f"], ink: "#ffffff", summary: "Bright Green LED Lighting"},
+        "Blue": {stops: ["#2f62e0"], ink: "#ffffff", summary: "Bright Blue LED Lighting"},
+        "RGB": {stops: ["#e5383b", "#2fa84f", "#2f62e0"], ink: "#ffffff", summary: "RGB (Colour Changing) LED Lighting"}
+    };
+
+    /** Lucide "box" (ISC) */
+    static #ICON_3D = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
+
+    static #START_YAW = 0.5;
+    static #START_PITCH = 0.29;
+
+    #canvas;
+    #ctx;
+    #yaw = LEDBoxPreview.#START_YAW;
+    #pitch = LEDBoxPreview.#START_PITCH;
+    #view = "front";
+    #drag = null;
+    #frame = 0;
+    #viewButtons;
+    #button3D;
+    /** null = nothing valid to draw */
+    #box = null;
+
+    /** @param {HTMLElement} parentContainer */
+    constructor(parentContainer) {
+        parentContainer.insertAdjacentHTML("beforeend", `
+            <div class="ld-previewheading">
+                <div><h2>Box preview</h2><span class="ld-previewhint">Drag to rotate</span></div>
+                <div class="ld-viewbuttons">
+                    <button class="ld-smallbtn" type="button" data-view="front" aria-pressed="true">Front</button>
+                    <button class="ld-smallbtn" type="button" data-view="rear" aria-pressed="false">Rear</button>
+                </div>
+            </div>
+            <div class="ld-resultcanvas"></div>
+            <button class="ld-smallbtn ld-3dbtn" type="button" disabled>${LEDBoxPreview.#ICON_3D}3D viewer</button>`);
+        this.#button3D = parentContainer.querySelector(".ld-3dbtn");
+        this.#button3D.addEventListener("click", () => {if(this.#box) new ModalLightbox3D(this.#box);});
+        this.#viewButtons = parentContainer.querySelectorAll("[data-view]");
+        this.#viewButtons.forEach(button => button.addEventListener("click", () => this.showView(button.dataset.view)));
+
+        this.#canvas = document.createElement("canvas");
+        this.#canvas.className = "ld-iso";
+        this.#canvas.setAttribute("aria-label", "Interactive lightbox drawing with width, height and depth dimensions");
+        parentContainer.querySelector(".ld-resultcanvas").appendChild(this.#canvas);
+        this.#ctx = this.#canvas.getContext("2d");
+
+        this.#canvas.addEventListener("pointerdown", (e) => {
+            if(e.button !== 0) return;
+            this.#drag = {id: e.pointerId, x: e.clientX, y: e.clientY, yaw: this.#yaw, pitch: this.#pitch};
+            this.#canvas.setPointerCapture(e.pointerId);
+        });
+        this.#canvas.addEventListener("pointermove", (e) => {
+            if(!this.#drag || this.#drag.id !== e.pointerId) return;
+            this.#yaw = this.#drag.yaw - (e.clientX - this.#drag.x) * 0.009;
+            this.#pitch = Math.min(0.68, Math.max(0.08, this.#drag.pitch + (e.clientY - this.#drag.y) * 0.006));
+            this.#setView(Math.cos(this.#yaw) >= 0 ? "front" : "rear");
+            this.#requestDraw();
+        });
+        ["pointerup", "pointercancel", "lostpointercapture"].forEach(type => {
+            this.#canvas.addEventListener(type, () => {this.#drag = null;});
+        });
+        new ResizeObserver(() => this.#requestDraw()).observe(this.#canvas);
+    }
+
+    /**
+     * @param {null|{width: number, height: number, depth: number, sides: number, light: {stops: string[], ink: string}, frameDepth?: number, frameCover?: number,
+     *   bodyColour?: string, faceLabel?: string, hasFace?: boolean}} box sizes in mm. depth is per side; light = one of LIGHT (or any
+     *   face colour); frameDepth = a frame between the two sides, frameCover = how much of it the sides' lips cover; bodyColour = #rrggbb; hasFace: false draws the box open.
+     *   For the 3D viewer only (see ModalLightbox3D): extrusion ("acrylic" / "flexface" / "plain"), isLit, rows, columns, faceThickness,
+     *   supports and frameMembers ({count, vertical}), frameMaterial, frameWidth, frameWall, bodyFinish ("Gloss" / "Satin" / "Matte"), finishText,
+     *   wiring (transformerName, transformerAmp, transformerQty per box, cheapest, ampPerLed, ampAllowance: see LEDWiringPlan)
+     */
+    setBox(box) {
+        this.#box = box && {frameDepth: 0, frameCover: 0, bodyColour: null, faceLabel: "Illuminated face", hasFace: true, ...box};
+        this.#button3D.disabled = !this.#box;
+        this.#requestDraw();
+    }
+
+    showView(view) {
+        this.#yaw = view === "front" ? LEDBoxPreview.#START_YAW : Math.PI - LEDBoxPreview.#START_YAW;
+        this.#pitch = LEDBoxPreview.#START_PITCH;
+        this.#setView(view);
+        this.#requestDraw();
+    }
+
+    #setView(view) {
+        if(view === this.#view) return;
+        this.#view = view;
+        this.#viewButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.view === view)));
+    }
+
+    #requestDraw() {
+        if(!this.#frame) this.#frame = requestAnimationFrame(() => this.#draw());
+    }
+
+    #label(text, x, y, align = "center") {
+        const ctx = this.#ctx;
+        ctx.font = "12px Inter,Segoe UI,Arial,sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        const textWidth = ctx.measureText(text).width;
+        //kept inside the canvas
+        let left = align === "center" ? x - textWidth / 2 : x - textWidth;
+        left = Math.max(5, Math.min(this.#canvas.clientWidth - textWidth - 5, left));
+        y = Math.max(11, Math.min(this.#canvas.clientHeight - 11, y));
+        ctx.fillStyle = "#101012";
+        ctx.fillRect(left - 4, y - 9, textWidth + 8, 18);
+        ctx.fillStyle = "#e2e5ea";
+        ctx.fillText(text, left, y);
+    }
+
+    #line(a, b, {stroke = "#aeb9c8", width = 1.2, dash = []} = {}) {
+        const ctx = this.#ctx;
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = width;
+        ctx.setLineDash(dash);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+
+    #dimension(a, b, offset, text, position = "below") {
+        const start = {x: a.x + offset.x, y: a.y + offset.y};
+        const end = {x: b.x + offset.x, y: b.y + offset.y};
+        this.#line(a, start, {stroke: "#77808c", width: 1});
+        this.#line(b, end, {stroke: "#77808c", width: 1});
+        this.#line(start, end);
+        const dx = end.x - start.x, dy = end.y - start.y, length = Math.hypot(dx, dy) || 1;
+        const tickX = -dy / length * 4, tickY = dx / length * 4;
+        [start, end].forEach(p => this.#line({x: p.x - tickX, y: p.y - tickY}, {x: p.x + tickX, y: p.y + tickY}));
+
+        const x = (start.x + end.x) / 2, y = (start.y + end.y) / 2;
+        if(position === "left") this.#label(text, x - 7, y, "right");
+        else this.#label(text, x, position === "above" ? y - 13 : y + 13);
+    }
+
+    #draw() {
+        this.#frame = 0;
+        const canvas = this.#canvas, ctx = this.#ctx;
+        const canvasW = canvas.clientWidth, canvasH = canvas.clientHeight;
+        if(!canvasW || !canvasH) return;//menu hidden: the ResizeObserver redraws when it's shown
+
+        const pixelRatio = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.round(canvasW * pixelRatio);
+        canvas.height = Math.round(canvasH * pixelRatio);
+        ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+
+        //grid
+        ctx.strokeStyle = "#202126";
+        ctx.lineWidth = 0.75;
+        ctx.beginPath();
+        for(let x = 12; x < canvasW; x += 24) {ctx.moveTo(x, 0); ctx.lineTo(x, canvasH);}
+        for(let y = 12; y < canvasH; y += 24) {ctx.moveTo(0, y); ctx.lineTo(canvasW, y);}
+        ctx.stroke();
+
+        if(!this.#box) {
+            this.#label("Enter box dimensions", canvasW / 2, canvasH / 2);
+            return;
+        }
+
+        const {width: w, height: h, depth: d, sides, light, frameDepth, frameCover, bodyColour, faceLabel, hasFace} = this.#box;
+        const shownFrame = frameDepth - frameCover, total = d * sides + shownFrame;
+        const body = LEDBoxPreview.#bodyShades(bodyColour);
+        const cosYaw = Math.cos(this.#yaw), sinYaw = Math.sin(this.#yaw);
+        const cosPitch = Math.cos(this.#pitch), sinPitch = Math.sin(this.#pitch);
+        const rotate = (x, y, z) => {
+            const rx = x * cosYaw - z * sinYaw, rz = x * sinYaw + z * cosYaw;
+            return {x: rx, y: -y * cosPitch + rz * sinPitch, depth: y * sinPitch + rz * cosPitch};
+        };
+
+        //corners 0-3 = rear face, 4-7 = front face
+        const corners = [-total / 2, total / 2].flatMap(z => [[-w / 2, -h / 2, z], [w / 2, -h / 2, z], [w / 2, h / 2, z], [-w / 2, h / 2, z]]);
+        const rotated = corners.map(corner => rotate(...corner));
+        const xs = rotated.map(p => p.x), ys = rotated.map(p => p.y);
+        const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+        const padX = canvasW < 340 ? 47 : 61, padY = 58;
+        const scale = Math.max(0.0001, Math.min((canvasW - 2 * padX) / (maxX - minX || 1), (canvasH - 2 * padY) / (maxY - minY || 1)));
+        const centreX = canvasW / 2 - (maxX + minX) / 2 * scale, centreY = canvasH / 2 - (maxY + minY) / 2 * scale + 2;
+        const project = (x, y, z) => {
+            const p = rotate(x, y, z);
+            return {x: centreX + p.x * scale, y: centreY + p.y * scale, depth: p.depth};
+        };
+        const q = corners.map(corner => project(...corner));
+
+        const faces = [
+            {ids: [0, 1, 2, 3], fill: "#333841", lit: hasFace && sides === 2},
+            {ids: [4, 5, 6, 7], fill: "#333841", lit: hasFace},
+            {ids: [0, 4, 7, 3], fill: body.left},
+            {ids: [1, 5, 6, 2], fill: body.right},
+            {ids: [3, 2, 6, 7], fill: body.top},
+            {ids: [0, 1, 5, 4], fill: body.bottom}
+        ];
+        //furthest first, so the nearer faces cover them
+        const faceDepth = (face) => face.ids.reduce((sum, i) => sum + q[i].depth, 0);
+        faces.sort((a, b) => faceDepth(a) - faceDepth(b));
+        faces.forEach(face => {
+            ctx.beginPath();
+            face.ids.forEach((i, n) => n ? ctx.lineTo(q[i].x, q[i].y) : ctx.moveTo(q[i].x, q[i].y));
+            ctx.closePath();
+            ctx.fillStyle = face.lit ? this.#lightFill(light.stops, face.ids.map(i => q[i].x)) : face.fill;
+            ctx.fill();
+            ctx.strokeStyle = face.lit ? "#a9d5f9" : "#8c9caf";
+            ctx.lineWidth = 1.05;
+            ctx.stroke();
+        });
+
+        //double sided: the two halves meet on a central plane, or either side of the reinforcing frame
+        if(sides === 2) {
+            const sideX = sinYaw >= 0 ? w / 2 : -w / 2;
+            const centreLine = {stroke: body.line, dash: [4, 3]};
+            for(const z of shownFrame > 0 ? [-shownFrame / 2, shownFrame / 2] : [0]) {
+                this.#line(project(-w / 2, h / 2, z), project(w / 2, h / 2, z), centreLine);
+                this.#line(project(sideX, -h / 2, z), project(sideX, h / 2, z), centreLine);
+            }
+        }
+
+        const isFront = cosYaw >= 0;
+        const face = isFront ? [4, 5, 6, 7] : [0, 1, 2, 3];
+        const leftEdge = q[face[0]].x < q[face[1]].x ? [face[0], face[3]] : [face[1], face[2]];
+        this.#dimension(q[face[0]], q[face[1]], {x: 0, y: 25}, w + " mm");
+        this.#dimension(q[leftEdge[0]], q[leftEdge[1]], {x: -20, y: 0}, h + " mm", "left");
+        const [depthStart, depthEnd] = sinYaw >= 0 ? [q[2], q[6]] : [q[3], q[7]];
+        this.#dimension(depthStart, depthEnd, {x: (depthStart.x + depthEnd.x) / 2 > canvasW / 2 ? 10 : -10, y: -24},
+            sides === 2 ? d + " × 2 " + (frameDepth > 0 ? "+ " + frameDepth + (frameCover > 0 ? " − " + frameCover : "") + " " : "") + "= " + roundNumber(total, 2) + " mm" : d + " mm", "above");
+
+        const faceWidthPx = Math.abs(cosYaw) * w * scale;
+        if(faceWidthPx > 70) {
+            const isLit = hasFace && (isFront || sides === 2);
+            ctx.font = "600 12px Inter,Segoe UI,Arial,sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillStyle = isLit ? light.ink : "#e4eaf0";
+            ctx.fillText(!isFront && sides !== 2 ? "Rear backing" : !hasFace ? "Open (no face)" : isFront ? faceLabel : faceLabel + " (rear)",
+                face.reduce((sum, i) => sum + q[i].x / 4, 0), face.reduce((sum, i) => sum + q[i].y / 4, 0),
+                Math.min(canvasW - 24, faceWidthPx * 0.85));
+        }
+    }
+
+    /** Slightly different tones per side, so the box still reads as 3D in any colour (black and white included) */
+    static #bodyShades(colour) {
+        if(!/^#[0-9a-f]{6}$/i.test(colour || "")) return {left: "#3b4552", right: "#434f5d", top: "#56616d", bottom: "#252a32", line: "#ced8e3"};
+        const mix = (from, to, amount) => from.map((value, i) => value + (to[i] - value) * amount);
+        const css = (rgb) => "rgb(" + rgb.map(Math.round).join(",") + ")";
+        const base = mix([1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16)), [128, 128, 128], 0.12);
+        const isPale = base[0] * 0.3 + base[1] * 0.59 + base[2] * 0.11 > 140;
+        return {
+            left: css(mix(base, [0, 0, 0], 0.25)), right: css(mix(base, [0, 0, 0], 0.15)),
+            top: css(mix(base, [255, 255, 255], 0.12)), bottom: css(mix(base, [0, 0, 0], 0.5)),
+            line: isPale ? "#30363f" : "#ced8e3"
+        };
+    }
+
+    #lightFill(stops, xs) {
+        if(stops.length === 1) return stops[0];
+        const gradient = this.#ctx.createLinearGradient(Math.min(...xs), 0, Math.max(...xs), 0);
+        stops.forEach((colour, i) => gradient.addColorStop(i / (stops.length - 1), colour));
+        return gradient;
+    }
+}
+
+/**
+ * Card headings of the dark menus (LED and Lightbox): icon, title, an optional Included / Excluded switch and a collapse arrow.
+ * Styled by .mc-* under .ts-darkmenu in Styles_Sales.css. Collapsing and excluding are CSS classes only, so they never touch the
+ * inline display that hides individual fields. The switch is a button that clicks the card's own (hidden) tick box, so saved menu
+ * states, which hold the tick box, don't change.
+ *
+ * ICONS: Lucide (https://lucide.dev), ISC License, Copyright (c) 2026 Lucide Icons and Contributors. Permission to use, copy, modify,
+ * and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and
+ * this permission notice appear in all copies. THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO
+ * THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL,
+ * DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+ * OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+ */
+class MenuCard {
+    static ICONS = {
+        quantity: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',
+        manufacture: '<path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M17 18h1M12 18h1M7 18h1"/>',
+        box: '<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>',
+        paint: '<rect width="16" height="6" x="2" y="2" rx="2"/><path d="M10 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect width="4" height="6" x="8" y="16" rx="1"/>',
+        light: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4"/>',
+        power: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+        welding: '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>',
+        install: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>',
+        artwork: '<path d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z"/><path d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18"/><path d="m2.3 2.3 7.286 7.286"/><circle cx="11" cy="11" r="2"/>'
+    };
+
+    static iconHtml(icon) {
+        return '<svg class="mc-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + MenuCard.ICONS[icon] + "</svg>";
+    }
+
+    /** Adds the heading to a plain card. It's a <header>, not a div, so the fields' saved DOM paths don't move. */
+    static addHeading(card, title, icon) {
+        card.classList.add("mc-card");
+        const head = document.createElement("header");
+        head.className = "mc-head";
+        head.innerHTML = MenuCard.iconHtml(icon) + "<h3></h3>";
+        head.querySelector("h3").textContent = title;
+        const arrow = document.createElement("button");
+        arrow.type = "button";
+        arrow.className = "mc-iconbtn mc-arrow";
+        arrow.setAttribute("aria-label", "Collapse or expand " + title);
+        arrow.addEventListener("click", () => MenuCard.setCollapsed(card, !card.classList.contains("mc-collapsed")));
+        head.appendChild(arrow);
+        card.prepend(head);
+        MenuCard.setCollapsed(card, false);
+    }
+
+    static setCollapsed(card, isCollapsed) {
+        card.classList.toggle("mc-collapsed", isCollapsed);
+        card.querySelector(".mc-arrow").setAttribute("aria-expanded", String(!isCollapsed));
+    }
+
+    /**
+     * Included / Excluded switch for a card that has a tick box for it. Excluding also closes the card.
+     * @param {HTMLElement} card
+     * @param {[HTMLElement, HTMLInputElement]} checkboxField the createCheckbox_Infield result (hidden while the card is in a dark menu)
+     * @param {{onInclude?: () => void}} options onInclude = opens the card again
+     */
+    static addIncludeSwitch(card, checkboxField, {onInclude = () => MenuCard.setCollapsed(card, false)} = {}) {
+        const [container, checkbox] = checkboxField;
+        container.classList.add("mc-source");
+        const heading = card.querySelector(".mc-head > h3");
+        const switchButton = document.createElement("button");
+        switchButton.type = "button";
+        switchButton.className = "mc-switch";
+        switchButton.setAttribute("role", "switch");
+        switchButton.setAttribute("aria-label", "Include " + heading.textContent);
+        switchButton.innerHTML = "<span></span><i></i>";
+        switchButton.addEventListener("click", () => checkbox.click());
+        heading.after(switchButton);
+
+        const sync = () => {
+            const isIncluded = checkbox.checked;
+            const wasExcluded = card.classList.contains("mc-excluded");
+            switchButton.setAttribute("aria-checked", String(isIncluded));
+            switchButton.querySelector("span").textContent = isIncluded ? "Included" : "Excluded";
+            card.classList.toggle("mc-excluded", !isIncluded);
+            if(isIncluded && wasExcluded) onInclude();
+        };
+        checkbox.addEventListener("change", sync);
+        sync();
+    }
+
+    /** Restyles a Production / Install / Artwork section (SubMenu). Its minimise button is kept; its pop-out button is taken off. */
+    static styleSubMenu(subMenu, title, icon) {
+        const card = subMenu.container.container, head = subMenu.container.headingContainer;
+        card.classList.add("mc-card");
+        head.classList.add("mc-head");
+        head.insertAdjacentHTML("afterbegin", MenuCard.iconHtml(icon));
+        //the shown heading only: headerName also names the created part
+        subMenu.header.textContent = title;
+        head.querySelectorAll("button").forEach(button => {
+            if(button.id !== "minimizeBtn") return button.remove();
+            button.classList.add("mc-iconbtn", "mc-arrow");
+            button.title = "Collapse or expand";
+        });
+        MenuCard.addIncludeSwitch(card, subMenu.requiredField, {onInclude: () => subMenu.Maximize()});
+    }
+}
+
+/** Dark style: everything is scoped to .ts-darkmenu in Styles_Sales.css */
 class LEDMenu extends LHSMenuWindow {
 
-    _ledFields = null;
-    _ledUpdate = null;
-    _pendingLEDState = null;
+    static #LED_WIDTH_MM = 66;
+    static #LED_HEIGHT_MM = 15;//drawing only
+    static #PRODUCTION_LEDS_PER_HOUR = 50;//1 bag
+
+    #page = null;
+    #fields = null;
+    #preview = null;
+    #pendingState = null;
+    #isCreating = false;
 
     constructor(width, height, ID, windowTitle) {
         super(width, height, ID, windowTitle);
+        this.container.classList.add("ts-darkmenu");
+        this.header.classList.add("ld-head");
         this.addPages(1);
     }
 
@@ -21,280 +404,326 @@ class LEDMenu extends LHSMenuWindow {
     }
 
     getLEDState() {
-        if(!this._ledFields) return this._pendingLEDState;
+        if(!this.#fields) return this.#pendingState;
+        const f = this.#fields;
         return {
-            boxWidth: this._ledFields.boxWidth[1].value,
-            boxHeight: this._ledFields.boxHeight[1].value,
-            depthPerSide: this._ledFields.boxDepth[1].value,
-            numberOfSides: parseInt(this._ledFields.numberOfSides[1].value),
-            ledWatt: this._ledFields.ledWatt[1].value,
-            ledColour: this._ledFields.ledColour[1].value,
-            loading: this._ledFields.loading[1].value,
-            ampAllowance: this._ledFields.ampAllowance[1].value,
-            voltage: this._ledFields.voltage[1].value,
-            dimmable: this._ledFields.dimmable[1].checked
+            boxWidth: f.boxWidth.value,
+            boxHeight: f.boxHeight.value,
+            depthPerSide: f.depthPerSide.value,
+            numberOfSides: parseInt(f.numberOfSides.value),
+            ledWatt: f.ledWatt.value,
+            ledColour: f.ledColour.value,
+            loading: f.loading.value,
+            ampAllowance: f.ampAllowance.value,
+            voltage: f.voltage.value,
+            dimmable: f.dimmable.checked
         };
     }
 
     onStateRestored(payload = {}) {
-        this._pendingLEDState = payload.ledState || null;
-        this.applyLEDState();
+        this.#pendingState = payload.ledState || null;
+        this.#applyPendingState();
     }
 
-    applyLEDState() {
-        if(!this._ledFields || !this._pendingLEDState) return;
-        let state = this._pendingLEDState;
-        if(state.boxWidth !== undefined) this._ledFields.boxWidth[1].value = state.boxWidth;
-        if(state.boxHeight !== undefined) this._ledFields.boxHeight[1].value = state.boxHeight;
-        if(state.depthPerSide !== undefined) this._ledFields.boxDepth[1].value = state.depthPerSide;
-        if(state.numberOfSides !== undefined) this._ledFields.numberOfSides[1].value = state.numberOfSides;
-        if(state.ledWatt !== undefined) this._ledFields.ledWatt[1].value = state.ledWatt;
-        if(state.ledColour !== undefined) this._ledFields.ledColour[1].value = state.ledColour;
-        if(state.loading !== undefined) this._ledFields.loading[1].value = state.loading;
-        if(state.ampAllowance !== undefined) this._ledFields.ampAllowance[1].value = state.ampAllowance;
-        if(state.voltage !== undefined) this._ledFields.voltage[1].value = state.voltage;
-        if(state.dimmable !== undefined) this._ledFields.dimmable[1].checked = state.dimmable;
-        this._ledUpdate?.();
+    #applyPendingState() {
+        if(!this.#fields || !this.#pendingState) return;
+        for(const [key, value] of Object.entries(this.#pendingState)) {
+            const field = this.#fields[key];
+            if(!field || value === undefined || value === null) continue;
+            if(field.type === "checkbox") field.checked = !!value;
+            else field.value = value;
+        }
+        this.#pendingState = null;
+        this.#update();
     }
 
     show() {
-
-        if(this._ledFields) this._pendingLEDState = this.getLEDState();
         super.show();
-        let thisClass = this;
+        if(this.#fields) return;
+        this.#build();
+        this.#applyPendingState();
+        this.#update();
+    }
 
-        var page = this.getPage(0);
-        var footer = this.footer;
+    #build() {
+        const page = this.getPage(0);
+        page.classList.add("ld-page");
+        page.innerHTML = `
+            <div class="ld-main">
+                <div class="ld-pageheader"><div class="ld-breadcrumb">Quick Price / LED</div><h1>LEDs</h1></div>
+                <div class="ld-workspace">
+                    <div class="ld-form">
+                        <div class="ld-section" data-title="Box dimensions" data-icon="box">
+                            <div class="ld-row">
+                                ${LEDMenu.#numberHtml("boxWidth", "Box width", "mm", {min: 1, increment: 100})}
+                                ${LEDMenu.#numberHtml("boxHeight", "Box height", "mm", {min: 1, increment: 100})}
+                                ${LEDMenu.#numberHtml("depthPerSide", "Depth to face (per side)", "mm", {min: 1, increment: 10})}
+                                ${LEDMenu.#selectHtml("numberOfSides", "Number of sides", [["1", "1"], ["2", "2"]])}
+                            </div>
+                        </div>
+                        <div class="ld-section" data-title="LED specification" data-icon="light">
+                            <div class="ld-ledrow">
+                                ${LEDMenu.#selectHtml("ledWatt", "LED brightness", [["1.08", "1.08 W (Standard brightness)"], ["1.50", "1.50 W (Premium brightness)"]])}
+                                <div class="ld-colourrow">
+                                    ${LEDMenu.#selectHtml("ledColour", "LED colour", Object.keys(LEDBoxPreview.LIGHT).map(name => [name, name]), "6500K")}
+                                    <span class="ld-swatch"></span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ld-section" data-title="LED power supply" data-icon="power">
+                            <div class="ld-row">
+                                ${LEDMenu.#numberHtml("loading", "Transformer loading", "%", {min: 1, max: 100, value: 80})}
+                                ${LEDMenu.#numberHtml("ampAllowance", "Amperage allowance", "A", {min: 0, value: 0})}
+                                ${LEDMenu.#selectHtml("voltage", "Voltage", [["12", "12 V"], ["24", "24 V"]])}
+                            </div>
+                            <label class="ld-check"><input type="checkbox" data-field="dimmable" data-serialization-skip="true">Dimmable</label>
+                        </div>
+                    </div>
+                    <div class="ld-results">
+                        <div class="ld-boxpreview"></div>
+                        <div class="ld-previewdetails">
+                            <div class="ld-previewrow"><span>Illuminated faces</span><strong data-out="faces"></strong></div>
+                            <div class="ld-previewrow"><span>Depth to face</span><strong data-out="depth"></strong></div>
+                            <div class="ld-previewrow"><span>Total box depth</span><strong data-out="totalDepth"></strong></div>
+                            <div class="ld-previewrow ld-divider"><span>Total LEDs</span><strong data-out="leds"></strong></div>
+                            <div class="ld-previewrow"><span>Total amps</span><strong data-out="amps"></strong></div>
+                            <div class="ld-previewrow"><span>Best transformer</span><strong data-out="transformer"></strong></div>
+                        </div>
+                        <div class="ld-legend"><span><i class="ld-legendlit"></i>Illuminated face</span><span><i class="ld-legendframe"></i>Box &amp; backing</span></div>
+                    </div>
+                </div>
+            </div>`;
+        this.#page = page;
+        page.querySelectorAll(".ld-section").forEach(section => MenuCard.addHeading(section, section.dataset.title, section.dataset.icon));
 
-        while(page.hasChildNodes()) {page.removeChild(page.lastChild);}
-        while(footer.hasChildNodes()) {footer.removeChild(footer.lastChild);}
-
-        //this.sizeContainer = new Size(page, null);
-        //this.LedContainer = new LED(page, null, function() {}, "LEDs");
-
-        var fieldHR = document.createElement('hr');
-        var productionMinsPerLED = 60 / (50);//1 hours for 50 LEDs (1 bag)
-        var distanceToOutsideBox = 0;
-        var ledWidth = 66;
-        var ledAllowanceW = 0;
-        var ledAllowanceH = 0;
-        var numberRows = 0;
-        var numberColumns = 0;
-        var totalLEDs = 0;
-        var totalAmp = 0;
-
-        var LEDBuilderContainer_Sub = document.createElement("div");
-        LEDBuilderContainer_Sub.style = STYLE.BillboardMenus;
-
-        //********************************************//
-        //                  WIDTH
-        //********************************************//
-        var fieldBoxWidth = createInput_Infield("Box Width", null, "width:30%", LEDUpdate, LEDBuilderContainer_Sub, true, 100, {postfix: "mm"});
-
-        //********************************************//
-        //                  HEIGHT
-        //********************************************//
-        var fieldBoxHeight = createInput_Infield("Box Height", null, "width:30%", LEDUpdate, LEDBuilderContainer_Sub, true, 100, {postfix: "mm"});
-
-        //********************************************//
-        //                  DEPTH
-        //********************************************//
-        var fieldBoxDepth = createInput_Infield("Depth to Face (per side)", null, "width:30%", LEDUpdate, LEDBuilderContainer_Sub, true, 10, {postfix: "mm"});
-
-        //********************************************//
-        //                  NUMBER OF SIDES
-        //********************************************//
-        var fieldNumberOfSides = createDropdown_Infield("Number of Sides", 0, "width:30%;margin-right:60%;",
-            [createDropdownOption("1", "1"), createDropdownOption("2", "2")], LEDUpdate, LEDBuilderContainer_Sub);
-
-        //********************************************//
-        //                  LED WATT
-        //********************************************//
-        var fieldLEDWatt = createDropdown_Infield("LED Brightness", 0, "width:40%",
-            [createDropdownOption("1.08w (Standard Brightness)", "1.08"),
-            createDropdownOption("1.50w (Premium Brightness)", "1.50")], LEDUpdate, LEDBuilderContainer_Sub);
-
-        //********************************************//
-        //                  LED COLOUR
-        //********************************************//
-        var fieldLEDColour = createDropdown_Infield("LED Colour", 1, "width:40%",
-            [createDropdownOption("3000K", "3000K"),
-            createDropdownOption("6500K", "6500K"),
-            createDropdownOption("10000K", "10000K"),
-            createDropdownOption("Red", "Red"),
-            createDropdownOption("Green", "Green"),
-            createDropdownOption("Blue", "Blue"),
-            createDropdownOption("RGB", "RGB")], LEDUpdate, LEDBuilderContainer_Sub);
-
-        //********************************************//
-        //                  LED COLOUR DEPICTION
-        //********************************************//
-        var fieldLEDColourDepiction = document.createElement('div');
-        fieldLEDColourDepiction.style = STYLE.Depictions;
-        fieldLEDColourDepiction.style.width = "10%";
-        LEDBuilderContainer_Sub.appendChild(fieldLEDColourDepiction);
-
-        //********************************************//
-        //                  LED LOADING
-        //********************************************//
-        var fieldLoading = createInput_Infield('Transformer Loading(%)', 80, "width:30%", LEDUpdate, LEDBuilderContainer_Sub, false, 1, {postfix: "%"});
-
-        //********************************************//
-        //                  LED AMP ALLOWANCE
-        //********************************************//
-        var fieldAmpAllowance = createInput_Infield('Amperage Allowance', 0, "width:30%", LEDUpdate, LEDBuilderContainer_Sub, false, 1, {postfix: "A"});
-
-        //********************************************//
-        //                  LED VOLTAGE
-        //********************************************//
-        var fieldVoltage = createDropdown_Infield("Voltage", 0, "width:30%",
-            [createDropdownOption("12", "12"),
-            createDropdownOption("24", "24")], LEDUpdate, LEDBuilderContainer_Sub);
-
-        //********************************************//
-        //                  DIMMABLE
-        //********************************************//
-        var fieldDimmable = createCheckbox_Infield('Dimmable', null, "width:30%;margin-right:60%;", LEDUpdate, LEDBuilderContainer_Sub);
-
-        page.appendChild(LEDBuilderContainer_Sub);
-
-        //********************************************//
-        //                  LED SUMMARY
-        //********************************************//
-        var fieldSummary = document.createElement('p');
-        fieldSummary.style = "display: block; float: left; width: 95%; background-color:" + COLOUR.DarkGrey + "; color:white; min-height: 50px; margin: 10px; box-shadow: rgba(0, 0, 0, 0.3) 0px 4px 8px 0px;padding:5px;";
-        page.appendChild(fieldSummary);
-
-        var fieldCreateLEDProductNew = createButton("Create New Product", "margin:0px;width:40%", () => {createLEDProduct(false);});
-        footer.appendChild(fieldCreateLEDProductNew);
-        var fieldCreateLEDProductExisting = createButton("Create Product In Existing", "margin:0px;width:40%", () => {createLEDProduct(true);});
-        //footer.appendChild(fieldCreateLEDProductExisting);
-        var input_createInExisting = createInput("P.No", null, "width:18%;margin:0px;box-shadow:0px;height:23px;", null);
-        //footer.appendChild(input_createInExisting);
-
-        let draggablePopulator = createButton("Drag and Drop Over Part to Populate", "width:60%;margin:0px;", () => { }, null);
-        draggablePopulator.draggable = true;
-        draggablePopulator.addEventListener("dragstart", function(e) {
-            //console.log(e.target);
+        this.#fields = {};
+        page.querySelectorAll("[data-field]").forEach(field => {this.#fields[field.dataset.field] = field;});
+        page.addEventListener("input", () => this.#update());
+        page.addEventListener("change", () => this.#update());
+        page.addEventListener("click", (e) => {
+            const stepButton = e.target.closest("[data-step]");
+            if(stepButton) this.#stepField(stepButton);
         });
 
-        this.onDrop = async function(e) {
-            let dropOverElement = e.dropOverElement;
-            if(!e) return;
-            input_createInExisting.value = e.detail.productNo;
-            //populatePartN.value = e.detail.partNo;
-            await createLEDProduct(true);
+        this.#preview = new LEDBoxPreview(page.querySelector(".ld-boxpreview"));
+
+        const footer = this.footer;
+        footer.classList.add("ld-actions");
+        footer.innerHTML = `
+            <button type="button" class="ld-action ld-primary"><span aria-hidden="true">＋</span>Create New Product</button>
+            <button type="button" class="ld-action ld-drag"><span aria-hidden="true">⠿</span>Drag onto product to populate</button>`;
+        footer.querySelector(".ld-primary").addEventListener("click", () => this.#createProduct());
+
+        const dragButton = footer.querySelector(".ld-drag");
+        dragButton.addEventListener("click", () => {
+            if(this.#fieldsAreValid()) Toast.notify("Drag this button onto a product to add the LED parts to it.", 4000, {position: "top-right"});
+        });
+        //before ProductDropTarget's own dragstart, so an incomplete form can't be dragged
+        dragButton.addEventListener("dragstart", (e) => {
+            if(this.#fieldsAreValid()) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        });
+        ProductDropTarget.makeDraggable(dragButton, (productNo) => this.#createProduct({productNo}));
+    }
+
+    static #numberHtml(key, label, unit, {min, max = null, increment = 1, value = ""}) {
+        return `<div class="ld-field"><label class="ld-fieldlabel" for="ts-led-${key}">${label}</label><span class="ld-num">
+            <input id="ts-led-${key}" type="number" data-field="${key}" data-serialization-skip="true" data-increment="${increment}" step="any" min="${min}"
+                ${max === null ? "" : `max="${max}"`} value="${value}" placeholder="—" autocomplete="off" required>
+            <span class="ld-numunit">${unit}</span>
+            <span class="ld-stepper"><button type="button" tabindex="-1" data-step="1" aria-label="Increase ${label}"></button><button type="button" tabindex="-1" data-step="-1" aria-label="Decrease ${label}"></button></span>
+        </span></div>`;
+    }
+
+    static #selectHtml(key, label, options, selected = options[0][0]) {
+        return `<div class="ld-field"><label class="ld-fieldlabel" for="ts-led-${key}">${label}</label><span class="ld-select">
+            <select id="ts-led-${key}" data-field="${key}" data-serialization-skip="true">
+                ${options.map(([value, text]) => `<option value="${value}"${value === selected ? " selected" : ""}>${text}</option>`).join("")}
+            </select></span></div>`;
+    }
+
+    #stepField(button) {
+        const input = button.closest(".ld-num").querySelector("input");
+        let value = zeroIfNaN(parseFloat(input.value)) + Number(button.dataset.step) * Number(input.dataset.increment);
+        value = Math.max(Number(input.min), value);
+        if(input.max !== "") value = Math.min(Number(input.max), value);
+        input.value = roundNumber(value, 2);
+        this.#update();
+    }
+
+    /** Shows the browser's own message on the first field that isn't filled in properly */
+    #fieldsAreValid() {
+        const invalidField = Object.values(this.#fields).find(field => !field.checkValidity());
+        if(!invalidField) return true;
+        //a field in a collapsed card can't show its message
+        MenuCard.setCollapsed(invalidField.closest(".mc-card"), false);
+        invalidField.reportValidity();
+        return false;
+    }
+
+    /** @returns {null|object} null until every field is valid */
+    #calculate() {
+        const f = this.#fields;
+        if(!Object.values(f).every(field => field.checkValidity())) return null;
+
+        const width = parseFloat(f.boxWidth.value), height = parseFloat(f.boxHeight.value), depth = parseFloat(f.depthPerSide.value);
+        const sides = parseInt(f.numberOfSides.value);
+        //LEDs are spaced at the depth to the face, starting half of that in from the edge
+        const rows = Math.ceil((height - depth) / depth + 1);
+        const columns = Math.ceil((width - depth - LEDMenu.#LED_WIDTH_MM) / depth + 1);
+        const totalLEDs = Math.max(0, rows * columns * sides);
+        const totalAmp = totalLEDs * (parseFloat(f.ledWatt.value) / (parseFloat(f.loading.value) / 100)) / parseFloat(f.voltage.value);
+
+        const transformer = LEDWiringPlan.chooseTransformer({
+            columns, rows, sides, totalAmp, ampAllowance: f.ampAllowance.value, dimming: f.dimmable.checked, voltage: f.voltage.value
+        });
+        return {
+            width, height, depth, sides, rows, columns, totalLEDs, totalAmp,
+            transformerName: transformer?.name ?? null,
+            transformerAmp: transformer?.amp,
+            cheapestTransformer: transformer?.cheapest,
+            //0 when the amperage allowance covers the whole load
+            transformerQty: Math.max(0, transformer?.i_totalComputedQuantity ?? 0)
         };
-        console.log("in");
+    }
 
-        document.removeEventListener("dropEvent", this.onDrop);
-        document.addEventListener("dropEvent", this.onDrop);
-        footer.appendChild(draggablePopulator);
+    #update() {
+        const f = this.#fields;
+        const light = LEDBoxPreview.LIGHT[f.ledColour.value] || LEDBoxPreview.LIGHT["6500K"];
+        const css = light.stops.length === 1 ? light.stops[0] : "linear-gradient(to right," + light.stops.join(",") + ")";
+        this.#page.querySelector(".ld-swatch").style.background = css;
+        this.#page.querySelector(".ld-legendlit").style.background = css;
 
-        function LEDUpdate() {
-            var tempDTF = parseFloat(fieldBoxDepth[1].value);
-            var numberOfSides = parseInt(fieldNumberOfSides[1].value);
-            distanceToOutsideBox = parseFloat(tempDTF) / 2;
-            numberRows = Math.ceil(((parseFloat(fieldBoxHeight[1].value) - 2 * distanceToOutsideBox) / (tempDTF + ledAllowanceH)) + 1);
-            numberColumns = Math.ceil((((parseFloat(fieldBoxWidth[1].value) - 2 * distanceToOutsideBox) - ledWidth) / (tempDTF + ledAllowanceW)) + 1);
-            totalLEDs = numberRows * numberColumns * numberOfSides;
-            totalAmp = ((totalLEDs * (parseFloat(fieldLEDWatt[1].value.replace(/[^0-9\.]+/g, "")) / (fieldLoading[1].value / 100))) / fieldVoltage[1].value);
-            var transformerName = getCheapestTransformer(totalAmp, fieldAmpAllowance[1].value, fieldDimmable[1].checked, fieldVoltage[1].value).name;
-            var transformerQty = getCheapestTransformer(totalAmp, fieldAmpAllowance[1].value, fieldDimmable[1].checked, fieldVoltage[1].value).i_totalComputedQuantity;
-            fieldSummary.innerHTML = "Total LEDs: " + totalLEDs + "<br> Total Amp: " + totalAmp + " @ " + fieldLoading[1].value + "% loading" + "<br> Best Transformer: (x" + transformerQty + ") " + transformerName;
+        //the drawing only needs the box; the totals need every field
+        const boxIsValid = [f.boxWidth, f.boxHeight, f.depthPerSide].every(field => field.checkValidity());
+        const depth = parseFloat(f.depthPerSide.value), sides = parseInt(f.numberOfSides.value) || 1;
+        const result = this.#calculate();
+        //150 mm per side is the depth of our acrylic extrusion
+        const construction = {extrusion: depth === 150 ? "acrylic" : "plain", rows: Math.max(0, result?.rows ?? 0), columns: Math.max(0, result?.columns ?? 0)};
+        const wiring = result && {
+            transformerName: result.transformerName, transformerAmp: result.transformerAmp, transformerQty: result.transformerQty, cheapest: result.cheapestTransformer,
+            ampPerLed: result.totalLEDs > 0 ? result.totalAmp / result.totalLEDs : 0, ampAllowance: parseFloat(f.ampAllowance.value)
+        };
+        this.#preview.setBox(boxIsValid ? {width: parseFloat(f.boxWidth.value), height: parseFloat(f.boxHeight.value), depth, sides, light, wiring, ...construction} : null);
 
-            if(fieldLEDColour[1].selectedIndex == 0) {fieldLEDColourDepiction.style.background = "linear-gradient(to right, #FFFF83 0%, #FFFF83 100%)";}
-            else if(fieldLEDColour[1].selectedIndex == 1) {fieldLEDColourDepiction.style.background = "linear-gradient(to right, white 0%, white 100%)";}
-            else if(fieldLEDColour[1].selectedIndex == 2) {fieldLEDColourDepiction.style.background = "linear-gradient(to right, #97D3FF 0%, #97D3FF 100%)";}
-            else if(fieldLEDColour[1].selectedIndex == 3) {fieldLEDColourDepiction.style.background = "linear-gradient(to right, red 0%, red 100%)";}
-            else if(fieldLEDColour[1].selectedIndex == 4) {fieldLEDColourDepiction.style.background = "linear-gradient(to right, green 0%, green 100%)";}
-            else if(fieldLEDColour[1].selectedIndex == 5) {fieldLEDColourDepiction.style.background = "linear-gradient(to right, blue 0%, blue 100%)";}
-            else if(fieldLEDColour[1].selectedIndex == 6) {fieldLEDColourDepiction.style.background = "linear-gradient(to right, red 0%, green 50%, blue 100%)";}
+        const setOutput = (name, text) => {this.#page.querySelector(`[data-out="${name}"]`).textContent = text;};
+        setOutput("faces", sides + (sides === 1 ? " face" : " faces"));
+        setOutput("depth", boxIsValid ? depth + " mm per side" : "—");
+        setOutput("totalDepth", boxIsValid ? roundNumber(depth * sides, 2) + " mm" : "—");
+
+        setOutput("leds", result ? result.totalLEDs : "—");
+        setOutput("amps", result ? roundNumber(result.totalAmp, 2) + " A @ " + f.loading.value + "% loading" : "—");
+        setOutput("transformer", !result ? "—" : result.transformerName ? "(x" + result.transformerQty + ") " + result.transformerName : "None match this voltage / dimming");
+    }
+
+    /**
+     * To-scale drawing (mm) stored on the ACM part: the front view with every LED, and a side view showing the depth.
+     * Only the front panel is a shape, so the viewer's overall measures are the box size; the rest is marked as annotation.
+     */
+    static #lightboxSvg({width, height, depth, sides, rows, columns}, light) {
+        const f = (value) => roundNumber(value, 2);
+        const ledW = LEDMenu.#LED_WIDTH_MM, ledH = LEDMenu.#LED_HEIGHT_MM;
+        //centres from half a depth in, evenly spread; a single row/column sits in the middle
+        const spread = (count, size, inset) => Array.from({length: count}, (_, i) => count === 1 ? size / 2 : inset + i * (size - 2 * inset) / (count - 1));
+        const ledX = spread(columns, width, (depth + ledW) / 2), ledY = spread(rows, height, depth / 2);
+        const leds = ledY.map(y => ledX.map(x => "M" + f(x - ledW / 2) + " " + f(y - ledH / 2) + "h" + ledW + "v" + ledH + "h-" + ledW + "z").join("")).join("");
+
+        const totalDepth = depth * sides;
+        const sideX = width + Math.max(150, width * 0.12), dimY = height + Math.max(40, height * 0.06);
+        const reference = 'fill="none" data-tsvg-reference="1"';
+        const label = (x, y, text, anchor = "start") => '<g data-tsvg-measurement="1"><text x="' + f(x) + '" y="' + f(y) + '" font-size="40" fill="#333" text-anchor="' + anchor + '">' + text + "</text></g>";
+        const line = (x1, y1, x2, y2) => '<line x1="' + f(x1) + '" y1="' + f(y1) + '" x2="' + f(x2) + '" y2="' + f(y2) + '" stroke="#000" stroke-width="2"/>';
+
+        let body = '<path d="M0 0H' + f(width) + "V" + f(height) + 'H0Z" fill="' + (light.stops.length === 1 ? light.stops[0] : "#d9d9e3") + '" stroke="#000" stroke-width="2" opacity="0.55" data-tsvg-translucent="1"/>';
+        body += '<path d="' + leds + '" stroke="#245bc2" stroke-width="2" ' + reference + "/>";
+        body += label(0, dimY, "Front: " + columns + " x " + rows + " = " + columns * rows + " LEDs" + (sides === 2 ? " per side" : ""));
+        body += '<rect x="' + f(sideX) + '" y="0" width="' + f(totalDepth) + '" height="' + f(height) + '" stroke="#000" stroke-width="2" ' + reference + "/>";
+        if(sides === 2) body += '<line x1="' + f(sideX + depth) + '" y1="0" x2="' + f(sideX + depth) + '" y2="' + f(height) + '" stroke="#245bc2" stroke-width="2" ' + reference + "/>";
+        const tick = Math.max(10, height * 0.015);
+        body += '<g data-tsvg-measurement="1">' + line(sideX, dimY, sideX + totalDepth, dimY) + line(sideX, dimY - tick, sideX, dimY + tick) + line(sideX + totalDepth, dimY - tick, sideX + totalDepth, dimY + tick) + "</g>";
+        body += label(sideX + totalDepth / 2, dimY + Math.max(50, height * 0.07), "Depth " + (sides === 2 ? f(depth) + " x 2 = " : "") + f(totalDepth) + " mm", "middle");
+
+        const k = svg_mmToPixel(1);
+        const viewW = f((sideX + totalDepth) * k), viewH = f((dimY + Math.max(80, height * 0.1)) * k);
+        return '<svg xmlns="' + SVG_NAMESPACE_URI + '" data-lightbox="1" width="' + viewW + '" height="' + viewH + '" viewBox="0 0 ' + viewW + " " + viewH + '">'
+            + '<g id="mainGcreatedByT" transform="matrix(' + k + " 0 0 " + k + ' 0 0)">' + body + "</g></svg>";
+    }
+
+    /** @param {{productNo?: number}} options productNo = add to that product; left out = make a new product */
+    async #createProduct({productNo = null} = {}) {
+        if(this.#isCreating || !this.#fieldsAreValid()) return;
+
+        //everything is read and checked before Corebridge is touched, so a problem can't leave half a product behind
+        const result = this.#calculate();
+        const {width, height, sides, totalLEDs, transformerName, transformerQty} = result;
+        const light = LEDBoxPreview.LIGHT[this.#fields.ledColour.value];
+        const ledName = "LED Module - " + this.#fields.ledColour.value + " " + this.#fields.ledWatt.value + "W";
+        const ledPart = predefinedParts_Name_Id?.find(part => part.key.startsWith(ledName));
+        let problem = null;
+        if(totalLEDs < 1) problem = "The box is too small for any LEDs.";
+        else if(!transformerName) problem = "No transformer matches this voltage / dimming.";
+        else if(!ledPart) problem = "No part starting with '" + ledName + "' was found in Corebridge.";
+        if(problem) {
+            Toast.warn(problem, 6000, {position: "top-right"});
+            return;
         }
 
-        async function createLEDProduct(inExisting = true) {
-            thisClass.minimize();
+        const lightboxSvg = LEDMenu.#lightboxSvg(result, light);
 
-            let productNo = 0, partIndex = 0;
-
-            if(inExisting) {
-                if(input_createInExisting.value == "") {
-                    alert("Product Number must not be empty");
-                    return;
-                } else {
-                    productNo = parseFloat(input_createInExisting.value);
-                }
-                partIndex = getNumPartsInProduct(productNo);
-            } else {
+        this.#isCreating = true;
+        this.footer.classList.add("ld-busy");
+        this.minimize();
+        try {
+            const isNewProduct = productNo === null;
+            let partIndex = 0;
+            if(isNewProduct) {
                 await AddBlankProduct();
                 productNo = getNumProducts();
                 await setProductName(productNo, "LED Panels");
+            } else {
+                partIndex = getNumPartsInProduct(productNo);
             }
 
-            if(totalLEDs != null) {
-                //ACM
-                await q_AddPart_DimensionWH(productNo, partIndex, true, ACMLookup["Standard White Gloss"], parseInt(fieldNumberOfSides[1].value), fieldBoxWidth[1].value, fieldBoxHeight[1].value, "[LED] ACM Panel",
-                    false);
-                partIndex++;
+            //ACM, with the lightbox drawing in its notes (opened by the part's SVG button)
+            await q_AddPart_DimensionWH(productNo, partIndex, true, ACMLookup["Standard White Gloss"], sides, width, height, "[LED] ACM Panel", false, false, lightboxSvg);
+            partIndex++;
 
-                //LED
-                var knownStartingName = "LED Module - " + fieldLEDColour[1].value + " " + fieldLEDWatt[1].value + "W";
-                var fullName = $.grep(predefinedParts_Name_Id, function(obj) {return obj.key.startsWith(knownStartingName);})[0].key;
-                await AddPart(fullName, productNo);
-                partIndex++;
-                await setPartQty(productNo, partIndex, totalLEDs);
-                await setPartDescription(productNo, partIndex, '[LED] ' + knownStartingName);
-                await savePart(productNo, partIndex);
+            //LED
+            await AddPart(ledPart.key, productNo);
+            partIndex++;
+            await setPartQty(productNo, partIndex, totalLEDs);
+            await setPartDescription(productNo, partIndex, "[LED] " + ledName);
+            await savePart(productNo, partIndex);
 
-                //TRANSFORMER
-                var transformerName = getCheapestTransformer(totalAmp, fieldAmpAllowance[1].value, fieldDimmable[1].checked, fieldVoltage[1].value).name;
-                var transformerQty = getCheapestTransformer(totalAmp, fieldAmpAllowance[1].value, fieldDimmable[1].checked, fieldVoltage[1].value).i_totalComputedQuantity;
-                await AddPart(transformerName, productNo);
-                partIndex++;
-                await setPartQty(productNo, partIndex, transformerQty);
-                await setPartDescription(productNo, partIndex, '[LED] ' + transformerName);
-                await savePart(productNo, partIndex);
+            //TRANSFORMER
+            await AddPart(transformerName, productNo);
+            partIndex++;
+            await setPartQty(productNo, partIndex, transformerQty);
+            await setPartDescription(productNo, partIndex, "[LED] " + transformerName);
+            await savePart(productNo, partIndex);
 
-                //PRODUCTION
-                await AddPart("Production (ea)", productNo);
-                partIndex++;
-                var ledMins = roundNumber(productionMinsPerLED * totalLEDs, 2);
-                await setProductionTime(productNo, partIndex, ledMins);
-                await setPartDescription(productNo, partIndex, "[LED] Production @ (" + (60 / productionMinsPerLED) + " LED/h) = " + ledMins + "mins");
-                await savePart(productNo, partIndex);
+            //PRODUCTION
+            await AddPart("Production (ea)", productNo);
+            partIndex++;
+            const productionMins = roundNumber(60 / LEDMenu.#PRODUCTION_LEDS_PER_HOUR * totalLEDs, 2);
+            await setProductionTime(productNo, partIndex, productionMins);
+            await setPartDescription(productNo, partIndex, "[LED] Production @ (" + LEDMenu.#PRODUCTION_LEDS_PER_HOUR + " LED/h) = " + productionMins + "mins");
+            await savePart(productNo, partIndex);
 
-                partIndex = await thisClass.createSerializedStatePart(productNo, partIndex);
-            }
-            if(!inExisting) {
-                let sideDescription = parseInt(fieldNumberOfSides[1].value) === 2 ? "Double-Sided" : "Single-Sided";
-                await setProductSummary(productNo, "<div>LED light panels</div><div><ul><li>" + sideDescription + "<br></li><li>6500K (Cool White) Bright LED Lighting</li><li>Outdoor use<br></li></ul></div><div>Includes supply of transformers and connectors.</div><div>Install price not included - see install item below if applicable.</div><div>Final connection to mains to be done by licenced electrician - see other information below.</div>");
+            await this.createSerializedStatePart(productNo, partIndex);
+
+            if(isNewProduct) {
+                const sideDescription = sides === 2 ? "Double-Sided" : "Single-Sided";
+                await setProductSummary(productNo, "<div>LED light panels</div><div><ul><li>" + sideDescription + "<br></li><li>" + light.summary + "</li><li>Outdoor use<br></li></ul></div><div>Includes supply of transformers and connectors.</div><div>Install price not included - see install item below if applicable.</div><div>Final connection to mains to be done by licenced electrician - see other information below.</div>");
             }
             Toast.notify("Done.", 3000, {position: "top-right"});
+        } catch(error) {
+            console.error("[TamperScript] LED product failed", error);
+            Toast.error("Adding the LED parts failed: " + (error?.message || error), 8000, {position: "top-right"});
+        } finally {
+            this.#isCreating = false;
+            this.footer.classList.remove("ld-busy");
         }
-
-        this._ledFields = {
-            boxWidth: fieldBoxWidth,
-            boxHeight: fieldBoxHeight,
-            boxDepth: fieldBoxDepth,
-            numberOfSides: fieldNumberOfSides,
-            ledWatt: fieldLEDWatt,
-            ledColour: fieldLEDColour,
-            loading: fieldLoading,
-            ampAllowance: fieldAmpAllowance,
-            voltage: fieldVoltage,
-            dimmable: fieldDimmable
-        };
-        this._ledUpdate = LEDUpdate;
-        this.applyLEDState();
-    }
-
-    hide() {
-        if(this.onDrop) document.removeEventListener("dropEvent", this.onDrop);
-
-        super.hide();
-    }
-
-    tick() {
-        super.tick();
     }
 }

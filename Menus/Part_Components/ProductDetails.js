@@ -128,6 +128,17 @@ class ProductDetails extends SubscriptionManager {
       UpdateFromFields() {
             this.UpdateDataForSubscribers();
             this.PushToSubscribers();
+            this.#notifyProductQtyChange();
+      }
+
+      /** cards of this product that depend on the product qty (e.g. Direct Print nests the whole run) get onProductQtyChange() */
+      #notifyProductQtyChange() {
+            const items = this.#lhsMenuWindow?.allMaterials || [];
+            for(let i = 0; i < items.length; i++) {
+                  const item = items[i];
+                  if(item === this || item.productNumber != this.productNumber || typeof item.onProductQtyChange !== "function") continue;
+                  item.onProductQtyChange();
+            }
       }
 
 

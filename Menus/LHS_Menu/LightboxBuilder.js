@@ -1,8 +1,52 @@
+/**
+ * Dark style: .ts-darkmenu + .ts-lightboxmenu in Styles_Sales.css restyle the standard fields in place.
+ * Saved menu states restore most fields by DOM path, so keep the fields' order and nesting. Anything new goes after the form
+ * (the preview) or uses a tag the paths don't count (header, button).
+ */
 class LightboxMenu extends LHSMenuWindow {
+    /** spray colours as drawn; Custom Colour and unpainted boxes use the drawing's plain grey */
+    static #SPRAY_COLOURS = [["White", "#ffffff"],
+    ["Black", "#000000"],
+    ["Silver", "#c0c0c0"],
+    ["Charcoal", "#444444"],
+    ["Monument", "#3b3b3b"],
+    ["Red", "#ff0000"],
+    ["Blue", "#003cff"],
+    ["Green", "#0b8a28"],
+    ["Yellow", "#f5e642"],
+    ["Custom Colour", "linear-gradient(90deg, rgba(255,0,0,1) 0%, rgba(255,248,0,1) 18%, rgba(0,255,29,1) 35%, rgba(0,231,240,1) 52%, rgba(0,13,245,1) 69%, rgba(248,0,242,1) 85%, rgba(255,0,0,1) 100%)"]];
+
+    /** typed-in colours that can be drawn: the Colorbond range, roughly as on screen */
+    static #COLORBOND = {
+        "surfmist": "#e4e2d5", "classic cream": "#e9dcb8", "paperbark": "#cabfa4", "evening haze": "#c5c2aa", "shale grey": "#bdbfba", "dune": "#b1ada3",
+        "cove": "#a59f8a", "windspray": "#888b8a", "bluegum": "#969799", "pale eucalypt": "#7c846a", "gully": "#857e73", "wallaby": "#7f7c78", "jasper": "#6c6153",
+        "mangrove": "#737562", "basalt": "#6d6c6e", "woodland grey": "#4b4c46", "ironstone": "#3e434c", "deep ocean": "#364152", "cottage green": "#304c3c",
+        "manor red": "#5e1d0e", "night sky": "#000000", "dover white": "#f9fbf1", "southerly": "#d2d1cb"
+    };
+
+    /** the #rrggbb of a spray colour: one on the list, a Colorbond name, a hex code or a web colour name; null if it can't be told */
+    static #sprayHex(name) {
+        const known = LightboxMenu.#SPRAY_COLOURS.find(([listed]) => listed === name)?.[1];
+        if(known) return known.startsWith("#") ? known : null;
+        const text = String(name ?? "").toLowerCase().replace("colorbond", "").replace("®", "").trim();
+        const colorbond = Object.keys(LightboxMenu.#COLORBOND).find(listed => text.includes(listed));
+        if(colorbond) return LightboxMenu.#COLORBOND[colorbond];
+        const hex = text.match(/#[0-9a-f]{6}\b/)?.[0];
+        if(hex) return hex;
+        const webName = text.replace(/\s+/g, "");
+        if(!/^[a-z]+$/.test(webName) || !CSS.supports("color", webName)) return null;
+        const ctx = document.createElement("canvas").getContext("2d");
+        ctx.fillStyle = webName;
+        return ctx.fillStyle.startsWith("#") ? ctx.fillStyle : null;
+    }
 
     constructor(width, height, ID, windowTitle) {
         super(width, height, ID, windowTitle);
+        this.container.classList.add("ts-darkmenu", "ts-lightboxmenu");
+        this.header.classList.add("ld-head");
         this.addPages(1);
+        this.getPage(0).classList.add("lb-page");
+        this.footer.classList.add("ld-actions");
     }
 
     getSerializationMenuType() {
@@ -16,6 +60,10 @@ class LightboxMenu extends LHSMenuWindow {
                 $(this._lightboxFields.boxDepth[1]).change();
             } else if(payload.lightboxState.boxDepth !== undefined) {
                 dropdownSetSelectedValue(this._lightboxFields.boxDepth[1], payload.lightboxState.boxDepth);
+            }
+            //after the depth, which decides the face types on offer
+            if(payload.lightboxState.faceType !== undefined) {
+                $(this._lightboxFields.faceType[1]).val(payload.lightboxState.faceType).change();
             }
             if(payload.lightboxState.sprayColour !== undefined) {
                 dropdownInfieldIconsSearchSetSelected(this._lightboxFields.sprayColour, payload.lightboxState.sprayColour, false, true);
@@ -44,8 +92,15 @@ class LightboxMenu extends LHSMenuWindow {
         while(this.footer.hasChildNodes()) {this.footer.removeChild(this.footer.lastChild);}
 
         var lightboxContentContainer = document.createElement('div');
-        lightboxContentContainer.style = "z-index: 100; background-color: " + COLOUR.MediumGrey + "; color: white; width: 100%;min-height: 400px; max-height: 100%; overflow-y: scroll;";
+        lightboxContentContainer.className = "lb-form";
+        page.insertAdjacentHTML("beforeend", '<header class="ld-pageheader"><div class="ld-breadcrumb">Quick Price / Lightbox</div><h1>Lightbox</h1></header>');
         page.appendChild(lightboxContentContainer);
+
+        const styleAsCard = (container, heading, icon) => {
+            container.removeAttribute("style");
+            container.className = "lb-card";
+            MenuCard.addHeading(container, heading, icon);
+        };
 
         var distanceToOutsideBox = 0;
         var ledWidth = 66;
@@ -55,13 +110,14 @@ class LightboxMenu extends LHSMenuWindow {
         var numberColumns = 0;
         var totalLEDs = 0;
         var totalAmp = 0;
-        var productionMinsPerLED = 50 / (60);//50 leds per hour
+        var productionMinsPerLED = 60 / 50;//50 leds per hour
 
         var faceToBoxReductionAmount = 10;
         var supportSpacing = 600;
         var supportSpacing_ReinforcedFrame = 1000;
         var supportReductionAmount = 4;
         var supportOrientation = 'vertical';
+        var gussetSpacing = 1000;
 
         var spraying_2pac_LitrePerM2 = 0.5;
         var spray_MinsPerLnm = 1.5;
@@ -70,9 +126,10 @@ class LightboxMenu extends LHSMenuWindow {
         var ACMReductionAmount_IfReinforced = 45 * 2;
 
         let totalQuantity = new TotalQuantity(lightboxContentContainer, null, lightboxUpdate);
+        styleAsCard(totalQuantity.container, "Quantity", "quantity");
 
         var c1 = document.createElement('div');
-        c1.style = STYLE.BillboardMenus;
+        styleAsCard(c1, "Manufacture", "manufacture");
         var fieldMakeInhouse = createCheckbox_Infield("Make Inhouse", true, "width:96%", lightboxUpdate, c1);
 
         var fieldMakeInhouse_OutsourceOption_Cost = createInput_Infield('Supplier Cost', null, "display:none;margin-right:500px;margin-left:50px;", lightboxUpdate, c1);
@@ -81,7 +138,7 @@ class LightboxMenu extends LHSMenuWindow {
         lightboxContentContainer.appendChild(c1);
 
         var c2 = document.createElement('div');
-        c2.style = STYLE.BillboardMenus;
+        styleAsCard(c2, "Box dimensions", "box");
 
         var fieldBoxWidth = createInput_Infield("Box Width", null, "width:47%", lightboxUpdate, c2, true, 100, {postfix: "mm"});
         fieldBoxWidth.id = "LightboxBuilder_BoxWidth";
@@ -120,7 +177,7 @@ class LightboxMenu extends LHSMenuWindow {
         lightboxContentContainer.appendChild(c2);
 
         var c3 = document.createElement('div');
-        c3.style = STYLE.BillboardMenus;
+        styleAsCard(c3, "Face and finish", "paint");
 
         var fieldFaceTypeOptions = [createDropdownOption("Acrylic (Printed Translucent with Laminate)", "4.5mm Opal Acrylic with Printed Translucent Vinyl and Laminate"),
         createDropdownOption("Acrylic (Blank)", "Acrylic (Blank)"),
@@ -168,16 +225,7 @@ class LightboxMenu extends LHSMenuWindow {
             createDropdownOption("Matte", "Matte")], lightboxUpdate, c3);
 
         var fieldSprayColour = createDropdown_Infield_Icons_Search("Spray Colour", 0, "width:30%", 100, true,
-            [["White", "#ffffff"],
-            ["Black", "#000000"],
-            ["Silver", "#c0c0c0"],
-            ["Charcoal", "#444444"],
-            ["Monument", "#3b3b3b"],
-            ["Red", "#ff0000"],
-            ["Blue", "#003cff"],
-            ["Green", "#0b8a28"],
-            ["Yellow", "#f5e642"],
-            ["Custom Colour", "linear-gradient(90deg, rgba(255,0,0,1) 0%, rgba(255,248,0,1) 18%, rgba(0,255,29,1) 35%, rgba(0,231,240,1) 52%, rgba(0,13,245,1) 69%, rgba(248,0,242,1) 85%, rgba(255,0,0,1) 100%)"]],
+            LightboxMenu.#SPRAY_COLOURS,
             lightboxUpdate, c3);
 
         var fieldLightboxShape = createDropdown_Infield("Lightbox Shape", 0, "width:47%",
@@ -193,8 +241,9 @@ class LightboxMenu extends LHSMenuWindow {
         lightboxContentContainer.appendChild(c3);
 
         var c4 = document.createElement('div');
-        c4.style = STYLE.BillboardMenus;
+        styleAsCard(c4, "Illumination", "light");
         var fieldIsIlluminated = createCheckbox_Infield('Is Illuminated', true, "width:96%", lightboxUpdate, c4);
+        MenuCard.addIncludeSwitch(c4, fieldIsIlluminated);
 
         var fieldLEDWatt = createDropdown_Infield("LED Brightness", 0, "width:47%",
             [createDropdownOption("1.08w (Standard Brightness)", "1.08"),
@@ -225,10 +274,6 @@ class LightboxMenu extends LHSMenuWindow {
 
         var fieldDimmable = createCheckbox_Infield('Dimmable', null, "width:47%", lightboxUpdate, c4);
 
-        var fieldSummary = document.createElement('p');
-        fieldSummary.style = "display: block; float: left; width: 95%; background-color: rgb(221, 221, 221); color:black; min-height: 50px; margin: 10px; box-shadow: rgba(0, 0, 0, 0.3) 0px 4px 8px 0px;padding:5px;";
-        c4.appendChild(fieldSummary);
-
         lightboxContentContainer.appendChild(c4);
 
         let production = new Production(lightboxContentContainer, null, lightboxUpdate);
@@ -240,18 +285,157 @@ class LightboxMenu extends LHSMenuWindow {
 
         let artwork = new Artwork(lightboxContentContainer, null, lightboxUpdate);
         this._lightboxArtwork = artwork;
+        [[production, "Welding production", "welding"], [install, "Installation", "install"], [artwork, "Artwork", "artwork"]].forEach(([subMenu, title, icon]) => {
+            subMenu.container.container.classList.add("lb-submenu");
+            MenuCard.styleSubMenu(subMenu, title, icon);
+        });
+        [production, artwork].forEach(subMenu => subMenu.container.container.classList.add("lb-thirds"));
+
+        const previewCard = document.createElement("div");
+        previewCard.className = "ld-results lb-preview";
+        previewCard.innerHTML = `
+            <div class="ld-boxpreview"></div>
+            <div class="ld-previewdetails">
+                <div class="ld-previewrow"><span>Box size</span><strong data-out="size"></strong></div>
+                <div class="ld-previewrow"><span>Faces</span><strong data-out="faces"></strong></div>
+                <div class="ld-previewrow"><span>Finish</span><strong data-out="finish"></strong></div>
+                <div class="ld-previewrow ld-divider"><span>Total LEDs</span><strong data-out="leds"></strong></div>
+                <div class="ld-previewrow"><span>Total amps</span><strong data-out="amps"></strong></div>
+                <div class="ld-previewrow"><span>Best transformer</span><strong data-out="transformer"></strong></div>
+            </div>
+            <div class="ld-legend"><span><i class="ld-legendlit"></i><span data-out="legendFace"></span></span><span><i class="ld-legendframe"></i>Box</span></div>`;
+        page.appendChild(previewCard);
+        const boxPreview = new LEDBoxPreview(previewCard.querySelector(".ld-boxpreview"));
+
         this._lightboxFields = {
             boxDepth: fieldBoxDepth,
+            faceType: fieldFaceType,
             sprayColour: fieldSprayColour
         };
 
-        var fieldCreateLEDProduct = createButton('Create New Lightbox Product',
-            "margin:0px;width:100%", function() {
-                createLightboxProduct(0);
-                console.log("----------routerBuilder_ChosenMaterials------------");
-                //console.log(routerBuilder_ChosenMaterials);
+        const createProductButton = document.createElement("button");
+        createProductButton.type = "button";
+        createProductButton.className = "ld-action ld-primary";
+        createProductButton.innerHTML = '<span aria-hidden="true">＋</span>Create New Lightbox Product';
+        createProductButton.addEventListener("click", () => runCreate());
+        this.footer.appendChild(createProductButton);
+
+        const dragButton = document.createElement("button");
+        dragButton.type = "button";
+        dragButton.className = "ld-action ld-drag";
+        dragButton.innerHTML = '<span aria-hidden="true">⠿</span>Drag onto product to populate';
+        dragButton.addEventListener("click", () => {
+            if(sizeIsEntered()) Toast.notify("Drag this button onto a product to add the lightbox parts to it.", 4000, {position: "top-right"});
+        });
+        //before ProductDropTarget's own dragstart, so a box with no size can't be dragged
+        dragButton.addEventListener("dragstart", (e) => {
+            if(sizeIsEntered()) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        });
+        ProductDropTarget.makeDraggable(dragButton, (productNo) => runCreate({existingProductNo: productNo}));
+        this.footer.appendChild(dragButton);
+
+        function sizeIsEntered() {
+            if(parseFloat(fieldBoxWidth[1].value) > 0 && parseFloat(fieldBoxHeight[1].value) > 0) return true;
+            Toast.warn("Enter the box width and height first.", 4000, {position: "top-right"});
+            return false;
+        }
+
+        //one at a time: part numbers would clash if two ran together
+        async function runCreate(options = {}) {
+            if(thisClass._isCreating || !sizeIsEntered()) return;
+            thisClass._isCreating = true;
+            thisClass.footer.classList.add("ld-busy");
+            try {
+                await createLightboxProduct(options);
+            } catch(error) {
+                console.error("[TamperScript] lightbox product failed", error);
+                Toast.error("Adding the lightbox parts failed: " + (error?.message || error), 8000, {position: "top-right"});
+            } finally {
+                thisClass._isCreating = false;
+                thisClass.footer.classList.remove("ld-busy");
+            }
+        }
+
+        /** gussets brace the walls of a banner box on the acrylic extrusion, about every metre along each wall. perBox = both sides */
+        function getGussets(width, height) {
+            const countAlong = (length) => Math.max(0, Math.ceil(length / gussetSpacing) - 1);
+            const alongWidth = countAlong(width), alongHeight = countAlong(height);
+            return {alongWidth, alongHeight, perBox: 2 * (alongWidth + alongHeight) * 2};
+        }
+
+        /** how the box is built, for the 3D viewer: the same supports, frame and LEDs that createLightboxProduct prices */
+        function getConstruction(width, height, sides, frameDepth) {
+            const vertical = supportOrientation === "vertical", size = vertical ? width : height;
+            const countAt = (spacing) => Math.ceil(Math.abs(size / spacing - 1));
+            const [, frameWidth, frameWall] = fieldIsDoubleSidedReinforcementMaterial[1].value.split("x").map(parseFloat);
+            const hasFrame = frameDepth > 0;
+            //depths 0 and 2 are the acrylic extrusion, 1 the flexface one, 3 (double-sided flexface) a banner on the acrylic extrusion
+            const extrusion = fieldBoxDepth[1].selectedIndex % 2 === 0 ? "acrylic" : sides === 2 ? "banner" : "flexface";
+            return {
+                extrusion,
+                gussets: extrusion === "banner" ? getGussets(width, height) : null,
+                faceThickness: extrusion === "banner" ? 0.6 : fieldFaceType[1].value.startsWith("ACM") ? 3 : 4.5,
+                isLit: fieldIsIlluminated[1].checked, rows: Math.max(0, zeroIfNaN(numberRows)), columns: Math.max(0, zeroIfNaN(numberColumns)),
+                supports: hasFrame ? null : {count: countAt(supportSpacing), vertical},
+                frameMembers: hasFrame ? {count: countAt(supportSpacing_ReinforcedFrame), vertical} : null,
+                frameMaterial: fieldIsDoubleSidedReinforcementMaterial[1].value, frameWidth: frameWidth || frameDepth, frameWall: frameWall || 3
+            };
+        }
+
+        /** @param {object} [transformer] the one the quote uses; transformerQty covers every box, transformer.i_totalComputedQuantity one */
+        /** per box; the preview, the 3D viewer and the created part all use this one */
+        function chooseTransformer() {
+            return LEDWiringPlan.chooseTransformer({
+                columns: numberColumns, rows: numberRows, sides: fieldIsDoubleSided[1].checked ? 2 : 1, totalAmp,
+                ampAllowance: fieldAmpAllowance[1].value, dimming: fieldDimmable[1].checked, voltage: fieldVoltage[1].value
             });
-        this.footer.appendChild(fieldCreateLEDProduct);
+        }
+
+        function updatePreview(transformer, transformerQty) {
+            const transformerName = transformer?.name;
+            const setOutput = (name, text) => {previewCard.querySelector('[data-out="' + name + '"]').textContent = text;};
+            const width = parseFloat(fieldBoxWidth[1].value), height = parseFloat(fieldBoxHeight[1].value);
+            const isValid = width > 0 && height > 0;
+            const sides = fieldIsDoubleSided[1].checked ? 2 : 1;
+            const depth = parseFloat(fieldBoxDepth[1].value) / sides;
+            //the reinforcing frame sits between the two halves and adds its own depth
+            const frameDepth = sides === 2 && fieldIsDoubleSidedReinforcementRequired[1].checked ? zeroIfNaN(parseFloat(fieldIsDoubleSidedReinforcementMaterial[1].value)) : 0;
+            const isIlluminated = fieldIsIlluminated[1].checked;
+            const hasFace = !fieldFaceType[1].value.startsWith("none");
+            const light = isIlluminated ? LEDBoxPreview.LIGHT[fieldLEDColour[1].value] || LEDBoxPreview.LIGHT["6500K"] : {stops: ["#c9cbd0"], ink: "#223649"};
+            const isPainted = fieldSprayType[1].value !== "No Painting";
+            const bodyColour = isPainted ? LightboxMenu.#sprayHex(fieldSprayColour[1].value) : null;
+            const finishText = isPainted ? [fieldSprayColour[1].value, fieldSprayFinish[1].value, fieldSprayType[1].value].join(" ") : "No painting";
+            const wiring = {
+                transformerName, cheapest: transformer?.cheapest, transformerAmp: transformer?.amp, transformerQty: Math.max(0, zeroIfNaN(transformer?.i_totalComputedQuantity)),
+                ampPerLed: zeroIfNaN(totalAmp / totalLEDs), ampAllowance: zeroIfNaN(parseFloat(fieldAmpAllowance[1].value))
+            };
+            const faceLabel = isIlluminated ? "Illuminated face" : "Face (not lit)";
+
+            const construction = getConstruction(width, height, sides, frameDepth);
+            //the lips of the two sides cover the edges of the frame, so the finished box is that much shallower
+            const frameCover = frameDepth > 0 ? ModalLightbox3D.frameCover(construction.extrusion) : 0;
+
+            boxPreview.setBox(isValid ? {width, height, depth, sides, light, frameDepth, frameCover, bodyColour, bodyFinish: fieldSprayFinish[1].value, finishText, faceLabel, hasFace, wiring, ...construction} : null);
+
+            setOutput("size", isValid ? width + " x " + height + " x " + (depth * sides + frameDepth - frameCover) + " mm" : "—");
+            setOutput("faces", (sides === 2 ? "Double-sided" : "Single-sided") + (hasFace ? "" : ", no face"));
+            setOutput("finish", finishText);
+            setOutput("legendFace", faceLabel);
+            previewCard.querySelector(".ld-legendlit").style.background = light.stops.length === 1 ? light.stops[0] : "linear-gradient(to right," + light.stops.join(",") + ")";
+            previewCard.querySelector(".ld-legendframe").style.background = bodyColour || "";
+
+            //LEDs only apply to an illuminated box made in-house
+            const showLEDs = isIlluminated && fieldMakeInhouse[1].checked;
+            ["leds", "amps", "transformer"].forEach(name => {previewCard.querySelector('[data-out="' + name + '"]').parentElement.hidden = !showLEDs;});
+            const perBox = totalQuantity.qty === 1 ? "" : totalQuantity.qty + " x ";
+            const hasTotals = isValid && Number.isFinite(totalAmp);
+            setOutput("leds", hasTotals ? perBox + totalLEDs : "—");
+            setOutput("amps", hasTotals ? perBox + roundNumber(totalAmp, 2) + " A @ " + fieldLoading[1].value + "% loading" : "—");
+            setOutput("transformer", !hasTotals ? "—" : transformerName ? "(x" + transformerQty + ") " + transformerName : "None match this voltage / dimming");
+        }
 
         function lightboxUpdate() {
             var tempDTF = 0;
@@ -303,21 +487,16 @@ class LightboxMenu extends LHSMenuWindow {
             numberColumns = Math.ceil((((parseFloat(fieldBoxWidth[1].value) - 2 * distanceToOutsideBox) - ledWidth) / (tempDTF + ledAllowanceW)) + 1);
             totalLEDs = numberRows * numberColumns * (fieldIsDoubleSided[1].checked ? 2 : 1);
             totalAmp = ((totalLEDs * (parseFloat(fieldLEDWatt[1].value.replace(/[^0-9\.]+/g, "")) / (fieldLoading[1].value / 100))) / fieldVoltage[1].value);
-            var transformerName = getCheapestTransformer(totalAmp, fieldAmpAllowance[1].value, fieldDimmable[1].checked, fieldVoltage[1].value).name;
-            var transformerQty = totalQuantity.qty * getCheapestTransformer(totalAmp, fieldAmpAllowance[1].value, fieldDimmable[1].checked, fieldVoltage[1].value).i_totalComputedQuantity;
+            const transformer = chooseTransformer();
 
-            console.log(getCheapestTransformersInOrder(totalAmp, fieldAmpAllowance[1].value, fieldDimmable[1].checked, fieldVoltage[1].value));
-
-            fieldSummary.innerHTML = "Total LEDs: " + totalQuantity.qty + "x " + " " + totalLEDs + "<br> Total Amp: " + totalQuantity.qty + "x " + totalAmp + "A @ " + fieldLoading[1].value + "% loading" + "<br> Best Transformer: (x" + transformerQty + ") " + transformerName;
-
-            var allFields = [fieldLEDWatt[0], fieldLoading[0], fieldVoltage[0], fieldLEDColour[0], fieldAmpAllowance[0], fieldDimmable[0], fieldSummary];
+            var allFields = [fieldLEDWatt[0], fieldLoading[0], fieldVoltage[0], fieldLEDColour[0], fieldAmpAllowance[0], fieldDimmable[0]];
             for(var a = 0; a < allFields.length; a++) {
                 allFields[a].disabled = false;
                 allFields[a].style.visibility = "visible";
                 allFields[a].style.display = "block";
             }
 
-            var fieldIsIlluminatedUnchecks = [fieldLEDWatt[0], fieldLoading[0], fieldVoltage[0], fieldLEDColour[0], fieldAmpAllowance[0], fieldDimmable[0], fieldSummary];
+            var fieldIsIlluminatedUnchecks = [fieldLEDWatt[0], fieldLoading[0], fieldVoltage[0], fieldLEDColour[0], fieldAmpAllowance[0], fieldDimmable[0]];
             if(!fieldIsIlluminated[1].checked) {
                 for(var c = 0; c < fieldIsIlluminatedUnchecks.length; c++) {
                     fieldIsIlluminatedUnchecks[c].disabled = true;
@@ -326,7 +505,7 @@ class LightboxMenu extends LHSMenuWindow {
                 }
             }
 
-            var fieldMakeInhouseUnchecks = [fieldLEDWatt[0], fieldLoading[0], fieldVoltage[0], fieldAmpAllowance[0], fieldSummary, fieldIsDoubleSidedReinforcementRequired[0], fieldIsDoubleSidedReinforcementMaterial[0]];
+            var fieldMakeInhouseUnchecks = [fieldLEDWatt[0], fieldLoading[0], fieldVoltage[0], fieldAmpAllowance[0], fieldIsDoubleSidedReinforcementRequired[0], fieldIsDoubleSidedReinforcementMaterial[0]];
             if(!fieldMakeInhouse[1].checked) {
                 for(var d = 0; d < fieldMakeInhouseUnchecks.length; d++) {
                     fieldMakeInhouseUnchecks[d].disabled = true;
@@ -336,40 +515,27 @@ class LightboxMenu extends LHSMenuWindow {
                 fieldIsDoubleSidedReinforcementRequired[1].checked = false;
             }
 
-            var acrylicTypeSelected = (fieldBoxDepth[1].selectedIndex == 0 || fieldBoxDepth[1].selectedIndex == 2);
+            //only the face types that suit the box; the chosen one is kept unless it no longer applies
+            const acrylicTypeSelected = (fieldBoxDepth[1].selectedIndex == 0 || fieldBoxDepth[1].selectedIndex == 2);
+            const allowedFaceTypes = acrylicTypeSelected ? [0, 1, 2, 3, 4] : [5, 6];
+            fieldFaceTypeOptions.forEach((option, index) => {
+                const isAllowed = allowedFaceTypes.includes(index);
+                option.disabled = !isAllowed;
+                option.style.display = isAllowed ? "block" : "none";
+            });
+            if(!allowedFaceTypes.includes(fieldFaceType[1].selectedIndex)) fieldFaceType[1].selectedIndex = allowedFaceTypes[0];
 
-            var fieldFaceAcrylicUnchecks = [0, 1, 2, 3, 4];
-            var fieldFaceFlexfaceUnchecks = [5, 6];
-            var numFaceTypes = fieldFaceTypeOptions.length;
-            for(var l1 = numFaceTypes - 1; l1 >= 0; l1--) {
-                if(acrylicTypeSelected) {
-                    if(fieldFaceAcrylicUnchecks.contains(l1)) {
-                        fieldFaceTypeOptions[l1].disabled = false;
-                        fieldFaceTypeOptions[l1].style.display = "block";
-                        fieldFaceType[1].selectedIndex = l1;
-                    } else {
-                        fieldFaceTypeOptions[l1].disabled = true;
-                        fieldFaceTypeOptions[l1].style.display = "none";
-                    }
-                }
-                else {
-                    if(fieldFaceFlexfaceUnchecks.contains(l1)) {
-                        fieldFaceTypeOptions[l1].disabled = false;
-                        fieldFaceTypeOptions[l1].style.display = "block";
-                        fieldFaceType[1].selectedIndex = l1;
-                    } else {
-                        fieldFaceTypeOptions[l1].disabled = true;
-                        fieldFaceTypeOptions[l1].style.display = "none";
-                    }
-                }
-            }
+            updatePreview(transformer, totalQuantity.qty * (transformer?.i_totalComputedQuantity ?? 0));
         }
 
         //********************************************//
         //                  CREATE CB ITEMS
         //********************************************//
-        async function createLightboxProduct(partIndex) {
+        /** @param {{existingProductNo?: number}} options existingProductNo = add to that product (its name, wording and quantity are kept); left out = make a new product */
+        async function createLightboxProduct({existingProductNo = null} = {}) {
             thisClass.minimize();
+            const isNewProduct = existingProductNo === null;
+            var partIndex = 0;
 
             var makeInhouse = fieldMakeInhouse[1].checked;
             var makeInhouse_OutsourceMarkup = parseFloat(fieldMakeInhouse_OutsourceOption_Markup[1].value);
@@ -388,9 +554,6 @@ class LightboxMenu extends LHSMenuWindow {
             var sprayType = fieldSprayType[1].value;
             var ledColour = fieldLEDColour[1].value;
             var ledWatt = fieldLEDWatt[1].value;
-            var isDimmable = fieldDimmable[1].checked;
-            var voltage = fieldVoltage[1].value;
-            var ampAllowance = fieldAmpAllowance[1].value;
 
             //----------MAKE INHOUSE-----------//
             var IH_OS;
@@ -415,18 +578,25 @@ class LightboxMenu extends LHSMenuWindow {
 
             //-----------ADD QUICK PRODUCT-----------//
             //await AddQuickProduct("LIGHTBOX"+" "+FACETYPE + " - "+IH_OS);
-            await AddBlankProduct();
+            if(isNewProduct) await AddBlankProduct();
 
             //productIndex++;
 
-            var productNo = getNumProducts();
+            var productNo = isNewProduct ? getNumProducts() : existingProductNo;
             var productIndex = productNo;
+            const existingProduct = isNewProduct ? null : ko.contextFor(document.querySelector(Field.Product(productNo))).$data;
+            if(existingProduct) {
+                partIndex = getNumPartsInProduct(productNo);
+                //GroupParts groups every ticked part, so parts already ticked in this product would join the lightbox's groups
+                existingProduct.Parts().forEach(part => part.PartGroupSelected?.(false));
+            }
 
             partIndex = await thisClass.createSerializedStatePart(productIndex, partIndex, {
                 payload: {
                     lightboxState: {
                         boxDepthSelectedIndex: fieldBoxDepth[1].selectedIndex,
                         boxDepth: fieldBoxDepth[1].value,
+                        faceType: fieldFaceType[1].value,
                         sprayColour: fieldSprayColour[1].value
                     },
                     productionState: thisClass._lightboxProduction?.getSerializedState?.() || null,
@@ -439,7 +609,7 @@ class LightboxMenu extends LHSMenuWindow {
                 }
             });
 
-            await setProductName(productIndex, "LIGHTBOX " + FACETYPE + " - " + IH_OS);
+            if(isNewProduct) await setProductName(productIndex, "LIGHTBOX " + FACETYPE + " - " + IH_OS);
 
             //------------FACE-----------//
             if(faceType == 'Acrylic (Blank)') {
@@ -473,7 +643,9 @@ class LightboxMenu extends LHSMenuWindow {
             if(IH_OS == "IH") {
                 //----------------EXTRUSION--------------//
                 //TODO: IH Flexface Extrusion
-                if(FACETYPE != "(Flex-face Banner Type)") {
+                //a double-sided flexface box can't have its flexface capping taken off, so it's the acrylic extrusion with 70x40 angle capping
+                const isBannerOnAcrylicExtrusion = FACETYPE == "(Flex-face Banner Type)" && boxIsDoubleSided;
+                if(FACETYPE != "(Flex-face Banner Type)" || isBannerOnAcrylicExtrusion) {
                     await q_AddPart_DimensionWH(productIndex, partIndex, true, "Extrusion - Lightbox SS 150D Aluminium Mill (DIR 263)", boxIsDoubleSided ? 2 : 1, boxWidth * 2 + boxHeight * 2, null, "[BOX] Extrusion",
                         "Cut To: \n" +
                         "Width: " + 2 * (boxIsDoubleSided ? 2 : 1) + " @ " + boxWidth + "mm mitred (per box)\n" +
@@ -481,13 +653,41 @@ class LightboxMenu extends LHSMenuWindow {
                         true);
                     partIndex++;
                     //----------------CAPPING--------------//
-                    await q_AddPart_DimensionWH(productIndex, partIndex, true, "Angle - Aluminium 25x25x1.6", boxIsDoubleSided ? 2 : 1, boxWidth * 2 + boxHeight * 2, null, "[BOX] Capping",
-                        "Cut To: \n" +
+                    let cappingPart = "Angle - Aluminium 25x25x1.6", cappingDescription = "[BOX] Capping", cappingNote = "";
+                    if(isBannerOnAcrylicExtrusion) {
+                        cappingPart = "Angle - Aluminium 70x40x1.6";
+                        cappingDescription = "[BOX] Capping 70x40x1.6 Angle";
+                        if(!predefinedParts_Name_Id.some(part => part.key === cappingPart)) {
+                            //not in Corebridge (Dec 2026): the closest weight of 1.6 mm angle stands in for its price
+                            cappingPart = "Angle - Aluminium 50x50x1.6";
+                            cappingNote = "Use 70x40x1.6 angle (priced as 50x50x1.6)\n";
+                            Toast.warn("Corebridge has no 'Angle - Aluminium 70x40x1.6' part, so the capping is priced as 50x50x1.6.", 10000, {position: "top-right"});
+                        }
+                    }
+                    await q_AddPart_DimensionWH(productIndex, partIndex, true, cappingPart, boxIsDoubleSided ? 2 : 1, boxWidth * 2 + boxHeight * 2, null, cappingDescription,
+                        cappingNote + "Cut To: \n" +
                         "Width: " + 2 * (boxIsDoubleSided ? 2 : 1) + " @ " + boxWidth + "mm mitred (per box)\n" +
                         "Height: " + 2 * (boxIsDoubleSided ? 2 : 1) + " @ " + boxHeight + "mm mitred (per box)\n",
                         true);
                     partIndex++;
                     await GroupParts(productIndex);
+
+                    //----------------SAILTRACK--------------//
+                    if(isBannerOnAcrylicExtrusion) {
+                        await q_AddPart_DimensionWH(productIndex, partIndex, true, "Sailtrack - (perimeter) - Aluminium Mill", 2, boxWidth, boxHeight, "[BOX] Sailtrack - Aluminium Mill", null, false);
+                        partIndex++;
+                    }
+
+                    //----------------GUSSETS--------------//
+                    const gussets = isBannerOnAcrylicExtrusion ? getGussets(boxWidth, boxHeight) : null;
+                    if(gussets?.perBox > 0) {
+                        await q_AddPart_DimensionWH(productIndex, partIndex, true, "Aluminium - (sqm) - 2400x1200x3 Mill (Ullrich)", gussets.perBox, 72, 103, "[BOX] Gussets",
+                            "3mm aluminium, welded to the wall and the foot of the extrusion, about every " + gussetSpacing + "mm\n" +
+                            "Width walls: " + gussets.alongWidth + " each (top and bottom, both sides)\n" +
+                            "Height walls: " + gussets.alongHeight + " each (left and right, both sides)",
+                            false);
+                        partIndex++;
+                    }
                 } else if(FACETYPE == "(Flex-face Banner Type)") {
                     await q_AddPart_DimensionWH(productIndex, partIndex, true, "Extrusion - Aluminium Lightbox Flexface 150 (Box)", boxIsDoubleSided ? 2 : 1, boxWidth * 2 + boxHeight * 2 - 4, null, "[BOX] Extrusion",
                         "Cut To: \n" +
@@ -516,11 +716,11 @@ class LightboxMenu extends LHSMenuWindow {
                     var supportExactSpacing = 0;
                     if(supportOrientation == 'vertical') {
                         numSupports = Math.ceil(Math.abs((boxWidth / supportSpacing) - 1)) * (boxIsDoubleSided ? 2 : 1);
-                        supportExactSpacing = boxWidth / (numSupports + 1);
+                        supportExactSpacing = roundNumber(boxWidth / (numSupports / (boxIsDoubleSided ? 2 : 1) + 1), 1);//numSupports covers both sides
                         supportLength = boxHeight - supportReductionAmount;
                     } else {
                         numSupports = Math.ceil(Math.abs((boxHeight / supportSpacing) - 1)) * (boxIsDoubleSided ? 2 : 1);
-                        supportExactSpacing = boxHeight / (numSupports + 1);
+                        supportExactSpacing = roundNumber(boxHeight / (numSupports / (boxIsDoubleSided ? 2 : 1) + 1), 1);//numSupports covers both sides
                         supportLength = boxWidth - supportReductionAmount;
                     }
                     await q_AddPart_DimensionWH(productIndex, partIndex, true, "RHS - Aluminium 25x25x3", numSupports, supportLength, null, "[Supports every " + supportExactSpacing + "mm centers]", null, false);
@@ -589,8 +789,7 @@ class LightboxMenu extends LHSMenuWindow {
                     await savePart(productIndex, partIndex);
 
                     //TRANSFORMER
-                    var transformerName = getCheapestTransformer(totalAmp, ampAllowance, isDimmable, voltage).name;
-                    var transformerQty = getCheapestTransformer(totalAmp, ampAllowance, isDimmable, voltage).i_totalComputedQuantity;
+                    const {name: transformerName, i_totalComputedQuantity: transformerQty} = chooseTransformer();
                     await AddPart(transformerName, productIndex);
                     partIndex++;
                     await setPartQty(productIndex, partIndex, transformerQty);
@@ -609,7 +808,7 @@ class LightboxMenu extends LHSMenuWindow {
             else {
                 await AddPart("Outsource - Sambo (ea)", productIndex);
                 partIndex++;
-                await setPartVendorCostEa(productIndex, partIndex, makeInhouse_OutsourceMarkup);
+                await setPartVendorCostEa(productIndex, partIndex, zeroIfNaNNullBlank(makeInhouse_OutsourceCost));
                 await setPartMarkupEa(productIndex, partIndex, makeInhouse_OutsourceMarkup);
                 await setPartDescription(productIndex, partIndex, "[BOX] Outsource (Sambo)");
                 await savePart(productIndex, partIndex);
@@ -630,10 +829,18 @@ class LightboxMenu extends LHSMenuWindow {
                 + (install.required ? "<br>Includes Install<br>" : "<br>Supply Only or Install Separately</br>")
                 + (artwork.required ? "<br>Includes Artwork<br>" : "<br>Artwork Separately");
             //+
-            await setProductSummary(productIndex, productSummary);
+            if(isNewProduct) {
+                await setProductSummary(productIndex, productSummary);
 
-            //-----------SET PRODUCT QUANTITY----------//
-            await setProductQty(productIndex, boxQty);
+                //-----------SET PRODUCT QUANTITY----------//
+                await setProductQty(productIndex, boxQty);
+            } else {
+                //the parts are per box, so the product's own quantity decides how many boxes are charged
+                const existingQty = Number(existingProduct.Qty());
+                if(existingQty !== Number(boxQty)) {
+                    Toast.warn("Product " + productNo + " has a quantity of " + existingQty + ", but the menu's Total Quantity is " + boxQty + ". The parts are per box, so check the product's quantity.", 10000, {position: "top-right"});
+                }
+            }
 
             Toast.notify("Done.", 3000, {position: "top-right"});
         }

@@ -55,6 +55,8 @@ class Material extends SubscriptionManager {
       get ID() {return this.#Type + "-" + this.#UNIQUEID;}
       get typeLabel() {return this.#f_typeLabel;}
       get productNumber() {return this.#productNumber;}
+      /** the menu this card belongs to (PanelSigns, Menu3D...) */
+      get lhsMenuWindow() {return this.#f_lhsMenuWindow;}
       get inheritedRowSizeLabel() {return this.#f_subscribedToLabel;}
       get backgroundColor() {return this.#backgroundColor;}
       get textColor() {return this.#textColor;}

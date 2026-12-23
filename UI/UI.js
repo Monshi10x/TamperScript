@@ -1645,7 +1645,9 @@ function makeFieldGroupReverse(parentControllerType, masterControllerField, canO
     }
 }
 
-function createWindowDragZones(container, windowGrabZoneWidth = 10, callbackOnResize) {
+/** @param {{edges?: boolean}} [options] edges: false = resize grips on the corners only (Modal uses that, so the
+ * grips never sit over a scroll bar near the edge) */
+function createWindowDragZones(container, windowGrabZoneWidth = 10, callbackOnResize, {edges = true} = {}) {
     let grabbedSide = null;
     let boundingBox = container.getBoundingClientRect();
     let w = boundingBox.width;
@@ -1682,8 +1684,8 @@ function createWindowDragZones(container, windowGrabZoneWidth = 10, callbackOnRe
         window.removeEventListener("mousemove", onDragMouseMove);
         window.removeEventListener("mouseup", onDragMouseUp);
     };
-    const zoneSides = [[leftZone, "left"], [rightZone, "right"], [topZone, "top"], [bottomZone, "bottom"],
-    [tlCorner, "tl"], [trCorner, "tr"], [blCorner, "bl"], [brCorner, "br"]];
+    const edgeSides = edges ? [[leftZone, "left"], [rightZone, "right"], [topZone, "top"], [bottomZone, "bottom"]] : [];
+    const zoneSides = [...edgeSides, [tlCorner, "tl"], [trCorner, "tr"], [blCorner, "bl"], [brCorner, "br"]];
     for(const [zone, side] of zoneSides) {
         zone.addEventListener("mousedown", (e) => {
             e.preventDefault();
@@ -1730,10 +1732,15 @@ function createWindowDragZones(container, windowGrabZoneWidth = 10, callbackOnRe
         callbackOnResize(e);
     }
 
-    container.appendChild(leftZone);
-    container.appendChild(rightZone);
-    container.appendChild(topZone);
-    container.appendChild(bottomZone);
+    for(const [zone] of edgeSides) container.appendChild(zone);
+    for(const corner of [tlCorner, trCorner, blCorner, brCorner]) {
+        corner.className = "windowResizeCorner";
+        corner.style.zIndex = "5";
+    }
+    blCorner.style.cursor = "nesw-resize";
+    trCorner.style.cursor = "nesw-resize";
+    tlCorner.style.cursor = "nwse-resize";
+    brCorner.style.cursor = "nwse-resize";
     container.appendChild(tlCorner);
     container.appendChild(trCorner);
     container.appendChild(blCorner);

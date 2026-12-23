@@ -161,10 +161,11 @@ class DirectPrint extends Material {
         - Max media width 1626 mm (rolls), max thickness 50 mm */
       static PRINTER_NAME = "HP Latex R530";
       static DEFAULT_MAX_WIDTH = 1615;
+      /** our setup: the longest board the intake and output tables take is 2.8 m */
+      static MAX_BOARD_LENGTH = 2800;
       static BED_OPTIONS = [
             {label: "No extension tables (1524 mm)", length: 1524},
-            {label: "1 set of extension tables (3048 mm)", length: 3048},
-            {label: "2 sets of extension tables (6000 mm)", length: 6000}
+            {label: "Intake + output tables (2800 mm)", length: DirectPrint.MAX_BOARD_LENGTH}
       ];
       static DEFAULT_BED_INDEX = 1;
 
@@ -256,7 +257,7 @@ class DirectPrint extends Material {
       #f_supervisionProduction;
 
       get maxWidth() {return zeroIfNaNNullBlank(this.#f_maxWidth[1].value);}
-      get maxLength() {return zeroIfNaNNullBlank(this.#f_maxLength[1].value);}
+      get maxLength() {return Math.min(zeroIfNaNNullBlank(this.#f_maxLength[1].value), DirectPrint.MAX_BOARD_LENGTH);}
       get printMode() {return DirectPrint.PRINT_MODES[this.#f_printMode[1].selectedIndex] ?? DirectPrint.PRINT_MODES[DirectPrint.DEFAULT_PRINT_MODE_INDEX];}
       get whiteMode() {return DirectPrint.WHITE_MODES[this.#f_whiteMode[1].selectedIndex] ?? DirectPrint.WHITE_MODES[0];}
       get profile() {return DirectPrint.PROFILES[this.#f_profile[1].selectedIndex] ?? DirectPrint.PROFILES[0];}
@@ -314,7 +315,10 @@ class DirectPrint extends Material {
             /*
             Printer*/
             let f_container_printer = createDivStyle5(null, "Printer - " + DirectPrint.PRINTER_NAME, this.container)[1];
-            let savedBedIndex = DirectPrint.#readSetting("directPrint_bedIndex", DirectPrint.DEFAULT_BED_INDEX);
+            //settings saved before the 2.8 m limit could point at a removed option (3048 / 6000 mm tables)
+            let savedBedIndex = Number(DirectPrint.#readSetting("directPrint_bedIndex", DirectPrint.DEFAULT_BED_INDEX));
+            if(!(savedBedIndex >= 0 && savedBedIndex < DirectPrint.BED_OPTIONS.length)) savedBedIndex = DirectPrint.DEFAULT_BED_INDEX;
+            let savedMaxLength = Math.min(zeroIfNaNNullBlank(DirectPrint.#readSetting("directPrint_maxLength", DirectPrint.BED_OPTIONS[savedBedIndex].length)), DirectPrint.MAX_BOARD_LENGTH) || DirectPrint.BED_OPTIONS[savedBedIndex].length;
             this.#f_maxWidth = createInput_Infield("Max Print Width", DirectPrint.#readSetting("directPrint_maxWidth", DirectPrint.DEFAULT_MAX_WIDTH), "width:30%;", () => {
                   DirectPrint.#saveSetting("directPrint_maxWidth", this.maxWidth);
                   this.UpdateFromFields();
@@ -326,7 +330,9 @@ class DirectPrint extends Material {
                         DirectPrint.#saveSetting("directPrint_maxLength", this.maxLength);
                         this.UpdateFromFields();
                   }, f_container_printer);
-            this.#f_maxLength = createInput_Infield("Max Board Length", DirectPrint.#readSetting("directPrint_maxLength", DirectPrint.BED_OPTIONS[savedBedIndex]?.length ?? 3048), "width:30%;", () => {
+            this.#f_maxLength = createInput_Infield("Max Board Length (max " + DirectPrint.MAX_BOARD_LENGTH + ")", savedMaxLength, "width:30%;", () => {
+                  //never longer than the intake/output tables take
+                  if(zeroIfNaNNullBlank(this.#f_maxLength[1].value) > DirectPrint.MAX_BOARD_LENGTH) this.#f_maxLength[1].value = DirectPrint.MAX_BOARD_LENGTH;
                   DirectPrint.#saveSetting("directPrint_maxLength", this.maxLength);
                   this.UpdateFromFields();
             }, f_container_printer, false, 1, {postfix: "mm"});
@@ -443,14 +449,41 @@ class DirectPrint extends Material {
             super.UpdateFromFields();
       }
 
+      /**
+       * The product's qty (its PRODUCT DETAILS card). The whole run is nested and set up once, so a product qty of 6 prints
+       * like a size qty of 6; the per-product parts (Production (ea), ink) are then divided by it, as Corebridge multiplies them back.
+       */
+      #productQty() {
+            const items = this.lhsMenuWindow?.allMaterials || [];
+            for(let i = 0; i < items.length; i++) {
+                  const item = items[i];
+                  if(item instanceof ProductDetails && item.productNumber == this.productNumber) return Math.max(1, item.qty || 1);
+            }
+            return 1;
+      }
+
+      /** PRODUCT DETAILS qty changed (see ProductDetails.#notifyProductQtyChange) */
+      onProductQtyChange() {
+            this.UpdateFromFields();
+      }
+
       #UpdatePanels() {
             this.#panels = [];
+            const productQty = this.#productQty();
             this.SUBSCRIPTION_DATA.forEach((subscription/**{parent: p, data: [{...}]}*/) => {
                   subscription.data.forEach((dataEntry/**{QWHD: QWHD}*/) => {
                         if(!dataEntry.QWHD) return/**Only this iteration*/;
-                        this.#panels.push({qty: dataEntry.QWHD.qty * this.qty, width: dataEntry.QWHD.width, height: dataEntry.QWHD.height});
+                        //perProduct: what one product needs (passed on to subscribers); qty: the whole run, for nesting
+                        const perProduct = dataEntry.QWHD.qty * this.qty;
+                        this.#panels.push({qty: perProduct * productQty, perProduct, width: dataEntry.QWHD.width, height: dataEntry.QWHD.height});
                   });
             });
+      }
+
+      /** Production (ea) parts are multiplied by the product qty in Corebridge: give them the run's time divided by it */
+      #perProductionPart(production, totalMinutes) {
+            const each = production.productionTotalEach !== "Total";
+            return roundNumber(each ? totalMinutes / this.#productQty() : totalMinutes, 2);
       }
 
       #UpdateNest() {
@@ -514,11 +547,13 @@ class DirectPrint extends Material {
             let supervisionTotal = printTime * zeroIfNaNNullBlank(this.#f_supervisionPercent[1].value) / 100;
             this.#f_setupTotal[1].value = roundNumber(setupTotal, 1);
             this.#f_supervisionTotal[1].value = roundNumber(supervisionTotal, 1);
-            this.#f_setupProduction.productionTime = roundNumber(setupTotal, 1);
-            this.#f_supervisionProduction.productionTime = roundNumber(supervisionTotal, 1);
+            this.#f_setupProduction.productionTime = this.#perProductionPart(this.#f_setupProduction, setupTotal);
+            this.#f_supervisionProduction.productionTime = this.#perProductionPart(this.#f_supervisionProduction, supervisionTotal);
 
             if(!this.#nest.tooMany) {
                   let summary = panelCount + " panel(s) in " + rows.length + " row(s) / " + loads.length + " load(s), total bed length " + roundNumber(mmToM(this.#nest.totalFeed), 2) + " m";
+                  const productQty = this.#productQty();
+                  if(productQty > 1) summary += "\nProduct qty " + productQty + ": nested and set up as one run; production (ea) and ink are the run's total ÷ " + productQty;
                   summary += "\nPrint " + roundNumber(printTime, 1) + " min @ " + this.printSpeed + " m2/hr (" + this.printMode.name + (this.whiteMode.speed != null ? ", " + this.whiteMode.name : "") + ", " + this.profile.name + ")";
                   if(this.#nest.unprintable.length > 0) {
                         summary += "\nNOT NESTED (bigger than " + this.maxWidth + " x " + this.maxLength + "mm): " + this.#nest.unprintable.map((item) => "x" + item.qty + " " + item.width + "x" + item.height).join(", ");
@@ -582,7 +617,8 @@ class DirectPrint extends Material {
 
       #UpdateDataForSubscribers() {
             //Pass the panel sizes on, so finishing/install etc. can subscribe to this
-            this.#dataForSubscribers = this.#panels.map((panel) => ({QWHD: new QWHD(panel.qty, panel.width, panel.height)}));
+            //per product: the product qty is applied by Corebridge, so passing the whole run would count it twice
+            this.#dataForSubscribers = this.#panels.map((panel) => ({QWHD: new QWHD(panel.perProduct, panel.width, panel.height)}));
             this.DATA_FOR_SUBSCRIBERS = {
                   parent: this,
                   data: this.#dataForSubscribers
@@ -597,6 +633,8 @@ class DirectPrint extends Material {
 
       async Create(productNo, partIndex) {
             partIndex = await super.Create(productNo, partIndex);
+            //recalculate: Total/Each on the production cards may have changed since the last update
+            this.UpdateFromFields();
             if(this.#nest == null || this.#nest.rows.length === 0) return partIndex;
 
             if(this.#nest.unprintable.length > 0) {
@@ -606,14 +644,16 @@ class DirectPrint extends Material {
             partIndex = await this.#f_setupProduction.Create(productNo, partIndex);
             partIndex = await this.#f_supervisionProduction.Create(productNo, partIndex);
 
-            let litres = roundNumber(this.#inkLitres, 3);
+            //the ink part (qty 1) is multiplied by the product qty in Corebridge: each product gets its share of the run
+            const productQty = this.#productQty();
+            let litres = roundNumber(this.#inkLitres / productQty, 3);
             if(this.addInk && litres > 0 && this.#isInkPartAvailable()) {
                   await AddPart(DirectPrint.INK_PART_NAME, productNo);
                   partIndex++;
                   await setPartQty(productNo, partIndex, 1);
                   await setInkLitres(productNo, partIndex, litres);
                   await setPartDescription(productNo, partIndex, DirectPrint.INK_PART_DESCRIPTION);
-                  await setPartNotes(productNo, partIndex, "Auto ink: " + litres + " L (colour " + this.#f_colourLitres[1].value + " L, white " + this.#f_whiteLitres[1].value + " L) for "
+                  await setPartNotes(productNo, partIndex, "Auto ink: " + litres + " L each" + (productQty > 1 ? " (" + roundNumber(this.#inkLitres, 3) + " L for the run of " + productQty + ")" : "") + " (colour " + this.#f_colourLitres[1].value + " L, white " + this.#f_whiteLitres[1].value + " L) for "
                         + roundNumber(this.#printedArea, 2) + " m2 printed, " + this.#f_coverage[1].value + "% coverage, " + this.printMode.name + ", " + this.whiteMode.name + ", " + this.profile.name
                         + ", +" + this.#f_inkWaste[1].value + "% maintenance/waste. Print time " + roundNumber(this.#printTime, 1) + " min.");
                   await savePart(productNo, partIndex);

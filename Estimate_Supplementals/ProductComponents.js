@@ -165,10 +165,10 @@ window.addEventListener('quoteReview', () => {
 			continue;
 		}
 		if(!entry.svgViewer) {
-			//nested sheet layouts (Sheet.Create, SVG CUTFILE Method 3) and pounce drawings get the same preparation as the SVG button
+			//nested sheet layouts (Sheet.Create, SVG CUTFILE Method 3), pounce and LED menu lightbox drawings get the same preparation as the SVG button
 			//viewer (older nested layouts' non-scaling strokes blow up otherwise); other stored drawings are shown as stored, as before
 			let previewSvg = entry.svgSource;
-			if(previewSvg.includes("data-sheet=") || previewSvg.includes("data-pounce=")) {
+			if(previewSvg.includes("data-sheet=") || previewSvg.includes("data-pounce=") || previewSvg.includes("data-lightbox=")) {
 				try {previewSvg = svg_prepareStoredSvgForViewer(previewSvg);} catch(error) {console.warn("[TamperScript] nested layout preview prep failed - showing as stored", error);}
 			}
 			entry.svgViewer = new DragZoomSVG("100%", "250px", previewSvg, entry.partHeader, {overrideCssStyles: "outline:none;"});
@@ -489,7 +489,7 @@ function partInfoTick() {
 						//discard - strip/bake them so only the viewer's own (correctly sized) measures show. Stored notes are untouched.
 						let previewSvg = svgSource;
 						try {previewSvg = svg_prepareStoredSvgForViewer(svgSource);} catch(error) {console.warn("[TamperScript] SVG preview prep failed - showing as stored", error);}
-						let modalSVG = new ModalSVG("SVG Modal", 1, () => { }, previewSvg, null, {convertShapesToPaths: true, splitCompoundPaths: true, defaultStrokeWidth: 2, scaleStrokeOnScroll: !svgSource.includes('data-scaleStrokeOnScroll="false"')});
+						let modalSVG = new ModalSVG("Part SVG", 1, () => { }, previewSvg, null, {convertShapesToPaths: true, splitCompoundPaths: true, defaultStrokeWidth: 2, scaleStrokeOnScroll: !svgSource.includes('data-scaleStrokeOnScroll="false"')});
 						modalSVG.removeOnHide = true;
 					}, partHeader);
 					btn.classList.add('seeSVGButton');

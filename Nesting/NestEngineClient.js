@@ -149,8 +149,11 @@ class NestEngineClient {
             let result = null;
             if(preferLocal && await NestEngineClient.isLocalAvailable()) {
                   try {
-                        result = await NestEngineClient.#nestLocal(request);
-                        result.engineLabel = "Local engine (" + NestEngineClient.#local.threads + " threads)";
+                        result = await NestEngineClient.#useFullTime(request, async (roundRequest) => {
+                              const round = await NestEngineClient.#nestLocal(roundRequest);
+                              round.engineLabel = "Local engine (" + NestEngineClient.#local.threads + " threads)";
+                              return round;
+                        });
                         NestEngineClient.#lastEngine = "local";
                   } catch(error) {
                         console.warn("[TamperScript nesting] local engine failed - using the browser engine", error);
@@ -159,7 +162,7 @@ class NestEngineClient {
                   }
             }
             if(!result) {
-                  result = await NestEngineClient.#nestBrowser(request, options.workers);
+                  result = await NestEngineClient.#useFullTime(request, (roundRequest) => NestEngineClient.#nestBrowser(roundRequest, options.workers));
                   NestEngineClient.#lastEngine = "browser";
             }
             if(!result || !result.ok) throw new Error(result?.error || "nesting failed");
@@ -191,6 +194,34 @@ class NestEngineClient {
                         local.probe = null;
                   });
             return local.probe;
+      }
+
+      /**
+       * The engine stops early once 60 layouts in a row find nothing better (keeps small jobs instant), so a long search time
+       * (Thorough / Custom: anything over the Normal 1.5 s) runs fresh rounds with new seeds until the time is used, keeping the best.
+       */
+      static async #useFullTime(request, runRound) {
+            const budget = Number(request.timeMs) || NestEngineClient.DEFAULT_TIME_MS;
+            const t0 = performance.now();
+            let best = null, iterations = 0, rounds = 0, label = "";
+            do {
+                  const remaining = budget - (performance.now() - t0);
+                  const round = await runRound({...request, timeMs: Math.max(200, Math.round(remaining)), seed: (request.seed || 1) + rounds * 100003});
+                  rounds++;
+                  if(!round?.ok) {
+                        if(!best) best = round;
+                        break;
+                  }
+                  iterations += round.iterations || 0;
+                  label = round.engineLabel || label;
+                  if(NestEngineClient.isBetter(round, best)) best = round;
+            } while(budget > NestEngineClient.DEFAULT_TIME_MS && performance.now() - t0 < budget - 250);
+            if(best?.ok && rounds > 1) {
+                  best.iterations = iterations;
+                  best.ms = Math.round(performance.now() - t0);
+                  best.engineLabel = label + ", " + rounds + " rounds";
+            }
+            return best;
       }
 
       static async #nestLocal(request) {

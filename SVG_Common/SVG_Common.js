@@ -1927,6 +1927,9 @@ class TSVGRectangle {
                   ry: 0,
                   miter: 40,
                   miterSides: [],
+                  //square corner cut-outs (e.g. where two folds meet): notch size and the corners to cut
+                  notch: 0,
+                  notchSides: [],
                   fill: 'blue',
                   stroke: 'black',
                   strokeWidth: 1,
@@ -2110,40 +2113,13 @@ class TSVGRectangle {
       createRectangle() {
             const svgNS = 'http://www.w3.org/2000/svg';
             let rect = document.createElementNS(svgNS, 'rect');
-            if(this.options.miter && this.options.miterSides.length > 0) {
+            if((this.options.miter && this.options.miterSides.length > 0) || this.#notchSides().length > 0) {
                   rect = document.createElementNS(svgNS, 'polygon');
             }
 
-            const {x, y, width, height, origin, ...attrs} = this.options;
+            const {x, y, width, height, origin, notch, notchSides, ...attrs} = this.options;
             const adjusted = this.adjustCoordinatesForOrigin(x, y, width, height, origin);
-            const has = side => this.options.miterSides.includes(side);
-            const miter = this.options.miter;
-            const points = [];
-
-            if(has('top-left')) {
-                  points.push([adjusted.x, adjusted.y + miter]);
-                  points.push([adjusted.x + miter, adjusted.y]);
-            } else {
-                  points.push([adjusted.x, adjusted.y]);
-            }
-            if(has('top-right')) {
-                  points.push([adjusted.x + width - miter, adjusted.y]);
-                  points.push([adjusted.x + width, adjusted.y + miter]);
-            } else {
-                  points.push([adjusted.x + width, adjusted.y]);
-            }
-            if(has('bottom-right')) {
-                  points.push([adjusted.x + width, adjusted.y + height - miter]);
-                  points.push([adjusted.x + width - miter, adjusted.y + height]);
-            } else {
-                  points.push([adjusted.x + width, adjusted.y + height]);
-            }
-            if(has('bottom-left')) {
-                  points.push([adjusted.x + miter, adjusted.y + height]);
-                  points.push([adjusted.x, adjusted.y + height - miter]);
-            } else {
-                  points.push([adjusted.x, adjusted.y + height]);
-            }
+            const points = this.cornerPoints(adjusted, width, height);
 
             if(rect.tagName === 'polygon') {
                   rect.setAttribute('points', points.map(p => p.join(',')).join(' '));
@@ -2164,6 +2140,32 @@ class TSVGRectangle {
             return rect;
       }
 
+      #notchSides() {return this.options.notch > 0 ? (this.options.notchSides || []) : [];}
+
+      /** outline points, clockwise from the top left; each corner is square, mitred (miterSides) or notched (notchSides) */
+      cornerPoints(adjusted, width, height) {
+            const {x, y} = adjusted;
+            const mitred = side => this.options.miterSides.includes(side);
+            const notchSides = this.#notchSides();
+            const notched = side => notchSides.includes(side);
+            const m = this.options.miter;
+            const n = this.options.notch;
+            const points = [];
+            //[corner, its point, notch points, miter points]
+            const corners = [
+                  ['top-left', [x, y], [[x, y + n], [x + n, y + n], [x + n, y]], [[x, y + m], [x + m, y]]],
+                  ['top-right', [x + width, y], [[x + width - n, y], [x + width - n, y + n], [x + width, y + n]], [[x + width - m, y], [x + width, y + m]]],
+                  ['bottom-right', [x + width, y + height], [[x + width, y + height - n], [x + width - n, y + height - n], [x + width - n, y + height]], [[x + width, y + height - m], [x + width - m, y + height]]],
+                  ['bottom-left', [x, y + height], [[x + n, y + height], [x + n, y + height - n], [x, y + height - n]], [[x + m, y + height], [x, y + height - m]]]
+            ];
+            for(const [side, corner, notchPoints, miterPoints] of corners) {
+                  if(notched(side)) points.push(...notchPoints);
+                  else if(mitred(side)) points.push(...miterPoints);
+                  else points.push(corner);
+            }
+            return points;
+      }
+
       updateAttributes(newOptions = {}) {
             Object.assign(this.options, newOptions);
             if(this.options.usePattern) {
@@ -2176,34 +2178,7 @@ class TSVGRectangle {
 
             const {x, y, width, height, origin} = this.options;
             const adjusted = this.adjustCoordinatesForOrigin(x, y, width, height, origin);
-            const has = side => this.options.miterSides.includes(side);
-            const miter = this.options.miter;
-            const points = [];
-
-            if(has('top-left')) {
-                  points.push([adjusted.x, adjusted.y + miter]);
-                  points.push([adjusted.x + miter, adjusted.y]);
-            } else {
-                  points.push([adjusted.x, adjusted.y]);
-            }
-            if(has('top-right')) {
-                  points.push([adjusted.x + width - miter, adjusted.y]);
-                  points.push([adjusted.x + width, adjusted.y + miter]);
-            } else {
-                  points.push([adjusted.x + width, adjusted.y]);
-            }
-            if(has('bottom-right')) {
-                  points.push([adjusted.x + width, adjusted.y + height - miter]);
-                  points.push([adjusted.x + width - miter, adjusted.y + height]);
-            } else {
-                  points.push([adjusted.x + width, adjusted.y + height]);
-            }
-            if(has('bottom-left')) {
-                  points.push([adjusted.x + miter, adjusted.y + height]);
-                  points.push([adjusted.x, adjusted.y + height - miter]);
-            } else {
-                  points.push([adjusted.x, adjusted.y + height]);
-            }
+            const points = this.cornerPoints(adjusted, width, height);
 
             if(this.rect.tagName === 'polygon') {
                   this.rect.setAttribute('points', points.map(p => p.join(',')).join(' '));
@@ -2227,7 +2202,7 @@ class TSVGRectangle {
 
       setAttribute(attr, value) {
             this.options[attr] = value;
-            if(['x', 'y', 'width', 'height', 'origin', 'miter', 'miterSides', 'usePattern', 'hatchFill', 'hatchLineColor', 'hatchLineWidth', 'hatchSpacing', 'patternType'].includes(attr)) {
+            if(['x', 'y', 'width', 'height', 'origin', 'miter', 'miterSides', 'notch', 'notchSides', 'usePattern', 'hatchFill', 'hatchLineColor', 'hatchLineWidth', 'hatchSpacing', 'patternType'].includes(attr)) {
                   this.updateAttributes({});
             } else {
                   this.rect.setAttribute(this.camelToKebab(attr), value);

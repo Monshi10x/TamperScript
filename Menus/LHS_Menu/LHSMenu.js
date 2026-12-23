@@ -471,8 +471,8 @@ async function initLHSMenu() {
     menu_Find = new ProductFinder("400px", "calc(100% - 85px)", "ProductFinder", "Product Finder");
     menu_Area = new AreaMenu("400px", "calc(100% - 85px)", "Area", "Area");
     menu_Lnm = new LnmMenu("400px", "calc(100% - 85px)", "Lnm", "Linear Metre");
-    menu_LED = new LEDMenu("800px", "calc(100% - 85px)", "LED", "LEDs");
-    menu_Lightbox = new LightboxMenu("800px", "calc(100% - 85px)", "Lightbox", "Lightbox");
+    menu_LED = new LEDMenu("1000px", "calc(100% - 85px)", "LED", "LEDs");
+    menu_Lightbox = new LightboxMenu("1100px", "calc(100% - 85px)", "Lightbox", "Lightbox");
     menu_Billboard = new BillboardMenu("1200px", "calc(100% - 85px)", "Billboard", "Billboard");
     menu_ProductCompare = new ProductCompareMenu("800px", "calc(100% - 85px)", "Compare", "Compare");
     menu_Window = new WindowMenu("800px", "calc(100% - 85px)", "Window", "Window");
@@ -483,7 +483,8 @@ async function initLHSMenu() {
     menu_Charts = new ChartMenu("900px", "700px", "ChartsMenu", "Charts");
     menu_POS = new MenuPOS("900px", "calc(100% - 85px)", "MenuPOS", "POS");
     menu_Travel = new MenuMap("900px", "calc(100% - 85px)", "MenuMap", "Map");
-    menu_OrderedVinyls = new OrderedVinyls("900px", "calc(100% - 85px)", "OrderedVinyls", "Ordered Vinyls");
+    //Ordered Vinyls is disabled: the Spandex shop it read from is no longer active (the class is kept in OrderedVinyls.js)
+    //menu_OrderedVinyls = new OrderedVinyls("900px", "calc(100% - 85px)", "OrderedVinyls", "Ordered Vinyls");
     menu_Capral = new CapralMenu("1000px", "calc(100% - 85px)", "CapralMenu", "Capral");
     menu_Console = new ConsoleMenu("500px", "calc(100% - 85px)", "ConsoleMenu", "Console");
 
@@ -502,7 +503,7 @@ async function initLHSMenu() {
     addItem(GM_getResourceURL("Icon_POS"), "POS", "POS");
     const travelItem = addItem(GM_getResourceURL("Icon_Map"), "Travel", "Travel", {badgeType: "travelCoverage"});
     MenuMap.registerCoverageWarningIcon(travelItem.querySelector(".lhsMenuTravelWarning"));
-    addItem("https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Roll.svg", "Ord. Vinyls", "OrderedVinyls");
+    //addItem("https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Roll.svg", "Ord. Vinyls", "OrderedVinyls"); (disabled, see above)
     addItem(GM_getResourceURL("Icon_Capral"), "Capral", "Capral");
     const consoleItem = addItem(GM_getResourceURL("Icon_Find"), "Console", "console", {badgeType: "consoleErrors"});
     registerConsoleErrorBadge(consoleItem.querySelector(".lhsMenuBadge"));
@@ -600,7 +601,7 @@ function hideAllMenu() {
     menu_Charts.hide();
     menu_POS.hide();
     menu_Travel.hide();
-    menu_OrderedVinyls.hide();
+    menu_OrderedVinyls?.hide();//disabled: never created
     menu_Capral.hide();
     menu_Console.hide();
 }
@@ -656,9 +657,10 @@ function openMenu(menu) {
         if(menu == "Travel") {
             menu_Travel.show();
         }
-        if(menu == "OrderedVinyls") {
-            menu_OrderedVinyls.show();
-        }
+        //Ordered Vinyls is disabled (Spandex shop no longer active)
+        //if(menu == "OrderedVinyls") {
+        //    menu_OrderedVinyls.show();
+        //}
         if(menu == "Capral") {
             menu_Capral.show();
         }

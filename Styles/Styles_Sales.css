@@ -60,6 +60,11 @@
 .SVGSelected{
   fill:green !important ;
 }
+/* what a marquee drag would select (ModalSVG), shown over the current selection */
+.SVGSelectPreview{
+  fill:#7fb2ff !important;
+  stroke:#1d6fe0 !important;
+}
 
 .sortable-ghost{
       opacity: 0;
@@ -607,3 +612,676 @@
           width: calc(100vw - 16px);
         }
       }
+
+    /* TCardPicker (UI/TCardPicker.js): a dropdown field that opens picture cards in 2+ columns.
+       Cards use the Atlas description-card edge (same as the job board cards): silver top edge,
+       darker perimeter, recessed inner highlight and a soft lower shadow, on a white fill. */
+    .TCardPicker-field {
+      position: relative;
+      float: left;
+      display: block;
+      min-height: 40px;
+      border: 1px solid rgb(177, 177, 177);
+      box-shadow: rgb(199 199 199) 4px 6px 20px 0px;
+      background-color: white;
+      box-sizing: border-box;
+      padding: 5px 22px 0px 5px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .TCardPicker-field:focus { outline: 2px solid #2458a6; outline-offset: -2px; }
+    .TCardPicker-label { color: #666; font-size: 12px; line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .TCardPicker-selected { color: black; font-size: 14px; line-height: 17px; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .TCardPicker-arrow {
+      position: absolute; top: 0; right: 0; bottom: 0; width: 15px;
+      background-color: #555; color: white; font-size: 10px;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform 0.15s ease;
+    }
+    .TCardPicker-field.open .TCardPicker-arrow { background-color: #2458a6; }
+
+    .TCardPicker-panel {
+      position: fixed;
+      z-index: 2147483000;
+      box-sizing: border-box;
+      overflow-y: auto;
+      padding: 0 10px 10px;
+      background: #eef1f4;
+      border: 1px solid;
+      border-color: #90969c #60666d #353a40 #777e85;
+      border-radius: 13px;
+      box-shadow: inset 0 1px 0 #fff, 0 6px 14px #0005, 0 12px 28px #0003;
+      font-family: inherit;
+    }
+    .TCardPicker-search {
+      position: sticky; top: 0; z-index: 1;
+      display: block; width: 100%; box-sizing: border-box;
+      margin: 0 0 10px; padding: 10px 10px;
+      border: none; border-bottom: 1px solid #a5b1c0;
+      background: #eef1f4; color: #172536; font-size: 14px; outline: none;
+    }
+    .TCardPicker-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+    }
+    .TCardPicker-card {
+      display: flex; flex-direction: column;
+      margin: 0; padding: 6px; box-sizing: border-box;
+      min-width: 0; min-height: 0;
+      text-align: center; cursor: pointer;
+      background: #ffffff;
+      border: 1px solid;
+      border-color: #90969c #60666d #353a40 #777e85;
+      border-radius: 13px;
+      box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #171b2020, 0 2px 3px #0005, 0 4px 8px #0003;
+      transition: box-shadow 0.12s ease, transform 0.12s ease;
+    }
+    .TCardPicker-card:hover,
+    .TCardPicker-card:focus-visible {
+      box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px #171b2020, 0 3px 5px #0006, 0 6px 12px #0004;
+      transform: translateY(-1px);
+      outline: none;
+    }
+    .TCardPicker-card:active { transform: translateY(0); }
+    .TCardPicker-image {
+      width: 100%; aspect-ratio: 4 / 3;
+      border-radius: 8px; overflow: hidden;
+      background: #e2e8ef;
+      box-shadow: inset 0 0 0 1px #171b2018;
+    }
+    .TCardPicker-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .TCardPicker-name {
+      padding: 7px 2px 2px;
+      color: #172536; font-size: 13px; font-weight: 600; line-height: 1.25;
+      overflow-wrap: anywhere;
+    }
+
+    /* ===== Dark modal look (Join Helpers: ModalJoinHelper in Modal/ModalWidthHeight.js) =====
+       Everything is scoped to .tsDarkModal, so borrowed card fields look normal again once they're back on the card,
+       and the drawing's dark colours are CSS only (the SVG stored in a part's notes is unchanged). */
+    .modalContainer.tsDarkModal {
+      --cd-surface: #0c0c0d; --cd-paper: #171719; --cd-raised: #1b1b1d; --cd-ink: #fff; --cd-muted: #b5b5b9; --cd-heading: #c8c8cc;
+      --cd-border: rgba(255,255,255,.11); --cd-control-border: #808086; --cd-field: #343437; --cd-soft: #3b3b3e;
+      --cd-plot: #101012; --cd-grid: #242426; --cd-primary: #245bc2; --cd-primary-border: #5d92f6;
+      --cd-soft-shadow: inset 0 1px 2px rgba(255,255,255,.16), 0 2px 4px rgba(0,0,0,.22), 0 4px 8px rgba(0,0,0,.10);
+      --cd-card-shadow: inset 0 1px 2px rgba(255,255,255,.20), 0 2px 4px rgba(0,0,0,.25), 0 6px 16px rgba(0,0,0,.18);
+      background-color: var(--cd-surface) !important;
+      border: 1px solid var(--cd-border);
+      border-radius: 16px;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,.19), 0 10px 40px rgba(0,0,0,.55) !important;
+      color: var(--cd-ink);
+      font-family: Manrope, Inter, "Segoe UI", Arial, sans-serif;
+      font-size: 13px; line-height: 1.45;
+      color-scheme: dark;
+    }
+    /* own elements only: the borrowed card fields keep the box sizing they have on the card */
+    .tsDarkModal [class^="cd-"], .tsDarkModal [class*=" cd-"], .tsDarkModal .cd-num input,
+    .tsDarkModal .cd-inspector input[type="checkbox"], .tsDarkModal .windowResizeCorner { box-sizing: border-box; }
+    .tsDarkModal > .modalContainerHeader, .tsDarkModal > .modalContainerFooter { display: none !important; }
+    .tsDarkModal > .modalContainerBody {
+      height: 100% !important; margin: 0 !important; background-color: var(--cd-surface) !important;
+      border-radius: 16px; display: flex !important; flex-direction: column; overflow: hidden !important;
+    }
+    /* blur the page behind, not just darken it */
+    .modalOpaqueBackground:has(> .tsDarkModal) { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); background-color: rgba(0,0,0,.45) !important; }
+    .tsDarkModal ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; }
+    .tsDarkModal ::-webkit-scrollbar-track { background: transparent; }
+    .tsDarkModal ::-webkit-scrollbar-thumb { background: #4a4a4f; border-radius: 5px; border: 2px solid transparent; background-clip: padding-box; }
+    .tsDarkModal ::-webkit-scrollbar-thumb:hover { background-color: #606066; }
+    .tsDarkModal > .windowResizeCorner:hover { background: radial-gradient(circle, rgba(145,201,255,.55) 0 3px, transparent 4px); }
+    .tsDarkModal button, .tsDarkModal select, .tsDarkModal input { font: inherit; }
+    .tsDarkModal p { margin: 0; }
+    /* the page's own heading styles (grey band, padding) don't apply in here */
+    .tsDarkModal h1, .tsDarkModal h2, .tsDarkModal h3 { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important;
+      box-shadow: none !important; text-shadow: none !important; text-transform: none !important; font-family: inherit !important;
+      width: auto !important; height: auto !important; min-height: 0 !important; text-align: left !important; }
+    .tsDarkModal button:focus-visible, .tsDarkModal select:focus-visible, .tsDarkModal input:focus-visible { outline: 2px solid #91c9ff; outline-offset: 2px; }
+
+    .tsDarkModal .cd-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-shrink: 0;
+      background: var(--cd-paper); padding: 13px 20px; border-bottom: 1px solid var(--cd-border); border-radius: 16px 16px 0 0; }
+    .tsDarkModal .cd-top h1 { color: #fff; font-size: 19px; letter-spacing: -.45px; font-weight: 650; line-height: 1.2; }
+    .tsDarkModal .cd-path { margin-bottom: 3px; color: var(--cd-muted); font-size: 12px; }
+    .tsDarkModal .cd-context { display: flex; gap: 10px; align-items: center; color: var(--cd-muted); font-size: 12px; }
+
+    .tsDarkModal .cd-work { flex: 1; min-height: 0; display: grid;
+      grid-template-columns: minmax(0,1fr) 14px clamp(320px, var(--right-width, 34%), calc(100% - 320px));
+      grid-template-rows: minmax(0,1fr); gap: 8px; padding: 18px; align-items: stretch; min-width: 0; }
+    .tsDarkModal .cd-drawing { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+    .tsDarkModal .cd-drawinghead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 0 2px; }
+    .tsDarkModal .cd-eyebrow { font-size: 12px; color: #c8c8cd; font-weight: 550; margin-bottom: 3px; }
+    .tsDarkModal .cd-measure { color: #fff; font-size: 23px; font-weight: 650; letter-spacing: -.8px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .tsDarkModal .cd-measure small { font-size: 13px; letter-spacing: 0; color: var(--cd-muted); font-weight: 500; }
+    .tsDarkModal .cd-pill { display: flex; gap: 5px; align-items: center; background: var(--cd-paper); border: 1px solid var(--cd-border);
+      border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 600; box-shadow: var(--cd-soft-shadow); }
+    .tsDarkModal .cd-canvaswrap { flex: 1; min-height: 300px; display: flex; flex-direction: column; position: relative;
+      border: 1px solid var(--cd-border); border-radius: 8px; overflow: hidden; background: var(--cd-plot); }
+    .tsDarkModal .cd-stage { flex: 1; min-height: 240px; position: relative; overflow: hidden; overscroll-behavior: contain; }
+    .tsDarkModal .cd-stage > .svgContainerDiv { position: absolute; inset: 0; width: auto !important; height: auto !important; float: none !important; }
+    .tsDarkModal .cd-stage svg { background-color: transparent !important; }
+    /* drawing colours on the dark plot (modal only) */
+    .tsDarkModal:not(.cd-lightstage) .cd-stage [data-tsvg-measurement] line { stroke: #c8c8cd; }
+    .tsDarkModal:not(.cd-lightstage) .cd-stage [data-tsvg-measurement] path, .tsDarkModal:not(.cd-lightstage) .cd-stage [data-tsvg-measurement] text { fill: #e2e2e6; }
+    .tsDarkModal:not(.cd-lightstage) .cd-stage [data-tsvg-reference] { stroke: #d0d0d3; }
+    /* SVG viewer (ModalSVG): artwork is usually black, so its drawing sits on a light plot; the tools float over its top left */
+    .tsDarkModal.cd-lightstage .cd-stage { background: #f3f3f4; }
+    .tsDarkModal .cd-svgworkspace { position: absolute; inset: 0; }
+    .tsDarkModal .cd-svgworkspace > .svgContainerDiv { width: 100% !important; height: 100% !important; float: none !important; }
+    .tsDarkModal .cd-tools { position: absolute; top: 10px; left: 10px; z-index: 2; display: flex; flex-direction: column; gap: 4px; padding: 5px;
+      background: rgba(23,23,25,.94); border: 1px solid var(--cd-border); border-radius: 10px; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+    .tsDarkModal .cd-tools:empty { display: none; }
+    .tsDarkModal .cd-tool { width: 38px; height: 38px; padding: 0; margin: 0; display: grid; place-items: center; cursor: pointer;
+      background: transparent; border: 1px solid transparent; border-radius: 7px; }
+    .tsDarkModal .cd-tool img { width: 22px; height: 24px; object-fit: contain; pointer-events: none; }
+    .tsDarkModal .cd-tool:hover { background: #2a2a2e; }
+    .tsDarkModal .cd-tool[data-active] { background: var(--cd-primary); border-color: var(--cd-primary-border); }
+    .tsDarkModal .cd-canvasbottom { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 10px;
+      padding: 9px 10px; background: var(--cd-paper); border-top: 1px solid var(--cd-border); }
+    .tsDarkModal .cd-hint { display: flex; align-items: center; gap: 6px; color: var(--cd-muted); font-size: 12px; }
+    .tsDarkModal .cd-zoomcontrols { display: flex; gap: 5px; align-items: center; }
+    .tsDarkModal .cd-zoomlabel { font-size: 12px; font-weight: 550; min-width: 43px; text-align: center; font-variant-numeric: tabular-nums; }
+
+    .tsDarkModal .cd-button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; margin: 0;
+      border: 1px solid var(--cd-control-border); border-radius: 8px; color: #fff; background: var(--cd-field);
+      box-shadow: var(--cd-soft-shadow); padding: 7px 10px; min-height: 32px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .tsDarkModal .cd-button:hover { background: var(--cd-soft); }
+    .tsDarkModal .cd-iconbtn { width: 32px; padding: 6px; font-size: 17px; line-height: 1; }
+    .tsDarkModal .cd-close { font-size: 19px; }
+    .tsDarkModal .cd-glyph { display: inline-flex; flex-shrink: 0; }
+    .tsDarkModal .cd-fit { width: 13px; height: 13px;
+      background: linear-gradient(currentColor,currentColor) top left/5px 1px no-repeat, linear-gradient(currentColor,currentColor) top left/1px 5px no-repeat,
+        linear-gradient(currentColor,currentColor) top right/5px 1px no-repeat, linear-gradient(currentColor,currentColor) top right/1px 5px no-repeat,
+        linear-gradient(currentColor,currentColor) bottom left/5px 1px no-repeat, linear-gradient(currentColor,currentColor) bottom left/1px 5px no-repeat,
+        linear-gradient(currentColor,currentColor) bottom right/5px 1px no-repeat, linear-gradient(currentColor,currentColor) bottom right/1px 5px no-repeat; }
+    .tsDarkModal .cd-mouse { width: 10px; height: 15px; border: 1px solid currentColor; border-radius: 5px; position: relative; }
+    .tsDarkModal .cd-mouse::before { content: ""; position: absolute; left: 50%; top: 2px; transform: translateX(-50%); width: 1px; height: 4px; background: currentColor; }
+
+    .tsDarkModal .cd-divider { align-self: stretch; position: relative; padding: 0; margin: 0; border: 0; border-radius: 6px; width: 14px; height: 100%;
+      background: transparent; box-shadow: none; cursor: col-resize; touch-action: none; display: flex; align-items: center; justify-content: center; }
+    .tsDarkModal .cd-divider::before { content: ""; position: absolute; top: 0; bottom: 0; width: 1px; left: 50%; background: #36363a; transform: translateX(-50%); }
+    .tsDarkModal .cd-divider::after { content: ""; width: 8px; height: 40px; z-index: 1; border-radius: 5px; border: 1px solid #77777b;
+      background: repeating-linear-gradient(0deg, #515155 0, #515155 2px, #353538 2px, #353538 6px); box-shadow: var(--cd-soft-shadow); }
+    .tsDarkModal .cd-divider:hover, .tsDarkModal .cd-divider[data-dragging=true] { background: #29292d; }
+    .tsDarkModal .cd-divider:hover::after, .tsDarkModal .cd-divider[data-dragging=true]::after { border-color: #d4d4d8; }
+
+    .tsDarkModal .cd-inspector { margin: 0; padding: 18px; background: var(--cd-raised); border: 1px solid var(--cd-border); border-radius: 12px;
+      box-shadow: var(--cd-card-shadow); min-width: 0; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; align-self: start; }
+    /* the panel scrolls when it's taller than the window: its rows keep their height instead of squashing */
+    .tsDarkModal .cd-inspector > * { flex-shrink: 0; }
+    .tsDarkModal .cd-inspector h2 { color: var(--cd-heading); font-size: 17px; letter-spacing: -.3px; font-weight: 650; line-height: 1.2; }
+    .tsDarkModal .cd-section { display: grid; gap: 8px; min-width: 0; }
+    .tsDarkModal .cd-section h3 { font-size: 14px; font-weight: 700; color: var(--cd-heading); }
+    .tsDarkModal .cd-sectionbody { min-width: 0; }
+    .tsDarkModal .cd-grid2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
+    .tsDarkModal .cd-label { display: block; color: #d0d0d3; font-size: 12px; margin-bottom: 5px; font-weight: 600; }
+    .tsDarkModal .cd-field { display: block; min-width: 0; }
+    .tsDarkModal .cd-num { position: relative; display: block; }
+    .tsDarkModal .cd-num input { width: 100%; min-width: 0; background: var(--cd-field); border: 1px solid var(--cd-control-border); border-radius: 8px;
+      height: 36px; padding: 6px 34px 6px 9px; color: #fff; box-shadow: var(--cd-soft-shadow); font-variant-numeric: tabular-nums; }
+    .tsDarkModal .cd-num span { position: absolute; right: 9px; top: 9px; color: var(--cd-muted); font-size: 12px; pointer-events: none; }
+    .tsDarkModal .cd-check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #fff; cursor: pointer; margin-top: 6px; }
+    .tsDarkModal .cd-applyarea { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--cd-border); display: grid; gap: 8px; }
+    .tsDarkModal .cd-actions { display: grid; grid-template-columns: 1fr 1.75fr; gap: 8px; }
+    .tsDarkModal .cd-actions.cd-single { grid-template-columns: 1fr; }
+    .tsDarkModal .cd-span2 { grid-column: 1 / -1; }
+    .tsDarkModal .cd-checks { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 2px 12px; }
+    .tsDarkModal .cd-subtle { color: var(--cd-muted); font-size: 12px; line-height: 1.4; }
+    .tsDarkModal .cd-num input[readonly] { background: transparent; border-style: dashed; }
+    .tsDarkModal .cd-actions button { min-height: 38px; font-size: 13px; }
+    .tsDarkModal .cd-actions .cd-apply { border-color: var(--cd-primary-border); background: var(--cd-primary); color: #fff;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,.22), 0 2px 4px rgba(0,0,0,.24), 0 4px 8px rgba(0,0,0,.15); }
+    .tsDarkModal .cd-actions .cd-apply:hover { filter: brightness(1.1); }
+    .tsDarkModal .cd-note { font-size: 12px; color: var(--cd-muted); text-align: center; min-height: 16px; }
+
+    /* checkboxes (own and borrowed) */
+    .tsDarkModal .cd-inspector input[type="checkbox"] { appearance: none; -webkit-appearance: none; margin: 0; width: 17px !important; height: 17px !important;
+      flex-shrink: 0; padding: 0 !important; background: var(--cd-field) !important; border: 1px solid var(--cd-control-border); border-radius: 4px;
+      box-shadow: var(--cd-soft-shadow); position: relative; display: inline-grid !important; place-items: center; vertical-align: middle; cursor: pointer; }
+    .tsDarkModal .cd-inspector input[type="checkbox"]:checked { background: #55555a !important; border-color: #b3b3b7; }
+    .tsDarkModal .cd-inspector input[type="checkbox"]:checked::after { content: ""; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+    .tsDarkModal .cd-inspector input[type="checkbox"]:hover { border-color: #eee; }
+
+    /* borrowed card fields (UI.js *_Infield helpers, inline styles, hence !important) */
+    .tsDarkModal .cd-borrowed { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; align-items: start; color: #fff; line-height: 1.2; }
+    /* each borrowed field (data-cd-role, set by ModalJoinHelper.borrowFields) is a grid cell; lists, boxes and groups take the full row */
+    .tsDarkModal .cd-borrowed > [data-cd-role] { float: none !important; width: auto !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="search"], .tsDarkModal .cd-borrowed > [data-cd-role="box"], .tsDarkModal .cd-borrowed > [data-cd-role="group"] { grid-column: 1 / -1; }
+    .tsDarkModal .cd-borrowed div:has(> input[type="checkbox"]) { min-width: 0 !important; }
+    .tsDarkModal .cd-borrowed div[style*="background-color: white"],
+    .tsDarkModal .cd-borrowed div[style*="background-color: rgb(255, 255, 255)"] {
+      background-color: var(--cd-field) !important; border-color: var(--cd-control-border) !important;
+      box-shadow: var(--cd-soft-shadow) !important; border-radius: 8px; color: #fff; }
+    .tsDarkModal .cd-borrowed div[style*="background-color: rgb(221, 221, 221)"] { background-color: var(--cd-soft) !important;
+      border-color: var(--cd-control-border) !important; box-shadow: var(--cd-soft-shadow) !important; border-radius: 8px; opacity: .75; }
+    .tsDarkModal .cd-borrowed div:has(> input[type="checkbox"]) { min-height: 36px !important; padding-top: 0 !important; display: flex; align-items: center; }
+    .tsDarkModal .cd-borrowed div:has(> input[type="checkbox"]) > input[type="checkbox"] { float: none !important; margin: 0 4px 0 10px !important; }
+    .tsDarkModal .cd-borrowed div:has(> input[type="checkbox"]) > p { float: none !important; height: auto !important; margin: 0 8px !important; }
+    /* Div5 group boxes (e.g. Filters) and their heading tabs */
+    .tsDarkModal .cd-borrowed div[style*="display: flex"] { background-color: transparent !important; border: 1px solid var(--cd-border) !important;
+      border-radius: 8px; box-shadow: none !important; overflow: hidden; }
+    .tsDarkModal .cd-borrowed div[style*="display: table"] { background-color: #26262a !important; color: var(--cd-muted) !important; }
+    .tsDarkModal .cd-borrowed p, .tsDarkModal .cd-borrowed label { color: #d0d0d3 !important; }
+    .tsDarkModal .cd-borrowed input, .tsDarkModal .cd-borrowed select, .tsDarkModal .cd-borrowed div[style*="color: black"] { color: #fff !important; }
+    .tsDarkModal .cd-borrowed select option { color: #fff; background: var(--cd-field); }
+    /* dropdown arrows: a chevron with room on the right; long values end in an ellipsis */
+    .tsDarkModal .cd-borrowed select { appearance: none !important; -webkit-appearance: none !important;
+      background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ededf1' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px bottom 13px / 10px 6px !important;
+      padding-right: 30px !important; width: calc(100% - 34px) !important; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; }
+    .tsDarkModal .cd-borrowed [data-cd-role="search"] > button { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ededf1' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / 10px 6px transparent !important;
+      border: 0 !important; width: 30px !important; right: 4px !important; color: transparent !important; font-size: 0 !important; }
+    .tsDarkModal .cd-borrowed [data-cd-role="search"] > div:not([style*="position: fixed"]) { width: calc(100% - 44px) !important; }
+    .tsDarkModal .cd-borrowed [data-cd-role="search"] > div[style*="position: fixed"] { width: 460px !important; max-width: calc(100vw - 40px); border-radius: 8px; overflow: hidden; }
+    /* searchable list rows: one line each, icon then text */
+    .tsDarkModal .cd-borrowed div:has(> p#optionText) { display: flex !important; align-items: center; float: none !important; min-height: 44px;
+      border: 0 !important; border-bottom: 1px solid var(--cd-border) !important; border-radius: 0; box-shadow: none !important; cursor: pointer; }
+    .tsDarkModal .cd-borrowed div:has(> p#optionText) > :first-child { flex: none; margin: 4px 10px !important; }
+    .tsDarkModal .cd-borrowed p#optionText { flex: 1 1 auto; min-width: 0; width: auto !important; height: auto !important; line-height: 1.3 !important;
+      display: block !important; float: none !important; padding: 8px 12px 8px 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff !important; }
+    /* Flip's yellow diagram: a small swatch (portrait when flipped) */
+    .tsDarkModal .cd-borrowed .sheetFlipDiagram { flex: none; float: none !important; width: 13px !important; height: 8px !important; margin: 0 0 0 -2px !important;
+      background: #e7cd72 !important; border: 1px solid #b5a251; border-radius: 1px; }
+    .tsDarkModal .cd-borrowed div:has(> input:checked) > .sheetFlipDiagram { width: 8px !important; height: 13px !important; }
+    /* a heading for a borrowed group (data-cd-heading), styled like Join Method */
+    .tsDarkModal .cd-borrowed > [data-cd-heading]::before { content: attr(data-cd-heading); display: block; clear: both; color: var(--cd-heading); font-size: 14px; font-weight: 700; line-height: 1.3; margin: 4px 0 6px; }
+    /* Join Method box (createDivStyle4): a radio list like the section headings */
+    .tsDarkModal .cd-borrowed > div[data-cd-role="box"] { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important;
+      display: grid !important; gap: 2px; border-radius: 0; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="box"] > p { color: var(--cd-heading) !important; font-size: 14px !important; font-weight: 700 !important; margin: 4px 0 6px !important;
+      padding: 0 !important; height: auto !important; line-height: 1.3 !important; background: none !important; text-align: left !important; float: none !important;
+      width: auto !important; border: 0 !important; box-shadow: none !important; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="box"] > div:has(> input[type="checkbox"]) { background: transparent !important; border: 0 !important; box-shadow: none !important;
+      min-height: 31px !important; margin: 0 !important; width: auto !important; float: none !important; padding: 0 8px !important; border-radius: 6px; transition: background-color .12s ease; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="box"] > div:has(> input[type="checkbox"]:not(:checked)):hover { background: #29292c !important; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="box"] > div:has(> input[type="checkbox"]:checked) { background: var(--cd-soft) !important;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,.13), 0 2px 4px rgba(0,0,0,.16) !important; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="box"] > div:has(> input[type="checkbox"]:checked) > p { color: #fff !important; font-weight: 600; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="box"] > div > input[type="checkbox"] { border-radius: 50% !important; margin: 0 !important; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="box"] > div > input[type="checkbox"]:checked::after { width: 7px; height: 7px; border: 0; border-radius: 50%; background: #fff; transform: none; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="box"] > div > p { margin: 0 6px !important; font-size: 12px !important; }
+    .tsDarkModal .cd-borrowed input:disabled, .tsDarkModal .cd-borrowed select:disabled { color: var(--cd-muted) !important; }
+
+/* ---- dark visualiser extras: Nest windows, 3D viewer, SVG viewer tools ---- */
+    .tsDarkModal .cd-button.cd-primarybtn { background: var(--cd-primary); border-color: var(--cd-primary-border); color: #fff; }
+    .tsDarkModal .cd-button.cd-primarybtn:hover { background: #2c68d6; }
+    .tsDarkModal .cd-button:disabled { opacity: .5; cursor: default; }
+    .tsDarkModal .cd-bad { color: #ff8a80 !important; }
+    .tsDarkModal .cd-good { color: #7fd99a !important; }
+    .tsDarkModal .cd-stat { font-size: 12px; line-height: 1.45; color: #d6d6da; font-variant-numeric: tabular-nums; }
+    .tsDarkModal .cd-runrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .tsDarkModal .cd-runrow > p { flex: 1 1 140px; margin: 0; }
+    .tsDarkModal .cd-oversize { display: grid; gap: 6px; }
+    .tsDarkModal .cd-oversize:empty { display: none; }
+    .tsDarkModal .cd-oversizerow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: #d6d6da;
+      padding: 7px 9px; border: 1px solid var(--cd-border); border-radius: 8px; background: var(--cd-paper); }
+    .tsDarkModal .cd-oversizerow > span:first-child { flex: 1 1 160px; }
+    .tsDarkModal .cd-borrowed > [data-cd-role="wide"] { grid-column: 1 / -1; }
+    .tsDarkModal .cd-shapelist { display: grid; grid-template-columns: minmax(0,1fr); gap: 6px; max-height: 320px; overflow-y: auto; }
+    .tsDarkModal .cd-pill:empty { display: none; }
+    .tsDarkModal .cd-shapelist > [data-cd-role="tile"] { display: flex !important; align-items: center; gap: 4px; border: 1px solid var(--cd-border);
+      border-radius: 8px; background: var(--cd-paper); }
+    .tsDarkModal .cd-shapelist > [data-cd-role="tile"] > svg path { fill: #c8c8cc; }
+    .tsDarkModal .cd-shapelist > [data-cd-role="tile"] > div { flex: 1 1 auto; min-width: 0; float: none !important; width: auto !important; margin: 0 !important; }
+    /* nest preview: the sheet labels and outlines read on the dark plot */
+    .tsDarkModal.cd-nest .cd-stage text { fill: #e2e2e6; }
+
+    /* 3D viewer settings rows */
+    .tsDarkModal .cd-subhead { color: var(--cd-heading); font-size: 12px; font-weight: 700; margin-top: 4px; }
+    .tsDarkModal .cd-row { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+    .tsDarkModal .cd-rowlabel { flex: 0 0 96px; color: #d0d0d3; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tsDarkModal .cd-range { flex: 1 1 auto; min-width: 0; accent-color: var(--cd-primary-border); }
+    .tsDarkModal .cd-rownum { flex: 0 0 64px; width: 64px; height: 28px; background: var(--cd-field); color: #fff; border: 1px solid var(--cd-control-border);
+      border-radius: 6px; padding: 3px 6px; font-size: 12px; box-sizing: border-box; font-variant-numeric: tabular-nums; }
+    .tsDarkModal .cd-row input[type="color"] { width: 36px; height: 26px; padding: 2px; background: var(--cd-field); border: 1px solid var(--cd-control-border);
+      border-radius: 6px; cursor: pointer; }
+    .tsDarkModal .cd-row select { flex: 1 1 auto; min-width: 0; height: 28px; background: var(--cd-field); color: #fff; border: 1px solid var(--cd-control-border); border-radius: 6px; }
+    .tsDarkModal .cd-buttonlist .cd-sectionbody, .tsDarkModal .cd-section.cd-buttonlist { display: grid; gap: 6px; }
+
+    /* SVG viewer: marquee selection preview and count */
+    .tsDarkModal .cd-selcount { position: absolute; z-index: 4; pointer-events: none; padding: 3px 8px; border-radius: 10px; font-size: 11px; font-weight: 700;
+      color: #fff; background: #1d6fe0; box-shadow: 0 2px 6px rgba(0,0,0,.3); white-space: nowrap; }
+
+    /* SVG viewer: hold-to-open Add button and its spiral of shapes */
+    .tsDarkModal .cd-addtool { position: relative; color: #fff; }
+    .tsDarkModal .cd-addtool .cd-addglyph { width: 22px; height: 22px; display: grid; place-items: center; pointer-events: none; }
+    .tsDarkModal .cd-addtool .cd-addglyph:empty::before { content: "+"; font-size: 26px; line-height: 22px; font-weight: 400; }
+    .tsDarkModal .cd-addtool .cd-addglyph svg { width: 22px; height: 22px; }
+    .tsDarkModal .cd-addtool .cd-holdring { position: absolute; inset: 2px; border-radius: 50%; pointer-events: none; opacity: 0;
+      background: conic-gradient(var(--cd-primary-border) calc(var(--p, 0) * 1%), transparent 0);
+      -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%); mask: radial-gradient(circle, transparent 58%, #000 60%); }
+    @property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
+    .tsDarkModal .cd-addtool.cd-holding .cd-holdring { opacity: 1; animation: cdHoldFill .5s linear forwards; }
+    @keyframes cdHoldFill { from { --p: 0; } to { --p: 100; } }
+    .tsDarkModal .cd-addtool::after { content: ""; position: absolute; right: 3px; bottom: 3px; border: 3px solid transparent;
+      border-right-color: #9a9aa0; border-bottom-color: #9a9aa0; pointer-events: none; }
+    .tsDarkModal .cd-addmenu { position: absolute; z-index: 5; width: 0; height: 0; }
+    .tsDarkModal .cd-additem { position: absolute; left: -21px; top: -21px; width: 42px; height: 42px; padding: 0; margin: 0; display: grid; place-items: center;
+      border-radius: 50%; border: 1px solid var(--cd-control-border); background: var(--cd-field); color: #fff; cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,.4); opacity: 0; transform: translate(0, 0) scale(.3);
+      transition: transform .22s cubic-bezier(.2,.9,.3,1.3) var(--d), opacity .15s ease var(--d); }
+    .tsDarkModal .cd-addmenu.open .cd-additem { opacity: 1; transform: translate(var(--tx), var(--ty)) scale(1); }
+    .tsDarkModal .cd-additem svg { width: 22px; height: 22px; pointer-events: none; }
+    .tsDarkModal .cd-additem:hover, .tsDarkModal .cd-additem[data-active] { background: var(--cd-primary); border-color: var(--cd-primary-border); }
+    .tsDarkModal .cd-additem::after { content: attr(data-label); position: absolute; left: 50px; white-space: nowrap; font-size: 11px; font-weight: 600;
+      padding: 2px 7px; border-radius: 6px; background: rgba(23,23,25,.94); color: #fff; opacity: 0; pointer-events: none; transition: opacity .12s; }
+    .tsDarkModal .cd-additem:hover::after { opacity: 1; }
+    /* Combine button: dimmed until two shapes are selected (still clickable: it says why) */
+    .tsDarkModal .cd-combinetool.cd-dim .cd-addglyph { opacity: .45; }
+    /* Freehand / Point to point previews */
+    .tsDarkModal .cd-drawpreview { fill: rgba(29,111,224,.16); stroke: #1d6fe0; stroke-width: 1.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
+    .tsDarkModal .cd-drawdots { pointer-events: none; }
+    .tsDarkModal .cd-drawdot { fill: #fff; stroke: #1d6fe0; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+    .tsDarkModal .cd-drawdot.cd-close { fill: #1d6fe0; }
+
+    /* SVG viewer: rounded rectangle radius handle */
+    #roundRectWidget .cd-rrhandle { fill: #fff; stroke: #1d6fe0; cursor: nwse-resize; }
+    #roundRectWidget .cd-rrguide { stroke: #1d6fe0; stroke-dasharray: none; pointer-events: none; }
+    #roundRectWidget .cd-rrlabel { fill: #1d6fe0; stroke: #fff; paint-order: stroke; font-weight: 700; font-family: sans-serif; pointer-events: none; opacity: 0; transition: opacity .15s; }
+    #roundRectWidget.cd-showlabel .cd-rrlabel { opacity: 1; }
+
+/* DragZoomSVG: holes of split compound paths are cut out of their shape with a mask (view only), so they show the background */
+svg.tsvg-holemasks .innerPath { fill: none !important; pointer-events: all; }
+/* SVG viewer X-ray (bottom bar): every shape as a thin outline, so overlapped / hidden shapes show; selected ones in green */
+svg.tsvg-xray .outerPath, svg.tsvg-xray .innerPath { fill: none !important; mask: none !important; opacity: 1 !important;
+  stroke: #1d6fe0 !important; stroke-width: 1px !important; vector-effect: non-scaling-stroke; pointer-events: all; }
+svg.tsvg-xray .outerPath.SVGSelected, svg.tsvg-xray .innerPath.SVGSelected { fill: rgba(22,163,74,.14) !important; stroke: #16a34a !important; stroke-width: 2px !important; }
+svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !important; stroke: #1d6fe0 !important; stroke-width: 2px !important; }
+    .tsDarkModal .cd-viewtoggle .cd-xrayicon { width: 14px; height: 14px; }
+    .tsDarkModal .cd-viewtoggle[aria-pressed="true"] { background: var(--cd-primary); border-color: var(--cd-primary-border); }
+
+/* SVG viewer: Knife and Text tools, Combine section */
+    .tsDarkModal .cd-tool.cd-svgtool { color: #fff; }
+    .tsDarkModal .cd-tool.cd-svgtool svg { width: 22px; height: 22px; pointer-events: none; }
+    .tsDarkModal .cd-select, .tsDarkModal .cd-textinput { width: 100%; min-width: 0; height: 36px; box-sizing: border-box; background: var(--cd-field); color: #fff;
+      border: 1px solid var(--cd-control-border); border-radius: 8px; padding: 6px 9px; font-size: 13px; box-shadow: var(--cd-soft-shadow); }
+    .tsDarkModal .cd-select option { background: var(--cd-field); color: #fff; }
+    .tsDarkModal .cd-textinput:focus, .tsDarkModal .cd-select:focus { outline: 2px solid var(--cd-primary-border); outline-offset: 0; }
+    .tsDarkModal .cd-knifeline { stroke: #e0322a; fill: none; }
+    /* typed text that isn't outlined yet: amber, so it reads as "not a cut shape" */
+    .tsDarkModal .tsvg-livetext { fill: #b86e00; cursor: text; }
+    .tsDarkModal .tsvg-livetext.cd-editing { fill: #e08a00; }
+    .tsDarkModal .cd-outlineprompt { position: absolute; z-index: 3; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+      max-width: calc(100% - 40px); padding: 9px 12px; border-radius: 10px; background: #2b2417; border: 1px solid #b86e00; color: #ffd9a0; font-size: 12px; font-weight: 600;
+      box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+    .tsDarkModal .cd-outlineprompt > span { flex: 1 1 auto; }
+    .tsDarkModal .cd-outlineprompt > span::before { content: "\26A0  "; color: #ffb547; }
+    .tsDarkModal .cd-outlineprompt .cd-button { flex: none; white-space: nowrap; }
+
+/* Nest window: Nest button pinned to the top of the settings panel; pulses as Re-nest after a change */
+    .tsDarkModal .cd-inspector > .cd-runrow { position: sticky; top: -18px; z-index: 3; margin: -6px -18px 0; padding: 10px 18px;
+      background: var(--cd-raised); border-bottom: 1px solid var(--cd-border); box-shadow: 0 6px 10px -8px rgba(0,0,0,.6); }
+    .tsDarkModal .cd-button.cd-pulse { animation: cdPulse 1.4s ease-in-out infinite; }
+    @keyframes cdPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(93,146,246,.7); } 60% { box-shadow: 0 0 0 7px rgba(93,146,246,0); } }
+
+/* SVG Cut File card: File box in the dark style (chooser, SVG text, Import Scale, Visualiser / 3D Viewer) */
+.ts-svgfile {
+  --ts-field: #343437; --ts-soft: #3b3b3e; --ts-border: rgba(255,255,255,.12); --ts-control-border: #808086; --ts-muted: #b5b5b9;
+  --ts-primary: #245bc2; --ts-primary-border: #5d92f6; --ts-soft-shadow: inset 0 1px 2px rgba(255,255,255,.16), 0 2px 4px rgba(0,0,0,.22), 0 4px 8px rgba(0,0,0,.10);
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; align-items: start; box-sizing: border-box;
+  background: #1b1b1d; border-radius: 10px; padding: 10px; color: #fff; font-family: inherit;
+}
+.ts-svgfile > * { float: none !important; margin: 0 !important; width: auto !important; min-width: 0; box-sizing: border-box; }
+.ts-svgfile > .ts-intro, .ts-svgfile > .ts-viewrow { grid-column: 1 / -1; }
+.ts-svgfile > .ts-intro { color: #c8c8cc !important; font-size: 12px !important; font-weight: 700; line-height: 1.3; height: auto !important; padding: 0 !important; }
+.ts-svgfile .ts-textarea { min-height: 40px; height: 40px; resize: vertical; background: var(--ts-field) !important; color: #e8e8ea !important;
+  border: 1px solid var(--ts-control-border) !important; border-radius: 8px !important; box-shadow: var(--ts-soft-shadow) !important;
+  padding: 10px !important; font: 11px/1.4 Consolas, "Courier New", monospace !important; }
+.ts-svgfile .ts-textarea { scrollbar-width: thin; scrollbar-color: #6a6a70 transparent; }
+.ts-svgfile .ts-textarea::placeholder { color: var(--ts-muted); font-family: inherit; }
+.ts-svgfile .ts-textarea:focus, .ts-svgfile .ts-file:focus-visible, .ts-svgfile .ts-infield select:focus { outline: 2px solid var(--ts-primary-border); outline-offset: 0; }
+.ts-svgfile .ts-file { height: 40px !important; min-height: 40px !important; padding: 4px !important; cursor: pointer; background: var(--ts-field) !important;
+  color: var(--ts-muted) !important; border: 1px dashed var(--ts-control-border) !important; border-radius: 8px !important; box-shadow: none !important;
+  font-size: 12px !important; line-height: 30px !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ts-svgfile .ts-file::file-selector-button { height: 30px; margin-right: 10px; padding: 0 12px; border: 1px solid var(--ts-primary-border); border-radius: 6px;
+  background: var(--ts-primary); color: #fff; font-weight: 600; font-size: 12px; cursor: pointer; }
+.ts-svgfile .ts-file:hover::file-selector-button { background: #2c68d6; }
+.ts-svgfile .ts-infield { background: var(--ts-field) !important; border: 1px solid var(--ts-control-border) !important; border-radius: 8px !important;
+  box-shadow: var(--ts-soft-shadow) !important; min-height: 40px !important; height: auto !important; position: relative; }
+.ts-svgfile .ts-infield p, .ts-svgfile .ts-infield label { color: var(--ts-muted) !important; background: transparent !important; }
+.ts-svgfile .ts-infield select { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center transparent !important;
+  appearance: none; -webkit-appearance: none; color: #fff !important; border: 0 !important; box-shadow: none !important; padding-right: 30px !important;
+  width: 100% !important; box-sizing: border-box !important; height: 38px !important; padding: 17px 30px 3px 4px !important;
+  text-overflow: ellipsis; white-space: nowrap; overflow: hidden; cursor: pointer; }
+.ts-svgfile .ts-infield select option { background: var(--ts-field); color: #fff; }
+.ts-svgfile > .ts-status { color: var(--ts-muted) !important; font-size: 11px !important; align-self: center; padding: 0 2px !important; height: auto !important; }
+.ts-svgfile > .ts-status:empty { display: none; }
+.ts-svgfile .ts-viewrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+.ts-svgfile .ts-viewrow:not(:has(> .ts-viewbtn:not([style*="display: none"]))) { display: none; }
+.ts-svgfile .ts-viewbtn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 42px; margin: 0; padding: 0 12px; cursor: pointer;
+  border: 1px solid var(--ts-control-border) !important; border-radius: 8px; background: var(--ts-field) !important; color: #fff !important;
+  box-shadow: var(--ts-soft-shadow); font: 600 13px/1 inherit; transition: background .15s, border-color .15s, transform .1s; }
+.ts-svgfile .ts-viewbtn:hover { background: var(--ts-soft) !important; border-color: #b3b3b7 !important; }
+.ts-svgfile .ts-viewbtn:active { transform: translateY(1px); }
+.ts-svgfile .ts-viewbtn:focus-visible { outline: 2px solid var(--ts-primary-border); outline-offset: 1px; }
+.ts-svgfile .ts-viewicon { width: 28px; height: 28px; display: grid; place-items: center; flex: none; overflow: visible; }
+.ts-svgfile .ts-viewicon svg { width: 26px; height: 26px; overflow: visible; }
+.ts-svgfile .ts-viewlabel { white-space: nowrap; }
+/* the visualiser glasses: a glint sweeps across both lenses on hover */
+.ts-svgfile .ts-lensglint { transform: translateX(-8px); opacity: 0; }
+.ts-svgfile .ts-viewbtn:hover .ts-lensglint { animation: tsLensGlint 1.1s ease-in-out infinite; }
+@keyframes tsLensGlint { 0% { transform: translateX(-8px); opacity: 0; } 10% { opacity: .9; } 70% { transform: translateX(34px); opacity: .9; } 71%, 100% { transform: translateX(34px); opacity: 0; } }
+/* the 3D cube turns a little on hover */
+.ts-svgfile .ts-cube { transform-origin: 16px 16px; transition: transform .35s cubic-bezier(.2,.9,.3,1.3); }
+.ts-svgfile .ts-viewbtn:hover .ts-cube { transform: rotate(-12deg) scale(1.06); }
+@media (prefers-reduced-motion: reduce) { .ts-svgfile .ts-viewbtn:hover .ts-lensglint { animation: none; opacity: .6; transform: translateX(12px); } .ts-svgfile .ts-cube { transition: none; } }
+
+/* ===== Dark LHS menus (LEDBuilder.js, LightboxBuilder.js): all scoped to .ts-darkmenu =====
+   !important only where it has to beat LHSMenuWindow's inline styles. */
+.ts-darkmenu {
+      --ld-background: #0c0c0d; --ld-chrome: #171719; --ld-card: #1b1b1d; --ld-field: #343437; --ld-hover: #3b3b3e;
+      --ld-muted: #b5b5b9; --ld-label: #d0d0d3; --ld-edge: rgba(255,255,255,.11); --ld-control: #808086;
+      --ld-shadow: inset 0 1px 2px rgba(255,255,255,.16), 0 2px 4px rgba(0,0,0,.22), 0 4px 8px rgba(0,0,0,.10);
+      --ld-cardshadow: inset 0 1px 2px rgba(255,255,255,.20), 0 2px 4px rgba(0,0,0,.25), 0 6px 16px rgba(0,0,0,.18);
+      box-sizing: border-box; max-width: calc(100vw - 170px); color-scheme: dark;
+      background-color: var(--ld-background) !important; border: 1px solid var(--ld-edge); border-radius: 0 14px 14px 0;
+      font: 13px/1.45 Manrope, Inter, "Segoe UI", Arial, sans-serif;
+}
+.ts-darkmenu *, .ts-darkmenu *::before, .ts-darkmenu *::after { box-sizing: border-box; }
+.ts-darkmenu .ld-head { background-color: var(--ld-chrome) !important; border-bottom: 1px solid var(--ld-edge); min-height: 36px !important; align-items: center; cursor: move; padding: 0 5px; gap: 4px; }
+.ts-darkmenu .ld-head > :not(button) { font: 700 13px/1.2 Manrope, Inter, "Segoe UI", Arial, sans-serif !important; padding-left: 6px; }
+.ts-darkmenu .ld-head > button { background-color: transparent !important; color: #d4d4d7 !important; border-radius: 6px !important; box-shadow: none !important;
+      width: 28px !important; min-height: 26px !important; height: 26px; flex-shrink: 0; font-size: 12px; line-height: 1; }
+.ts-darkmenu .ld-head > button:hover { background-color: var(--ld-hover) !important; color: #fff !important; }
+.ts-darkmenu .ld-head > button:last-child:hover { background-color: #aa3138 !important; }
+.ts-darkmenu .ld-page { background-color: var(--ld-background) !important; cursor: default !important; container-type: inline-size; scrollbar-width: thin; scrollbar-color: #4a4a4f transparent; }
+
+.ts-darkmenu h1, .ts-darkmenu h2, .ts-darkmenu h3 { margin: 0; padding: 0; border: 0; background: none; color: #fff; font-family: inherit; text-transform: none; text-shadow: none; }
+.ts-darkmenu h1 { font-size: 23px; line-height: 1.2; font-weight: 650; letter-spacing: -.55px; }
+.ts-darkmenu h2 { font-size: 16px; line-height: 1.25; font-weight: 650; letter-spacing: -.25px; }
+.ts-darkmenu h3 { font-size: 13px; line-height: 1.45; font-weight: 700; }
+.ts-darkmenu .ld-main { min-height: 100%; min-width: 0; display: flex; flex-direction: column; padding: 18px; gap: 15px; }
+.ts-darkmenu .ld-pageheader { padding: 0 2px; }
+.ts-darkmenu .ld-breadcrumb { font-size: 12px; color: var(--ld-muted); margin-bottom: 4px; }
+.ts-darkmenu .ld-workspace { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.08fr); gap: 14px; align-items: stretch; min-width: 0; flex: 1; }
+.ts-darkmenu .ld-section, .ts-darkmenu .ld-results { background: var(--ld-card); border: 1px solid var(--ld-edge); border-radius: 12px; box-shadow: var(--ld-cardshadow); min-width: 0; }
+.ts-darkmenu .ld-form { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.ts-darkmenu .ld-section { display: grid; gap: 12px; padding: 0 14px 14px; }
+
+/* card headings (MenuCard): icon, title, Included switch, collapse arrow. The icon and switch are only for the dark menus. */
+.mc-icon, .mc-switch { display: none; }
+.ts-darkmenu .mc-source { display: none !important; }
+.ts-darkmenu .mc-head { display: flex; align-items: center; gap: 8px; min-width: 0; height: auto !important; min-height: 52px; }
+.ts-darkmenu .mc-icon { display: block; width: 17px; height: 17px; flex-shrink: 0; color: #b0c3dd; }
+.ts-darkmenu .mc-head > h3 { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; color: #fff !important;
+      font: 700 14px/1.25 Manrope, Inter, "Segoe UI", Arial, sans-serif !important; letter-spacing: -.2px; text-align: left !important; }
+.ts-darkmenu .mc-iconbtn { float: none !important; display: grid !important; place-items: center; flex-shrink: 0; width: 30px !important; height: 30px !important; min-width: 0; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: #29292b !important;
+      border: 1px solid #515157 !important; border-radius: 7px; box-shadow: var(--ld-shadow) !important; color: #e8e8ec !important; font-size: 12px; cursor: pointer; }
+.ts-darkmenu .mc-iconbtn:hover { background: var(--ld-hover) !important; }
+.ts-darkmenu .mc-arrow { order: 2; position: relative; font-size: 0 !important; }
+.ts-darkmenu .mc-arrow::after { content: ""; position: absolute; inset: 0; margin: auto; width: 11px; height: 7px; background: currentColor; clip-path: polygon(0 14%,8% 0,50% 70%,92% 0,100% 14%,50% 100%); transform: rotate(180deg); transition: transform .15s ease; }
+.ts-darkmenu .mc-collapsed .mc-arrow::after, .ts-darkmenu .mc-arrow[data-minimized-state="minimized"]::after { transform: none; }
+.ts-darkmenu .mc-switch { display: flex; align-items: center; gap: 7px; flex-shrink: 0; min-height: 29px; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; color: #dce8ff; font: 600 11px/1.4 Manrope, Inter, "Segoe UI", Arial, sans-serif; white-space: nowrap; cursor: pointer; }
+.ts-darkmenu .mc-switch > i { position: relative; width: 36px; height: 20px; border-radius: 12px; background: #3e3e43; border: 1px solid #73737a; box-shadow: inset 0 1px 2px rgba(0,0,0,.33); transition: background .14s ease, border-color .14s ease; }
+.ts-darkmenu .mc-switch > i::before { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #d3d3d8; box-shadow: 0 1px 3px rgba(0,0,0,.47); transition: transform .14s ease; }
+.ts-darkmenu .mc-switch[aria-checked="true"] > i { background: #245bc2; border-color: #6a9df6; }
+.ts-darkmenu .mc-switch[aria-checked="true"] > i::before { transform: translateX(16px); background: #fff; }
+.ts-darkmenu .mc-switch[aria-checked="false"] { color: var(--ld-muted); }
+.ts-darkmenu .mc-card > header.mc-head { border-bottom: 1px solid var(--ld-edge); }
+.ts-darkmenu .mc-collapsed > header.mc-head, .ts-darkmenu .mc-excluded > header.mc-head { border-bottom: 0; }
+.ts-darkmenu .mc-collapsed > :not(.mc-head), .ts-darkmenu .mc-excluded > :not(.mc-head) { display: none !important; }
+.ts-darkmenu .mc-card.mc-collapsed, .ts-darkmenu .mc-card.mc-excluded { padding-bottom: 0; }
+.ts-darkmenu .mc-card.mc-excluded { background: #151517 !important; box-shadow: inset 0 1px 1px rgba(255,255,255,.07), 0 2px 5px rgba(0,0,0,.27) !important; }
+.ts-darkmenu .mc-excluded .mc-head > h3 { color: #aeafb6 !important; }
+.ts-darkmenu .mc-excluded .mc-icon { color: #81838a; }
+.ts-darkmenu .mc-excluded .mc-iconbtn { opacity: .4; pointer-events: none; }
+.ts-darkmenu .mc-excluded .mc-arrow::after { transform: none; }
+@media (prefers-reduced-motion: reduce) { .ts-darkmenu .mc-head *, .ts-darkmenu .mc-head *::before, .ts-darkmenu .mc-head *::after { transition: none !important; } }
+.ts-darkmenu .ld-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 11px 8px; align-items: end; min-width: 0; }
+.ts-darkmenu .ld-ledrow { display: grid; grid-template-columns: 1fr; gap: 11px; align-items: end; min-width: 0; }
+.ts-darkmenu .ld-field { min-width: 0; }
+.ts-darkmenu label.ld-fieldlabel { display: block; float: none; width: auto; margin: 0 0 5px; padding: 0; text-align: left; font: inherit; font-size: 12px; font-weight: 600; color: var(--ld-label); line-height: 1.2; cursor: default; }
+
+.ts-darkmenu .ld-num, .ts-darkmenu .ld-select { display: block; position: relative; min-width: 0; }
+.ts-darkmenu .ld-num input[type="number"], .ts-darkmenu .ld-select select { appearance: none; -webkit-appearance: none; display: block; float: none; width: 100%; min-width: 0; max-width: 100%; height: 38px;
+      background: var(--ld-field); border: 1px solid var(--ld-control); border-radius: 8px; color: #fff; box-shadow: var(--ld-shadow); margin: 0; padding: 0 12px;
+      font: inherit; font-size: 13px; line-height: normal; font-variant-numeric: tabular-nums; text-align: center; }
+.ts-darkmenu .ld-num input[type="number"] { padding-right: 51px; appearance: textfield; -moz-appearance: textfield; }
+.ts-darkmenu .ld-num input::-webkit-inner-spin-button, .ts-darkmenu .ld-num input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.ts-darkmenu .ld-num input::placeholder { color: #c3c3c6; opacity: 1; }
+.ts-darkmenu .ld-num input:hover, .ts-darkmenu .ld-select select:hover { border-color: #d7d7db; }
+.ts-darkmenu .ld-num input:invalid { border-color: #c56b73; }
+.ts-darkmenu input:focus-visible, .ts-darkmenu select:focus-visible, .ts-darkmenu button:focus-visible { outline: 2px solid #91c9ff; outline-offset: 2px; }
+.ts-darkmenu .ld-numunit { position: absolute; top: 50%; right: 30px; transform: translateY(-50%); font-size: 12px; color: var(--ld-muted); pointer-events: none; }
+.ts-darkmenu .ld-stepper { position: absolute; top: 5px; bottom: 5px; right: 5px; width: 20px; border-left: 1px solid #6a6a70; display: grid; grid-template-rows: 1fr 1fr; padding-left: 3px; }
+.ts-darkmenu .ld-stepper button { background: transparent; border: 0; margin: 0; padding: 0; display: grid; place-items: center; color: #eee; min-width: 0; min-height: 0; border-radius: 3px; cursor: pointer; }
+.ts-darkmenu .ld-stepper button:hover { background: #5b5b61; }
+.ts-darkmenu .ld-stepper button::after { content: ""; width: 8px; height: 5px; background: currentColor; clip-path: polygon(0 100%,50% 0,100% 100%,100% 72%,50% 36%,0 72%); }
+.ts-darkmenu .ld-stepper button[data-step="-1"]::after { transform: rotate(180deg); }
+.ts-darkmenu .ld-select select { padding: 0 24px; text-align-last: center; text-overflow: ellipsis; cursor: pointer; }
+.ts-darkmenu .ld-select select option { color: #fff; background: #343437; text-align: left; }
+.ts-darkmenu .ld-select::after { content: ""; position: absolute; top: 50%; right: 11px; transform: translateY(-50%); width: 10px; height: 6px; background: #f2f2f5; clip-path: polygon(0 0,50% 67%,100% 0,100% 33%,50% 100%,0 33%); pointer-events: none; }
+.ts-darkmenu .ld-colourrow { display: grid; grid-template-columns: minmax(0,1fr) 38px; gap: 8px; align-items: end; min-width: 0; }
+.ts-darkmenu .ld-swatch { height: 38px; border: 1px solid #909197; border-radius: 8px; box-shadow: var(--ld-shadow); }
+.ts-darkmenu label.ld-check { display: flex; float: none; gap: 8px; align-items: center; min-height: 25px; width: fit-content; margin: 0; padding: 0; font: inherit; font-size: 12px; color: #fff; cursor: pointer; }
+.ts-darkmenu .ld-check input[type="checkbox"] { appearance: none; -webkit-appearance: none; display: inline-grid; place-items: center; float: none; width: 17px; height: 17px; border: 1px solid var(--ld-control); border-radius: 4px;
+      background: var(--ld-field); box-shadow: var(--ld-shadow); margin: 0; padding: 0; flex-shrink: 0; cursor: pointer; }
+.ts-darkmenu .ld-check input[type="checkbox"]:checked { background: #55555a; border-color: #b3b3b7; }
+.ts-darkmenu .ld-check input[type="checkbox"]:checked::after { content: ""; height: 9px; width: 5px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+
+.ts-darkmenu .ld-results { gap: 12px; display: flex; flex-direction: column; padding: 14px; }
+.ts-darkmenu .ld-boxpreview { display: contents; }
+.ts-darkmenu .ld-previewheading { display: flex; gap: 8px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+.ts-darkmenu .ld-previewhint { font-size: 11px; color: var(--ld-muted); display: block; margin-top: 3px; }
+.ts-darkmenu .ld-viewbuttons { display: flex; gap: 4px; }
+.ts-darkmenu .ld-smallbtn { min-height: 31px; margin: 0; font: inherit; font-size: 12px; font-weight: 600; padding: 5px 8px; background: var(--ld-field); border: 1px solid var(--ld-control); border-radius: 7px; color: #fff; box-shadow: var(--ld-shadow); cursor: pointer; }
+.ts-darkmenu .ld-smallbtn:hover { background: var(--ld-hover); }
+.ts-darkmenu .ld-smallbtn[aria-pressed="true"] { background: #254777; border-color: #6799de; }
+.ts-darkmenu .ld-3dbtn { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 38px; font-size: 13px; }
+.ts-darkmenu .ld-3dbtn:disabled { opacity: .45; cursor: not-allowed; }
+.ts-darkmenu .ld-resultcanvas { position: relative; background: #101012; min-height: 315px; flex: 1; overflow: hidden; border: 1px solid var(--ld-edge); border-radius: 8px; }
+.ts-darkmenu .ld-iso { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.ts-darkmenu .ld-iso:active { cursor: grabbing; }
+.ts-darkmenu .ld-previewdetails { display: grid; gap: 8px; padding: 0 1px; }
+.ts-darkmenu .ld-previewrow { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; align-items: baseline; color: var(--ld-muted); }
+.ts-darkmenu .ld-previewrow[hidden] { display: none; }
+.ts-darkmenu .ld-previewrow > span { white-space: nowrap; }
+.ts-darkmenu .ld-previewrow strong { color: #fff; font-weight: 650; text-align: right; }
+.ts-darkmenu .ld-divider { padding-top: 10px; border-top: 1px solid var(--ld-edge); }
+.ts-darkmenu .ld-legend { display: flex; gap: 11px; flex-wrap: wrap; padding-top: 10px; border-top: 1px solid var(--ld-edge); font-size: 11px; color: var(--ld-muted); }
+.ts-darkmenu .ld-legend span { display: flex; align-items: center; gap: 6px; }
+.ts-darkmenu .ld-legend i { width: 10px; height: 10px; display: block; border-radius: 2px; border: 1px solid #a3a3ac; }
+.ts-darkmenu .ld-legend .ld-legendlit { border-color: #dff4ff; }
+.ts-darkmenu .ld-legend .ld-legendframe { background: #3d4550; border-color: #8697ad; }
+
+.ts-darkmenu .ld-actions { background-color: var(--ld-chrome) !important; border-top: 1px solid var(--ld-edge) !important; padding: 12px 18px !important; cursor: default !important;
+      display: flex !important; flex-wrap: wrap; gap: 9px; max-height: none !important; }
+.ts-darkmenu .ld-action { flex: 1 1 150px; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 7px; margin: 0; padding: 9px 12px; min-height: 39px; border-radius: 8px; border: 1px solid var(--ld-control);
+      color: #fff; background: var(--ld-field); box-shadow: var(--ld-shadow); font: inherit; font-size: 12px; font-weight: 650; text-align: center; cursor: pointer; }
+.ts-darkmenu .ld-action:hover { background: var(--ld-hover); }
+.ts-darkmenu .ld-action.ld-primary { background: #245bc2; border-color: #5d92f6; font-size: 13px; }
+.ts-darkmenu .ld-action.ld-primary:hover { filter: brightness(1.1); }
+.ts-darkmenu .ld-drag { flex: 1.25 1 190px; cursor: grab; }
+.ts-darkmenu .ld-drag:active { cursor: grabbing; }
+.ts-darkmenu .ld-busy { pointer-events: none; opacity: .5; }
+
+@container (max-width: 700px) {
+      .ts-darkmenu .ld-workspace { grid-template-columns: 1fr; }
+      .ts-darkmenu .ld-main { padding: 10px; gap: 12px; }
+}
+@container (max-width: 330px) {
+      .ts-darkmenu .ld-row { grid-template-columns: 1fr; }
+      /* minimised: the title gets its own line, above the switch and arrow */
+      .ts-darkmenu .mc-head { flex-wrap: wrap; gap: 6px; padding-top: 9px; padding-bottom: 9px; }
+      .ts-darkmenu .mc-head > h3 { flex-basis: 100%; }
+      .ts-darkmenu .mc-icon, .ts-darkmenu .mc-switch > span { display: none !important; }
+}
+
+/* ----- Lightbox menu: the standard *_Infield fields, restyled in place (label above a dark box, as in the LED menu).
+   Hence !important over their inline styles, and :has() to tell the field types apart. Inline display is what hides fields, so it's
+   never overridden while it is "none". ----- */
+.ts-lightboxmenu .lb-page { container-type: inline-size; background-color: var(--ld-background) !important; cursor: default !important; padding: 18px !important; scrollbar-width: thin; scrollbar-color: #4a4a4f transparent; }
+.ts-lightboxmenu .lb-page:not([style*="display: none"]) { display: flex !important; flex-wrap: wrap; gap: 14px; align-items: flex-start; align-content: flex-start; }
+.ts-lightboxmenu .lb-page > .ld-pageheader { flex: 0 0 100%; }
+.ts-lightboxmenu .lb-form { flex: 1 1 min(420px, 100%); min-width: 0; display: grid; gap: 12px; }
+.ts-lightboxmenu .lb-preview { flex: 1.08 1 min(420px, 100%); position: sticky; top: 0; }
+.ts-lightboxmenu .lb-preview .ld-resultcanvas { flex: none; height: 340px; }
+.ts-lightboxmenu .lb-card, .ts-lightboxmenu .lb-submenu { background: var(--ld-card) !important; border: 1px solid var(--ld-edge); border-radius: 12px; box-shadow: var(--ld-cardshadow) !important; min-width: 0; }
+.ts-lightboxmenu .lb-card { padding: 0 14px 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 11px 8px; align-items: end; }
+.ts-lightboxmenu .lb-card > .mc-head { grid-column: 1 / -1; }
+.ts-lightboxmenu .lb-card > div:empty { display: none !important; }
+
+/* Production / Install / Artwork */
+.ts-lightboxmenu .lb-submenu { width: 100% !important; margin: 0 !important; float: none !important; max-height: none !important; overflow: hidden; }
+.ts-lightboxmenu .lb-submenu > .mc-head { padding: 0 14px; }
+.ts-lightboxmenu .lb-submenu > div:nth-child(2) { width: auto !important; max-height: none !important; overflow: visible !important; margin: 0 14px; padding: 12px 0 14px; border-top: 1px solid var(--ld-edge); }
+.ts-lightboxmenu .lb-submenu:not(.mc-excluded) > div:nth-child(2):not([style*="display: none"]), .ts-lightboxmenu .lb-submenu div:has(> span):nth-child(2) + div:not([style*="display: none"]) {
+      display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr)); gap: 11px 8px; align-items: end; }
+/* Production and Artwork: three across, with Modifiers beside Qty and Total or Each */
+.ts-lightboxmenu .lb-submenu.lb-thirds:not(.mc-excluded) > div:nth-child(2):not([style*="display: none"]) { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(30%, 90px)), 1fr)); }
+.ts-lightboxmenu .lb-thirds > div:nth-child(2) > * { order: 2; }
+.ts-lightboxmenu .lb-thirds > div:nth-child(2) > div:nth-child(-n+3) { order: 0; }
+.ts-lightboxmenu .lb-thirds > div:nth-child(2) > button:first-of-type { order: 1; }
+/* Install's groups (createDivStyle5: heading, arrow, content): only the content shows, the card's own heading is enough */
+.ts-lightboxmenu .lb-submenu div:has(> div:nth-child(2) > span) { grid-column: 1 / -1; background: none !important; border: 0 !important; box-shadow: none !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; padding: 0 !important; }
+.ts-lightboxmenu .lb-submenu div:has(> div:nth-child(2) > span) > div:has(> span) { display: none !important; }
+.ts-lightboxmenu .lb-submenu div:has(> span):nth-child(2) + div { width: 100% !important; }
+
+/* every field: no box of its own, label on top */
+.ts-lightboxmenu .lb-form div:has(> p + input, > p + p + input, > p + select, > p:first-child + div + button, > input[type="checkbox"] + p) { float: none !important; width: auto !important; min-width: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important;
+      background: none !important; border: 0 !important; box-shadow: none !important; position: relative; }
+.ts-lightboxmenu .lb-form div:has(> p + input, > p + p + input, > p + select, > p:first-child + div + button) > p:first-child { float: none !important; width: auto !important; height: auto !important; margin: 0 0 5px !important; padding: 0 !important;
+      color: var(--ld-label) !important; font-size: 12px !important; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ts-lightboxmenu .lb-form p + input:not([type="checkbox"]), .ts-lightboxmenu .lb-form p + select, .ts-lightboxmenu .lb-form div:has(> p:first-child + div + button) > p:first-child + div {
+      appearance: none; -webkit-appearance: none; float: none !important; position: static !important; display: block; box-sizing: border-box !important; width: 100% !important; min-width: 0 !important; max-width: 100% !important; height: 38px !important; margin: 0 !important;
+      background: var(--ld-field) !important; border: 1px solid var(--ld-control) !important; border-radius: 8px !important; box-shadow: var(--ld-shadow) !important;
+      color: #fff !important; font: 13px/36px Manrope, Inter, "Segoe UI", Arial, sans-serif !important; text-align: center !important; font-variant-numeric: tabular-nums; padding: 0 30px 0 12px !important; }
+.ts-lightboxmenu .lb-form p + input:not([type="checkbox"]) { padding-right: 51px !important; }
+.ts-lightboxmenu .lb-form p + input:not([type="checkbox"]):hover, .ts-lightboxmenu .lb-form p + select:hover, .ts-lightboxmenu .lb-form div:has(> p:first-child + div + button) > p:first-child + div:hover { border-color: #d7d7db !important; }
+.ts-lightboxmenu .lb-form div[style*="border-color: red"] > input, .ts-lightboxmenu .lb-form div[style*="solid red"] > input { border-color: #c56b73 !important; }
+/* units ($ in front, mm / % / A behind) */
+.ts-lightboxmenu .lb-form p + p:has(+ input), .ts-lightboxmenu .lb-form input + p:not(input[type="checkbox"] + p) { position: absolute !important; bottom: 0; height: 38px !important; padding: 0 !important; color: var(--ld-muted) !important;
+      font: 12px/38px Manrope, Inter, "Segoe UI", Arial, sans-serif !important; pointer-events: none; }
+.ts-lightboxmenu .lb-form p + p:has(+ input) { left: 12px; }
+.ts-lightboxmenu .lb-form input + p:not(input[type="checkbox"] + p) { right: 30px; }
+/* up / down arrows */
+.ts-lightboxmenu .lb-form div:has(> p + input, > p + p + input) > button { width: 20px !important; height: 14px !important; min-height: 0 !important; right: 5px !important; top: auto !important; bottom: 5px !important; padding: 0 !important;
+      background: transparent !important; color: #eee !important; font-size: 7px !important; line-height: 14px !important; border: 0 !important; border-left: 1px solid #6a6a70 !important; border-radius: 0; box-shadow: none !important; }
+.ts-lightboxmenu .lb-form div:has(> p + input, > p + p + input) > button:has(+ button) { bottom: 19px !important; }
+.ts-lightboxmenu .lb-form div:has(> p + input, > p + p + input) > button:hover { background: #5b5b61 !important; }
+/* "changed from the default" reset icon */
+.ts-lightboxmenu .lb-form div:has(> p + input, > p + p + input) > div:has(> svg) { position: absolute; left: 8px; bottom: 9px; float: none !important; margin: 0 !important; height: 20px; }
+.ts-lightboxmenu .lb-form div > svg:not(.mc-icon) path { fill: #91c9ff !important; }
+/* dropdowns */
+.ts-lightboxmenu .lb-form p + select { text-align-last: center; text-overflow: ellipsis; cursor: pointer;
+      background: var(--ld-field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 11px center !important; }
+.ts-lightboxmenu .lb-form select option, .ts-lightboxmenu .lb-form select optgroup { background: #343437; color: #fff; text-align: left; }
+.ts-lightboxmenu .lb-form select option:disabled { color: #88888d; }
+.ts-lightboxmenu .lb-form div:has(> p:first-child + div + button) > button { width: 28px !important; height: 38px !important; min-height: 0 !important; background: transparent !important; color: #f2f2f5 !important; font-size: 8px !important; border: 0 !important; box-shadow: none !important; }
+/* the searchable dropdowns' pop-up list */
+.ts-lightboxmenu .lb-form div:has(> p:first-child + div + button) > button + div { width: 360px !important; height: auto !important; padding: 8px !important; background: var(--ld-card); border: 1px solid var(--ld-control); border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,.6) !important; }
+.ts-lightboxmenu .lb-form div:has(> p:first-child + div + button) > button + div > div:last-child { height: auto !important; max-height: 320px; margin-top: 8px; background: transparent !important; border: 0 !important; overflow-y: auto !important; scrollbar-width: thin; scrollbar-color: #4a4a4f transparent; }
+.ts-lightboxmenu .lb-form div:has(> #optionText) { background-color: transparent !important; border-bottom: 1px solid var(--ld-edge) !important; cursor: pointer; }
+.ts-lightboxmenu .lb-form div:has(> #optionText):hover { background-color: var(--ld-hover) !important; }
+.ts-lightboxmenu .lb-form div:has(> #optionText) > div { height: 30px !important; border-radius: 6px; border: 1px solid #909197; }
+.ts-lightboxmenu .lb-form div:has(> div + #optionText) > #optionText { height: 30px !important; line-height: 30px !important; }
+.ts-lightboxmenu .lb-form #optionText { color: #fff !important; }
+/* tick boxes */
+.ts-lightboxmenu .lb-form div:has(> input[type="checkbox"] + p) { align-self: center; }
+.ts-lightboxmenu .lb-form input[type="checkbox"] { appearance: none; -webkit-appearance: none; display: grid !important; place-items: center; float: left !important; box-sizing: border-box; width: 17px !important; height: 17px !important; margin: 0 !important; padding: 0 !important;
+      background: var(--ld-field) !important; border: 1px solid var(--ld-control); border-radius: 4px; box-shadow: var(--ld-shadow); cursor: pointer; }
+.ts-lightboxmenu .lb-form input[type="checkbox"]:checked { background: #55555a !important; border-color: #b3b3b7; }
+.ts-lightboxmenu .lb-form input[type="checkbox"]:checked::after { content: ""; height: 9px; width: 5px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.ts-lightboxmenu .lb-form input[type="checkbox"] + p { float: none !important; width: auto !important; height: auto !important; min-height: 25px; margin: 0 0 0 25px !important; color: #fff !important; font-size: 12px !important; line-height: 17px; }
+/* other buttons (Modifiers, Helper) */
+.ts-lightboxmenu .lb-submenu > div:nth-child(2) > button { float: none !important; width: 100% !important; height: 38px !important; min-height: 0 !important; margin: 0 !important; background: var(--ld-field) !important; border: 1px solid var(--ld-control) !important; border-radius: 8px;
+      color: #fff !important; box-shadow: var(--ld-shadow) !important; font: 600 12px/1 Manrope, Inter, "Segoe UI", Arial, sans-serif; }
+.ts-lightboxmenu .lb-submenu > div:nth-child(2) > button:hover { background: var(--ld-hover) !important; }

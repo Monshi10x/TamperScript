@@ -225,7 +225,6 @@ class ModalSVG3DViewer {
       #svgText;
       #settingsContainer;
       #settingsContent;
-      #sidebar;
       #fpsElement;
       #fpsFrames = 0;
       #fpsLastTime = 0;
@@ -244,7 +243,7 @@ class ModalSVG3DViewer {
                   buttonStyle: "margin:5px;min-height:40px;height:40px;width:calc(50% - 10px);box-sizing:border-box;",
                   modalWidth: 900,
                   modalHeight: 650,
-                  backgroundColor: "#ffffff",
+                  backgroundColor: "#151517",
                   svgTextProvider: null,
                   startHidden: true
             };
@@ -293,9 +292,12 @@ class ModalSVG3DViewer {
             };
       }
 
+      /** the card's "3D Viewer" button (SVGCutfile restyles it) */
+      get button() {return this.#button;}
+
       setButtonVisible(isVisible) {
             if(!this.#button) return;
-            this.#button.style.display = isVisible ? "block" : "none";
+            this.#button.style.display = isVisible ? "" : "none";
       }
 
       setSvgText(svgText) {
@@ -320,21 +322,22 @@ class ModalSVG3DViewer {
             this.#startAnimation();
       }
 
+      /** the dark visualiser frame (ModalJoinHelper): the canvas in its drawing area, the settings in its panel */
       #createModal() {
-            this.#modal = new Modal(this.#options.title, () => { });
-            this.#modal.setContainerSize(this.#options.modalWidth, this.#options.modalHeight);
+            this.#modal = new ModalJoinHelper(this.#options.title, 1, () => { }, {
+                  path: "Quick Price / SVG Cut File",
+                  context: "3D viewer",
+                  eyebrow: "Overall size",
+                  pieceNoun: "shape",
+                  hint: "Drag to orbit \u00b7 Right-drag to pan \u00b7 Scroll to zoom",
+                  applyText: null
+            });
             this.#modal.hide();
-
-            const body = this.#modal.getBodyElement();
-            body.style.overflow = "hidden";
-
-            const layout = document.createElement("div");
-            layout.style = "width:100%;height:100%;display:flex;flex-direction:row;gap:0px;";
-            body.appendChild(layout);
+            this.#modal.container.classList.add("cd-3d");
 
             this.#viewerContainer = document.createElement("div");
-            this.#viewerContainer.style = `flex:1;height:100%;background-color:${this.#options.backgroundColor};position:relative;`;
-            layout.appendChild(this.#viewerContainer);
+            this.#viewerContainer.style = `position:absolute;inset:0;background-color:${this.#options.backgroundColor};`;
+            this.#modal.stageElement.appendChild(this.#viewerContainer);
 
             this.#canvas = document.createElement("canvas");
             this.#canvas.style = "width:100%;height:100%;display:block;";
@@ -345,15 +348,13 @@ class ModalSVG3DViewer {
             this.#fpsElement.textContent = "FPS: --";
             this.#viewerContainer.appendChild(this.#fpsElement);
 
-            this.#sidebar = document.createElement("div");
-            this.#sidebar.style = "width:260px;height:100%;border-left:1px solid #ddd;background-color:#f9f9f9;box-sizing:border-box;padding:10px;overflow-y:auto;";
-            layout.appendChild(this.#sidebar);
-
             this.#buildSidebar();
 
-            this.#modal.addFooterElement(createButton("Close", "width:100px;float:right;margin:5px;", () => {
-                  this.#modal.hide();
-            }));
+            this.#modal.setViewControls({
+                  zoomBy: (factor) => this.#zoomCamera(factor),
+                  fit: () => this.#fitToModel(),
+                  zoomPercent: () => this.#zoomPercent()
+            });
       }
 
       async #ensureInitialized() {
@@ -401,6 +402,7 @@ class ModalSVG3DViewer {
             this.#controls.dampingFactor = 0.08;
             this.#controls.screenSpacePanning = true;
             this.#controls.target.set(0, 60, 0);
+            this.#controls.addEventListener("change", () => this.#modal?.refreshZoomLabel());
 
             const ambient = new THREE.AmbientLight(0xffffff, 0.75);
             this.#scene.add(ambient);
@@ -513,20 +515,20 @@ class ModalSVG3DViewer {
             const makeSectionTitle = (text) => {
                   const title = document.createElement("div");
                   title.textContent = text;
-                  title.style = "font-weight:bold;font-size:13px;margin:10px 0 6px 0;color:#333;";
+                  title.className = "cd-subhead";
                   return title;
             };
 
             const makeRow = () => {
                   const row = document.createElement("div");
-                  row.style = "display:flex;align-items:center;gap:6px;margin:6px 0;";
+                  row.className = "cd-row";
                   return row;
             };
 
             const makeLabel = (text) => {
                   const label = document.createElement("label");
                   label.textContent = text;
-                  label.style = "font-size:12px;color:#444;flex:1;";
+                  label.className = "cd-rowlabel";
                   return label;
             };
 
@@ -537,7 +539,7 @@ class ModalSVG3DViewer {
                   input.max = String(max);
                   input.step = String(step);
                   input.value = String(value);
-                  input.style = "flex:1;";
+                  input.className = "cd-range";
                   return input;
             };
 
@@ -548,7 +550,7 @@ class ModalSVG3DViewer {
                   input.max = String(max);
                   input.step = String(step);
                   input.value = String(value);
-                  input.style = "width:80px;";
+                  input.className = "cd-rownum";
                   return input;
             };
 
@@ -560,17 +562,20 @@ class ModalSVG3DViewer {
             };
 
             const makeButton = (label, onClick) => {
-                  return createButton(label, "width:100%;margin:4px 0;float:none;display:block;", onClick, null);
+                  const button = document.createElement("button");
+                  button.type = "button";
+                  button.className = "cd-button";
+                  button.textContent = label;
+                  button.addEventListener("click", onClick);
+                  return button;
             };
 
-            const actionSection = document.createElement("div");
-            actionSection.appendChild(makeSectionTitle("Actions"));
-            actionSection.appendChild(makeButton("Reset View", () => this.#resetView()));
+            const actionSection = this.#modal.addInspectorSection("View");
+            actionSection.classList.add("cd-grid2");
+            actionSection.appendChild(makeButton("Reset view", () => this.#resetView()));
             actionSection.appendChild(makeButton("Clear", () => this.#clearSvg()));
-            this.#sidebar.appendChild(actionSection);
 
-            const settingsSection = document.createElement("div");
-            settingsSection.appendChild(makeSectionTitle("Settings"));
+            const settingsSection = this.#modal.addInspectorSection("Shape");
             this.#settingsContainer = settingsSection;
             this.#settingsContent = document.createElement("div");
 
@@ -649,8 +654,7 @@ class ModalSVG3DViewer {
             mmRow.appendChild(mmPerUnit);
             this.#settingsContent.appendChild(mmRow);
 
-            const measureSection = document.createElement("div");
-            measureSection.appendChild(makeSectionTitle("Measurements"));
+            const measureSection = this.#modal.addInspectorSection("Measurements");
 
             const measureToggleRow = makeRow();
             measureToggleRow.appendChild(makeLabel("Enable"));
@@ -732,13 +736,10 @@ class ModalSVG3DViewer {
             labelColorRow.appendChild(labelBorderColor);
             measureSection.appendChild(labelColorRow);
 
-            this.#settingsContent.appendChild(measureSection);
-
             settingsSection.appendChild(this.#settingsContent);
-            this.#sidebar.appendChild(settingsSection);
 
-            const exportSection = document.createElement("div");
-            exportSection.appendChild(makeSectionTitle("Export"));
+            const exportSection = this.#modal.addInspectorSection("Export");
+            exportSection.classList.add("cd-buttonlist");
             exportSection.appendChild(makeButton("Current view → PNG", async () => {
                   await this.#exportViewToPNG();
             }));
@@ -754,7 +755,6 @@ class ModalSVG3DViewer {
             exportSection.appendChild(makeButton("Scene → glTF (JSON)", async () => {
                   await this.#exportToGLTF({what: "scene"});
             }));
-            this.#sidebar.appendChild(exportSection);
 
             const syncPair = (range, number, onChange) => {
                   const apply = (value) => {
@@ -893,6 +893,7 @@ class ModalSVG3DViewer {
             this.#svgUserGroup = null;
             this.#svgFixGroup = null;
             this.#clearMeasures();
+            this.#updateHeadline();
       }
 
       #setFpsVisible(isVisible) {
@@ -922,11 +923,51 @@ class ModalSVG3DViewer {
             }
       }
 
+      /** back to the starting angle, framing the whole model (it used to jump to a fixed spot, which missed large or off-centre models) */
       #resetView() {
             if(!this.#camera || !this.#controls) return;
             this.#camera.position.set(0, 250, 500);
             this.#controls.target.set(0, 60, 0);
             this.#controls.update();
+            this.#fitToModel();
+      }
+
+      #fitDistance = 0;
+
+      /** frames the model and its measures from the current viewing angle */
+      #fitToModel() {
+            if(!this.#THREE || !this.#camera || !this.#controls) return;
+            const box = new this.#THREE.Box3();
+            if(this.#svgUserGroup) box.expandByObject(this.#svgUserGroup);
+            if(this.#measureGroup?.children.length) box.expandByObject(this.#measureGroup);
+            if(box.isEmpty()) return;
+            this.#fitCameraToObject(box);
+      }
+
+      /** factor > 1 moves the camera closer to the point it orbits */
+      #zoomCamera(factor) {
+            if(!this.#camera || !this.#controls || !(factor > 0)) return;
+            const offset = this.#camera.position.clone().sub(this.#controls.target).multiplyScalar(1 / factor);
+            this.#camera.position.copy(this.#controls.target).add(offset);
+            this.#updateClipping(offset.length());
+            this.#controls.update();
+      }
+
+      /** 100% = the fitted distance */
+      #zoomPercent() {
+            if(!this.#camera || !this.#controls || !(this.#fitDistance > 0)) return 100;
+            const distance = this.#camera.position.distanceTo(this.#controls.target);
+            return distance > 0 ? this.#fitDistance / distance * 100 : 100;
+      }
+
+      /** near/far planes follow the camera distance, so huge (e.g. 40 m) and tiny models both render without clipping */
+      #updateClipping(distance) {
+            if(!(distance > 0)) return;
+            const radius = Math.max(distance, this.#fitDistance || 0);
+            this.#camera.near = Math.max(0.01, distance / 1000);
+            this.#camera.far = Math.max(radius * 50, 1000);
+            this.#camera.updateProjectionMatrix();
+            this.#controls.maxDistance = Math.max(radius * 20, 1000);
       }
 
       #applyUserTransforms() {
@@ -955,8 +996,8 @@ class ModalSVG3DViewer {
             box.getSize(size);
             box.getCenter(center);
 
-            const maxDim = Math.max(size.x, size.y, size.z);
-            const radius = maxDim * 0.5;
+            //bounding sphere: the whole box stays in view from any angle
+            const radius = size.length() * 0.5;
             if(!Number.isFinite(radius) || radius <= 0) return;
 
             const fov = (this.#camera.fov * Math.PI) / 180;
@@ -964,8 +1005,8 @@ class ModalSVG3DViewer {
 
             const fitHeightDist = radius / Math.tan(fov / 2);
             const fitWidthDist = radius / (Math.tan(fov / 2) * aspect);
-            let dist = Math.max(fitHeightDist, fitWidthDist) * padding;
-            dist = Math.min(Math.max(dist, 10), 15000);
+            //no upper limit: it was 15000 units (about 5 m), so bigger signs never fitted
+            const dist = Math.max(Math.max(fitHeightDist, fitWidthDist) * padding, 10);
 
             const dir = new THREE.Vector3();
             dir.copy(this.#camera.position).sub(this.#controls.target).normalize();
@@ -973,7 +1014,10 @@ class ModalSVG3DViewer {
 
             this.#controls.target.copy(center);
             this.#camera.position.copy(center).add(dir.multiplyScalar(dist));
+            this.#fitDistance = dist;
+            this.#updateClipping(dist);
             this.#controls.update();
+            this.#modal?.refreshZoomLabel();
       }
 
       #clearMeasures() {
@@ -989,7 +1033,22 @@ class ModalSVG3DViewer {
             }
       }
 
+      /** headline: the model's width x height in mm and how many shapes were extruded */
+      #updateHeadline() {
+            if(!this.#modal || !this.#THREE) return;
+            let width = NaN, height = NaN;
+            if(this.#svgUserGroup) {
+                  const size = new this.#THREE.Box3().setFromObject(this.#svgUserGroup).getSize(new this.#THREE.Vector3());
+                  width = size.x * this.#settings.mmPerUnit;
+                  height = size.y * this.#settings.mmPerUnit;
+            }
+            this.#modal.updateSummary(this.#svgUserGroup ? this.#shapeCount : 0, {width, height});
+      }
+
+      #shapeCount = 0;
+
       #updateMeasures() {
+            this.#updateHeadline();
             this.#clearMeasures();
             if(!this.#settings.measuresEnabled) return;
             if(!this.#svgUserGroup || !this.#measureGroup) return;
@@ -1128,6 +1187,7 @@ class ModalSVG3DViewer {
                   curveSegments: this.#settings.curveSegments
             };
 
+            this.#shapeCount = shapes.length;
             const geometry = new THREE.ExtrudeGeometry(shapes, extrudeSettings);
             geometry.computeBoundingBox();
             geometry.computeVertexNormals();

@@ -58,6 +58,16 @@ class Sheet extends Material {
       static pounceBorderMm = 20;
       static pounceTypeLabel = "CORFLUTE POUNCE";
       #f_viewPounceBtn;
+      /** charge every cut piece as a whole sheet (offcuts of e.g. magnetic ACM aren't reused) */
+      #f_chargeFullSheet;
+      #f_chargeFullSheetHazard;
+      #f_chargeFullSheetNote;
+      /** sheets we normally charge in full: Charge Full Sheet is flagged with a hazard icon for these */
+      static chargeFullSheetMaterials = [/magnet/i];
+      static hazardIconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">' +
+            '<path d="M12 2.2 L23 21.3 H1 Z" fill="#FFC400" stroke="#1A1A1A" stroke-width="1.6" stroke-linejoin="round"/>' +
+            '<rect x="10.8" y="8.4" width="2.4" height="7.2" rx="1.1" fill="#1A1A1A"/>' +
+            '<circle cx="12" cy="18.3" r="1.35" fill="#1A1A1A"/></svg>';
       #finalOutputSizesHeader;
       /**
        * @Updated on table changes
@@ -409,6 +419,19 @@ class Sheet extends Material {
             if(value === Sheet.joinMethod["Full Sheet + Offcut"]) {setCheckboxChecked(false, this.#method1[1]); setCheckboxChecked(true, this.#method2[1]);}
             this.updateJoinMethod();
       }
+      /** charge each cut piece as a whole sheet of this card's sheet (or its larger sheet) */
+      set chargeFullSheet(value) {
+            setCheckboxChecked(!!value, this.#f_chargeFullSheet[1]);
+            this.UpdateFromFields();
+      }
+      get chargeFullSheet() {return !!this.#f_chargeFullSheet?.[1].checked;}
+
+      /** the chosen sheet is one we normally charge in full (e.g. magnetic ACM) */
+      get isFullSheetMaterial() {
+            const name = this.#sheetMaterial?.[1].value || "";
+            return Sheet.chargeFullSheetMaterials.some(pattern => pattern.test(name));
+      }
+
       set sheetPerimeterIsCut(value) {
             this.#sheetPerimeterIsCut = value;
             this.UpdateFromFields();
@@ -671,6 +694,17 @@ class Sheet extends Material {
             this.#sheetMaterial[3].addEventListener("click", (event) => {if(event.isTrusted) this.#sheetPickedByUser();}, true);
             [this.#material, this.#sheetSize, this.#thickness, this.#finish].forEach(field => field[1].addEventListener("change", (event) => {if(event.isTrusted) this.#sheetPickedByUser();}, true));
 
+            //Charge Full Sheet (last in this box, so saved menu states still map onto the fields above)
+            this.#f_chargeFullSheet = createCheckbox_Infield("Charge Full Sheet", false, "width:calc(50% - 20px);margin:0px 10px 10px;padding-right:36px;", () => {this.UpdateFromFields();}, f_container_sheetSize[1]);
+            //spans: they don't shift the saved DOM path of the checkbox
+            this.#f_chargeFullSheetHazard = document.createElement("span");
+            this.#f_chargeFullSheetHazard.innerHTML = Sheet.hazardIconSvg;
+            this.#f_chargeFullSheetHazard.title = "We typically charge the full sheet for this material (offcuts aren't reused)";
+            this.#f_chargeFullSheetHazard.style.cssText = "display:none;position:absolute;top:9px;right:8px;width:22px;height:22px;line-height:0;";
+            this.#f_chargeFullSheetNote = document.createElement("span");
+            this.#f_chargeFullSheetNote.style.cssText = "display:none;clear:both;margin:0px 8px 6px 32px;font-size:12px;color:" + COLOUR.DarkGrey + ";";
+            this.#f_chargeFullSheet[0].append(this.#f_chargeFullSheetHazard, this.#f_chargeFullSheetNote);
+
             /*
             Folded*/
             let f_container_folded = createDivStyle5(null, "Folded", this.container)[1];
@@ -710,13 +744,15 @@ class Sheet extends Material {
 
 
             this.#joinHelperBtn = createIconButton("https://cdn.gorilladash.com/images/media/6195615/signarama-australia-searching-63ad3d8672602.png", "Visualiser", "width:calc(100% - 20px);margin-right:55%;height:40px;background-color:" + COLOUR.Orange + ";", () => {
-                  this.#visualiser.borrowFields(sheetFilterContainer[0], this.#sheetMaterial[0], this.#flip[0], this.#hasGrain[0], methodContainer, this.#f_foldSideContainer);
+                  //the filter dropdowns on their own (not their Filters box), so the Join Helper can lay them out
+                  this.#visualiser.borrowFields(this.#material[0], this.#sheetSize[0], this.#thickness[0], this.#finish[0], this.#sheetMaterial[0], this.#flip[0], this.#hasGrain[0], methodContainer, this.#f_foldSideContainer);
                   this.#visualiser.setFlippedField(this.#flip[1]);
                   this.#visualiser.setSheetSizeField(this.#sheetSize[1]);
                   this.#visualiser.setHasGrainField(this.#hasGrain[1]);
                   this.#visualiser.setGrainDirectionField(this.#grainDirection[1]);
                   this.#visualiser.setFoldFields(this.#foldedTop[1], this.#foldedLeft[1], this.#foldedRight[1], this.#foldedBottom[1]);
-                  this.#visualiser.setFoldDepth(parseFloat(this.#f_returnDepth[1].value)/*this.getQWHD().depth*/);//TODO
+                  this.#visualiser.setFoldDepth(this.#f_returnDepth[1]);//read live by the modal
+                  this.#f_foldSideContainer.dataset.cdHeading = "Folded";//heading shown in the dark modal only
                   this.#visualiser.setIsFoldedField(this.#isFolded[1]);
                   this.#visualiser.width = this.getQWHD().width;
                   this.#visualiser.height = this.getQWHD().height;
@@ -747,6 +783,7 @@ class Sheet extends Material {
                   this.UpdateFromFields();
             }, f_container_joins, true);
             flipDiagram = createDiv("background-color:yellow;width:30px;height:10px;margin-top:10px;", null, this.#flip[0]);
+            flipDiagram.className = "sheetFlipDiagram";//the Join Helper's dark look draws it as a small swatch
 
             this.#hasGrain = createCheckbox_Infield("Has Grain", false, "width:calc(50% - 20px);margin:10px;", () => {
                   setFieldHidden(!this.#hasGrain[1].checked, this.#grainDirection[1], this.#grainDirection[0]);
@@ -931,6 +968,8 @@ class Sheet extends Material {
       /** vinyl on: the standard sheet becomes the cheapest stocked one (ACM 3mm -> Primer 2440x1220); see NestSheetPicker */
       #autoPickBaseSheet() {
             const current = this.#sheetMaterial[1].value;
+            //a sheet chosen for what it is (e.g. magnetic ACM) must not become a cheaper Primer sheet
+            if(this.isFullSheetMaterial) return;
             const pick = NestSheetPicker.baseSheet(current, {vinyl: this.#finishIsCovered({vinylOnly: true})});
             if(!pick || pick.entry.Name === current) return;
             //set without the dropdown's callback: this runs inside UpdateFromFields
@@ -1397,8 +1436,8 @@ class Sheet extends Material {
                         this.#dataForSubscribers.push({QWHD: new QWHD(qty, w, h, d), paintedArea: paintedArea});
 
                         this.#outputSizeTable.addRow(sheetOverride ? qty + " (" + sheetOverride.width + "x" + sheetOverride.height + " sheet)" : qty, roundNumber(w, 2), roundNumber(h, 2), numberCutsPerSheet, cuttingTypeDropDown[0], totalNumberCuts, this.#totalPerimeter);
-                        //[7]: the larger sheet's part name (null = this card's Sheet Material)
-                        this.#outputSizeTableData.push([qty, roundNumber(w, 2), roundNumber(h, 2), numberCutsPerSheet, cuttingTypeDropDown[1], totalNumberCuts, this.#totalPerimeter, sheetOverride ? sheetOverride.name : null]);
+                        //[7]: the larger sheet's part name (null = this card's Sheet Material); [8]: the sheet it's cut from (Charge Full Sheet)
+                        this.#outputSizeTableData.push([qty, roundNumber(w, 2), roundNumber(h, 2), numberCutsPerSheet, cuttingTypeDropDown[1], totalNumberCuts, this.#totalPerimeter, sheetOverride ? sheetOverride.name : null, {width: rowSheetWidth, height: rowSheetHeight}]);
 
                         //a pounce's cut-outs are lasered, so the pounce is too unless the menu says otherwise
                         const preferredMachine = this.preferredCuttingMachine ?? (this.isPounce ? "laser" : null);
@@ -1408,7 +1447,38 @@ class Sheet extends Material {
                         if(preferredMachine == "guillotine") dropdownSetSelectedValue(cuttingTypeDropDown[1], this.#cuttingOptions.Guillotine.value);
                   }
             }
+            this.#updateChargeFullSheet();
       };
+
+      /** hazard icon on Charge Full Sheet for sheets we normally charge in full, and what it charges when ticked */
+      #updateChargeFullSheet() {
+            if(!this.#f_chargeFullSheet) return;
+            const flagged = this.isFullSheetMaterial;
+            setStyleIfChanged(this.#f_chargeFullSheetHazard, "display", flagged ? "block" : "none");
+            setStyleIfChanged(this.#f_chargeFullSheet[0], "outline", flagged ? "2px solid #FFC400" : "");
+            let note = "";
+            if(this.chargeFullSheet) {
+                  const sheets = this.#fullSheetEntries();
+                  note = sheets.length ? "Charging " + sheets.map(s => s.qty + " x " + roundNumber(s.width, 2) + "x" + roundNumber(s.height, 2)).join(", ") + " full sheet(s)" : "";
+            } else if(flagged) {
+                  note = "We typically charge the full sheet for this material";
+            }
+            setTextIfChanged(this.#f_chargeFullSheetNote, note);
+            setStyleIfChanged(this.#f_chargeFullSheetNote, "display", note ? "block" : "none");
+      }
+
+      /** each cut piece as a whole sheet: [{qty, width, height, sheetName}] (sheetName null = this card's sheet), same sheets added up */
+      #fullSheetEntries() {
+            const bySheet = new Map();
+            this.#outputSizeTableData.forEach(([qty, , , , , , , sheetName, sheet]) => {
+                  if(!sheet || !(sheet.width > 0) || !(sheet.height > 0)) return;
+                  const key = (sheetName || "") + "|" + sheet.width + "x" + sheet.height;
+                  const entry = bySheet.get(key) || {qty: 0, width: sheet.width, height: sheet.height, sheetName: sheetName || null};
+                  entry.qty += qty;
+                  bySheet.set(key, entry);
+            });
+            return [...bySheet.values()];
+      }
 
       UpdateOutputTable() {
             this.#totalNumberGuillotineCuts = 0;
@@ -1634,7 +1704,15 @@ class Sheet extends Material {
                   if(!rowsBySheet.has(key)) rowsBySheet.set(key, []);
                   rowsBySheet.get(key).push({qty, width, height});
             });
-            for(const [sheetName, sizeEntries] of rowsBySheet) {
+            //Charge Full Sheet: each cut piece is charged as the whole sheet it's cut from (the cut sizes go in the part text)
+            const fullSheets = this.chargeFullSheet ? this.#fullSheetEntries() : null;
+            for(const [sheetName, cutEntries] of rowsBySheet) {
+                  let sizeEntries = cutEntries;
+                  let partInnerText = "";
+                  if(fullSheets) {
+                        sizeEntries = fullSheets.filter(s => s.sheetName === sheetName).map(({qty, width, height}) => ({qty, width, height}));
+                        partInnerText = "Charged as full sheets. Cut sizes:\n" + cutEntries.filter(e => e.qty > 0).map(e => "x" + e.qty + " @ " + roundNumber(e.width, 2) + "mmW x " + roundNumber(e.height, 2) + "mmH").join("\n");
+                  }
                   //nested (SVG CUTFILE Method 3): the part notes get the nested layout instead of the joins drawing
                   let svgString = this.#visualiser.unscaledSVGString;
                   const pounceSvg = sheetName === null ? this.pounceSvg() : null;
@@ -1647,7 +1725,7 @@ class Sheet extends Material {
                         const extras = this.#currentNests.flatMap(n => (n.extras || (n.extra ? [n.extra] : [])).filter(e => e.name === sheetName).map(extra => ({extra, parts: n.parts})));
                         if(extras.length === 1) svgString = ModalNest.layoutSvg(extras[0].extra.result, extras[0].parts, {forViewer: true, storedPart: true});
                   }
-                  partIndex = await this.createDimensionParts(productNo, partIndex, sheetName || partFullName, sizeEntries, {svgString: svgString});
+                  partIndex = await this.createDimensionParts(productNo, partIndex, sheetName || partFullName, sizeEntries, {svgString: svgString, partInnerText: partInnerText});
             }
 
             partIndex = await this.#guillotineProduction.Create(productNo, partIndex);
