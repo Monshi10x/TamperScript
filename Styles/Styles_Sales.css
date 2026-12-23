@@ -851,7 +851,8 @@
     .tsDarkModal .cd-borrowed div[style*="background-color: rgb(255, 255, 255)"] {
       background-color: var(--cd-field) !important; border-color: var(--cd-control-border) !important;
       box-shadow: var(--cd-soft-shadow) !important; border-radius: 8px; color: #fff; }
-    .tsDarkModal .cd-borrowed div[style*="background-color: rgb(221, 221, 221)"] { background-color: var(--cd-soft) !important; }
+    .tsDarkModal .cd-borrowed div[style*="background-color: rgb(221, 221, 221)"] { background-color: var(--cd-soft) !important;
+      border-color: var(--cd-control-border) !important; box-shadow: var(--cd-soft-shadow) !important; border-radius: 8px; opacity: .75; }
     .tsDarkModal .cd-borrowed div:has(> input[type="checkbox"]) { min-height: 36px !important; padding-top: 0 !important; display: flex; align-items: center; }
     .tsDarkModal .cd-borrowed div:has(> input[type="checkbox"]) > input[type="checkbox"] { float: none !important; margin: 0 4px 0 10px !important; }
     .tsDarkModal .cd-borrowed div:has(> input[type="checkbox"]) > p { float: none !important; height: auto !important; margin: 0 8px !important; }
@@ -990,3 +991,9 @@ svg.tsvg-holemasks .innerPath { fill: none !important; pointer-events: all; }
     .tsDarkModal .cd-outlineprompt > span { flex: 1 1 auto; }
     .tsDarkModal .cd-outlineprompt > span::before { content: "\26A0  "; color: #ffb547; }
     .tsDarkModal .cd-outlineprompt .cd-button { flex: none; white-space: nowrap; }
+
+/* Nest window: Nest button pinned to the top of the settings panel; pulses as Re-nest after a change */
+    .tsDarkModal .cd-inspector > .cd-runrow { position: sticky; top: -18px; z-index: 3; margin: -6px -18px 0; padding: 10px 18px;
+      background: var(--cd-raised); border-bottom: 1px solid var(--cd-border); box-shadow: 0 6px 10px -8px rgba(0,0,0,.6); }
+    .tsDarkModal .cd-button.cd-pulse { animation: cdPulse 1.4s ease-in-out infinite; }
+    @keyframes cdPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(93,146,246,.7); } 60% { box-shadow: 0 0 0 7px rgba(93,146,246,0); } }

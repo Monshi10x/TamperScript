@@ -17,7 +17,10 @@
 class ModalNest extends ModalJoinHelper {
       static SHEET_PRESETS = [[2440, 1220], [3050, 1500], [3050, 2050], [2400, 1200], [1830, 1220], [1220, 610]];
       static RESOLUTION_OPTIONS = [["1", "1 mm (tightest, slower)"], ["2", "2 mm (recommended)"], ["3", "3 mm"], ["5", "5 mm (fastest)"]];
-      static TIME_OPTIONS = [["500", "Quick (0.5 s)"], ["1500", "Normal (1.5 s)"], ["5000", "Thorough (5 s)"]];
+      static TIME_OPTIONS = [["500", "Quick (0.5 s)"], ["1500", "Normal (1.5 s)"], ["5000", "Thorough (5 s)"], ["custom", "Custom..."]];
+      /** custom search time limits, seconds */
+      static CUSTOM_TIME_MIN_S = 0.2;
+      static CUSTOM_TIME_MAX_S = 120;
       static SHEET_GAP_MM = 120;
 
       #options;
@@ -37,6 +40,10 @@ class ModalNest extends ModalJoinHelper {
       #f_rotation;
       #f_resolution;
       #f_time;
+      #f_customTime;
+      #f_nestBtn;
+      /** settings or quantities changed since the shown result: the Nest button becomes a pulsing Re-nest */
+      #dirty = false;
       #f_lastSheet;
       #f_partsSummary;
       #partQtyFields = new Map();
@@ -81,6 +88,7 @@ class ModalNest extends ModalJoinHelper {
             this.#buildParts();
             this.#buildRunRow();
             this.#buildFooter();
+            this.#watchForChanges(this.#f_sheetW[0].parentNode, this.#f_partsSummary.parentNode);
 
             if(options.initialResult) {
                   this.#result = options.initialResult;
@@ -100,9 +108,15 @@ class ModalNest extends ModalJoinHelper {
                   margin: zeroIfNaNNullBlank(this.#f_margin[1].value),
                   rotation: this.#f_rotation[1].value,
                   resolution: zeroIfNaNNullBlank(this.#f_resolution[1].value) || 2,
-                  timeMs: zeroIfNaNNullBlank(this.#f_time[1].value) || NestEngineClient.DEFAULT_TIME_MS,
+                  timeMs: this.#timeMs(),
                   lastSheet: this.#f_lastSheet[1].value
             };
+      }
+
+      #timeMs() {
+            if(this.#f_time[1].value !== "custom") return zeroIfNaNNullBlank(this.#f_time[1].value) || NestEngineClient.DEFAULT_TIME_MS;
+            const seconds = Math.min(ModalNest.CUSTOM_TIME_MAX_S, Math.max(ModalNest.CUSTOM_TIME_MIN_S, zeroIfNaNNullBlank(this.#f_customTime[1].value) || 1.5));
+            return Math.round(seconds * 1000);
       }
 
       get sheetSize() {
@@ -147,13 +161,49 @@ class ModalNest extends ModalJoinHelper {
                   NestEngineClient.rotationOptions.map(([v, t]) => createDropdownOption(t, v)), null, box);
             this.#f_resolution = createDropdown_Infield("Accuracy", optionIndex(ModalNest.RESOLUTION_OPTIONS, s.resolution), "width:170px;",
                   ModalNest.RESOLUTION_OPTIONS.map(([v, t]) => createDropdownOption(t, v)), null, box);
-            this.#f_time = createDropdown_Infield("Search Time", optionIndex(ModalNest.TIME_OPTIONS, s.timeMs), "width:150px;",
-                  ModalNest.TIME_OPTIONS.map(([v, t]) => createDropdownOption(t, v)), null, box);
+            //a saved time that isn't one of the presets is a custom one
+            const isCustomTime = !ModalNest.TIME_OPTIONS.some(([v]) => String(v) === String(s.timeMs));
+            this.#f_time = createDropdown_Infield("Search Time", isCustomTime ? ModalNest.TIME_OPTIONS.length - 1 : optionIndex(ModalNest.TIME_OPTIONS, s.timeMs), "width:150px;",
+                  ModalNest.TIME_OPTIONS.map(([v, t]) => createDropdownOption(t, v)), () => this.#updateCustomTime(), box);
+            this.#f_customTime = createInput_Infield("Custom Search Time", isCustomTime ? roundNumber((Number(s.timeMs) || 1500) / 1000, 1) : 10, "width:110px;", null, box, true, 1, {postfix: "s"});
+            this.#f_customTime[1].min = ModalNest.CUSTOM_TIME_MIN_S;
+            this.#f_customTime[1].max = ModalNest.CUSTOM_TIME_MAX_S;
             this.#f_lastSheet = createDropdown_Infield("Charge Last Sheet As", s.lastSheet === "used" ? 1 : 0, "width:200px;",
                   [createDropdownOption("Full sheet", "full"), createDropdownOption("Strip (used length)", "used")], () => this.#showStats(), box);
             this.markFieldRoles(box);
             for(const field of [this.#f_rotation, this.#f_lastSheet]) field[0].dataset.cdRole = "wide";
+            //the custom time sits beside Search Time; Charge Last Sheet As goes below both
+            box.insertBefore(this.#f_customTime[0], this.#f_lastSheet[0]);
+            this.#updateCustomTime();
             for(const field of [this.#f_sheetW, this.#f_sheetH]) field[1].addEventListener("change", () => this.#updateHeadline());
+      }
+
+      #updateCustomTime() {
+            this.#f_customTime[0].style.display = this.#f_time[1].value === "custom" ? "" : "none";
+      }
+
+      /** any change that alters the nest (not Charge Last Sheet As, which only re-prices) asks for a re-nest */
+      #watchForChanges(...roots) {
+            const onChange = (event) => {
+                  if(this.#f_lastSheet[0].contains(event.target)) return;
+                  this.#setDirty(true);
+            };
+            for(const root of roots) {
+                  root.addEventListener("input", onChange);
+                  root.addEventListener("change", onChange);
+                  //the infield up/down arrow buttons change the value without an input event
+                  root.addEventListener("click", (event) => {
+                        if(event.target.closest?.("button") && !event.target.closest(".cd-button")) onChange(event);
+                  });
+            }
+      }
+
+      #setDirty(dirty) {
+            this.#dirty = dirty;
+            if(!this.#f_nestBtn) return;
+            this.#f_nestBtn.textContent = dirty ? "Re-nest" : "Nest";
+            this.#f_nestBtn.classList.toggle("cd-pulse", dirty);
+            this.#f_nestBtn.title = dirty ? "Settings changed since this layout - nest again" : "";
       }
 
       /** headline: the sheet size and how many sheets the result uses */
@@ -217,6 +267,10 @@ class ModalNest extends ModalJoinHelper {
             nestButton.textContent = "Nest";
             nestButton.addEventListener("click", () => this.run());
             row.appendChild(nestButton);
+            this.#f_nestBtn = nestButton;
+            //the Nest button stays at the top of the settings panel while it scrolls (sticky needs it straight inside the panel)
+            const inspector = box.closest(".cd-inspector");
+            if(inspector) inspector.insertBefore(row, inspector.querySelector(".cd-section"));
             this.#f_busy = createDiv("display:none;flex:none;width:30px;height:30px;margin:0px;padding:0px;border:none;box-shadow:none;background:none;", null, row);
             this.#f_status = document.createElement("p");
             this.#f_status.className = "cd-subtle";
@@ -282,6 +336,7 @@ class ModalNest extends ModalJoinHelper {
             if(!request.parts.length) return this.#setStatus("Nothing to nest (all quantities are 0).", COLOUR.Red);
 
             this.#running = true;
+            this.#setDirty(false);
             this.#setBusy(true);
             this.#setStatus("Nesting...");
             try {
