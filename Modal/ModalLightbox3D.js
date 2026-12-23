@@ -432,10 +432,16 @@ class ModalLightbox3D extends ModalJoinHelper {
             return lines;
       }
 
+      /** how far in from the outside the extrusion's leg reaches, the part the LED panel is fixed to */
+      get #legReach() {
+            const nearPanel = this.#profile(this.#build.box).flat().filter(([depth]) => depth <= 7);
+            return Math.max(this.#build.inner, ...nearPanel.map(([, inwards]) => inwards));
+      }
+
       #planWiring() {
-            const {width, height, sides, supports, wiring} = this.#spec, inner = this.#inset + this.#build.inner;
+            const {width, height, sides, supports, wiring} = this.#spec, inner = this.#inset + this.#build.inner, leg = this.#inset + this.#legReach;
             return new LEDWiringPlan({
-                  ...this.#ledCentres, sides, edge: {x: width / 2 - inner, y: height / 2 - inner}, ...wiring,
+                  ...this.#ledCentres, sides, edge: {x: width / 2 - inner, y: height / 2 - inner}, clear: {x: width / 2 - leg, y: height / 2 - leg}, ...wiring,
                   //in a double-sided box the supports are behind the panel
                   avoidX: supports?.count > 0 && supports.vertical && sides === 1 ? this.#supportCentres : []
             });
