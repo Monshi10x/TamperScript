@@ -964,6 +964,13 @@
     .tsDarkModal .cd-additem::after { content: attr(data-label); position: absolute; left: 50px; white-space: nowrap; font-size: 11px; font-weight: 600;
       padding: 2px 7px; border-radius: 6px; background: rgba(23,23,25,.94); color: #fff; opacity: 0; pointer-events: none; transition: opacity .12s; }
     .tsDarkModal .cd-additem:hover::after { opacity: 1; }
+    /* Combine button: dimmed until two shapes are selected (still clickable: it says why) */
+    .tsDarkModal .cd-combinetool.cd-dim .cd-addglyph { opacity: .45; }
+    /* Freehand / Point to point previews */
+    .tsDarkModal .cd-drawpreview { fill: rgba(29,111,224,.16); stroke: #1d6fe0; stroke-width: 1.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
+    .tsDarkModal .cd-drawdots { pointer-events: none; }
+    .tsDarkModal .cd-drawdot { fill: #fff; stroke: #1d6fe0; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+    .tsDarkModal .cd-drawdot.cd-close { fill: #1d6fe0; }
 
     /* SVG viewer: rounded rectangle radius handle */
     #roundRectWidget .cd-rrhandle { fill: #fff; stroke: #1d6fe0; cursor: nwse-resize; }

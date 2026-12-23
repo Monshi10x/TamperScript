@@ -56,7 +56,9 @@ class ModalSVG extends ModalJoinHelper {
       /** the hold-to-open Add button (circle/rectangle/square/rounded rectangle fan) */
       #addToolButton;
       #addMenu = null;
-      #addHoldTimer = 0;
+      #combineButton = null;
+      #lastCombine = "merge";
+      #draw = null;
       #lastAddTool = null;
       /** marquee selection: per-shape cache for the drag ({toDrawing, bounds, rings}), the shapes it would select, and the count bubble */
       #selectCache = null;
@@ -69,8 +71,6 @@ class ModalSVG extends ModalJoinHelper {
       #knifeToolButton;
       #textToolButton;
       #knife = null;
-      #combineStatus = null;
-      #combineButtons = [];
       #sizeSection = null;
       #sizeWidthField = null;
       #sizeHeightField = null;
@@ -84,7 +84,16 @@ class ModalSVG extends ModalJoinHelper {
             {tool: "Circle Tool", label: "Circle", icon: '<circle cx="12" cy="12" r="8"/>'},
             {tool: "Rectangle Tool", label: "Rectangle", icon: '<rect x="3" y="7" width="18" height="10"/>'},
             {tool: "Square Tool", label: "Square", icon: '<rect x="5" y="5" width="14" height="14"/>'},
-            {tool: "Rounded Rectangle Tool", label: "Rounded rectangle", icon: '<rect x="3" y="6" width="18" height="12" rx="4.5"/>'}
+            {tool: "Rounded Rectangle Tool", label: "Rounded rectangle", icon: '<rect x="3" y="6" width="18" height="12" rx="4.5"/>'},
+            {tool: "Freehand Tool", label: "Freehand", icon: '<path d="M4 15 C3 8 9 3 13 6 C16 8 11 12 14 14 C17 16 21 12 20 8" stroke-linecap="round"/><path d="M4 15 C5 19 11 21 15 19" stroke-linecap="round" stroke-dasharray="2 2.5"/>'},
+            {tool: "Pen Tool", label: "Point to point", icon: '<path d="M5 18 L8 6 L18 9 L16 18 Z" stroke-dasharray="0"/><circle cx="5" cy="18" r="2" fill="currentColor"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="18" cy="9" r="2" fill="currentColor"/><circle cx="16" cy="18" r="2" fill="currentColor"/>'}
+      ];
+      //two squares, back (top-left) and front (bottom-right); the result is filled
+      static COMBINE_OPS = [
+            {key: "merge", label: "Merge", title: "join the selected shapes into one", icon: '<path d="M3 3 H15 V9 H21 V21 H9 V15 H3 Z" fill="currentColor" fill-opacity=".85"/>'},
+            {key: "minus", label: "Minus front", title: "cut the front shapes out of the back one", icon: '<path d="M3 3 H15 V9 H9 V15 H3 Z" fill="currentColor" fill-opacity=".85"/><rect x="9" y="9" width="12" height="12" stroke-dasharray="2.5 2" stroke-width="1.5"/>'},
+            {key: "exclude", label: "Exclude", title: "remove where the selected shapes overlap", icon: '<path d="M3 3 H15 V15 H3 Z M9 9 H21 V21 H9 Z" fill="currentColor" fill-opacity=".85" fill-rule="evenodd"/>'},
+            {key: "intersect", label: "Intersect", title: "keep only where they all overlap", icon: '<rect x="3" y="3" width="12" height="12" stroke-dasharray="2.5 2" stroke-width="1.5"/><rect x="9" y="9" width="12" height="12" stroke-dasharray="2.5 2" stroke-width="1.5"/><rect x="9" y="9" width="6" height="6" fill="currentColor"/>'}
       ];
       static #iconSvg(inner) {return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">' + inner + '</svg>';}
       #drawRectangleMouseDownPos;
@@ -259,7 +268,7 @@ class ModalSVG extends ModalJoinHelper {
             //editing tools only where the edits can be saved (the SVG Cut File card)
             if(savesToCard) {
                   this.#buildSizeSection();
-                  this.#buildCombineSection();
+                  this.#watchSelection();
                   this.#buildTextSection();
             }
 
@@ -291,6 +300,7 @@ class ModalSVG extends ModalJoinHelper {
             if(savesToCard) this.#knifeToolButton = this.#toolButton('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21 L14 10"/><path d="M14 10 L20 4 C21.5 6 20 9 17 11 Z" fill="currentColor"/><path d="M5 9 l2 2 M9 5 l2 2" stroke-dasharray="2 2"/></svg>', "Knife: drag across shapes to cut them", () => {
                   this.toggleTool("Knife Tool");
             });
+            if(savesToCard) this.#combineButton = this.#buildCombineButton();
             if(savesToCard) this.#textToolButton = this.#toolButton('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 6 V4 H19 V6"/><path d="M12 4 V20"/><path d="M9 20 H15"/></svg>', "Text: click the drawing, then type", () => {
                   this.toggleTool("Text Tool");
             });
@@ -499,33 +509,8 @@ class ModalSVG extends ModalJoinHelper {
 
       //COMBINE: Merge (union), Minus front (the back shape less the others), Exclude (overlaps removed), Intersect
 
-      #buildCombineSection() {
-            const section = this.addInspectorSection("Combine and cut");
-            section.classList.add("cd-grid2");
-            this.#combineStatus = document.createElement("p");
-            this.#combineStatus.className = "cd-subtle cd-span2";
-            section.appendChild(this.#combineStatus);
-            const ops = [
-                  ["merge", "Merge", "Join the selected shapes into one"],
-                  ["minus", "Minus front", "Cut the front shapes out of the back one"],
-                  ["exclude", "Exclude", "Remove where the selected shapes overlap"],
-                  ["intersect", "Intersect", "Keep only where they all overlap"]
-            ];
-            this.#combineButtons = ops.map(([kind, label, title]) => {
-                  const button = document.createElement("button");
-                  button.type = "button";
-                  button.className = "cd-button";
-                  button.textContent = label;
-                  button.title = title;
-                  button.addEventListener("click", () => this.#combine(kind));
-                  section.appendChild(button);
-                  return button;
-            });
-            const help = document.createElement("p");
-            help.className = "cd-subtle cd-span2";
-            help.textContent = "Select two or more shapes. Knife (toolbar): drag a line right across shapes to cut every shape it crosses. Click empty space to deselect. Curves are kept to within 0.02 mm.";
-            section.appendChild(help);
-            //keep the count in step with the selection (clicks, marquee, delete)
+      /** keeps the selection-driven UI (Combine button, Selected shape fields) in step with clicks, the marquee and deletes */
+      #watchSelection() {
             if(typeof MutationObserver !== "undefined" && this.#dragZoomSVG?.svgG) {
                   let queued = false;
                   new MutationObserver(() => {
@@ -538,7 +523,41 @@ class ModalSVG extends ModalJoinHelper {
                         });
                   }).observe(this.#dragZoomSVG.svgG, {subtree: true, childList: true, attributes: true, attributeFilter: ["class"]});
             }
+      }
+
+      /** Combine (toolbar): a tap repeats the last operation on the selected shapes, a 0.5 s hold fans out all four */
+      #buildCombineButton() {
+            const button = this.#buildHoldButton({
+                  label: "Combine shapes (hold for more)",
+                  onTap: () => this.#combine(this.#lastCombine),
+                  onHold: () => this.#openHoldMenu(button, ModalSVG.COMBINE_OPS, {
+                        activeKey: this.#lastCombine,
+                        onPick: (kind) => {
+                              this.#lastCombine = kind;
+                              this.#updateCombineState();
+                              this.#combine(kind);
+                        }
+                  })
+            });
+            button.classList.add("cd-combinetool");
+            this.#combineButton = button;
             this.#updateCombineState();
+            return button;
+      }
+
+      #updateCombineState() {
+            const button = this.#combineButton;
+            if(!button) return;
+            const op = ModalSVG.COMBINE_OPS.find((entry) => entry.key === this.#lastCombine) || ModalSVG.COMBINE_OPS[0];
+            const count = this.#shapeEntries({selectedOnly: true}).length;
+            const glyph = button.querySelector(".cd-addglyph");
+            if(glyph && glyph.dataset.key !== op.key) {
+                  glyph.innerHTML = ModalSVG.#iconSvg(op.icon);
+                  glyph.dataset.key = op.key;
+            }
+            button.classList.toggle("cd-dim", count < 2);
+            const title = op.label + ": " + op.title + (count < 2 ? " (select two or more shapes)" : " (" + count + " selected)") + ". Hold for Merge, Minus front, Exclude, Intersect.";
+            if(button.title !== title) button.title = title;
       }
 
       //SELECTED SHAPE: the width and height of the one selected shape, which can be typed in to resize it
@@ -647,13 +666,6 @@ class ModalSVG extends ModalJoinHelper {
             }
             this.#layoutRoundRectWidget();
             return true;
-      }
-
-      #updateCombineState() {
-            if(!this.#combineStatus) return;
-            const count = this.#shapeEntries({selectedOnly: true}).length;
-            setTextIfChanged(this.#combineStatus, count ? count + " shape" + (count === 1 ? "" : "s") + " selected" : "No shapes selected");
-            for(const button of this.#combineButtons) button.disabled = count < 2;
       }
 
       #combine(kind) {
@@ -1001,47 +1013,64 @@ class ModalSVG extends ModalJoinHelper {
       //ADD BUTTON: hold 0.5 s to fan out the shapes
 
       #buildAddButton() {
+            return this.#buildHoldButton({
+                  label: "Add a shape (hold)",
+                  title: "Hold to add a shape",
+                  onTap: () => {
+                        //a short press: stop drawing, or pick up the last shape again
+                        const drawing = ModalSVG.ADD_TOOLS.some((entry) => entry.tool === this.currentTool);
+                        if(drawing) this.setCurrentTool("null");
+                        else if(this.#lastAddTool) this.setCurrentTool(this.#lastAddTool);
+                  },
+                  onHold: () => this.#openHoldMenu(this.#addToolButton, ModalSVG.ADD_TOOLS.map((entry) => ({key: entry.tool, label: entry.label, icon: entry.icon})), {
+                        activeKey: this.currentTool,
+                        onPick: (tool) => this.setCurrentTool(tool)
+                  })
+            });
+      }
+
+      /** a toolbar button with a hold ring: a short press calls onTap, holding 0.5 s calls onHold (which opens its spiral) */
+      #buildHoldButton({label, title = label, onTap, onHold}) {
             const button = document.createElement("button");
             button.type = "button";
             button.className = "cd-tool cd-addtool";
-            button.title = "Hold to add a shape";
-            button.setAttribute("aria-label", "Add a shape (hold)");
+            button.title = title;
+            button.setAttribute("aria-label", label);
             button.innerHTML = '<span class="cd-holdring"></span><span class="cd-addglyph"></span>';
             this.#toolColumnContainer.appendChild(button);
 
+            let timer = 0;
             const cancelHold = () => {
-                  clearTimeout(this.#addHoldTimer);
-                  this.#addHoldTimer = 0;
+                  clearTimeout(timer);
+                  timer = 0;
                   button.classList.remove("cd-holding");
             };
             button.addEventListener("pointerdown", (event) => {
                   if(event.button !== 0) return;
                   event.preventDefault();
-                  if(this.#addMenu) return this.#closeAddMenu();
+                  if(this.#addMenu?.anchor === button) return this.#closeAddMenu();
                   button.classList.add("cd-holding");
-                  this.#addHoldTimer = setTimeout(() => {
-                        this.#addHoldTimer = 0;
+                  timer = setTimeout(() => {
+                        timer = 0;
                         button.classList.remove("cd-holding");
-                        this.#openAddMenu();
+                        onHold();
                   }, 500);
             });
             button.addEventListener("pointerup", () => {
-                  //a short press: stop drawing, or pick up the last shape again
-                  if(!this.#addHoldTimer) return;
+                  if(!timer) return;
                   cancelHold();
-                  const drawing = ModalSVG.ADD_TOOLS.some((entry) => entry.tool === this.currentTool);
-                  if(drawing) this.setCurrentTool("null");
-                  else if(this.#lastAddTool) this.setCurrentTool(this.#lastAddTool);
+                  onTap();
             });
-            button.addEventListener("pointerleave", () => {if(this.#addHoldTimer) cancelHold();});
+            button.addEventListener("pointerleave", () => {if(timer) cancelHold();});
             button.addEventListener("pointercancel", cancelHold);
             return button;
       }
 
-      #openAddMenu() {
+      /** fans items ({key, label, icon}) out round the anchor button in a spiral; onPick(key) on a click or a release over one */
+      #openHoldMenu(anchor, items, {activeKey, onPick}) {
             this.#closeAddMenu();
             const workspace = this.#svgWorkspaceContainer;
-            const buttonRect = this.#addToolButton.getBoundingClientRect();
+            const buttonRect = anchor.getBoundingClientRect();
             const workspaceRect = workspace.getBoundingClientRect();
             const centerX = buttonRect.left + buttonRect.width / 2 - workspaceRect.left;
             const centerY = buttonRect.top + buttonRect.height / 2 - workspaceRect.top;
@@ -1050,14 +1079,21 @@ class ModalSVG extends ModalJoinHelper {
             menu.className = "cd-addmenu";
             menu.style.left = centerX + "px";
             menu.style.top = centerY + "px";
-            //a spiral: each shape a little further round and a little further out
-            ModalSVG.ADD_TOOLS.forEach((entry, index) => {
-                  const angle = (-50 + index * 40) * Math.PI / 180;
-                  const radius = 62 + index * 12;
+            const pick = (key) => {
+                  this.#closeAddMenu();
+                  onPick(key);
+            };
+            //a spiral: each item a little further round and a little further out (kept to the right of the toolbar)
+            const step = items.length > 1 ? Math.min(40, 110 / (items.length - 1)) : 0;
+            //far enough out that neighbours stay about 48 px apart
+            const baseRadius = Math.max(62, step ? 48 / (step * Math.PI / 180) : 62);
+            items.forEach((entry, index) => {
+                  const angle = (-50 + index * step) * Math.PI / 180;
+                  const radius = baseRadius + index * 8;
                   const item = document.createElement("button");
                   item.type = "button";
                   item.className = "cd-additem";
-                  item.dataset.tool = entry.tool;
+                  item.dataset.key = entry.key;
                   item.dataset.label = entry.label;
                   item.title = entry.label;
                   item.setAttribute("aria-label", entry.label);
@@ -1065,26 +1101,26 @@ class ModalSVG extends ModalJoinHelper {
                   item.style.setProperty("--tx", Math.round(Math.cos(angle) * radius) + "px");
                   item.style.setProperty("--ty", Math.round(Math.sin(angle) * radius) + "px");
                   item.style.setProperty("--d", (index * 45) + "ms");
-                  item.toggleAttribute("data-active", this.currentTool === entry.tool);
-                  item.addEventListener("click", () => this.#chooseAddTool(entry.tool));
+                  item.toggleAttribute("data-active", activeKey === entry.key);
+                  item.addEventListener("click", () => pick(entry.key));
                   menu.appendChild(item);
             });
             workspace.appendChild(menu);
             requestAnimationFrame(() => menu.classList.add("open"));
 
-            //release over a shape picks it (press, hold, slide, let go); clicking outside or Escape closes
+            //release over an item picks it (press, hold, slide, let go); clicking outside or Escape closes
             const onPointerUp = (event) => {
                   const item = document.elementFromPoint(event.clientX, event.clientY)?.closest?.(".cd-additem");
-                  if(item && menu.contains(item)) this.#chooseAddTool(item.dataset.tool);
+                  if(item && menu.contains(item)) pick(item.dataset.key);
             };
             const onPointerDown = (event) => {
-                  if(!menu.contains(event.target) && !this.#addToolButton.contains(event.target)) this.#closeAddMenu();
+                  if(!menu.contains(event.target) && !anchor.contains(event.target)) this.#closeAddMenu();
             };
             const onKeyDown = (event) => {if(event.key === "Escape") this.#closeAddMenu();};
             window.addEventListener("pointerup", onPointerUp, {once: true});
             document.addEventListener("pointerdown", onPointerDown, true);
             document.addEventListener("keydown", onKeyDown, true);
-            this.#addMenu = {menu, cleanup: () => {
+            this.#addMenu = {menu, anchor, cleanup: () => {
                   window.removeEventListener("pointerup", onPointerUp);
                   document.removeEventListener("pointerdown", onPointerDown, true);
                   document.removeEventListener("keydown", onKeyDown, true);
@@ -1098,9 +1134,146 @@ class ModalSVG extends ModalJoinHelper {
             this.#addMenu = null;
       }
 
-      #chooseAddTool(tool) {
-            this.#closeAddMenu();
-            this.setCurrentTool(tool);
+      //FREEHAND (drag a closed outline) and POINT TO POINT (click corners; click the first or last point again, or Enter, to close).
+      //Both add a closed shape like the other Add tools. Escape drops a point-to-point shape, Backspace its last point.
+
+      #drawPreviewParent() {
+            return this.#dragZoomSVG.svg.querySelector("#mainGcreatedByT") || this.#dragZoomSVG.svgG;
+      }
+
+      #startDraw(kind) {
+            this.#cancelDraw();
+            const svgNS = "http://www.w3.org/2000/svg";
+            const path = document.createElementNS(svgNS, "path");
+            path.setAttribute("class", "cd-drawpreview");
+            const dots = document.createElementNS(svgNS, "g");
+            dots.setAttribute("class", "cd-drawdots");
+            this.#drawPreviewParent().append(path, dots);
+            this.#draw = {kind, points: [], path, dots, hover: null};
+            return this.#draw;
+      }
+
+      #cancelDraw() {
+            if(!this.#draw) return;
+            this.#draw.path.remove();
+            this.#draw.dots.remove();
+            this.#draw = null;
+      }
+
+      static #fmt(value) {return String(Math.round(value * 1000) / 1000);}
+
+      #renderDraw() {
+            const draw = this.#draw;
+            if(!draw) return;
+            const points = draw.hover ? [...draw.points, draw.hover] : draw.points;
+            draw.path.setAttribute("d", points.length ? "M " + points.map((point) => ModalSVG.#fmt(point.x) + " " + ModalSVG.#fmt(point.y)).join(" L ") : "");
+            if(draw.kind !== "pen") return;
+            const scale = this.#dragZoomSVG.scale || 1;
+            const closing = draw.hover && this.#penClosesAt(draw.hover);
+            while(draw.dots.childNodes.length > draw.points.length) draw.dots.lastChild.remove();
+            draw.points.forEach((point, index) => {
+                  let dot = draw.dots.childNodes[index];
+                  if(!dot) {
+                        dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                        draw.dots.appendChild(dot);
+                  }
+                  dot.setAttribute("cx", point.x);
+                  dot.setAttribute("cy", point.y);
+                  dot.setAttribute("r", (index === 0 && closing ? 6 : 3.5) / scale);
+                  dot.setAttribute("class", index === 0 && closing ? "cd-drawdot cd-close" : "cd-drawdot");
+            });
+      }
+
+      /** within 8 screen px of the first or last point, with 3 or more points: a click there closes the shape */
+      #penClosesAt(point) {
+            const draw = this.#draw;
+            if(draw?.kind !== "pen" || draw.points.length < 3) return false;
+            const scale = this.#dragZoomSVG.scale || 1;
+            const near = (other) => Math.hypot(point.x - other.x, point.y - other.y) * scale <= 8;
+            return near(draw.points[0]) || near(draw.points[draw.points.length - 1]);
+      }
+
+      #penClick() {
+            const point = {...this.#dragZoomSVG.relativeMouseXY};
+            const draw = this.#draw?.kind === "pen" ? this.#draw : this.#startDraw("pen");
+            if(this.#penClosesAt(point)) return this.#finishPen();
+            draw.points.push(point);
+            draw.hover = null;
+            this.#renderDraw();
+      }
+
+      #finishPen() {
+            const draw = this.#draw;
+            if(draw?.kind !== "pen") return;
+            this.#cancelDraw();
+            if(draw.points.length < 3) return;
+            this.#commitShapePath("M " + draw.points.map((point) => ModalSVG.#fmt(point.x) + " " + ModalSVG.#fmt(point.y)).join(" L ") + " Z");
+      }
+
+      #extendFreehand() {
+            const draw = this.#draw;
+            if(draw?.kind !== "freehand") return;
+            const point = {...this.#dragZoomSVG.relativeMouseXY};
+            const last = draw.points[draw.points.length - 1];
+            if(last && Math.hypot(point.x - last.x, point.y - last.y) * (this.#dragZoomSVG.scale || 1) < 2) return;
+            draw.points.push(point);
+            this.#renderDraw();
+      }
+
+      #finishFreehand() {
+            const draw = this.#draw;
+            if(draw?.kind !== "freehand") return;
+            this.#cancelDraw();
+            const scale = this.#dragZoomSVG.scale || 1;
+            //drop the hand wobble (1.5 screen px), then a smooth closed curve through what's left
+            const points = ModalSVG.#simplifyLine(draw.points, 1.5 / scale);
+            if(points.length < 3) return;
+            const xs = points.map((point) => point.x), ys = points.map((point) => point.y);
+            if(Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * scale < 6) return;
+            this.#commitShapePath(ModalSVG.#smoothClosedPath(points));
+      }
+
+      /** Ramer-Douglas-Peucker */
+      static #simplifyLine(points, tolerance) {
+            if(points.length < 3) return points.slice();
+            const keep = new Array(points.length).fill(false);
+            keep[0] = keep[points.length - 1] = true;
+            const stack = [[0, points.length - 1]];
+            while(stack.length) {
+                  const [start, end] = stack.pop();
+                  const a = points[start], b = points[end];
+                  const dx = b.x - a.x, dy = b.y - a.y, length = Math.hypot(dx, dy);
+                  let worst = -1, worstDistance = 0;
+                  for(let index = start + 1; index < end; index++) {
+                        const p = points[index];
+                        const distance = length ? Math.abs(dy * p.x - dx * p.y + b.x * a.y - b.y * a.x) / length : Math.hypot(p.x - a.x, p.y - a.y);
+                        if(distance > worstDistance) {worstDistance = distance; worst = index;}
+                  }
+                  if(worst > 0 && worstDistance > tolerance) {
+                        keep[worst] = true;
+                        stack.push([start, worst], [worst, end]);
+                  }
+            }
+            const result = points.filter((point, index) => keep[index]);
+            //the end usually lands near the start: one point is enough there
+            const first = result[0], last = result[result.length - 1];
+            if(result.length > 3 && Math.hypot(first.x - last.x, first.y - last.y) <= tolerance * 4) result.pop();
+            return result;
+      }
+
+      /** a closed Catmull-Rom curve through the points, as cubic Beziers */
+      static #smoothClosedPath(points) {
+            const count = points.length;
+            const at = (index) => points[(index + count) % count];
+            const f = ModalSVG.#fmt;
+            let data = "M " + f(points[0].x) + " " + f(points[0].y);
+            for(let index = 0; index < count; index++) {
+                  const p0 = at(index - 1), p1 = at(index), p2 = at(index + 1), p3 = at(index + 2);
+                  data += " C " + f(p1.x + (p2.x - p0.x) / 6) + " " + f(p1.y + (p2.y - p0.y) / 6) +
+                        " " + f(p2.x - (p3.x - p1.x) / 6) + " " + f(p2.y - (p3.y - p1.y) / 6) +
+                        " " + f(p2.x) + " " + f(p2.y);
+            }
+            return data + " Z";
       }
 
       /** the drag preview for the shape tools: "rectangle" (any size) or "square" (equal sides, sized like the circle tool) */
@@ -2231,10 +2404,23 @@ class ModalSVG extends ModalJoinHelper {
       }
 
       handleKeyDown(event) {
-            if(event.key !== "Delete" && event.key !== "Backspace") return;
-
             const targetTag = (event.target && event.target.tagName) ? event.target.tagName.toLowerCase() : "";
             if(["input", "textarea", "select"].includes(targetTag) || event.target?.isContentEditable) return;
+
+            //point to point: Enter closes, Escape drops it, Backspace/Delete takes the last point off
+            if(this.#draw?.kind === "pen") {
+                  if(event.key === "Enter") this.#finishPen();
+                  else if(event.key === "Escape") this.#cancelDraw();
+                  else if(event.key === "Backspace" || event.key === "Delete") {
+                        this.#draw.points.pop();
+                        if(!this.#draw.points.length) this.#cancelDraw();
+                        else this.#renderDraw();
+                  } else return;
+                  event.preventDefault();
+                  return;
+            }
+
+            if(event.key !== "Delete" && event.key !== "Backspace") return;
 
             let selectedShapeExists = Array.from(this.#dragZoomSVG.allPathElements).some((element) => element.classList.contains("SVGSelected"));
             if(!selectedShapeExists) return;
@@ -2393,6 +2579,8 @@ class ModalSVG extends ModalJoinHelper {
             if(this.currentTool === "Square Tool") {
                   this.#finalizeSquarePreview();
             }
+            if(this.currentTool === "Pen Tool") this.#finishPen();
+            if(this.currentTool === "Freehand Tool") this.#cancelDraw();
             if(ModalSVG.ADD_TOOLS.some((entry) => entry.tool === tool)) this.#lastAddTool = tool;
             if(this.currentTool === "Knife Tool") this.#endKnife();
             if(this.currentTool === "Text Tool" && tool !== "Text Tool") {
@@ -2400,7 +2588,7 @@ class ModalSVG extends ModalJoinHelper {
                   if(this.#textSection) this.#textSection.style.display = "none";
             }
             if(tool === "Text Tool" && this.#textSection) this.#textSection.style.display = "";
-            if(this.#dragZoomSVG?.svg) this.#dragZoomSVG.svg.style.cursor = tool === "Text Tool" ? "text" : tool === "Knife Tool" ? "crosshair" : "";
+            if(this.#dragZoomSVG?.svg) this.#dragZoomSVG.svg.style.cursor = tool === "Text Tool" ? "text" : ["Knife Tool", "Freehand Tool", "Pen Tool"].includes(tool) ? "crosshair" : "";
             if(this.currentTool === "Grab Tool") {
                   this.finalizeGrabShape();
             }
@@ -2461,6 +2649,33 @@ class ModalSVG extends ModalJoinHelper {
                         } else if(state == "Mouse Up") {
                               this.#updateKnife();
                               this.#endKnife({apply: true});
+                        }
+                        break;
+                  case "Freehand Tool":
+                        this.#dragZoomSVG.allowPanning = false;
+
+                        if(state == "Mouse Down") {
+                              if(event && event.button !== 0) break;
+                              this.#startDraw("freehand");
+                              this.#extendFreehand();
+                        } else if(state == "Mouse Move") {
+                              if(this.#dragZoomSVG.isHolding) this.#extendFreehand();
+                        } else if(state == "Mouse Up") {
+                              this.#extendFreehand();
+                              this.#finishFreehand();
+                        }
+                        break;
+                  case "Pen Tool":
+                        this.#dragZoomSVG.allowPanning = false;
+
+                        if(state == "Mouse Down") {
+                              if(event && event.button !== 0) break;
+                              this.#penClick();
+                        } else if(state == "Mouse Move") {
+                              if(this.#draw?.kind === "pen") {
+                                    this.#draw.hover = {...this.#dragZoomSVG.relativeMouseXY};
+                                    this.#renderDraw();
+                              }
                         }
                         break;
                   case "Text Tool":
