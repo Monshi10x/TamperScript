@@ -2758,6 +2758,8 @@ class ModalSVG extends ModalJoinHelper {
                         if(state == "Mouse Down") {
                               let targetShape = event ? this.getContextTargetShape(event) : null;
                               if(targetShape) {
+                                    //a grabbed shape becomes selected (and stays selected after the move)
+                                    targetShape.classList.add("SVGSelected");
                                     this.beginGrabShape(targetShape);
                               }
                         } else if(state == "Mouse Move") {
