@@ -22,12 +22,12 @@ class ModalLightbox3D extends ModalJoinHelper {
        * How each extrusion goes together, mm. lip = how far the wall runs past the flange at the back; frameOverlap = how much of it covers
        * the reinforcing frame; wall = outside to the inner face of the outer wall; support = where the 25 mm supports sit in a single-sided
        * box; leg = double-sided: the LED panel lies on the front of the back flange (depth), held in by the inner wall, or on the supports
-       * when there is no frame; seam = where the capping's side ends (depth) and how wide its front is, for the join lines; inset = the capping's thickness where it sits outside the wall (the box size is outside the capping).
+       * when there is no frame; seam = where the capping's side ends (depth) and how wide its front is, for the join lines; screwDepth = the middle of the capping's side, where it's screwed to the wall (flexface capping clips on); inset = the capping's thickness where it sits outside the wall (the box size is outside the capping).
        */
       static #BUILDS = {
-            acrylic: {name: "SS 150D acrylic", box: "acrylicBox", capping: "acrylicCap", seam: {side: 125, front: 25}, depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 141.9, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 30}},
+            acrylic: {name: "SS 150D acrylic", box: "acrylicBox", capping: "acrylicCap", seam: {side: 125, front: 25}, screwDepth: 137.5, depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 141.9, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 30}},
             //a double-sided "flexface" box: its sides can't be reached to take flexface capping off, so it's the acrylic extrusion with a banner
-            banner: {name: "SS 150D acrylic", box: "acrylicBox", capping: "bannerCap", seam: {side: 110, front: 70}, sailtrack: "bannerSailtrack", inset: 1.6, depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 147, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 30}},
+            banner: {name: "SS 150D acrylic", box: "acrylicBox", capping: "bannerCap", seam: {side: 110, front: 70}, screwDepth: 130, sailtrack: "bannerSailtrack", inset: 1.6, depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 147, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 30}},
             flexface: {name: "Flexface 150", box: "flexBox", capping: "flexCover", seam: {side: 0, front: 7}, sailtrack: "flexSailtrack", depth: 150, lip: 4.5, frameOverlap: 4.5, wall: 4, faceAt: 146.6, support: {depth: 6.75, inset: 12.5}}
       };
 
@@ -37,6 +37,8 @@ class ModalLightbox3D extends ModalJoinHelper {
       static #SUPPORT = {size: 25, wall: 3};
       static #PANEL_MM = 2;
       static #GUSSET_MM = 3;
+      /** capping screws: how far in from each end, and the most they are apart */
+      static #SCREW = {fromEnd: 25, spacing: 600, head: 4.5, headHeight: 2.2, shank: 2, length: 13};
       static #LED = {width: 66, height: 15, depth: 8};
       static #EXPLODE_MM = 320;
 
@@ -249,11 +251,11 @@ class ModalLightbox3D extends ModalJoinHelper {
             const parts = this.addInspectorSection("Parts");
             parts.classList.add("cd-checks");
             const hasPart = {
-                  face: spec.hasFace, capping: true, sailtrack: !!build.sailtrack, box: true, leds: spec.isLit && spec.rows * spec.columns > 0, panel: spec.isLit,
+                  face: spec.hasFace, capping: true, screws: !!build.screwDepth, sailtrack: !!build.sailtrack, box: true, leds: spec.isLit && spec.rows * spec.columns > 0, panel: spec.isLit,
                   supports: spec.supports?.count > 0, frame: spec.frameDepth > 0, gussets: this.#hasGussets
             };
             const labels = {
-                  face: spec.extrusion === "flexface" || spec.extrusion === "banner" ? "Banner" : "Face", capping: "Capping", sailtrack: "Sailtrack", box: "Extrusion", leds: "LEDs", panel: "LED panel",
+                  face: spec.extrusion === "flexface" || spec.extrusion === "banner" ? "Banner" : "Face", capping: "Capping", screws: "Capping screws", sailtrack: "Sailtrack", box: "Extrusion", leds: "LEDs", panel: "LED panel",
                   supports: "Supports", frame: "Reinforcing frame", gussets: "Gussets"
             };
             Object.keys(labels).filter(part => hasPart[part]).forEach(part => {
@@ -289,6 +291,10 @@ class ModalLightbox3D extends ModalJoinHelper {
             const spec = this.#spec, build = this.#build, f = (value) => roundNumber(value, 1), perSide = spec.sides === 2 ? " per side" : "";
             const lines = [["Extrusion", this.#build.name + (spec.sides === 2 ? " x 2 sides" : "")], ["Overall depth", f(this.#totalDepth) + " mm"]];
             if(spec.extrusion === "banner") lines.push(["Capping", "70x40x1.6 angle, 70 on the front"]);
+            if(build.screwDepth) {
+                  const across = this.#screwCentres(spec.width), down = this.#screwCentres(spec.height), gap = (centres) => centres.length > 1 ? f(centres[1] - centres[0]) : "-";
+                  lines.push(["Capping screws", 2 * (across.length + down.length) + perSide + ", " + gap(across) + " mm apart across, " + gap(down) + " mm down"]);
+            }
             if(spec.hasFace) lines.push(build.sailtrack ? ["Face", "Banner in sailtrack"] : ["Face", f(spec.width - 10) + " x " + f(spec.height - 10) + " x " + spec.faceThickness + " mm"]);
             if(spec.isLit) lines.push(["LEDs", spec.columns + " x " + spec.rows + " = " + spec.columns * spec.rows + perSide]);
             if(spec.supports?.count > 0) lines.push(["Supports", spec.supports.count + " x RHS 25x25x3" + perSide + ", " + f(this.#span(spec.supports.vertical).size / (spec.supports.count + 1)) + " mm centres"
@@ -467,6 +473,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                   this.#addSweep(group, this.#profile(build.capping), {colour: colours.body, ...place});
                   this.#addSeams(group, {colour: colours.body, ...place});
             }
+            if(build.screwDepth && isShown("screws")) this.#addScrews(group, {z: apart * (isDouble ? 1.3 : 1), out: apart * 0.1});
             if(build.sailtrack && isShown("sailtrack")) this.#addSweep(group, this.#profile(build.sailtrack), {colour: "#8f98a3", out: -this.#inset, z: apart * (isDouble ? 0.75 : 0.55)});
 
             if(spec.hasFace && isShown("face")) {
@@ -512,6 +519,43 @@ class ModalLightbox3D extends ModalJoinHelper {
       #spread({count, vertical}) {
             const {size} = this.#span(vertical);
             return Array.from({length: count}, (_, i) => size * (i + 1) / (count + 1) - size / 2);
+      }
+
+      /** screws along one length of capping, from its middle: 25 mm in from each end, then evenly spaced at 600 mm or a little less */
+      #screwCentres(length) {
+            const {fromEnd, spacing} = ModalLightbox3D.#SCREW, run = length - 2 * fromEnd;
+            if(!(run > 0)) return [0];
+            const gaps = Math.ceil(run / spacing);
+            return Array.from({length: gaps + 1}, (_, i) => run * i / gaps - run / 2);
+      }
+
+      /** through the middle of the capping's side into the wall, on all four sides. z = moved with the capping, out = pulled out of it */
+      #addScrews(group, {z, out}) {
+            const THREE = this.#THREE, {width, height} = this.#spec, screw = ModalLightbox3D.#SCREW, cutX = this.#cutX;
+            const d = this.#build.screwDepth + z, places = [];
+            const add = (x, y, normal) => {
+                  if(x + screw.head > cutX) return;
+                  places.push(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal)).setPosition(x, y, d));
+            };
+            [1, -1].forEach(end => {
+                  this.#screwCentres(width).forEach(x => add(x, end * (height / 2 + out), new THREE.Vector3(0, end, 0)));
+                  this.#screwCentres(height).forEach(y => add(end * (width / 2 + out), y, new THREE.Vector3(end, 0, 0)));
+            });
+            if(!places.length) return;
+            //built pointing up: the capping's surface is at 0
+            const addAll = (geometry, material) => {
+                  const mesh = new THREE.InstancedMesh(geometry, material, places.length);
+                  places.forEach((place, i) => mesh.setMatrixAt(i, place));
+                  mesh.computeBoundingSphere();
+                  group.add(mesh);
+            };
+            const steel = new THREE.MeshStandardMaterial({color: "#e3e7ec", roughness: 0.25, metalness: 0.6});
+            const dark = new THREE.MeshBasicMaterial({color: "#20242a"});
+            const {head, headHeight, shank, length} = screw;
+            addAll(new THREE.CylinderGeometry(head * 0.75, head, headHeight, 20).translate(0, headHeight / 2, 0), steel);
+            addAll(new THREE.CylinderGeometry(shank, shank * 0.6, length, 12).translate(0, -length / 2, 0), steel);
+            addAll(new THREE.CylinderGeometry(head + 0.8, head + 0.8, 0.4, 20).translate(0, 0.2, 0), dark);//an edge, so the head shows on any paint
+            [[head, 0.9], [0.9, head]].forEach(([w, l]) => addAll(new THREE.BoxGeometry(w, 0.4, l).translate(0, headHeight + 0.1, 0), dark));
       }
 
       /** centres of the LED columns and rows: from half a depth in, evenly spread; a single one sits in the middle (as in the drawing) */
