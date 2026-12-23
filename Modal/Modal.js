@@ -94,7 +94,8 @@ class Modal {
 
             //once per modal - show() used to add another 8 resize grips (+ listeners) every time a reused modal opened
             if(!this.#dragZonesCreated) {
-                  createWindowDragZones(this.container, 10, (event) => this.onWindowResize(event));
+                  //corners only: an edge grip sat over the body's scroll bar, so scrolling near the edge resized the window
+                  createWindowDragZones(this.container, 20, (event) => this.onWindowResize(event), {edges: false});
                   this.#dragZonesCreated = true;
             }
 

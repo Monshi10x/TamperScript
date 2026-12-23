@@ -691,3 +691,143 @@
       color: #172536; font-size: 13px; font-weight: 600; line-height: 1.25;
       overflow-wrap: anywhere;
     }
+
+    /* ===== Dark modal look (Join Helpers: ModalJoinHelper in Modal/ModalWidthHeight.js) =====
+       Everything is scoped to .tsDarkModal, so borrowed card fields look normal again once they're back on the card,
+       and the drawing's dark colours are CSS only (the SVG stored in a part's notes is unchanged). */
+    .modalContainer.tsDarkModal {
+      --cd-surface: #0c0c0d; --cd-paper: #171719; --cd-raised: #1b1b1d; --cd-ink: #fff; --cd-muted: #b5b5b9;
+      --cd-border: rgba(255,255,255,.11); --cd-control-border: #808086; --cd-field: #343437; --cd-soft: #3b3b3e;
+      --cd-plot: #101012; --cd-grid: #242426; --cd-primary: #245bc2; --cd-primary-border: #5d92f6;
+      --cd-soft-shadow: inset 0 1px 2px rgba(255,255,255,.16), 0 2px 4px rgba(0,0,0,.22), 0 4px 8px rgba(0,0,0,.10);
+      --cd-card-shadow: inset 0 1px 2px rgba(255,255,255,.20), 0 2px 4px rgba(0,0,0,.25), 0 6px 16px rgba(0,0,0,.18);
+      background-color: var(--cd-surface) !important;
+      border: 1px solid var(--cd-border);
+      border-radius: 16px;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,.19), 0 10px 40px rgba(0,0,0,.55) !important;
+      color: var(--cd-ink);
+      font-family: Manrope, Inter, "Segoe UI", Arial, sans-serif;
+      font-size: 13px; line-height: 1.45;
+      color-scheme: dark;
+    }
+    /* own elements only: the borrowed card fields keep the box sizing they have on the card */
+    .tsDarkModal [class^="cd-"], .tsDarkModal [class*=" cd-"], .tsDarkModal .cd-num input,
+    .tsDarkModal .cd-inspector input[type="checkbox"], .tsDarkModal .windowResizeCorner { box-sizing: border-box; }
+    .tsDarkModal > .modalContainerHeader, .tsDarkModal > .modalContainerFooter { display: none !important; }
+    .tsDarkModal > .modalContainerBody {
+      height: 100% !important; margin: 0 !important; background-color: var(--cd-surface) !important;
+      border-radius: 16px; display: flex !important; flex-direction: column; overflow: auto;
+    }
+    .tsDarkModal > .windowResizeCorner:hover { background: radial-gradient(circle, rgba(145,201,255,.55) 0 3px, transparent 4px); }
+    .tsDarkModal button, .tsDarkModal select, .tsDarkModal input { font: inherit; }
+    .tsDarkModal h1, .tsDarkModal h2, .tsDarkModal h3, .tsDarkModal p { margin: 0; }
+    .tsDarkModal button:focus-visible, .tsDarkModal select:focus-visible, .tsDarkModal input:focus-visible { outline: 2px solid #91c9ff; outline-offset: 2px; }
+
+    .tsDarkModal .cd-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-shrink: 0;
+      background: var(--cd-paper); padding: 13px 20px; border-bottom: 1px solid var(--cd-border); border-radius: 16px 16px 0 0; }
+    .tsDarkModal .cd-top h1 { color: #fff; font-size: 19px; letter-spacing: -.45px; font-weight: 650; line-height: 1.2; }
+    .tsDarkModal .cd-path { margin-bottom: 3px; color: var(--cd-muted); font-size: 12px; }
+    .tsDarkModal .cd-context { display: flex; gap: 10px; align-items: center; color: var(--cd-muted); font-size: 12px; }
+
+    .tsDarkModal .cd-work { flex: 1; min-height: 0; display: grid;
+      grid-template-columns: minmax(0,1fr) 14px clamp(320px, var(--right-width, 34%), calc(100% - 320px));
+      grid-template-rows: minmax(0,1fr); gap: 8px; padding: 18px; align-items: stretch; min-width: 0; }
+    .tsDarkModal .cd-drawing { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+    .tsDarkModal .cd-drawinghead { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 0 2px; }
+    .tsDarkModal .cd-eyebrow { font-size: 12px; color: #c8c8cd; font-weight: 550; margin-bottom: 3px; }
+    .tsDarkModal .cd-measure { color: #fff; font-size: 23px; font-weight: 650; letter-spacing: -.8px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .tsDarkModal .cd-measure small { font-size: 13px; letter-spacing: 0; color: var(--cd-muted); font-weight: 500; }
+    .tsDarkModal .cd-pill { display: flex; gap: 5px; align-items: center; background: var(--cd-paper); border: 1px solid var(--cd-border);
+      border-radius: 8px; padding: 5px 9px; font-size: 12px; font-weight: 600; box-shadow: var(--cd-soft-shadow); }
+    .tsDarkModal .cd-canvaswrap { flex: 1; min-height: 300px; display: flex; flex-direction: column; position: relative;
+      border: 1px solid var(--cd-border); border-radius: 8px; overflow: hidden; background: var(--cd-plot); }
+    .tsDarkModal .cd-stage { flex: 1; min-height: 240px; position: relative; overflow: hidden; overscroll-behavior: contain;
+      background-image: linear-gradient(var(--cd-grid) 1px, transparent 1px), linear-gradient(90deg, var(--cd-grid) 1px, transparent 1px);
+      background-size: 24px 24px; }
+    .tsDarkModal .cd-stage > .svgContainerDiv { position: absolute; inset: 0; width: auto !important; height: auto !important; float: none !important; }
+    .tsDarkModal .cd-stage svg { background-color: transparent !important; }
+    /* drawing colours on the dark plot (modal only) */
+    .tsDarkModal .cd-stage [data-tsvg-measurement] line { stroke: #c8c8cd; }
+    .tsDarkModal .cd-stage [data-tsvg-measurement] path, .tsDarkModal .cd-stage [data-tsvg-measurement] text { fill: #e2e2e6; }
+    .tsDarkModal .cd-stage [data-tsvg-reference] { stroke: #d0d0d3; }
+    .tsDarkModal .cd-canvasbottom { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 10px;
+      padding: 9px 10px; background: var(--cd-paper); border-top: 1px solid var(--cd-border); }
+    .tsDarkModal .cd-hint { display: flex; align-items: center; gap: 6px; color: var(--cd-muted); font-size: 12px; }
+    .tsDarkModal .cd-zoomcontrols { display: flex; gap: 5px; align-items: center; }
+    .tsDarkModal .cd-zoomlabel { font-size: 12px; font-weight: 550; min-width: 43px; text-align: center; font-variant-numeric: tabular-nums; }
+
+    .tsDarkModal .cd-button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; margin: 0;
+      border: 1px solid var(--cd-control-border); border-radius: 8px; color: #fff; background: var(--cd-field);
+      box-shadow: var(--cd-soft-shadow); padding: 7px 10px; min-height: 32px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .tsDarkModal .cd-button:hover { background: var(--cd-soft); }
+    .tsDarkModal .cd-iconbtn { width: 32px; padding: 6px; font-size: 17px; line-height: 1; }
+    .tsDarkModal .cd-close { font-size: 19px; }
+    .tsDarkModal .cd-glyph { display: inline-flex; flex-shrink: 0; }
+    .tsDarkModal .cd-fit { width: 13px; height: 13px;
+      background: linear-gradient(currentColor,currentColor) top left/5px 1px no-repeat, linear-gradient(currentColor,currentColor) top left/1px 5px no-repeat,
+        linear-gradient(currentColor,currentColor) top right/5px 1px no-repeat, linear-gradient(currentColor,currentColor) top right/1px 5px no-repeat,
+        linear-gradient(currentColor,currentColor) bottom left/5px 1px no-repeat, linear-gradient(currentColor,currentColor) bottom left/1px 5px no-repeat,
+        linear-gradient(currentColor,currentColor) bottom right/5px 1px no-repeat, linear-gradient(currentColor,currentColor) bottom right/1px 5px no-repeat; }
+    .tsDarkModal .cd-mouse { width: 10px; height: 15px; border: 1px solid currentColor; border-radius: 5px; position: relative; }
+    .tsDarkModal .cd-mouse::before { content: ""; position: absolute; left: 50%; top: 2px; transform: translateX(-50%); width: 1px; height: 4px; background: currentColor; }
+
+    .tsDarkModal .cd-divider { align-self: stretch; position: relative; padding: 0; margin: 0; border: 0; border-radius: 6px; width: 14px; height: 100%;
+      background: transparent; box-shadow: none; cursor: col-resize; touch-action: none; display: flex; align-items: center; justify-content: center; }
+    .tsDarkModal .cd-divider::before { content: ""; position: absolute; top: 0; bottom: 0; width: 1px; left: 50%; background: #36363a; transform: translateX(-50%); }
+    .tsDarkModal .cd-divider::after { content: ""; width: 8px; height: 40px; z-index: 1; border-radius: 5px; border: 1px solid #77777b;
+      background: repeating-linear-gradient(0deg, #515155 0, #515155 2px, #353538 2px, #353538 6px); box-shadow: var(--cd-soft-shadow); }
+    .tsDarkModal .cd-divider:hover, .tsDarkModal .cd-divider[data-dragging=true] { background: #29292d; }
+    .tsDarkModal .cd-divider:hover::after, .tsDarkModal .cd-divider[data-dragging=true]::after { border-color: #d4d4d8; }
+
+    .tsDarkModal .cd-inspector { margin: 0; padding: 18px; background: var(--cd-raised); border: 1px solid var(--cd-border); border-radius: 12px;
+      box-shadow: var(--cd-card-shadow); min-width: 0; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; gap: 18px; align-self: start; }
+    .tsDarkModal .cd-inspector h2 { color: #fff; font-size: 17px; letter-spacing: -.3px; font-weight: 650; line-height: 1.2; }
+    .tsDarkModal .cd-section { display: grid; gap: 8px; min-width: 0; }
+    .tsDarkModal .cd-section h3 { font-size: 14px; font-weight: 700; color: #fff; }
+    .tsDarkModal .cd-sectionbody { min-width: 0; }
+    .tsDarkModal .cd-grid2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; }
+    .tsDarkModal .cd-label { display: block; color: #d0d0d3; font-size: 12px; margin-bottom: 5px; font-weight: 600; }
+    .tsDarkModal .cd-field { display: block; min-width: 0; }
+    .tsDarkModal .cd-num { position: relative; display: block; }
+    .tsDarkModal .cd-num input { width: 100%; min-width: 0; background: var(--cd-field); border: 1px solid var(--cd-control-border); border-radius: 8px;
+      height: 36px; padding: 6px 34px 6px 9px; color: #fff; box-shadow: var(--cd-soft-shadow); font-variant-numeric: tabular-nums; }
+    .tsDarkModal .cd-num span { position: absolute; right: 9px; top: 9px; color: var(--cd-muted); font-size: 12px; pointer-events: none; }
+    .tsDarkModal .cd-check { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #fff; cursor: pointer; margin-top: 6px; }
+    .tsDarkModal .cd-applyarea { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--cd-border); display: grid; gap: 8px; }
+    .tsDarkModal .cd-actions { display: grid; grid-template-columns: 1fr 1.75fr; gap: 8px; }
+    .tsDarkModal .cd-actions button { min-height: 38px; font-size: 13px; }
+    .tsDarkModal .cd-actions .cd-apply { border-color: var(--cd-primary-border); background: var(--cd-primary); color: #fff;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,.22), 0 2px 4px rgba(0,0,0,.24), 0 4px 8px rgba(0,0,0,.15); }
+    .tsDarkModal .cd-actions .cd-apply:hover { filter: brightness(1.1); }
+    .tsDarkModal .cd-note { font-size: 12px; color: var(--cd-muted); text-align: center; min-height: 16px; }
+
+    /* checkboxes (own and borrowed) */
+    .tsDarkModal .cd-inspector input[type="checkbox"] { appearance: none; -webkit-appearance: none; margin: 0; width: 17px !important; height: 17px !important;
+      flex-shrink: 0; padding: 0 !important; background: var(--cd-field) !important; border: 1px solid var(--cd-control-border); border-radius: 4px;
+      box-shadow: var(--cd-soft-shadow); position: relative; display: inline-grid !important; place-items: center; vertical-align: middle; cursor: pointer; }
+    .tsDarkModal .cd-inspector input[type="checkbox"]:checked { background: #55555a !important; border-color: #b3b3b7; }
+    .tsDarkModal .cd-inspector input[type="checkbox"]:checked::after { content: ""; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+    .tsDarkModal .cd-inspector input[type="checkbox"]:hover { border-color: #eee; }
+
+    /* borrowed card fields (UI.js *_Infield helpers, inline styles, hence !important) */
+    .tsDarkModal .cd-borrowed { display: flow-root; color: #fff; line-height: 1.2; }
+    /* Div4 boxes (e.g. the join method pair) take the full row; their checkboxes fit inside */
+    .tsDarkModal .cd-borrowed div[style*="border-collapse"] { width: calc(100% - 20px) !important; }
+    .tsDarkModal .cd-borrowed div:has(> input[type="checkbox"]) { min-width: 0 !important; }
+    .tsDarkModal .cd-borrowed div[style*="background-color: white"],
+    .tsDarkModal .cd-borrowed div[style*="background-color: rgb(255, 255, 255)"] {
+      background-color: var(--cd-field) !important; border-color: var(--cd-control-border) !important;
+      box-shadow: var(--cd-soft-shadow) !important; border-radius: 8px; color: #fff; }
+    .tsDarkModal .cd-borrowed div[style*="background-color: rgb(221, 221, 221)"] { background-color: var(--cd-soft) !important; }
+    .tsDarkModal .cd-borrowed div:has(> input[type="checkbox"]) { min-height: 36px !important; padding-top: 0 !important; display: flex; align-items: center; }
+    .tsDarkModal .cd-borrowed div:has(> input[type="checkbox"]) > input[type="checkbox"] { float: none !important; margin: 0 4px 0 10px !important; }
+    .tsDarkModal .cd-borrowed div:has(> input[type="checkbox"]) > p { float: none !important; height: auto !important; margin: 0 8px !important; }
+    /* Div5 group boxes (e.g. Filters) and their heading tabs */
+    .tsDarkModal .cd-borrowed div[style*="display: flex"] { background-color: transparent !important; border: 1px solid var(--cd-border) !important;
+      border-radius: 8px; box-shadow: none !important; overflow: hidden; }
+    .tsDarkModal .cd-borrowed div[style*="display: table"] { background-color: #26262a !important; color: var(--cd-muted) !important; }
+    .tsDarkModal .cd-borrowed p, .tsDarkModal .cd-borrowed label { color: #d0d0d3 !important; }
+    .tsDarkModal .cd-borrowed input, .tsDarkModal .cd-borrowed select, .tsDarkModal .cd-borrowed div[style*="color: black"] { color: #fff !important; }
+    .tsDarkModal .cd-borrowed select option { color: #fff; background: var(--cd-field); }
+    .tsDarkModal .cd-borrowed button[style*="position: absolute"] { background-color: #4a4a4f !important; border-color: #4a4a4f !important; border-radius: 0 8px 8px 0; }
+    .tsDarkModal .cd-borrowed input:disabled, .tsDarkModal .cd-borrowed select:disabled { color: var(--cd-muted) !important; }

@@ -1,4 +1,4 @@
-class ModalSheetJoins extends ModalWidthHeight {
+class ModalSheetJoins extends ModalJoinHelper {
 
       #ID = "ModalSheetJoins " + generateUniqueID();
       dragZoomSVG;
@@ -153,7 +153,12 @@ class ModalSheetJoins extends ModalWidthHeight {
       /*override*/get shouldShowOnCreation() {return false;};
 
       constructor(headerText, incrementAmount, callback, sheetClass) {
-            super(headerText, incrementAmount, callback);
+            super(headerText, incrementAmount, callback, {
+                  path: "Quick Price / Sheet",
+                  context: "Sheet layout",
+                  pieceNoun: "sheet",
+                  note: "Changes here update the Sheet card as you make them."
+            });
 
             this.sheetClass = sheetClass;
 
@@ -161,9 +166,9 @@ class ModalSheetJoins extends ModalWidthHeight {
             setFieldDisabled(true, this.heightField[1], this.heightField[0]);
 
 
-            this.svgContainer = createDiv("width:100%;", null, this.getBodyElement());
+            this.svgContainer = this.stageElement;
 
-            this.dragZoomSVG = new DragZoomSVG(/*this.container.getBoundingClientRect().width*/"calc(100%)", "500px", null, this.svgContainer,
+            this.dragZoomSVG = new DragZoomSVG("100%", "100%", null, this.svgContainer,
                   {
                         convertShapesToPaths: true,
                         splitCompoundPaths: false,
@@ -173,15 +178,18 @@ class ModalSheetJoins extends ModalWidthHeight {
                         defaultFontSize: 12
                   });
             this.dragZoomSVG.onTransform = () => {this.draw();};
+            this.attachViewer(this.dragZoomSVG);
 
-            this.#containerBeforeCanvas = createDivStyle5("width: calc(100%);height:300px;", "Borrowed Fields", this.getBodyElement())[1];
-            AddCssStyle("overflow-y:auto;", this.#containerBeforeCanvas);
+            //the Sheet card's own fields are borrowed into here while the modal is open
+            this.#containerBeforeCanvas = this.addInspectorSection("Material and sheet");
+            this.#containerBeforeCanvas.classList.add("cd-borrowed");
             this.borrowFieldsContainer = this.#containerBeforeCanvas;
 
-            this.#containerAfterCanvas = createDivStyle5(null, "View Settings", this.getBodyElement())[1];
-
-            this.#gapBetweenXField = createInput_Infield("Gap Between Panels (x)", this.#gapBetweenX, null, () => {this.#gapBetweenX = zeroIfNaNNullBlank(this.#gapBetweenXField[1].value); this.UpdateFromFields();}, this.#containerAfterCanvas, true, 10);
-            this.#gapBetweenYField = createInput_Infield("Gap Between Panels (y)", this.#gapBetweenY, null, () => {this.#gapBetweenY = zeroIfNaNNullBlank(this.#gapBetweenYField[1].value); this.UpdateFromFields();}, this.#containerAfterCanvas, true, 10);
+            //drawing only: spreads the drawn sheets apart, doesn't change the sizes
+            this.#containerAfterCanvas = this.addInspectorSection("Panel gaps (drawing only)");
+            this.#containerAfterCanvas.classList.add("cd-grid2");
+            this.#gapBetweenXField = this.createNumberField("Horizontal (X)", this.#gapBetweenX, () => {this.#gapBetweenX = zeroIfNaNNullBlank(this.#gapBetweenXField[1].value); this.UpdateFromFields();}, this.#containerAfterCanvas, {step: 10});
+            this.#gapBetweenYField = this.createNumberField("Vertical (Y)", this.#gapBetweenY, () => {this.#gapBetweenY = zeroIfNaNNullBlank(this.#gapBetweenYField[1].value); this.UpdateFromFields();}, this.#containerAfterCanvas, {step: 10});
       }
 
       show() {
@@ -191,7 +199,7 @@ class ModalSheetJoins extends ModalWidthHeight {
 
             if(this.dragZoomSVG) {
                   setTimeout(() => {
-                        this.dragZoomSVG.centerAndFitSVGContent();
+                        this.fitView();
                   }, 1);
             }
       }
@@ -433,6 +441,7 @@ class ModalSheetJoins extends ModalWidthHeight {
                         yo += this.#distanceBetweenParentDraws;
                   }
             }
+            this.updateSummary(sheetNumber - 1);
       }
 
       hide() {

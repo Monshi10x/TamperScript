@@ -1,4 +1,4 @@
-class ModalVinylJoins extends ModalWidthHeight {
+class ModalVinylJoins extends ModalJoinHelper {
 
       #ID = "ModalVinylJoins " + generateUniqueID();
       dragZoomSVG;
@@ -75,7 +75,12 @@ class ModalVinylJoins extends ModalWidthHeight {
       /*override*/get shouldShowOnCreation() {return false;};
 
       constructor(headerText, incrementAmount, callback, sheetClass) {
-            super(headerText, incrementAmount, callback);
+            super(headerText, incrementAmount, callback, {
+                  path: "Quick Price / Vinyl",
+                  context: "Vinyl layout",
+                  pieceNoun: "panel",
+                  note: "Changes here update the Vinyl card as you make them."
+            });
 
             this.sheetClass = sheetClass;
 
@@ -84,20 +89,24 @@ class ModalVinylJoins extends ModalWidthHeight {
             setFieldDisabled(true, this.widthField[1], this.widthField[0]);
             setFieldDisabled(true, this.heightField[1], this.heightField[0]);
 
-            this.#gapSettingsContainer = createDivStyle5(null, "Gap Settings", this.getBodyElement())[1];
-
-            this.#gapBetweenXField = createInput_Infield("gapBetweenX", this.#gapBetweenX, null, () => {this.#gapBetweenX = zeroIfNaNNullBlank(this.#gapBetweenXField[1].value); this.UpdateFromFields();}, this.#gapSettingsContainer, true, 10);
-            this.#gapBetweenYField = createInput_Infield("gapBetweenY", this.#gapBetweenY, null, () => {this.#gapBetweenY = zeroIfNaNNullBlank(this.#gapBetweenYField[1].value); this.UpdateFromFields();}, this.#gapSettingsContainer, true, 10);
-
-            this.#maintainGapBetweenBleedField = createCheckbox_Infield("maintainGapBetweenBleed", this.#maintainGapBetweenBleed, null, () => {this.#maintainGapBetweenBleed = this.#maintainGapBetweenBleedField[1].checked; this.UpdateFromFields();}, this.#gapSettingsContainer, () => {this.#maintainGapBetweenBleed = this.#maintainGapBetweenBleedField[1].checked; this.UpdateFromFields();});
-
-            this.#containerBeforeCanvas = createDivStyle5(null, "Borrowed Fields", this.getBodyElement())[1];
-            AddCssStyle("overflow-y:auto;", this.#containerBeforeCanvas);
+            //the Vinyl card's own fields are borrowed into here while the modal is open
+            this.#containerBeforeCanvas = this.addInspectorSection("Vinyl and joins");
+            this.#containerBeforeCanvas.classList.add("cd-borrowed");
             this.borrowFieldsContainer = this.#containerBeforeCanvas;
 
-            this.svgContainer = createDiv("width:100%;", null, this.getBodyElement());
+            //drawing only: spreads the drawn panels apart, doesn't change the sizes
+            this.#gapSettingsContainer = this.addInspectorSection("Panel gaps (drawing only)");
+            const gapFields = document.createElement("div");
+            gapFields.className = "cd-grid2";
+            this.#gapSettingsContainer.appendChild(gapFields);
+            this.#gapBetweenXField = this.createNumberField("Horizontal (X)", this.#gapBetweenX, () => {this.#gapBetweenX = zeroIfNaNNullBlank(this.#gapBetweenXField[1].value); this.UpdateFromFields();}, gapFields, {step: 10});
+            this.#gapBetweenYField = this.createNumberField("Vertical (Y)", this.#gapBetweenY, () => {this.#gapBetweenY = zeroIfNaNNullBlank(this.#gapBetweenYField[1].value); this.UpdateFromFields();}, gapFields, {step: 10});
 
-            this.dragZoomSVG = new DragZoomSVG(/*this.container.getBoundingClientRect().width*/"calc(100%)", "500px", null, this.svgContainer,
+            this.#maintainGapBetweenBleedField = this.createCheckField("Keep the gap between bleeds", this.#maintainGapBetweenBleed, () => {this.#maintainGapBetweenBleed = this.#maintainGapBetweenBleedField[1].checked; this.UpdateFromFields();}, this.#gapSettingsContainer);
+
+            this.svgContainer = this.stageElement;
+
+            this.dragZoomSVG = new DragZoomSVG("100%", "100%", null, this.svgContainer,
                   {
                         convertShapesToPaths: true,
                         splitCompoundPaths: false,
@@ -107,8 +116,7 @@ class ModalVinylJoins extends ModalWidthHeight {
                         defaultFontSize: 12
                   });
             this.dragZoomSVG.onTransform = () => {this.draw();};
-
-            this.#containerAfterCanvas = createDivStyle5(null, "View Settings", this.getBodyElement())[1];
+            this.attachViewer(this.dragZoomSVG);
       }
 
       show() {
@@ -118,7 +126,7 @@ class ModalVinylJoins extends ModalWidthHeight {
 
             if(this.dragZoomSVG) {
                   setTimeout(() => {
-                        this.dragZoomSVG.centerAndFitSVGContent();
+                        this.fitView();
                   }, 1);
             }
       }
@@ -327,6 +335,7 @@ class ModalVinylJoins extends ModalWidthHeight {
                         yo += distanceBetweenParentDraws;
                   }
             }
+            this.updateSummary(sheetNumber - 1);
       }
 
       hide() {

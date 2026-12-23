@@ -27,3 +27,257 @@ class ModalWidthHeight extends Modal {
       set height(val) {$(this.#heightField[1]).val(val).change();}
       get heightField() {return this.#heightField;}
 }
+
+/**
+ * Join Helper look (dark drawing + settings panel), shared by ModalSheetJoins and ModalVinylJoins.
+ * Kept in this file so every bundle that loads ModalWidthHeight has it. Styles: .tsDarkModal in Styles/Styles_Sales.css,
+ * all scoped to this modal, so borrowed card fields look normal again once they're returned to the card.
+ * The drawing is still a DragZoomSVG (same mouse pan/scroll zoom); its dark colours come from CSS only, so the
+ * Join Helper drawing stored in a part's notes is unchanged.
+ */
+class ModalJoinHelper extends ModalWidthHeight {
+      #stage;
+      #measure;
+      #pill;
+      #zoomLabel;
+      #work;
+      #inspector;
+      #applyArea;
+      #note;
+      #viewer;
+      #fitScale = 1;
+      #pieceNoun;
+      #splitDrag = null;
+
+      /** the drawing area: put the DragZoomSVG in here */
+      get stageElement() {return this.#stage;}
+
+      /**
+       * @param {{path?: string, context?: string, pieceNoun?: string, note?: string}} [options]
+       * path: small text above the title; context: top right label; pieceNoun: what the drawn numbers count ("sheet", "panel")
+       */
+      constructor(headerText, incrementAmount, callback, {path = "Quick Price", context = "", pieceNoun = "panel", note = ""} = {}) {
+            super(headerText, incrementAmount, callback);
+            this.#pieceNoun = pieceNoun;
+
+            const container = this.container;
+            container.classList.add("tsDarkModal");
+            container.style.width = "min(1320px, calc(100% - 60px))";
+            container.style.height = "calc(100% - 60px)";
+            container.style.maxWidth = "calc(100% - 20px)";
+            container.style.maxHeight = "calc(100% - 20px)";
+            container.style.minWidth = "700px";
+            container.style.minHeight = "480px";
+
+            //the size fields stay (Sheet/Vinyl set width/height on them) but the headline below shows them
+            this.widthField[0].parentElement.parentElement.style.display = "none";
+
+            const make = (tag, className, parent, text) => {
+                  const el = document.createElement(tag);
+                  if(className) el.className = className;
+                  if(text != null) el.textContent = text;
+                  if(parent) parent.appendChild(el);
+                  return el;
+            };
+            const body = this.getBodyElement();
+
+            //top bar
+            const top = make("div", "cd-top", body);
+            const titleBlock = make("div", null, top);
+            make("div", "cd-path", titleBlock, path);
+            make("h1", null, titleBlock, headerText);
+            const topRight = make("div", "cd-context", top);
+            if(context) make("span", null, topRight, context);
+            const closeBtn = make("button", "cd-button cd-iconbtn cd-close", topRight, "\u00d7");
+            closeBtn.type = "button";
+            closeBtn.title = "Close";
+            closeBtn.setAttribute("aria-label", "Close");
+            closeBtn.addEventListener("click", () => this.hide());
+
+            this.#work = make("div", "cd-work", body);
+
+            //drawing
+            const drawing = make("section", "cd-drawing", this.#work);
+            const drawingHead = make("div", "cd-drawinghead", drawing);
+            const headline = make("div", null, drawingHead);
+            make("div", "cd-eyebrow", headline, "Overall layout");
+            const measure = make("div", "cd-measure", headline);
+            this.#measure = make("span", null, measure, "-");
+            make("small", null, measure, " mm");
+            this.#pill = make("div", "cd-pill", drawingHead);
+
+            const canvasWrap = make("div", "cd-canvaswrap", drawing);
+            this.#stage = make("div", "cd-stage", canvasWrap);
+            const canvasBottom = make("div", "cd-canvasbottom", canvasWrap);
+            const hint = make("span", "cd-hint", canvasBottom);
+            make("span", "cd-glyph cd-mouse", hint);
+            hint.appendChild(document.createTextNode("Scroll to zoom \u00b7 Drag to pan"));
+            const zoomControls = make("div", "cd-zoomcontrols", canvasBottom);
+            const zoomButton = (text, label, onClick, className = "cd-button cd-iconbtn") => {
+                  const button = make("button", className, zoomControls, text);
+                  button.type = "button";
+                  button.title = label;
+                  button.setAttribute("aria-label", label);
+                  button.addEventListener("click", onClick);
+                  return button;
+            };
+            zoomButton("\u2212", "Zoom out", () => this.#zoomBy(1 / 1.2));
+            this.#zoomLabel = make("span", "cd-zoomlabel", zoomControls, "100%");
+            zoomButton("+", "Zoom in", () => this.#zoomBy(1.2));
+            const fitButton = zoomButton("", "Fit drawing", () => this.fitView(), "cd-button");
+            make("span", "cd-glyph cd-fit", fitButton);
+            fitButton.appendChild(document.createTextNode(" Fit"));
+
+            //divider: drag (or arrow keys) to resize the settings panel, double-click to reset
+            const divider = make("button", "cd-divider", this.#work);
+            divider.type = "button";
+            divider.title = "Drag to resize; double-click to reset";
+            divider.setAttribute("aria-label", "Resize drawing and settings; drag or use the left and right arrow keys");
+            this.#initDivider(divider);
+
+            //settings
+            this.#inspector = make("div", "cd-inspector", this.#work);
+            make("h2", null, this.#inspector, "Settings");
+            this.#applyArea = make("div", "cd-applyarea", this.#inspector);
+            const actions = make("div", "cd-actions", this.#applyArea);
+            const closeAction = make("button", "cd-button", actions, "Close");
+            closeAction.type = "button";
+            closeAction.addEventListener("click", () => this.hide());
+            const applyAction = make("button", "cd-button cd-apply", actions, "Apply layout \u2192");
+            applyAction.type = "button";
+            applyAction.addEventListener("click", () => this.callback());
+            this.#note = make("div", "cd-note", this.#applyArea, note);
+      }
+
+      /** adds a titled section to the settings panel (above Close/Apply) and returns its content element */
+      addInspectorSection(title) {
+            const section = document.createElement("section");
+            section.className = "cd-section";
+            const heading = document.createElement("h3");
+            heading.textContent = title;
+            const content = document.createElement("div");
+            content.className = "cd-sectionbody";
+            section.append(heading, content);
+            this.#inspector.insertBefore(section, this.#applyArea);
+            return content;
+      }
+
+      /** a labelled number field (label above, unit inside). Returns [container, input] like createInput_Infield. */
+      createNumberField(label, value, onChange, parent, {unit = "mm", step = "any", min = "0"} = {}) {
+            const wrap = document.createElement("label");
+            wrap.className = "cd-field";
+            const text = document.createElement("span");
+            text.className = "cd-label";
+            text.textContent = label;
+            const box = document.createElement("span");
+            box.className = "cd-num";
+            const input = document.createElement("input");
+            input.type = "number";
+            input.step = step;
+            if(min != null) input.min = min;
+            input.value = value;
+            input.addEventListener("change", onChange);
+            box.appendChild(input);
+            if(unit) {
+                  const unitText = document.createElement("span");
+                  unitText.textContent = unit;
+                  box.appendChild(unitText);
+            }
+            wrap.append(text, box);
+            if(parent) parent.appendChild(wrap);
+            return [wrap, input];
+      }
+
+      /** a labelled checkbox. Returns [container, input] like createCheckbox_Infield. */
+      createCheckField(label, checked, onChange, parent) {
+            const wrap = document.createElement("label");
+            wrap.className = "cd-check";
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.checked = !!checked;
+            input.addEventListener("change", onChange);
+            wrap.append(input, document.createTextNode(" " + label));
+            if(parent) parent.appendChild(wrap);
+            return [wrap, input];
+      }
+
+      /** call once the subclass has made its DragZoomSVG (after setting its onTransform) */
+      attachViewer(dragZoomSVG) {
+            this.#viewer = dragZoomSVG;
+            const onTransform = dragZoomSVG.onTransform;
+            dragZoomSVG.onTransform = (e) => {
+                  if(onTransform) onTransform.call(dragZoomSVG, e);
+                  this.#updateZoomLabel();
+            };
+      }
+
+      /** fit the drawing to the stage; the zoom label counts from here (100% = fitted) */
+      fitView() {
+            if(!this.#viewer) return;
+            this.#viewer.centerAndFitSVGContent();
+            const scale = this.#viewer.panZoomInstance?.getTransform().scale;
+            if(scale > 0) this.#fitScale = scale;
+            this.#updateZoomLabel();
+      }
+
+      /** headline (overall size) and piece count; subclasses call this at the end of draw() */
+      updateSummary(pieceCount) {
+            const format = (value) => Number.isFinite(value) ? String(roundNumber(value, 2)) : "-";
+            setTextIfChanged(this.#measure, format(this.width) + " \u00d7 " + format(this.height));
+            const count = Math.max(0, pieceCount | 0);
+            setTextIfChanged(this.#pill, count + " " + this.#pieceNoun + (count === 1 ? "" : "s"));
+      }
+
+      setNote(text) {setTextIfChanged(this.#note, text || "");}
+
+      #zoomBy(factor) {
+            const panZoom = this.#viewer?.panZoomInstance;
+            if(!panZoom) return;
+            const rect = this.#viewer.svg.getBoundingClientRect();
+            //same point the mouse wheel uses (offset inside the svg), here the middle of the drawing
+            panZoom.zoomTo(rect.width / 2, rect.height / 2, factor);
+      }
+
+      #updateZoomLabel() {
+            const scale = this.#viewer?.panZoomInstance?.getTransform().scale;
+            if(!(scale > 0) || !this.#zoomLabel) return;
+            setTextIfChanged(this.#zoomLabel, Math.round(scale / this.#fitScale * 100) + "%");
+      }
+
+      #resizeInspector(desired) {
+            const styles = getComputedStyle(this.#work);
+            const usable = this.#work.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight) - 2 * parseFloat(styles.columnGap || 0) - 14;
+            const maxRight = Math.max(320, usable - 300);
+            this.#work.style.setProperty("--right-width", Math.min(maxRight, Math.max(320, desired)) + "px");
+      }
+
+      #initDivider(divider) {
+            //pointer capture keeps the moves on the divider, so no window listeners are needed
+            divider.addEventListener("pointerdown", (e) => {
+                  if(e.button !== 0) return;
+                  this.#splitDrag = {id: e.pointerId, start: e.clientX, width: this.#inspector.getBoundingClientRect().width};
+                  divider.setAttribute("data-dragging", "true");
+                  divider.setPointerCapture(e.pointerId);
+                  e.preventDefault();
+            });
+            divider.addEventListener("pointermove", (e) => {
+                  if(this.#splitDrag && e.pointerId === this.#splitDrag.id) this.#resizeInspector(this.#splitDrag.width + this.#splitDrag.start - e.clientX);
+            });
+            const finish = () => {
+                  if(!this.#splitDrag) return;
+                  this.#splitDrag = null;
+                  divider.removeAttribute("data-dragging");
+                  this.onWindowResize();
+            };
+            divider.addEventListener("pointerup", finish);
+            divider.addEventListener("pointercancel", finish);
+            divider.addEventListener("lostpointercapture", finish);
+            divider.addEventListener("keydown", (e) => {
+                  if(e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                        e.preventDefault();
+                        this.#resizeInspector(this.#inspector.getBoundingClientRect().width + (e.key === "ArrowLeft" ? 20 : -20));
+                  }
+            });
+            divider.addEventListener("dblclick", () => this.#work.style.removeProperty("--right-width"));
+      }
+}
