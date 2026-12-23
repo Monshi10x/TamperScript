@@ -79,7 +79,8 @@ class LEDBoxPreview {
      *   bodyColour?: string, faceLabel?: string, hasFace?: boolean}} box sizes in mm. depth is per side; light = one of LIGHT (or any
      *   face colour); frameDepth = a frame between the two sides, frameCover = how much of it the sides' lips cover; bodyColour = #rrggbb; hasFace: false draws the box open.
      *   For the 3D viewer only (see ModalLightbox3D): extrusion ("acrylic" / "flexface" / "plain"), isLit, rows, columns, faceThickness,
-     *   supports and frameMembers ({count, vertical}), frameMaterial, frameWidth, frameWall
+     *   supports and frameMembers ({count, vertical}), frameMaterial, frameWidth, frameWall, bodyFinish ("Gloss" / "Satin" / "Matte"), finishText,
+     *   wiring (transformerName, transformerAmp, transformerQty per box, ampPerLed, ampAllowance: see LEDWiringPlan)
      */
     setBox(box) {
         this.#box = box && {frameDepth: 0, frameCover: 0, bodyColour: null, faceLabel: "Illuminated face", hasFace: true, ...box};
@@ -578,6 +579,7 @@ class LEDMenu extends LHSMenuWindow {
         return {
             width, height, depth, sides, rows, columns, totalLEDs, totalAmp,
             transformerName: transformer?.name ?? null,
+            transformerAmp: transformer?.amp,
             //0 when the amperage allowance covers the whole load
             transformerQty: Math.max(0, transformer?.i_totalComputedQuantity ?? 0)
         };
@@ -596,7 +598,11 @@ class LEDMenu extends LHSMenuWindow {
         const result = this.#calculate();
         //150 mm per side is the depth of our acrylic extrusion
         const construction = {extrusion: depth === 150 ? "acrylic" : "plain", rows: Math.max(0, result?.rows ?? 0), columns: Math.max(0, result?.columns ?? 0)};
-        this.#preview.setBox(boxIsValid ? {width: parseFloat(f.boxWidth.value), height: parseFloat(f.boxHeight.value), depth, sides, light, ...construction} : null);
+        const wiring = result && {
+            transformerName: result.transformerName, transformerAmp: result.transformerAmp, transformerQty: result.transformerQty,
+            ampPerLed: result.totalLEDs > 0 ? result.totalAmp / result.totalLEDs : 0, ampAllowance: parseFloat(f.ampAllowance.value)
+        };
+        this.#preview.setBox(boxIsValid ? {width: parseFloat(f.boxWidth.value), height: parseFloat(f.boxHeight.value), depth, sides, light, wiring, ...construction} : null);
 
         const setOutput = (name, text) => {this.#page.querySelector(`[data-out="${name}"]`).textContent = text;};
         setOutput("faces", sides + (sides === 1 ? " face" : " faces"));

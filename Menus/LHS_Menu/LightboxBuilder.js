@@ -16,6 +16,30 @@ class LightboxMenu extends LHSMenuWindow {
     ["Yellow", "#f5e642"],
     ["Custom Colour", "linear-gradient(90deg, rgba(255,0,0,1) 0%, rgba(255,248,0,1) 18%, rgba(0,255,29,1) 35%, rgba(0,231,240,1) 52%, rgba(0,13,245,1) 69%, rgba(248,0,242,1) 85%, rgba(255,0,0,1) 100%)"]];
 
+    /** typed-in colours that can be drawn: the Colorbond range, roughly as on screen */
+    static #COLORBOND = {
+        "surfmist": "#e4e2d5", "classic cream": "#e9dcb8", "paperbark": "#cabfa4", "evening haze": "#c5c2aa", "shale grey": "#bdbfba", "dune": "#b1ada3",
+        "cove": "#a59f8a", "windspray": "#888b8a", "bluegum": "#969799", "pale eucalypt": "#7c846a", "gully": "#857e73", "wallaby": "#7f7c78", "jasper": "#6c6153",
+        "mangrove": "#737562", "basalt": "#6d6c6e", "woodland grey": "#4b4c46", "ironstone": "#3e434c", "deep ocean": "#364152", "cottage green": "#304c3c",
+        "manor red": "#5e1d0e", "night sky": "#000000", "dover white": "#f9fbf1", "southerly": "#d2d1cb"
+    };
+
+    /** the #rrggbb of a spray colour: one on the list, a Colorbond name, a hex code or a web colour name; null if it can't be told */
+    static #sprayHex(name) {
+        const known = LightboxMenu.#SPRAY_COLOURS.find(([listed]) => listed === name)?.[1];
+        if(known) return known.startsWith("#") ? known : null;
+        const text = String(name ?? "").toLowerCase().replace("colorbond", "").replace("®", "").trim();
+        const colorbond = Object.keys(LightboxMenu.#COLORBOND).find(listed => text.includes(listed));
+        if(colorbond) return LightboxMenu.#COLORBOND[colorbond];
+        const hex = text.match(/#[0-9a-f]{6}\b/)?.[0];
+        if(hex) return hex;
+        const webName = text.replace(/\s+/g, "");
+        if(!/^[a-z]+$/.test(webName) || !CSS.supports("color", webName)) return null;
+        const ctx = document.createElement("canvas").getContext("2d");
+        ctx.fillStyle = webName;
+        return ctx.fillStyle.startsWith("#") ? ctx.fillStyle : null;
+    }
+
     constructor(width, height, ID, windowTitle) {
         super(width, height, ID, windowTitle);
         this.container.classList.add("ts-darkmenu", "ts-lightboxmenu");
@@ -360,7 +384,9 @@ class LightboxMenu extends LHSMenuWindow {
             };
         }
 
-        function updatePreview(transformerName, transformerQty) {
+        /** @param {object} [transformer] the one the quote uses; transformerQty covers every box, transformer.i_totalComputedQuantity one */
+        function updatePreview(transformer, transformerQty) {
+            const transformerName = transformer?.name;
             const setOutput = (name, text) => {previewCard.querySelector('[data-out="' + name + '"]').textContent = text;};
             const width = parseFloat(fieldBoxWidth[1].value), height = parseFloat(fieldBoxHeight[1].value);
             const isValid = width > 0 && height > 0;
@@ -372,19 +398,23 @@ class LightboxMenu extends LHSMenuWindow {
             const hasFace = !fieldFaceType[1].value.startsWith("none");
             const light = isIlluminated ? LEDBoxPreview.LIGHT[fieldLEDColour[1].value] || LEDBoxPreview.LIGHT["6500K"] : {stops: ["#c9cbd0"], ink: "#223649"};
             const isPainted = fieldSprayType[1].value !== "No Painting";
-            const sprayHex = isPainted ? LightboxMenu.#SPRAY_COLOURS.find(([name]) => name === fieldSprayColour[1].value)?.[1] : null;
-            const bodyColour = sprayHex?.startsWith("#") ? sprayHex : null;
+            const bodyColour = isPainted ? LightboxMenu.#sprayHex(fieldSprayColour[1].value) : null;
+            const finishText = isPainted ? [fieldSprayColour[1].value, fieldSprayFinish[1].value, fieldSprayType[1].value].join(" ") : "No painting";
+            const wiring = {
+                transformerName, transformerAmp: transformer?.amp, transformerQty: Math.max(0, zeroIfNaN(transformer?.i_totalComputedQuantity)),
+                ampPerLed: zeroIfNaN(totalAmp / totalLEDs), ampAllowance: zeroIfNaN(parseFloat(fieldAmpAllowance[1].value))
+            };
             const faceLabel = isIlluminated ? "Illuminated face" : "Face (not lit)";
 
             const construction = getConstruction(width, height, sides, frameDepth);
             //the lips of the two sides cover the edges of the frame, so the finished box is that much shallower
             const frameCover = frameDepth > 0 ? ModalLightbox3D.frameCover(construction.extrusion) : 0;
 
-            boxPreview.setBox(isValid ? {width, height, depth, sides, light, frameDepth, frameCover, bodyColour, faceLabel, hasFace, ...construction} : null);
+            boxPreview.setBox(isValid ? {width, height, depth, sides, light, frameDepth, frameCover, bodyColour, bodyFinish: fieldSprayFinish[1].value, finishText, faceLabel, hasFace, wiring, ...construction} : null);
 
             setOutput("size", isValid ? width + " x " + height + " x " + (depth * sides + frameDepth - frameCover) + " mm" : "—");
             setOutput("faces", (sides === 2 ? "Double-sided" : "Single-sided") + (hasFace ? "" : ", no face"));
-            setOutput("finish", isPainted ? [fieldSprayColour[1].value, fieldSprayFinish[1].value, fieldSprayType[1].value].join(" ") : "No painting");
+            setOutput("finish", finishText);
             setOutput("legendFace", faceLabel);
             previewCard.querySelector(".ld-legendlit").style.background = light.stops.length === 1 ? light.stops[0] : "linear-gradient(to right," + light.stops.join(",") + ")";
             previewCard.querySelector(".ld-legendframe").style.background = bodyColour || "";
@@ -487,7 +517,7 @@ class LightboxMenu extends LHSMenuWindow {
             });
             if(!allowedFaceTypes.includes(fieldFaceType[1].selectedIndex)) fieldFaceType[1].selectedIndex = allowedFaceTypes[0];
 
-            updatePreview(transformer?.name, totalQuantity.qty * (transformer?.i_totalComputedQuantity ?? 0));
+            updatePreview(transformer, totalQuantity.qty * (transformer?.i_totalComputedQuantity ?? 0));
         }
 
         //********************************************//
