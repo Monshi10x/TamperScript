@@ -347,15 +347,17 @@ class ModalLightbox3D extends ModalJoinHelper {
 
       #wiringLines() {
             const {groups, transformers, wagoCounts, cableMetres, longLinks} = this.#wiring, {wiring, light} = this.#spec;
+            const rings = groups.filter(group => group.isRing).length, cut = groups.filter(group => group.isRing && group.cutAt !== null).length;
             const f = (value) => roundNumber(value, 1), sizes = groups.map(group => group.leds.length);
             const least = Math.min(...sizes), most = Math.max(...sizes);
             const lines = [["Groups", groups.length + " of " + (least === most ? most : least + " to " + most) + " LEDs (" + LEDWiringPlan.MAX_PER_GROUP + " at most)"]];
             if(transformers.length) {
                   lines.push(["Transformers", transformers.length + " x " + wiring.transformerName]);
-                  transformers.forEach(({number, groups: own, leds, amps}) => lines.push(["T" + number,
-                        "G" + own.map(group => group.number).join(", G") + ": " + leds + " LEDs, " + f(amps) + " of " + wiring.transformerAmp + " A"]));
+                  transformers.forEach(({number, groups: own, leds, amps}) => lines.push([this.#transformerName(number),
+                        "G" + own.map(group => group.number).join(", G") + ": " + leds + " LEDs, " + f(amps) + " A used"]));
             } else lines.push(["Transformers", "None matches, so the groups aren't fed"]);
-            lines.push(["LED leads", LEDWiringPlan.LEAD_MM + " mm, red and white 20 AWG"], ["Closed loops", "16 AWG, about " + f(cableMetres) + " m of pair with the feeds"]);
+            lines.push(["LED leads", LEDWiringPlan.LEAD_MM + " mm, red and white 20 AWG"], ["16 AWG", "About " + f(cableMetres) + " m of pair, for the feeds" + (cut || rings < groups.length ? " and links" : "")]);
+            if(rings) lines.push(["Strings", "Start and end meet at the bottom centre" + (cut ? ", top cut and re-linked (odd rows)" : ", no cuts (even rows)")]);
             lines.push(["Wagos", [...wagoCounts].map(([ways, count]) => count + " x " + (ways === 1 ? "inline" : ways + "-way")).join(", ")]);
             if(!this.#wiring.hasNeatGroups) lines.push(["Note", "Some groups end part way along a row: the transformers are too close to full for whole blocks"]);
             if(longLinks.extended) lines.push(["Note", longLinks.extended + " links are too long for the LED's lead (up to " + f(longLinks.length) + " mm), so they're extended with inline Wagos"]);
@@ -363,6 +365,8 @@ class ModalLightbox3D extends ModalJoinHelper {
             if(light.stops.length > 1) lines.push(["Note", "Drawn as a red and white pair: RGB modules have more wires, and a controller"]);
             return lines;
       }
+
+      #transformerName(number) {return "T" + number + " \u00b7 " + roundNumber(this.#spec.wiring.transformerAmp, 2) + "A";}
 
       #setTick(part, isOn) {
             if(!this.#checks[part]) return;
@@ -699,42 +703,71 @@ class ModalLightbox3D extends ModalJoinHelper {
                   const wires = {red: this.#newBuilder(), white: this.#newBuilder(), black: this.#newBuilder()};
                   const run = (points, [first, second], {radius, apart, height}) => [[first, 1], [second, -1]].forEach(([colour, sign]) =>
                         this.#addWire(wires[colour], points.map(([x, y]) => [x + sign * apart, y + sign * apart, z + height]), radius));
-                  plan.cables.filter(cable => cable.side === side).forEach(({kind, points}) => {
+                  plan.cables.filter(cable => cable.side === side).forEach(({kind, points, level = 0}) => {
                         if(kind === "lead") run(points, ["red", "white"], {radius: 0.9, apart: 1.5, height: 2.5});
-                        else run(points, ["red", "black"], {radius: 1.4, apart: 1.9, height: kind === "loop" ? 5 : 8.5});
+                        else run(points, ["red", "black"], {radius: 1.4, apart: 1.9, height: kind === "loop" ? 5 : 7 + level * 4});
                   });
                   Object.entries({red: "#d22f2f", white: "#fafafa", black: "#1d1f23"}).forEach(([name, colour]) =>
                         this.#addMesh(group, wires[name], {material: name === "white" ? new THREE.MeshBasicMaterial({color: colour, side: THREE.DoubleSide}) : new THREE.MeshStandardMaterial({color: colour, roughness: 0.5, side: THREE.DoubleSide})}));
 
-                  const wagos = this.#newBuilder(), levers = this.#newBuilder(), holes = this.#newBuilder();
-                  plan.joints.filter(joint => joint.side === side && joint.x + 60 < cutX).forEach(({ways, x, y, isAcross}) => {
-                        //cables go in along one direction, the ways are side by side in the other; one Wago for each polarity
-                        const long = ways === 1 ? 34 : 19, wide = ways === 1 ? 7 : ways * 5.6 + 2;
-                        const [w, h] = isAcross ? [wide, long] : [long, wide];
-                        [-1, 1].forEach(polarity => {
-                              const atY = y + polarity * (h / 2 + 1);
-                              this.#addBlock(wagos, [x, atY, z + 5.5], [w, h, 9]);
-                              const [leverW, leverH] = isAcross ? [w - 2, h * 0.45] : [w * 0.45, h - 2];
-                              this.#addBlock(levers, [x, atY, z + 10.6], [leverW, leverH, 1.4]);
-                        });
+                  const tray = this.#newBuilder();
+                  plan.trays.filter(({side: own, from}) => own === side && from < cutX).forEach(({from, to, y, height}) => {
+                        const right = Math.min(to, cutX), x = (from + right) / 2, w = right - from;
+                        this.#addBlock(tray, [x, y, z + 3], [w, height, 1]);
+                        [-1, 1].forEach(edge => this.#addBlock(tray, [x, y + edge * (height / 2 - 0.5), z + 9], [w, 1, 12]));
                   });
-                  this.#addMesh(group, wagos, {colour: "#a9afb7", isGlossy: false});
-                  this.#addMesh(group, levers, {colour: "#f07c1c", isGlossy: false});
+                  this.#addMesh(group, tray, {colour: "#8e97a2", isGlossy: false});
+                  this.#addWagos(group, plan.joints.filter(joint => joint.side === side && joint.x + 60 < cutX), z, isShown("groups"));
+                  const holes = this.#newBuilder();
                   plan.holes.filter(hole => hole.side === side && hole.x < cutX).forEach(({x, y}) => this.#addBlock(holes, [x, y, z + 1.5], [14, 14, 3]));
                   this.#addMesh(group, holes, {colour: "#24272c", isGlossy: false});
             }
 
             if(isShown("transformers")) {
+                  //in front of the tray, and never through the face
+                  const base = z + (plan.trays.some(tray => tray.side === side) ? 24 : 3), deep = Math.max(10, Math.min(50, this.#build.faceAt - (base - (this.#view.explode > 0 ? z - 3 : 0)) - 6));
                   plan.transformers.filter(transformer => transformer.side === side && transformer.x + transformer.length / 2 < cutX).forEach(({number, x, y, length, height}) => {
                         const box = this.#newBuilder(), stripe = this.#newBuilder();
-                        this.#addBlock(box, [x, y, z + 25], [length, height, 50]);
+                        this.#addBlock(box, [x, y, base + deep / 2], [length, height, deep]);
                         this.#addMesh(group, box, {colour: "#7d858f"});
-                        this.#addBlock(stripe, [x, y, z + 50.5], [length * 0.94, height * 0.8, 1]);
+                        this.#addBlock(stripe, [x, y, base + deep + 0.5], [length * 0.94, height * 0.8, 1]);
                         this.#addMesh(group, stripe, {material: new THREE.MeshBasicMaterial({color: this.#transformerColour(number - 1), side: THREE.DoubleSide})});
-                        this.#addTag(group, "T" + number, [x, y, z + 53], {width: length * 0.7, height: height * 0.85, isPlain: true});
+                        this.#addTag(group, this.#transformerName(number), [x, y, base + deep + 3], {width: length * 0.88, height: height * 0.85, isPlain: true});
                   });
             }
             if(isShown("groups")) this.#addGroupTints(group, {side, z});
+      }
+
+      /** a Wago for each polarity at each joint, every way with its own lever and dark gaps between them, so the sizes can be told apart */
+      #addWagos(group, joints, z, hasNames) {
+            const body = this.#newBuilder(), dark = this.#newBuilder(), levers = this.#newBuilder();
+            joints.forEach(({ways, x, y, isAcross, isInTray}) => {
+                  const wide = LEDWiringPlan.wagoWidth(ways), long = ways === 1 ? 34 : 19, base = z + (isInTray ? 22 : 3);
+                  //along = the way the cables go in, across = way by way
+                  const block = (builder, along, across, height, [l, w, h]) => isAcross
+                        ? this.#addBlock(builder, [x + across, y + along, base + height], [w, l, h]) : this.#addBlock(builder, [x + along, y + across, base + height], [l, w, h]);
+                  [-1, 1].forEach(polarity => {
+                        const centre = polarity * (wide / 2 + 1.5);
+                        block(body, 0, centre, 4.5, [long, wide, 9]);
+                        block(dark, 0, centre, 9.2, [long - 2, wide - 1, 0.6]);
+                        if(ways === 1) {
+                              //inline: a wire in each end, each with its own lever
+                              [-1, 1].forEach(end => block(levers, end * 9, centre, 10.5, [11, 5, 2.4]));
+                              return;
+                        }
+                        for(let way = 0; way < ways; way++) {
+                              const at = centre + (way - (ways - 1) / 2) * 5.6;
+                              block(levers, 2.5, at, 10.5, [11, 3.6, 2.4]);
+                              block(dark, -long / 2, at, 4.5, [0.8, 3.4, 3.4]);//where the wire goes in
+                        }
+                  });
+                  if(!hasNames) return;
+                  const reach = isAcross ? long / 2 : wide + 1.5;
+                  this.#addTag(group, ways === 1 ? "inline" : ways + "-way", [x, y + reach + 9, base + 14], {width: 60, height: 13});
+            });
+            this.#addMesh(group, body, {colour: "#c9ced5", isGlossy: false});
+            this.#addMesh(group, dark, {material: new this.#THREE.MeshBasicMaterial({color: "#15171a", side: this.#THREE.DoubleSide})});
+            this.#addMesh(group, levers, {colour: "#ff7a14", isGlossy: false});
       }
 
       #transformerColour(index) {
