@@ -972,3 +972,21 @@
 
 /* DragZoomSVG: holes of split compound paths are cut out of their shape with a mask (view only), so they show the background */
 svg.tsvg-holemasks .innerPath { fill: none !important; pointer-events: all; }
+
+/* SVG viewer: Knife and Text tools, Combine section */
+    .tsDarkModal .cd-tool.cd-svgtool { color: #fff; }
+    .tsDarkModal .cd-tool.cd-svgtool svg { width: 22px; height: 22px; pointer-events: none; }
+    .tsDarkModal .cd-select, .tsDarkModal .cd-textinput { width: 100%; min-width: 0; height: 36px; box-sizing: border-box; background: var(--cd-field); color: #fff;
+      border: 1px solid var(--cd-control-border); border-radius: 8px; padding: 6px 9px; font-size: 13px; box-shadow: var(--cd-soft-shadow); }
+    .tsDarkModal .cd-select option { background: var(--cd-field); color: #fff; }
+    .tsDarkModal .cd-textinput:focus, .tsDarkModal .cd-select:focus { outline: 2px solid var(--cd-primary-border); outline-offset: 0; }
+    .tsDarkModal .cd-knifeline { stroke: #e0322a; fill: none; }
+    /* typed text that isn't outlined yet: amber, so it reads as "not a cut shape" */
+    .tsDarkModal .tsvg-livetext { fill: #b86e00; cursor: text; }
+    .tsDarkModal .tsvg-livetext.cd-editing { fill: #e08a00; }
+    .tsDarkModal .cd-outlineprompt { position: absolute; z-index: 3; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+      max-width: calc(100% - 40px); padding: 9px 12px; border-radius: 10px; background: #2b2417; border: 1px solid #b86e00; color: #ffd9a0; font-size: 12px; font-weight: 600;
+      box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+    .tsDarkModal .cd-outlineprompt > span { flex: 1 1 auto; }
+    .tsDarkModal .cd-outlineprompt > span::before { content: "\26A0  "; color: #ffb547; }
+    .tsDarkModal .cd-outlineprompt .cd-button { flex: none; white-space: nowrap; }

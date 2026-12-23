@@ -66,6 +66,15 @@ class ModalSVG extends ModalJoinHelper {
       #roundRect = null;
       #roundRectLabelTimer = 0;
       #grabDelta = null;
+      #knifeToolButton;
+      #textToolButton;
+      #knife = null;
+      #combineStatus = null;
+      #combineButtons = [];
+      #textSection = null;
+      #textFields = null;
+      #editingText = null;
+      #outlinePrompt = null;
 
       static ADD_TOOLS = [
             {tool: "Circle Tool", label: "Circle", icon: '<circle cx="12" cy="12" r="8"/>'},
@@ -243,6 +252,12 @@ class ModalSVG extends ModalJoinHelper {
                   });
             }
 
+            //editing tools only where the edits can be saved (the SVG Cut File card)
+            if(savesToCard) {
+                  this.#buildCombineSection();
+                  this.#buildTextSection();
+            }
+
             let deleteTool;
             let selectionTool;
             let grabTool;
@@ -268,6 +283,13 @@ class ModalSVG extends ModalJoinHelper {
             });
             this.#grabToolButton = grabTool;
 
+            if(savesToCard) this.#knifeToolButton = this.#toolButton('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21 L14 10"/><path d="M14 10 L20 4 C21.5 6 20 9 17 11 Z" fill="currentColor"/><path d="M5 9 l2 2 M9 5 l2 2" stroke-dasharray="2 2"/></svg>', "Knife: drag across shapes to cut them", () => {
+                  this.toggleTool("Knife Tool");
+            });
+            if(savesToCard) this.#textToolButton = this.#toolButton('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 6 V4 H19 V6"/><path d="M12 4 V20"/><path d="M9 20 H15"/></svg>', "Text: click the drawing, then type", () => {
+                  this.toggleTool("Text Tool");
+            });
+
             this.loadPathArea();
             this.loadBoundingRectAreas();
 
@@ -276,7 +298,11 @@ class ModalSVG extends ModalJoinHelper {
             this.scheduleInitialFitToSvgBounds();
       }
 
-      #saveChanges(callerObject) {
+      async #saveChanges(callerObject) {
+            if(this.#liveTexts().length) {
+                  const converted = await this.convertTextToOutlines();
+                  if(!converted) return Toast.error("Not saved: convert the text to outlines first (or delete it)", 6000);
+            }
             if(typeof SVGCutfile !== "undefined" && callerObject instanceof SVGCutfile) {
                   callerObject.svgFile = this.buildExportSvgMarkup();
                   callerObject.onFileChange();
@@ -296,10 +322,15 @@ class ModalSVG extends ModalJoinHelper {
             button.className = "cd-tool";
             button.title = label;
             button.setAttribute("aria-label", label);
-            const image = document.createElement("img");
-            image.src = iconUrl;
-            image.alt = "";
-            button.appendChild(image);
+            if(String(iconUrl).startsWith("<svg")) {
+                  button.classList.add("cd-svgtool");
+                  button.innerHTML = iconUrl;
+            } else {
+                  const image = document.createElement("img");
+                  image.src = iconUrl;
+                  image.alt = "";
+                  button.appendChild(image);
+            }
             button.addEventListener("click", onClick);
             this.#toolColumnContainer.appendChild(button);
             return button;
@@ -311,6 +342,546 @@ class ModalSVG extends ModalJoinHelper {
             const valid = bounds && bounds.width > 0 && bounds.height > 0;
             const shapes = this.#dragZoomSVG?.svgG?.querySelectorAll(".outerPath").length || 0;
             this.updateSummary(shapes, {width: valid ? svg_pixelToMM(bounds.width) : NaN, height: valid ? svg_pixelToMM(bounds.height) : NaN});
+      }
+
+      //SHAPE GEOMETRY (Combine, Knife, Text): a shape is its #newPathGroup - one .outerPath and its .innerPath holes.
+      //Booleans run on polygons (curves flattened to within SHAPE_FLATTEN units) with polygon-clipping (@require).
+
+      static SHAPE_FLATTEN = 0.05;
+      static TEXT_FONTS = [
+            {family: "Arial", fallback: "arimo"},
+            {family: "Arial Black", fallback: "arimo", bold: true},
+            {family: "Calibri", fallback: "arimo"},
+            {family: "Century Gothic", fallback: "arimo"},
+            {family: "Segoe UI", fallback: "arimo"},
+            {family: "Tahoma", fallback: "arimo"},
+            {family: "Trebuchet MS", fallback: "arimo"},
+            {family: "Verdana", fallback: "arimo"},
+            {family: "Impact", fallback: "arimo", bold: true},
+            {family: "Times New Roman", fallback: "tinos"},
+            {family: "Georgia", fallback: "tinos"},
+            {family: "Courier New", fallback: "cousine"}
+      ];
+      static #fontCache = new Map();
+
+      #shapeEntries({selectedOnly = false} = {}) {
+            const group = this.#dragZoomSVG?.svg?.querySelector("#pathGroup");
+            if(!group) return [];
+            return Array.from(group.querySelectorAll(".outerPath"))
+                  .filter((outer) => !selectedOnly || outer.classList.contains("SVGSelected"))
+                  .map((outer) => ({
+                        outer,
+                        group: outer.parentNode,
+                        holes: Array.from(outer.parentNode?.querySelectorAll(":scope > .innerPath") || []).filter((hole) => {
+                              const parentId = hole.getAttribute("data-outerPathParent");
+                              return !parentId || parentId === outer.id;
+                        })
+                  }));
+      }
+
+      /** one path's outline as [x, y] points in the drawing's coordinates (curves flattened) */
+      #ringOf(element) {
+            let toDrawing = null;
+            try {
+                  const matrix = this.#dragZoomSVG.svgG.getCTM().inverse().multiply(element.getCTM());
+                  if(!matrix.isIdentity) toDrawing = matrix;
+            } catch(error) { }
+            let segments;
+            try {
+                  segments = SVGPathCommander.pathToCurve(element.getAttribute("d") || "");
+            } catch(error) {
+                  return [];
+            }
+            const ring = [];
+            const add = (x, y) => {
+                  const point = toDrawing ? new DOMPoint(x, y).matrixTransform(toDrawing) : {x, y};
+                  const last = ring[ring.length - 1];
+                  if(!last || Math.abs(last[0] - point.x) > 1e-9 || Math.abs(last[1] - point.y) > 1e-9) ring.push([point.x, point.y]);
+            };
+            let cx = 0, cy = 0;
+            for(const segment of segments) {
+                  if(segment[0] === "M") {
+                        if(ring.length) break;//one subpath per element (split compound paths)
+                        cx = segment[1]; cy = segment[2];
+                        add(cx, cy);
+                  } else if(segment[0] === "C") {
+                        const [, x1, y1, x2, y2, x, y] = segment;
+                        const length = Math.hypot(x1 - cx, y1 - cy) + Math.hypot(x2 - x1, y2 - y1) + Math.hypot(x - x2, y - y2);
+                        const chord = Math.hypot(x - cx, y - cy);
+                        const flat = length - chord < ModalSVG.SHAPE_FLATTEN;
+                        const steps = flat ? 1 : Math.min(96, Math.max(4, Math.ceil(Math.sqrt((length - chord) / ModalSVG.SHAPE_FLATTEN) * 4)));
+                        for(let i = 1; i <= steps; i++) {
+                              const t = i / steps, u = 1 - t;
+                              add(u * u * u * cx + 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t * x,
+                                    u * u * u * cy + 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t * y);
+                        }
+                        cx = x; cy = y;
+                  }
+            }
+            if(ring.length > 1) {
+                  const first = ring[0], last = ring[ring.length - 1];
+                  if(Math.abs(first[0] - last[0]) < 1e-9 && Math.abs(first[1] - last[1]) < 1e-9) ring.pop();
+            }
+            return ring.length > 2 ? ring : [];
+      }
+
+      #polygonOf(entry) {
+            const outer = this.#ringOf(entry.outer);
+            if(!outer.length) return null;
+            return [outer, ...entry.holes.map((hole) => this.#ringOf(hole)).filter((ring) => ring.length)];
+      }
+
+      static #ringToPathData(ring) {
+            const round = (value) => Math.round(value * 1000) / 1000;
+            return "M " + ring.map(([x, y]) => round(x) + " " + round(y)).join(" L ") + " Z";
+      }
+
+      /** a new shape group in #pathGroup: the outer path and its holes (styled like the split compound paths); returns the outer path */
+      #addShapeGroup(outerD, holeDs, {style = null} = {}) {
+            const pathGroup = this.#dragZoomSVG.svg.querySelector("#pathGroup");
+            if(!pathGroup) return null;
+            const ns = "http://www.w3.org/2000/svg";
+            const group = document.createElementNS(ns, "g");
+            group.id = "newPathGroup";
+            pathGroup.appendChild(group);
+            const outer = document.createElementNS(ns, "path");
+            outer.setAttribute("d", outerD);
+            outer.dataset.baseD = outerD;
+            outer.className.baseVal = "outerPath";
+            outer.id = generateUniqueID("outerPath-");
+            outer.style.fill = style?.fill || "#000";
+            outer.style.stroke = style?.stroke || "black";
+            outer.style.opacity = "1";
+            group.appendChild(outer);
+            for(const holeD of holeDs) {
+                  const hole = document.createElementNS(ns, "path");
+                  hole.setAttribute("d", holeD);
+                  hole.dataset.baseD = holeD;
+                  hole.className.baseVal = "innerPath";
+                  hole.style.fill = "#fffffe";
+                  hole.style.stroke = style?.stroke || "black";
+                  hole.style.opacity = "1";
+                  hole.setAttribute("data-outerPathParent", outer.id);
+                  group.appendChild(hole);
+                  this.#dragZoomSVG.initPathElement(hole);
+            }
+            this.#dragZoomSVG.initPathElement(outer);
+            return outer;
+      }
+
+      static #styleOf(outer) {
+            const computed = window.getComputedStyle(outer);
+            const fill = outer.dataset.previousHoverFill || outer.style.fill || outer.getAttribute("fill") || computed.fill;
+            return {fill: fill && fill !== "none" ? fill : "#000", stroke: outer.style.stroke || outer.getAttribute("stroke") || "black"};
+      }
+
+      #addPolygons(multiPolygon, style) {
+            const added = [];
+            for(const polygon of multiPolygon) {
+                  if(!polygon?.[0]?.length) continue;
+                  const outer = this.#addShapeGroup(ModalSVG.#ringToPathData(polygon[0]), polygon.slice(1).map((ring) => ModalSVG.#ringToPathData(ring)), {style});
+                  if(outer) added.push(outer);
+            }
+            return added;
+      }
+
+      #afterShapeEdit() {
+            this.#dragZoomSVG.refreshElementStyles();
+            this.refreshMeasurements();
+            this.updateSavePulse();
+            this.#updateCombineState();
+      }
+
+      //COMBINE: Merge (union), Minus front (the back shape less the others), Exclude (overlaps removed), Intersect
+
+      #buildCombineSection() {
+            const section = this.addInspectorSection("Combine and cut");
+            section.classList.add("cd-grid2");
+            this.#combineStatus = document.createElement("p");
+            this.#combineStatus.className = "cd-subtle cd-span2";
+            section.appendChild(this.#combineStatus);
+            const ops = [
+                  ["merge", "Merge", "Join the selected shapes into one"],
+                  ["minus", "Minus front", "Cut the front shapes out of the back one"],
+                  ["exclude", "Exclude", "Remove where the selected shapes overlap"],
+                  ["intersect", "Intersect", "Keep only where they all overlap"]
+            ];
+            this.#combineButtons = ops.map(([kind, label, title]) => {
+                  const button = document.createElement("button");
+                  button.type = "button";
+                  button.className = "cd-button";
+                  button.textContent = label;
+                  button.title = title;
+                  button.addEventListener("click", () => this.#combine(kind));
+                  section.appendChild(button);
+                  return button;
+            });
+            const help = document.createElement("p");
+            help.className = "cd-subtle cd-span2";
+            help.textContent = "Select two or more shapes. Knife (toolbar): drag a line right across shapes to cut them - only selected shapes, if any are selected. Curves are kept to within 0.02 mm.";
+            section.appendChild(help);
+            //keep the count in step with the selection (clicks, marquee, delete)
+            if(typeof MutationObserver !== "undefined" && this.#dragZoomSVG?.svgG) {
+                  let queued = false;
+                  new MutationObserver(() => {
+                        if(queued) return;
+                        queued = true;
+                        queueMicrotask(() => {
+                              queued = false;
+                              this.#updateCombineState();
+                        });
+                  }).observe(this.#dragZoomSVG.svgG, {subtree: true, childList: true, attributes: true, attributeFilter: ["class"]});
+            }
+            this.#updateCombineState();
+      }
+
+      #updateCombineState() {
+            if(!this.#combineStatus) return;
+            const count = this.#shapeEntries({selectedOnly: true}).length;
+            setTextIfChanged(this.#combineStatus, count ? count + " shape" + (count === 1 ? "" : "s") + " selected" : "No shapes selected");
+            for(const button of this.#combineButtons) button.disabled = count < 2;
+      }
+
+      #combine(kind) {
+            if(typeof polygonClipping === "undefined") return Toast.error("The shape library (polygon-clipping) didn't load", 5000);
+            const entries = this.#shapeEntries({selectedOnly: true});
+            if(entries.length < 2) return Toast.notify("Select two or more shapes first", 3000);
+            const polygons = entries.map((entry) => this.#polygonOf(entry));
+            if(polygons.some((polygon) => !polygon)) return Toast.error("One of the selected shapes couldn't be read", 4000);
+            let result;
+            try {
+                  if(kind === "merge") result = polygonClipping.union(...polygons);
+                  else if(kind === "minus") result = polygonClipping.difference(polygons[0], ...polygons.slice(1));
+                  else if(kind === "exclude") result = polygonClipping.xor(...polygons);
+                  else result = polygonClipping.intersection(...polygons);
+            } catch(error) {
+                  console.warn("[TamperScript ModalSVG] shape combine failed", error);
+                  return Toast.error("Couldn't combine those shapes", 4000);
+            }
+            if(!result.length) return Toast.notify(kind === "intersect" ? "Those shapes don't all overlap - nothing changed" : "Nothing would be left - nothing changed", 4000);
+            const style = ModalSVG.#styleOf(entries[0].outer);
+            for(const entry of entries) entry.group.remove();
+            const added = this.#addPolygons(result, style);
+            for(const outer of added) outer.classList.add("SVGSelected");
+            this.#afterShapeEdit();
+      }
+
+      //KNIFE: a straight line dragged across shapes cuts them (a 0.01-unit kerf, far below cutting accuracy)
+
+      #beginKnife() {
+            this.#endKnife();
+            const start = {...this.#dragZoomSVG.relativeMouseXY};
+            const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            line.setAttribute("class", "cd-knifeline");
+            for(const [name, value] of [["x1", start.x], ["y1", start.y], ["x2", start.x], ["y2", start.y]]) line.setAttribute(name, value);
+            const scale = this.#dragZoomSVG.scale || 1;
+            line.style.strokeWidth = 2 / scale;
+            line.setAttribute("stroke-dasharray", (6 / scale) + " " + (4 / scale));
+            line.style.pointerEvents = "none";
+            this.#dragZoomSVG.svgG.appendChild(line);
+            this.#knife = {start, line};
+      }
+
+      #updateKnife() {
+            if(!this.#knife) return;
+            const mouse = this.#dragZoomSVG.relativeMouseXY;
+            this.#knife.line.setAttribute("x2", mouse.x);
+            this.#knife.line.setAttribute("y2", mouse.y);
+      }
+
+      #endKnife({apply = false} = {}) {
+            const knife = this.#knife;
+            if(!knife) return;
+            this.#knife = null;
+            knife.line.remove();
+            if(!apply) return;
+            const end = {...this.#dragZoomSVG.relativeMouseXY};
+            const dx = end.x - knife.start.x, dy = end.y - knife.start.y;
+            const length = Math.hypot(dx, dy);
+            if(length * (this.#dragZoomSVG.scale || 1) < 6) return;
+            if(typeof polygonClipping === "undefined") return Toast.error("The shape library (polygon-clipping) didn't load", 5000);
+            const kerf = 0.005;
+            const nx = -dy / length * kerf, ny = dx / length * kerf;
+            const blade = [[[knife.start.x + nx, knife.start.y + ny], [end.x + nx, end.y + ny], [end.x - nx, end.y - ny], [knife.start.x - nx, knife.start.y - ny]]];
+            const selected = this.#shapeEntries({selectedOnly: true});
+            const entries = selected.length ? selected : this.#shapeEntries();
+            const box = {x0: Math.min(knife.start.x, end.x), y0: Math.min(knife.start.y, end.y), x1: Math.max(knife.start.x, end.x), y1: Math.max(knife.start.y, end.y)};
+            let cutShapes = 0, pieces = 0;
+            for(const entry of entries) {
+                  const polygon = this.#polygonOf(entry);
+                  if(!polygon) continue;
+                  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+                  for(const [x, y] of polygon[0]) {minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y);}
+                  if(maxX < box.x0 || minX > box.x1 || maxY < box.y0 || minY > box.y1) continue;
+                  let result;
+                  try {
+                        result = polygonClipping.difference(polygon, blade);
+                  } catch(error) {
+                        continue;
+                  }
+                  //a line that stops inside the shape only nicks it: leave that shape alone
+                  if(result.length < 2) continue;
+                  const style = ModalSVG.#styleOf(entry.outer);
+                  const wasSelected = entry.outer.classList.contains("SVGSelected");
+                  entry.group.remove();
+                  const added = this.#addPolygons(result, style);
+                  if(wasSelected) for(const outer of added) outer.classList.add("SVGSelected");
+                  cutShapes++;
+                  pieces += added.length;
+            }
+            if(!cutShapes) return Toast.notify("Drag the knife right across a shape to cut it", 3000);
+            this.#afterShapeEdit();
+            Toast.notify("Cut " + cutShapes + " shape" + (cutShapes === 1 ? "" : "s") + " into " + pieces + " pieces", 3000);
+      }
+
+      //TEXT: typed as live <text> (in #liveTextGroup, not a shape yet), then converted to outlines - only outlines are cut
+
+      #buildTextSection() {
+            const section = this.addInspectorSection("Text");
+            this.#textSection = section.closest(".cd-section") || section;
+            this.#textSection.style.display = "none";
+            section.classList.add("cd-grid2");
+            const content = document.createElement("input");
+            content.type = "text";
+            content.className = "cd-textinput cd-span2";
+            content.placeholder = "Click the drawing, then type";
+            section.appendChild(content);
+            const font = document.createElement("select");
+            font.className = "cd-select cd-span2";
+            for(const entry of ModalSVG.TEXT_FONTS) {
+                  const option = document.createElement("option");
+                  option.value = entry.family;
+                  option.textContent = entry.family;
+                  option.style.fontFamily = "'" + entry.family + "'";
+                  font.appendChild(option);
+            }
+            font.value = GM_getValue("svgText_font", "Arial");
+            if(!font.value) font.value = "Arial";
+            section.appendChild(font);
+            const size = this.createNumberField("Font size", GM_getValue("svgText_sizeMm", 100), () => this.#applyTextFields(), section, {unit: "mm", step: 10, min: 1});
+            const bold = this.createCheckField("Bold", GM_getValue("svgText_bold", false), () => this.#applyTextFields(), section);
+            const done = document.createElement("button");
+            done.type = "button";
+            done.className = "cd-button";
+            done.textContent = "Done";
+            done.addEventListener("click", () => this.#finishText());
+            const convert = document.createElement("button");
+            convert.type = "button";
+            convert.className = "cd-button cd-primarybtn";
+            convert.textContent = "Convert to outlines";
+            convert.addEventListener("click", () => this.convertTextToOutlines());
+            section.append(done, convert);
+            const help = document.createElement("p");
+            help.className = "cd-subtle cd-span2";
+            help.textContent = "Text can't be cut until it's converted to outlines. Uses the font installed on this PC (Chrome asks once), or the same-width open font if it can't.";
+            section.appendChild(help);
+            content.addEventListener("input", () => this.#applyTextFields());
+            font.addEventListener("change", () => this.#applyTextFields());
+            content.addEventListener("keydown", (event) => {
+                  if(event.key === "Enter" || event.key === "Escape") {
+                        event.preventDefault();
+                        this.#finishText();
+                  }
+            });
+            this.#textFields = {content, font, size: size[1], bold: bold[1]};
+      }
+
+      #liveTextGroup({create = false} = {}) {
+            let group = this.#dragZoomSVG.svg.querySelector("#liveTextGroup");
+            if(!group && create) {
+                  group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                  group.id = "liveTextGroup";
+                  this.#dragZoomSVG.svgG.appendChild(group);
+            }
+            return group;
+      }
+
+      #liveTexts() {
+            return Array.from(this.#liveTextGroup()?.querySelectorAll("text.tsvg-livetext") || []);
+      }
+
+      #textFieldValues() {
+            const fields = this.#textFields;
+            const family = fields.font.value || "Arial";
+            const fontEntry = ModalSVG.TEXT_FONTS.find((entry) => entry.family === family) || ModalSVG.TEXT_FONTS[0];
+            return {
+                  text: fields.content.value,
+                  family,
+                  sizeMm: Math.max(1, zeroIfNaNNullBlank(fields.size.value) || 100),
+                  bold: !!fields.bold.checked || !!fontEntry.bold
+            };
+      }
+
+      #styleTextElement(element, values) {
+            element.textContent = values.text;
+            element.setAttribute("font-family", "'" + values.family + "', sans-serif");
+            element.setAttribute("font-size", svg_mmToPixel(values.sizeMm));
+            element.setAttribute("font-weight", values.bold ? "bold" : "normal");
+            element.dataset.family = values.family;
+            element.dataset.sizeMm = values.sizeMm;
+            element.dataset.bold = values.bold ? "1" : "";
+      }
+
+      #applyTextFields() {
+            if(!this.#textFields) return;
+            const values = this.#textFieldValues();
+            GM_setValue("svgText_font", values.family);
+            GM_setValue("svgText_sizeMm", values.sizeMm);
+            GM_setValue("svgText_bold", !!this.#textFields.bold.checked);
+            if(this.#editingText) this.#styleTextElement(this.#editingText, values);
+      }
+
+      #placeText(event) {
+            const target = event?.target;
+            if(target?.classList?.contains("tsvg-livetext")) return this.#editText(target);
+            this.#finishText({prompt: false});
+            const point = {...this.#dragZoomSVG.relativeMouseXY};
+            const element = document.createElementNS("http://www.w3.org/2000/svg", "text");
+            element.setAttribute("class", "tsvg-livetext");
+            element.setAttribute("x", point.x);
+            element.setAttribute("y", point.y);
+            this.#liveTextGroup({create: true}).appendChild(element);
+            this.#textFields.content.value = "Text";
+            this.#styleTextElement(element, this.#textFieldValues());
+            this.#editText(element);
+      }
+
+      #editText(element) {
+            this.#editingText?.classList.remove("cd-editing");
+            this.#editingText = element;
+            element.classList.add("cd-editing");
+            const fields = this.#textFields;
+            fields.content.value = element.textContent;
+            if(element.dataset.family) fields.font.value = element.dataset.family;
+            if(element.dataset.sizeMm) fields.size.value = element.dataset.sizeMm;
+            fields.bold.checked = element.dataset.bold === "1";
+            this.#textSection.style.display = "";
+            //after the mouseup that placed it, or the click would take the focus back
+            setTimeout(() => {
+                  fields.content.focus();
+                  fields.content.select();
+            }, 0);
+      }
+
+      /** stop editing; empty text is dropped, and any text left unconverted gets the "convert to outlines" prompt */
+      #finishText({prompt = true} = {}) {
+            const element = this.#editingText;
+            if(element) {
+                  element.classList.remove("cd-editing");
+                  if(!element.textContent.trim()) element.remove();
+                  this.#editingText = null;
+            }
+            if(prompt) this.#updateOutlinePrompt({force: true});
+      }
+
+      /** the banner over the drawing while text isn't outlined yet */
+      #updateOutlinePrompt({force = false} = {}) {
+            const count = this.#liveTexts().length;
+            if(!count) {
+                  this.#outlinePrompt?.remove();
+                  this.#outlinePrompt = null;
+                  return;
+            }
+            if(!this.#outlinePrompt && !force) return;
+            if(!this.#outlinePrompt) {
+                  const banner = document.createElement("div");
+                  banner.className = "cd-outlineprompt";
+                  const text = document.createElement("span");
+                  const convert = document.createElement("button");
+                  convert.type = "button";
+                  convert.className = "cd-button cd-primarybtn";
+                  convert.textContent = "Convert to outlines";
+                  convert.addEventListener("click", () => this.convertTextToOutlines());
+                  const later = document.createElement("button");
+                  later.type = "button";
+                  later.className = "cd-button";
+                  later.textContent = "Later";
+                  later.addEventListener("click", () => {
+                        this.#outlinePrompt?.remove();
+                        this.#outlinePrompt = null;
+                  });
+                  banner.append(text, convert, later);
+                  this.#svgWorkspaceContainer.appendChild(banner);
+                  this.#outlinePrompt = banner;
+            }
+            setTextIfChanged(this.#outlinePrompt.firstChild, count + " text item" + (count === 1 ? " isn't" : "s aren't") + " outlined yet - text can't be cut until it's converted to outlines.");
+      }
+
+      /** the font as an opentype.js Font: the one installed on this PC (Local Font Access), else a same-width open font */
+      static async #loadFont(family, bold) {
+            const key = family + "|" + (bold ? "b" : "r");
+            if(!ModalSVG.#fontCache.has(key)) {
+                  const promise = ModalSVG.#fetchFont(family, bold);
+                  ModalSVG.#fontCache.set(key, promise);
+                  promise.catch(() => ModalSVG.#fontCache.delete(key));
+            }
+            return ModalSVG.#fontCache.get(key);
+      }
+
+      static async #fetchFont(family, bold) {
+            if(typeof opentype === "undefined") throw new Error("the font library (opentype.js) didn't load");
+            const pageWindow = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
+            const query = pageWindow.queryLocalFonts || window.queryLocalFonts;
+            if(query) {
+                  try {
+                        const fonts = (await query.call(pageWindow)).filter((font) => font.family.toLowerCase() === family.toLowerCase() && !/italic|oblique/i.test(font.style));
+                        const wanted = fonts.find((font) => bold ? /^bold$/i.test(font.style) : /^(regular|normal|roman|book)$/i.test(font.style))
+                              || fonts.find((font) => bold === /bold|black|heavy/i.test(font.style)) || fonts[0];
+                        if(wanted) return {font: opentype.parse(await (await wanted.blob()).arrayBuffer()), substitute: null};
+                  } catch(error) {
+                        console.warn("[TamperScript ModalSVG] installed font not available, using the open substitute", error);
+                  }
+            }
+            const entry = ModalSVG.TEXT_FONTS.find((font) => font.family === family) || ModalSVG.TEXT_FONTS[0];
+            const weight = bold && entry.fallback === "arimo" ? 700 : 400;
+            const response = await fetch("https://cdn.jsdelivr.net/fontsource/fonts/" + entry.fallback + "@latest/latin-" + weight + "-normal.woff");
+            if(!response.ok) throw new Error("couldn't download the substitute font (" + response.status + ")");
+            const names = {arimo: "Arimo", tinos: "Tinos", cousine: "Cousine"};
+            return {font: opentype.parse(await response.arrayBuffer()), substitute: names[entry.fallback] + (weight === 700 ? " Bold" : "")};
+      }
+
+      /** replaces every live text with its letters as shapes (holes and all); returns false if any text couldn't be converted */
+      async convertTextToOutlines() {
+            this.#finishText({prompt: false});
+            const texts = this.#liveTexts();
+            if(!texts.length) return true;
+            const substitutes = new Set();
+            let failed = 0, letters = 0;
+            for(const element of texts) {
+                  const family = element.dataset.family || "Arial";
+                  const bold = element.dataset.bold === "1";
+                  let loaded;
+                  try {
+                        loaded = await ModalSVG.#loadFont(family, bold);
+                  } catch(error) {
+                        console.warn("[TamperScript ModalSVG] couldn't load a font for", family, error);
+                        failed++;
+                        continue;
+                  }
+                  if(loaded.substitute) substitutes.add(family + " → " + loaded.substitute);
+                  const x = parseFloat(element.getAttribute("x")) || 0;
+                  const y = parseFloat(element.getAttribute("y")) || 0;
+                  const pathData = loaded.font.getPath(element.textContent, x, y, parseFloat(element.getAttribute("font-size")) || 72).toPathData(3);
+                  const subpaths = pathData ? svg_splitPathIntoSubpaths(pathData) : [];
+                  if(subpaths.length) {
+                        const roles = svg_classifySubpaths(subpaths);
+                        subpaths.forEach((d, index) => {
+                              if(roles[index].isHole && roles[index].parentIndex !== null) return;
+                              const holes = subpaths.filter((other, otherIndex) => roles[otherIndex].isHole && roles[otherIndex].parentIndex === index);
+                              if(this.#addShapeGroup(d, holes, {style: {fill: "#000", stroke: "black"}})) letters++;
+                        });
+                  }
+                  element.remove();
+            }
+            if(letters) this.#afterShapeEdit();
+            this.#updateOutlinePrompt();
+            if(substitutes.size) Toast.notify("Converted with the same-width open font: " + [...substitutes].join(", ") + " (the installed font wasn't available)", 6000);
+            if(failed) {
+                  Toast.error(failed + " text item(s) couldn't be converted (the font didn't load) - they're still text", 6000);
+                  this.#updateOutlinePrompt({force: true});
+                  return false;
+            }
+            return true;
       }
 
       //ADD BUTTON: hold 0.5 s to fan out the shapes
@@ -764,6 +1335,7 @@ class ModalSVG extends ModalJoinHelper {
 
       hide() {
             this.#closeAddMenu();
+            this.#endKnife();
             this.#endMarquee({apply: false});
             if(this.#contextMenuRef) this.#dragZoomSVG?.container?.removeEventListener('contextmenu', this.#contextMenuRef);
             if(this.#keyDownRef) window.removeEventListener('keydown', this.#keyDownRef);
@@ -797,7 +1369,7 @@ class ModalSVG extends ModalJoinHelper {
                   mainGroup.setAttribute("transform", "matrix(1 0 0 1 0 0)");
             }
 
-            let overlayGroupIds = ["overallMeasures", "itemMeasures", "shapeAreas", "shapeAreaPolygons", "partAreas", "shapeBoundingRects", "itemPoints", "roundRectWidget"];
+            let overlayGroupIds = ["overallMeasures", "itemMeasures", "shapeAreas", "shapeAreaPolygons", "partAreas", "shapeBoundingRects", "itemPoints", "roundRectWidget", "liveTextGroup"];
             overlayGroupIds.forEach((groupId) => {
                   let group = svgClone.querySelector(`#${groupId}`);
                   if(group) group.remove();
@@ -807,6 +1379,7 @@ class ModalSVG extends ModalJoinHelper {
                   for(const name of ["data-rr-x", "data-rr-y", "data-rr-w", "data-rr-h", "data-rr-r"]) element.removeAttribute(name);
             });
             svgClone.querySelectorAll(".SVGSelectPreview").forEach((element) => element.classList.remove("SVGSelectPreview"));
+            svgClone.querySelectorAll(".cd-knifeline").forEach((element) => element.remove());
 
             DragZoomSVG.stripViewOnly(svgClone);
             delete svgClone.__shapeAreaPolygons;
@@ -1269,7 +1842,9 @@ class ModalSVG extends ModalJoinHelper {
             let buttons = [
                   {tool: "Selection Tool", button: this.#selectionToolButton},
                   {tool: "Delete Tool", button: this.#deleteToolButton},
-                  {tool: "Grab Tool", button: this.#grabToolButton}
+                  {tool: "Grab Tool", button: this.#grabToolButton},
+                  {tool: "Knife Tool", button: this.#knifeToolButton},
+                  {tool: "Text Tool", button: this.#textToolButton}
             ];
             const addTool = ModalSVG.ADD_TOOLS.find((entry) => entry.tool === this.currentTool);
             if(this.#addToolButton) {
@@ -1728,6 +2303,13 @@ class ModalSVG extends ModalJoinHelper {
                   this.#finalizeSquarePreview();
             }
             if(ModalSVG.ADD_TOOLS.some((entry) => entry.tool === tool)) this.#lastAddTool = tool;
+            if(this.currentTool === "Knife Tool") this.#endKnife();
+            if(this.currentTool === "Text Tool" && tool !== "Text Tool") {
+                  this.#finishText();
+                  if(this.#textSection) this.#textSection.style.display = "none";
+            }
+            if(tool === "Text Tool" && this.#textSection) this.#textSection.style.display = "";
+            if(this.#dragZoomSVG?.svg) this.#dragZoomSVG.svg.style.cursor = tool === "Text Tool" ? "text" : tool === "Knife Tool" ? "crosshair" : "";
             if(this.currentTool === "Grab Tool") {
                   this.finalizeGrabShape();
             }
@@ -1775,6 +2357,27 @@ class ModalSVG extends ModalJoinHelper {
                         } else if(state == "Mouse Up") {
                               this.updateDragRectanglePreview(this.#dragZoomSVG.relativeMouseXY);
                               this.finalizeDrawRectanglePreview();
+                        }
+                        break;
+                  case "Knife Tool":
+                        this.#dragZoomSVG.allowPanning = false;
+
+                        if(state == "Mouse Down") {
+                              if(event && event.button !== 0) break;
+                              this.#beginKnife();
+                        } else if(state == "Mouse Move") {
+                              if(this.#dragZoomSVG.isHolding) this.#updateKnife();
+                        } else if(state == "Mouse Up") {
+                              this.#updateKnife();
+                              this.#endKnife({apply: true});
+                        }
+                        break;
+                  case "Text Tool":
+                        this.#dragZoomSVG.allowPanning = false;
+
+                        if(state == "Mouse Down") {
+                              if(event && event.button !== 0) break;
+                              this.#placeText(event);
                         }
                         break;
                   case "Square Tool":

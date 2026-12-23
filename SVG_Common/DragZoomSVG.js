@@ -344,6 +344,8 @@ class DragZoomSVG {
       refreshElementStyles() {
             let allElements = this.#f_svgG.querySelectorAll(this.supportedSVGTypes.join(", "));
             allElements.forEach(el => {
+                  //typed text keeps its real size (ModalSVG's Text tool)
+                  if(el.classList?.contains("tsvg-livetext")) return;
                   if(this.options.scaleStrokeOnScroll) el.style.strokeWidth = `${this.options.defaultStrokeWidth / this.#scale}`;
                   if(this.options.scaleFontOnScroll) el.style.fontSize = `${this.options.defaultFontSize / this.#scale}px`;
             });
