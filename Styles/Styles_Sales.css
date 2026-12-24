@@ -1115,6 +1115,10 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-darkmenu .mc-switch[aria-checked="true"] > i { background: #245bc2; border-color: #6a9df6; }
 .ts-darkmenu .mc-switch[aria-checked="true"] > i::before { transform: translateX(16px); background: #fff; }
 .ts-darkmenu .mc-switch[aria-checked="false"] { color: var(--ld-muted); }
+/* Advanced: hidden fields still count, so an amber dot says when any was changed */
+.ts-darkmenu .mc-card:not(.mc-advanced) .mc-advfield, .ts-darkmenu .mc-card:not(.mc-advanced) .mc-advgroup:not(:has(input:checked)), .ts-darkmenu .mc-excluded .mc-advtoggle { display: none !important; }
+.ts-darkmenu .mc-advtoggle { margin-left: 6px; }
+.ts-darkmenu .mc-advtoggle.mc-changed > span::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #f5b942; }
 .ts-darkmenu .mc-card > header.mc-head { border-bottom: 1px solid var(--ld-edge); }
 .ts-darkmenu .mc-collapsed > header.mc-head, .ts-darkmenu .mc-excluded > header.mc-head { border-bottom: 0; }
 .ts-darkmenu .mc-collapsed > :not(.mc-head), .ts-darkmenu .mc-excluded > :not(.mc-head) { display: none !important; }
@@ -1204,7 +1208,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
       /* minimised: the title gets its own line, above the switch and arrow */
       .ts-darkmenu .mc-head { flex-wrap: wrap; gap: 6px; padding-top: 9px; padding-bottom: 9px; }
       .ts-darkmenu .mc-head > h3 { flex-basis: 100%; }
-      .ts-darkmenu .mc-icon, .ts-darkmenu .mc-switch > span { display: none !important; }
+      .ts-darkmenu .mc-icon, .ts-darkmenu .mc-switch:not(.mc-advtoggle) > span { display: none !important; }
 }
 
 /* ----- Lightbox menu: the standard *_Infield fields, restyled in place (label above a dark box, as in the LED menu).
@@ -1235,11 +1239,10 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-lightboxmenu .lb-submenu > div:nth-child(2) { width: auto !important; max-height: none !important; overflow: visible !important; margin: 0 14px; padding: 12px 0 14px; border-top: 1px solid var(--ld-edge); }
 .ts-lightboxmenu .lb-submenu:not(.mc-excluded) > div:nth-child(2):not([style*="display: none"]), .ts-lightboxmenu .lb-submenu div:has(> span):nth-child(2) + div:not([style*="display: none"]) {
       display: grid !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 100px), 1fr)); gap: 11px 8px; align-items: end; }
-/* Production and Artwork: three across, with Modifiers beside Qty and Total or Each */
+/* Production and Artwork: three across */
 .ts-lightboxmenu .lb-submenu.lb-thirds:not(.mc-excluded) > div:nth-child(2):not([style*="display: none"]) { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(30%, 90px)), 1fr)); }
 .ts-lightboxmenu .lb-thirds > div:nth-child(2) > * { order: 2; }
 .ts-lightboxmenu .lb-thirds > div:nth-child(2) > div:nth-child(-n+3) { order: 1; }
-.ts-lightboxmenu .lb-thirds > div:nth-child(2) > button:first-of-type { order: 1; }
 /* the times first (by CSS only: the fields are saved by their place in the page). Production: required, Qty, Total or Each, then the times */
 .ts-lightboxmenu .lb-production > div:nth-child(2) > div:nth-child(n+4):nth-child(-n+6) { order: 0; }
 .ts-lightboxmenu .lb-artwork > div:nth-child(2) > div:nth-child(n+2):nth-child(-n+4) { order: 0; }

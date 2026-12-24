@@ -29,6 +29,11 @@ class Artwork extends SubMenu {
 	}
 
 
+	/** for MenuCard.addAdvancedToggle */
+	get advanced() {
+		return {fields: [this.#artworkCreateInNewItem[0]], isChanged: () => this.artworkCreateInNewItem};
+	}
+
 	get artworkCreateInNewItem() {
 		return this.#artworkCreateInNewItem[1].checked;
 	}

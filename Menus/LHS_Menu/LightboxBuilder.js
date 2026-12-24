@@ -84,6 +84,7 @@ class LightboxMenu extends LHSMenuWindow {
             if(payload.artworkState.artworkTimeMins !== undefined) this._lightboxArtwork.artworkTime = payload.artworkState.artworkTimeMins;
             if(payload.artworkState.artworkCreateInNewItem !== undefined) this._lightboxArtwork.artworkCreateInNewItem = !!payload.artworkState.artworkCreateInNewItem;
         }
+        this._showChangedAdvanced?.();
     }
 
     show() {
@@ -307,6 +308,10 @@ class LightboxMenu extends LHSMenuWindow {
         fieldLEDCode[1].maxLength = 40;
         fieldLEDCode[0].classList.add("lb-wide");
         let suggestedLEDCode = LightboxMenu.#DEFAULT_LED.code;
+        const showChangedIllumination = MenuCard.addAdvancedToggle(c4, {
+            fields: [fieldLoading[0], fieldAmpAllowance[0], fieldDimmable[0]],
+            isChanged: () => parseFloat(fieldLoading[1].value) !== 80 || zeroIfNaNNullBlank(fieldAmpAllowance[1].value) !== 0 || fieldDimmable[1].checked
+        });
         MenuCard.setCollapsed(c4, true);
 
         /** the default LED's code goes with its brightness, colour and voltage. One typed in is left alone */
@@ -350,6 +355,10 @@ class LightboxMenu extends LHSMenuWindow {
             MenuCard.styleSubMenu(subMenu, title, icon);
         });
         [production, artwork].forEach(subMenu => subMenu.container.container.classList.add("lb-thirds"));
+        production.removeModifiers();
+        install.limitInstallRates([{value: InstallLookup["1P $135"], text: "1 person, $135/h"}, {value: InstallLookup["2P $270"], text: "2 people, $270/h"}]);
+        const showChanged = [showChangedIllumination, ...[install, artwork].map(subMenu => MenuCard.addAdvancedToggle(subMenu.container.container, {...subMenu.advanced, onShow: () => subMenu.Maximize()}))];
+        this._showChangedAdvanced = () => showChanged.forEach(show => show());
         production.container.container.classList.add("lb-production");
         install.container.container.classList.add("lb-install");
         artwork.container.container.classList.add("lb-artwork");

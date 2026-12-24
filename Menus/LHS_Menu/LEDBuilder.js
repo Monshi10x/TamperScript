@@ -363,6 +363,42 @@ class MenuCard {
         sync();
     }
 
+    /**
+     * Advanced switch beside Included: the card's less used fields only show while it's on. They still count when hidden, so a dot on it says when any isn't at its default.
+     * @param {HTMLElement} card
+     * @param {{fields: HTMLElement[], groups?: HTMLElement[], isChanged: () => boolean, onShow?: () => void}} options
+     *   groups = boxes that hide too, unless something inside is ticked. onShow = opens the card
+     * @returns {() => void} call after restoring a saved menu: shows the fields if any was changed
+     */
+    static addAdvancedToggle(card, {fields, groups = [], isChanged, onShow = () => MenuCard.setCollapsed(card, false)}) {
+        fields.forEach(field => field.classList.add("mc-advfield"));
+        groups.forEach(group => group.classList.add("mc-advgroup"));
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "mc-switch mc-advtoggle";
+        button.setAttribute("role", "switch");
+        button.innerHTML = "<span>Advanced</span><i></i>";
+        const sync = () => {
+            const isOn = card.classList.contains("mc-advanced"), isHidingChanges = !isOn && isChanged();
+            button.setAttribute("aria-checked", String(isOn));
+            button.classList.toggle("mc-changed", isHidingChanges);
+            button.title = isHidingChanges ? "Some advanced settings have been changed" : "Show the advanced settings";
+        };
+        const setOn = (isOn) => {
+            card.classList.toggle("mc-advanced", isOn);
+            sync();
+        };
+        button.addEventListener("click", () => {
+            const isOn = !card.classList.contains("mc-advanced");
+            setOn(isOn);
+            if(isOn) onShow();
+        });
+        card.addEventListener("change", sync);
+        (card.querySelector(".mc-head > .mc-switch") ?? card.querySelector(".mc-head > h3")).after(button);
+        sync();
+        return () => setOn(isChanged());
+    }
+
     /** Restyles a Production / Install / Artwork section (SubMenu). Its minimise button is kept; its pop-out button is taken off. */
     static styleSubMenu(subMenu, title, icon) {
         const card = subMenu.container.container, head = subMenu.container.headingContainer;

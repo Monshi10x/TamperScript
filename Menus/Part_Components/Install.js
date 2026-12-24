@@ -111,6 +111,32 @@ class Install extends SubMenu {
 
 	}
 
+	/** for MenuCard.addAdvancedToggle */
+	get advanced() {
+		return {
+			fields: [this.#qtyContainer[0], this.#isOutsourced[0]],
+			//an outsourced install's cost and markup stay in view
+			groups: [this.#outsourcedContainer[0]],
+			isChanged: () => parseFloat(this.qty) !== 1 || this.installTotalEach !== "Each" || this.#isOutsourced[1].checked
+		};
+	}
+
+	/**
+	 * Offers only these install rates, the first one chosen. The others are hidden, not removed, so an older saved menu keeps the rate it was quoted at.
+	 * @param {{value: string, text: string}[]} rates value = Corebridge's name for the rate
+	 */
+	limitInstallRates(rates) {
+		const dropdown = this.#install_InstallRate[1], options = [...dropdown.options];
+		const missing = rates.filter(({value}) => !options.some(option => option.value === value));
+		if(missing.length) return console.warn("Install rates not in Corebridge: " + missing.map(({value}) => value).join(", "));
+		options.forEach(option => {
+			const rate = rates.find(({value}) => value === option.value);
+			option.hidden = !rate;
+			if(rate) option.text = rate.text;
+		});
+		dropdownSetSelectedValue(dropdown, rates[0].value);
+	}
+
 	get installTotalEach() {return this.#installTimeTotalEach[1].value;}
 	set installTotalEach(value) {this.#installTimeTotalEach[1].value = value;}
 
