@@ -1165,7 +1165,9 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-darkmenu .ld-smallbtn { min-height: 31px; margin: 0; font: inherit; font-size: 12px; font-weight: 600; padding: 5px 8px; background: var(--ld-field); border: 1px solid var(--ld-control); border-radius: 7px; color: #fff; box-shadow: var(--ld-shadow); cursor: pointer; }
 .ts-darkmenu .ld-smallbtn:hover { background: var(--ld-hover); }
 .ts-darkmenu .ld-smallbtn[aria-pressed="true"] { background: #254777; border-color: #6799de; }
-.ts-darkmenu .ld-3dbtn { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 38px; font-size: 13px; }
+.ts-darkmenu .ld-3dbtn { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; min-height: 38px; font-size: 13px; background: #245bc2; border-color: #5d92f6; }
+.ts-darkmenu .ld-3dbtn:hover:not(:disabled) { background: #245bc2; filter: brightness(1.1); }
+.ts-darkmenu .ld-3dbtn:disabled:hover { background: #245bc2; }
 .ts-darkmenu .ld-3dbtn:disabled { opacity: .45; cursor: not-allowed; }
 .ts-darkmenu .ld-resultcanvas { position: relative; background: #101012; min-height: 315px; flex: 1; overflow: hidden; border: 1px solid var(--ld-edge); border-radius: 8px; }
 .ts-darkmenu .ld-iso { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
