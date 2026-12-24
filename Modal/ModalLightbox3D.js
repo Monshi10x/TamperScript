@@ -600,7 +600,8 @@ class ModalLightbox3D extends ModalJoinHelper {
             const lines = [["Extrusion", this.#build.name + (spec.sides === 2 ? " x 2 sides" : "")], ["Overall depth", f(this.#totalDepth) + " mm"]];
             lines.push(["Capping", (spec.extrusion === "banner" ? "70x40x1.6 angle, 70 on the front, " : "") + "4 mitred pieces" + perSide]);
             if(spec.finishText) lines.push(["Finish", spec.finishText]);
-            if(spec.coating) lines.push([spec.coating.litresPerSqm ? "2pac" : "Powdercoat", roundNumber(spec.coating.sqm, 2) + " m\u00b2, " + (spec.coating.litresPerSqm ? roundNumber(spec.coating.sqm * spec.coating.litresPerSqm, 2) + " L: " : "coat only: ") + spec.coating.areas.map(({name, side, front, count}) => name.toLowerCase() + " " + (front ? side + " + " + front : f(side)) + " mm" + (count > 1 ? " x " + count + " sides" : "")).join(", ")]);
+            if(spec.coating && !spec.coating.litresPerSqm && spec.coating.charged.isWholeBox) lines.push(["Powdercoat", roundNumber(spec.coating.charged.sqm, 2) + " m\u00b2, coat only: charged as one face, " + f(spec.width) + " x " + f(spec.height) + " mm"]);
+            else if(spec.coating) lines.push([spec.coating.litresPerSqm ? "2pac" : "Powdercoat", roundNumber(spec.coating.sqm, 2) + " m\u00b2, " + (spec.coating.litresPerSqm ? roundNumber(spec.coating.sqm * spec.coating.litresPerSqm, 2) + " L: " : "coat only: ") + spec.coating.areas.map(({name, side, front, count}) => name.toLowerCase() + " " + (front ? side + " + " + front : f(side)) + " mm" + (count > 1 ? " x " + count + " sides" : "")).join(", ")]);
             if(build.screwDepth) {
                   const across = this.#screwCentres(spec.width), down = this.#screwCentres(spec.height), gap = (centres) => centres.length > 1 ? f(centres[1] - centres[0]) : "-";
                   lines.push(["Capping screws", 2 * (across.length + down.length) + perSide + ", " + gap(across) + " mm apart across, " + gap(down) + " mm down"]);
@@ -1000,7 +1001,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             return {...coating, finishText, boxQty: boxQty > 1 ? boxQty : 1, colours: ModalLightbox3D.#COATED, section: {box: flip(build.box, this.#inset), capping: flip(build.capping, 0), inset: this.#inset, depth: build.depth}};
       }
 
-      /** the picture for the powdercoating page: a coloured skin over each face that's charged */
+      /** the picture for the powdercoating page: a coloured skin over each face that's coated */
       #addCoat(group, part, {from = 0, at = 0, ...place}) {
             const area = this.#spec.coating?.areas.find(item => item.part === part), skin = 2;
             if(!area) return;
@@ -1053,7 +1054,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             const pitchOf = (list, whole) => list.length > 1 ? Math.min(...list.slice(1).map((at, i) => at - list[i])) : whole;
             const summary = [
                   ["Size", size + " mm"], ["Quantity", spec.boxQty ? String(spec.boxQty) : "1"], ["Sides", sides === 2 ? "Double-sided" : "Single-sided"],
-                  ...(hasBox ? [["Extrusion", build.name]] : []), ...(spec.finishText ? [["Finish", spec.finishText]] : []), ...(spec.coating ? [spec.coating.litresPerSqm ? ["2pac", roundNumber(spec.coating.sqm, 2) + " m\u00b2 a box, " + roundNumber(spec.coating.sqm * spec.coating.litresPerSqm, 2) + " L"] : ["Powdercoat", roundNumber(spec.coating.sqm, 2) + " m\u00b2 a box, coat only"]] : []),
+                  ...(hasBox ? [["Extrusion", build.name]] : []), ...(spec.finishText ? [["Finish", spec.finishText]] : []), ...(spec.coating ? [spec.coating.litresPerSqm ? ["2pac", roundNumber(spec.coating.sqm, 2) + " m\u00b2 a box, " + roundNumber(spec.coating.sqm * spec.coating.litresPerSqm, 2) + " L"] : ["Powdercoat", roundNumber(spec.coating.charged.sqm, 2) + " m\u00b2 a box, coat only"]] : []),
                   ...(split ? [["Pieces", split.sizes.map(value => f(value)).join(" + ") + (split.isAlongWidth ? ", left to right" : ", bottom to top")]] : []),
                   ...(count ? [["LEDs", count + (sides === 2 ? " (" + count / 2 + " a side)" : "") + (spec.ledName ? ", " + spec.ledName.replace("LED Module - ", "") : "")]] : []), ...(count && spec.ledCode ? [["LED code", spec.ledCode]] : []),
                   ...(plan?.transformers.length ? [["Transformers", plan.transformers.length + " x " + wiring.transformerName]] : [])

@@ -938,7 +938,7 @@ class LightboxMenu extends LHSMenuWindow {
                     partIndex++;
                 }
 
-                //the outside faces that are painted, the same for 2pac and powdercoat
+                //the outside faces that are painted (2pac's litres), and the area powdercoating is charged on
                 const coating = Powdercoat.lightbox({extrusion: getExtrusion(), width: boxWidth, height: boxHeight, sides: boxIsDoubleSided ? 2 : 1, frameDepth: boxDoubleSided_RequiresReinforcement ? parseFloat(boxDoubleSided_ReinforcementMaterial) : 0});
 
                 //--------------2PAC---------------//
@@ -952,10 +952,9 @@ class LightboxMenu extends LHSMenuWindow {
 
                 //--------------POWDERCOATING---------------//
                 if(sprayType == "Powdercoat") {
-                    //width = once round the box, height = all the coated faces side by side
-                    await q_AddPart_DimensionWH(productIndex, partIndex, true, "Outsource - (sqm) - Powdercoating (ACE) Coat Only", 1, coating.perimeter, coating.girth, "[PAINTING] Powdercoat, coat only",
-                        roundNumber(coating.sqm, 3) + " m2 per box, outside faces x " + coating.perimeter + "mm round the box\n" +
-                        coating.areas.map(({name, side, front, count, sqm}) => name + ": " + side + (front ? " + " + front : "") + "mm" + (count > 1 ? " x " + count + " sides" : "") + " = " + roundNumber(sqm, 3) + " m2").join("\n"),
+                    await q_AddPart_DimensionWH(productIndex, partIndex, true, "Outsource - (sqm) - Powdercoating (ACE) Coat Only", 1, coating.charged.width, coating.charged.height, "[PAINTING] Powdercoat, coat only",
+                        coating.charged.isWholeBox ? roundNumber(coating.charged.sqm, 3) + " m2 per box: " + boxWidth + " x " + boxHeight + "mm, one face only (the room the box takes in the powdercoater's booth)" :
+                        roundNumber(coating.charged.sqm, 3) + " m2 per box, capping only, outside faces x " + coating.perimeter + "mm round the box\n" + coating.areas.map(({name, side, front, count, sqm}) => name + ": " + side + (front ? " + " + front : "") + "mm" + (count > 1 ? " x " + count + " sides" : "") + " = " + roundNumber(sqm, 3) + " m2").join("\n"),
                         false);
                     partIndex++;
                 }
