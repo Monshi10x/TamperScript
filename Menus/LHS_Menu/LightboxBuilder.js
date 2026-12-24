@@ -452,10 +452,11 @@ class LightboxMenu extends LHSMenuWindow {
                 "Pieces " + (split.isAlongWidth ? "left to right: " : "bottom to top: ") + split.sizes.join(" + ") + "mm\n";
         }
 
-        /** what's powdercoated on one box, or null when it isn't. frameDepth = 0 without a reinforcing frame */
+        /** what's powdercoated or painted on one box, or null when it's neither. litresPerSqm = 2pac only. frameDepth = 0 without a reinforcing frame */
         function getCoating(width, height, sides, frameDepth, extrusion) {
-            if(!fieldMakeInhouse[1].checked || fieldSprayType[1].value !== "Powdercoat") return null;
-            return Powdercoat.lightbox({extrusion, width, height, sides, frameDepth});
+            const type = fieldSprayType[1].value;
+            if(!fieldMakeInhouse[1].checked || type === "No Painting") return null;
+            return {...Powdercoat.lightbox({extrusion, width, height, sides, frameDepth}), litresPerSqm: type === "2pac" ? spraying_2pac_LitrePerM2 : null};
         }
 
         /** depths 0 and 2 are the acrylic extrusion, 1 the flexface one, 3 (double-sided flexface) a banner on the acrylic extrusion */

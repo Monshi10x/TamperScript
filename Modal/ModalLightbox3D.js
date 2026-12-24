@@ -600,7 +600,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             const lines = [["Extrusion", this.#build.name + (spec.sides === 2 ? " x 2 sides" : "")], ["Overall depth", f(this.#totalDepth) + " mm"]];
             lines.push(["Capping", (spec.extrusion === "banner" ? "70x40x1.6 angle, 70 on the front, " : "") + "4 mitred pieces" + perSide]);
             if(spec.finishText) lines.push(["Finish", spec.finishText]);
-            if(spec.coating) lines.push(["Powdercoat", roundNumber(spec.coating.sqm, 2) + " m\u00b2, coat only: " + spec.coating.areas.map(({name, side, front, count}) => name.toLowerCase() + " " + (front ? side + " + " + front : f(side)) + " mm" + (count > 1 ? " x " + count + " sides" : "")).join(", ")]);
+            if(spec.coating) lines.push([spec.coating.litresPerSqm ? "2pac" : "Powdercoat", roundNumber(spec.coating.sqm, 2) + " m\u00b2, " + (spec.coating.litresPerSqm ? roundNumber(spec.coating.sqm * spec.coating.litresPerSqm, 2) + " L: " : "coat only: ") + spec.coating.areas.map(({name, side, front, count}) => name.toLowerCase() + " " + (front ? side + " + " + front : f(side)) + " mm" + (count > 1 ? " x " + count + " sides" : "")).join(", ")]);
             if(build.screwDepth) {
                   const across = this.#screwCentres(spec.width), down = this.#screwCentres(spec.height), gap = (centres) => centres.length > 1 ? f(centres[1] - centres[0]) : "-";
                   lines.push(["Capping screws", 2 * (across.length + down.length) + perSide + ", " + gap(across) + " mm apart across, " + gap(down) + " mm down"]);
@@ -887,7 +887,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                   {title: "Exploded view", note: "Every part pulled apart in the order it goes together." + (sides === 2 ? " Both sides are the same." : "") + (split ? " The face and capping run across the joins, so they aren't split." : ""), view: {...view, explode: 100, separate: split ? 100 : 0, faceOpacity: 0.3}, look: [1.2, 0.4, 0.8]},
                   {title: "Corner profile", note: "The box cut through near its right-hand end. Orange is where it's cut." + (isLit ? " The LED panel sits " + (sides === 2 ? "in from the front, between the inner walls." : "in the lip at the back.") : ""), view: {...view, cut: 35, peel: false, measures: false}, corner: true},
                   ...(split ? [{title: "In pieces", note: "How the pieces go together on site. Each join has two blocks in every extrusion that meets there.", view: {...view, separate: 100, hidden: noFace}, look: [0.6, 0.3, 1]}] : []),
-                  ...(this.#spec.coating ? [{title: "Powdercoating", isCoating: true, note: "", view: {...view, explode: 40, coating: true, measures: false, hidden: Object.keys(this.#checks).filter(part => !["box", "capping", "frame"].includes(part))}, look: [0.75, 0.45, 0.9], width: 2200, height: 1500}] : [])
+                  ...(this.#spec.coating ? [{title: this.#spec.coating.litresPerSqm ? "2pac painting" : "Powdercoating", isCoating: true, note: "", view: {...view, explode: 40, coating: true, measures: false, hidden: Object.keys(this.#checks).filter(part => !["box", "capping", "frame"].includes(part))}, look: [0.75, 0.45, 0.9], width: 2200, height: 1500}] : [])
             ];
       }
 
@@ -1053,7 +1053,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             const pitchOf = (list, whole) => list.length > 1 ? Math.min(...list.slice(1).map((at, i) => at - list[i])) : whole;
             const summary = [
                   ["Size", size + " mm"], ["Quantity", spec.boxQty ? String(spec.boxQty) : "1"], ["Sides", sides === 2 ? "Double-sided" : "Single-sided"],
-                  ...(hasBox ? [["Extrusion", build.name]] : []), ...(spec.finishText ? [["Finish", spec.finishText]] : []), ...(spec.coating ? [["Powdercoat", roundNumber(spec.coating.sqm, 2) + " m\u00b2 a box, coat only"]] : []),
+                  ...(hasBox ? [["Extrusion", build.name]] : []), ...(spec.finishText ? [["Finish", spec.finishText]] : []), ...(spec.coating ? [spec.coating.litresPerSqm ? ["2pac", roundNumber(spec.coating.sqm, 2) + " m\u00b2 a box, " + roundNumber(spec.coating.sqm * spec.coating.litresPerSqm, 2) + " L"] : ["Powdercoat", roundNumber(spec.coating.sqm, 2) + " m\u00b2 a box, coat only"]] : []),
                   ...(split ? [["Pieces", split.sizes.map(value => f(value)).join(" + ") + (split.isAlongWidth ? ", left to right" : ", bottom to top")]] : []),
                   ...(count ? [["LEDs", count + (sides === 2 ? " (" + count / 2 + " a side)" : "") + (spec.ledName ? ", " + spec.ledName.replace("LED Module - ", "") : "")]] : []), ...(count && spec.ledCode ? [["LED code", spec.ledCode]] : []),
                   ...(plan?.transformers.length ? [["Transformers", plan.transformers.length + " x " + wiring.transformerName]] : [])
