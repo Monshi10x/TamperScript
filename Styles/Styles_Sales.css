@@ -1215,7 +1215,10 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-lightboxmenu .lb-preview { flex: 1.08 1 min(420px, 100%); position: sticky; top: 0; }
 .ts-lightboxmenu .lb-preview .ld-resultcanvas { flex: none; height: 340px; }
 .ts-lightboxmenu .lb-card, .ts-lightboxmenu .lb-submenu { background: var(--ld-card) !important; border: 1px solid var(--ld-edge); border-radius: 12px; box-shadow: var(--ld-cardshadow) !important; min-width: 0; }
-.ts-lightboxmenu .lb-card { padding: 0 14px 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 11px 8px; align-items: end; }
+.ts-lightboxmenu .lb-card { padding: 0 14px 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(30%, 110px)), 1fr)); gap: 11px 8px; align-items: end; }
+.ts-lightboxmenu .lb-form > div:empty { display: none; }
+.ts-lightboxmenu .lb-card > .lb-first { order: -1; }
+.ts-lightboxmenu .lb-card > .mc-head { order: -2; }
 .ts-lightboxmenu .lb-card > .mc-head { grid-column: 1 / -1; }
 .ts-lightboxmenu .lb-card > div:empty { display: none !important; }
 .ts-lightboxmenu .lb-card > .lb-rowstart { grid-column-start: 1; }

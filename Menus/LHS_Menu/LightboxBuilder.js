@@ -16,6 +16,9 @@ class LightboxMenu extends LHSMenuWindow {
     ["Yellow", "#f5e642"],
     ["Custom Colour", "linear-gradient(90deg, rgba(255,0,0,1) 0%, rgba(255,248,0,1) 18%, rgba(0,255,29,1) 35%, rgba(0,231,240,1) 52%, rgba(0,13,245,1) 69%, rgba(248,0,242,1) 85%, rgba(255,0,0,1) 100%)"]];
 
+    /** SA-LED's SA2398 */
+    static #DEFAULT_LED = {code: "SA2398", watt: "1.08", colour: "6500K", voltage: "24"};
+
     /** typed-in colours that can be drawn: the Colorbond range, roughly as on screen */
     static #COLORBOND = {
         "surfmist": "#e4e2d5", "classic cream": "#e9dcb8", "paperbark": "#cabfa4", "evening haze": "#c5c2aa", "shale grey": "#bdbfba", "dune": "#b1ada3",
@@ -54,6 +57,7 @@ class LightboxMenu extends LHSMenuWindow {
     }
 
     onStateRestored(payload = {}, assets = {}) {
+        this._restoreOldFields?.(payload.uiState ?? []);
         if(payload.lightboxState && this._lightboxFields) {
             if(Number.isInteger(payload.lightboxState.boxDepthSelectedIndex)) {
                 this._lightboxFields.boxDepth[1].selectedIndex = payload.lightboxState.boxDepthSelectedIndex;
@@ -126,15 +130,19 @@ class LightboxMenu extends LHSMenuWindow {
         var ACMReductionAmount_IfReinforced = 45 * 2;
 
         let totalQuantity = new TotalQuantity(lightboxContentContainer, null, lightboxUpdate);
-        styleAsCard(totalQuantity.container, "Quantity", "quantity");
 
         var c1 = document.createElement('div');
-        styleAsCard(c1, "Manufacture", "manufacture");
+        styleAsCard(c1, "Quantity and manufacture", "manufacture");
         var fieldMakeInhouse = createCheckbox_Infield("Make Inhouse", true, "width:96%", lightboxUpdate, c1);
 
         var fieldMakeInhouse_OutsourceOption_Cost = createInput_Infield('Supplier Cost', null, "display:none;margin-right:500px;margin-left:50px;", lightboxUpdate, c1);
 
         var fieldMakeInhouse_OutsourceOption_Markup = createInput_Infield('Supplier Markup', null, "display:none;margin-right:500px;margin-left:50px;", lightboxUpdate, c1);
+        //shown first (by CSS), but last in the card: the other fields restore by their place. Its old, now empty, container stays for the same reason
+        const oldQtyPath = "div:nth-of-type(1) > div:nth-of-type(1) > input:nth-of-type(1)";
+        totalQuantity.l_qty[0].classList.add("lb-first");
+        c1.appendChild(totalQuantity.l_qty[0]);
+        totalQuantity.container.removeAttribute("style");
         lightboxContentContainer.appendChild(c1);
 
         var c2 = document.createElement('div');
@@ -153,7 +161,8 @@ class LightboxMenu extends LHSMenuWindow {
             createDropdownOption("300 (DS Flexface)", "300")])], lightboxUpdate, c2);
 
         var fieldIsDoubleSided = createCheckbox_Infield("Double-sided", null, "margin-right:500px;border:2px solid #ccc;background-color:#ededed;width:47%", lightboxUpdate, c2);
-        fieldIsDoubleSided.disabled = true;
+        //the box depth says it. Kept, out of sight, because the fields after it restore by their place
+        fieldIsDoubleSided[0].style.display = "none";
 
         var fieldIsDoubleSidedReinforcementRequired = createCheckbox_Infield('Requires Central Reinforcing Frame', null, "display:none;margin-left:50px;margin-right:500px;width:47%",
             function() {
@@ -175,10 +184,11 @@ class LightboxMenu extends LHSMenuWindow {
         var fieldIsDoubleSidedReinforcementMaterial = createDropdown_Infield("Aluminium RHS Material", 12, "display:none;margin-left:50px;margin-right:1000px;width:47%", moOptions, lightboxUpdate, c2);
 
         //after the older fields, so saved menu states still find those
-        const fieldIsSplit = createCheckbox_Infield("Split into pieces", null, "margin-right:500px;width:47%", lightboxUpdate, c2);
+        const fieldIsSplit = createCheckbox_Infield("Split into pieces", true, "margin-right:500px;width:47%", lightboxUpdate, c2);
         fieldIsSplit[0].classList.add("lb-rowstart");
         const fieldSplitDirection = createDropdown_Infield("Split Along", 0, "display:none;width:47%",
             [createDropdownOption("Longer side", "Longer side"), createDropdownOption("Width", "Width"), createDropdownOption("Height", "Height")], lightboxUpdate, c2);
+        //boxes up to LightboxSplit.ALLOWANCE over it stay whole
         const fieldMaxPiece = createInput_Infield("Max Piece Length", 2400, "display:none;width:47%", lightboxUpdate, c2, true, 100, {postfix: "mm"});
         const fieldPieceSizes = createInput_Infield("Piece Sizes (edit to suit)", null, "display:none;width:96%", lightboxUpdate, c2, false, null);
         fieldPieceSizes[0].classList.add("lb-wide");
@@ -220,6 +230,8 @@ class LightboxMenu extends LHSMenuWindow {
                 lightboxUpdate();
             }, c3
         );
+
+        fieldFaceType[0].classList.add("lb-wide");
 
         var fieldFaceType_FaceVinylRequired = createCheckbox_Infield('Face Requires Vinyl', null, "display:none;margin-left:50px;margin-right:500px;width:47%", lightboxUpdate, c3);
 
@@ -284,15 +296,43 @@ class LightboxMenu extends LHSMenuWindow {
 
         var fieldAmpAllowance = createInput_Infield('Amperage Allowance', 0, "width:47%", lightboxUpdate, c4, true, 1, {postfix: "A"});
 
-        var fieldVoltage = createDropdown_Infield("Voltage", 0, "width:47%",
+        var fieldVoltage = createDropdown_Infield("Voltage", 1, "width:47%",
             [createDropdownOption("12", "12"),
             createDropdownOption("24", "24")], lightboxUpdate, c4);
 
         var fieldDimmable = createCheckbox_Infield('Dimmable', null, "width:47%", lightboxUpdate, c4);
 
         //last in the card: the fields before it restore by their place
-        const fieldLEDCode = createInput_Infield("LED Code (for the drawings)", null, "width:96%", lightboxUpdate, c4, false, null);
+        const fieldLEDCode = createInput_Infield("LED Code (for the drawings)", LightboxMenu.#DEFAULT_LED.code, "width:96%", lightboxUpdate, c4, false, null);
         fieldLEDCode[1].maxLength = 40;
+        fieldLEDCode[0].classList.add("lb-wide");
+        let suggestedLEDCode = LightboxMenu.#DEFAULT_LED.code;
+        MenuCard.setCollapsed(c4, true);
+
+        /** the default LED's code goes with its brightness, colour and voltage. One typed in is left alone */
+        function updateLEDCode() {
+            const {code, watt, colour, voltage} = LightboxMenu.#DEFAULT_LED;
+            const suggested = fieldLEDWatt[1].value === watt && fieldLEDColour[1].value === colour && fieldVoltage[1].value === voltage ? code : "";
+            if(suggested === suggestedLEDCode) return;
+            if(fieldLEDCode[1].value.trim() === suggestedLEDCode) fieldLEDCode[1].value = suggested;
+            suggestedLEDCode = suggested;
+        }
+
+        /** Corebridge's part for the chosen LED: the right voltage if it has one, or else the same brightness and colour. part is undefined if there's neither */
+        function findLEDPart() {
+            const name = "LED Module - " + fieldLEDColour[1].value + " " + fieldLEDWatt[1].value + "W", voltage = fieldVoltage[1].value + "V";
+            const parts = predefinedParts_Name_Id.filter(({key}) => key.startsWith(name)), own = parts.find(({key}) => key.split(" ").includes(voltage));
+            return {name, voltage, part: (own ?? parts[0])?.key, isStandIn: !own};
+        }
+
+        this._restoreOldFields = (uiState) => {
+            const pathOf = (element) => MenuStateSerializer.getElementPath(element, this.container);
+            //menus saved before v10.775 had the quantity in its own card
+            const oldQty = uiState.find(({domPath}) => domPath === pathOf(lightboxContentContainer) + " > " + oldQtyPath);
+            if(oldQty) $(totalQuantity.l_qty[1]).val(oldQty.value).change();
+            //and before v10.770 every box was in one piece
+            if(!uiState.some(({domPath}) => domPath === pathOf(fieldIsSplit[1]))) setCheckboxChecked(false, fieldIsSplit[1]);
+        };
 
         lightboxContentContainer.appendChild(c4);
 
@@ -394,8 +434,9 @@ class LightboxMenu extends LHSMenuWindow {
             }
             if(sizes.length > 1) split = new LightboxSplit({isAlongWidth, sizes});
             const longest = Math.max(...sizes);
-            splitNote.textContent = (split ? sizes.length + " pieces, " + (isAlongWidth ? "left to right" : "bottom to top") + ", " + split.joins.length + (split.joins.length === 1 ? " join" : " joins") : "Fits in one piece")
-                + (longest > most ? ". The longest is over " + most + " mm" : "");
+            const isOver = longest > most * LightboxSplit.ALLOWANCE + 0.5;
+            splitNote.textContent = (split ? sizes.length + " pieces, " + (isAlongWidth ? "left to right" : "bottom to top") + ", " + split.joins.length + (split.joins.length === 1 ? " join" : " joins") : longest > most && !isOver ? "One piece: close enough to " + most + " mm" : "One piece")
+                + (isOver ? ". The longest is over " + most + " mm" : "");
         }
 
         function plural(count, word) {return count + " " + word + (count === 1 ? "" : "s");}
@@ -411,9 +452,25 @@ class LightboxMenu extends LHSMenuWindow {
                 "Pieces " + (split.isAlongWidth ? "left to right: " : "bottom to top: ") + split.sizes.join(" + ") + "mm\n";
         }
 
+        /** what's powdercoated on one box, or null when it isn't. frameDepth = 0 without a reinforcing frame */
+        function getCoating(width, height, sides, frameDepth, extrusion) {
+            if(!fieldMakeInhouse[1].checked || fieldSprayType[1].value !== "Powdercoat") return null;
+            return Powdercoat.lightbox({extrusion, width, height, sides, frameDepth});
+        }
+
+        /** depths 0 and 2 are the acrylic extrusion, 1 the flexface one, 3 (double-sided flexface) a banner on the acrylic extrusion */
+        function getExtrusion() {return ["acrylic", "flexface", "acrylic", "banner"][fieldBoxDepth[1].selectedIndex];}
+
         //one at a time: part numbers would clash if two ran together
         async function runCreate(options = {}) {
             if(thisClass._isCreating || !sizeIsEntered()) return;
+            //checked before Corebridge is touched, so half a product isn't left behind
+            const isLit = fieldIsIlluminated[1].checked && fieldMakeInhouse[1].checked, led = findLEDPart();
+            if(isLit && !(led.part && chooseTransformer()?.name)) {
+                Toast.warn(led.part ? "No transformer matches this voltage / dimming." : "Corebridge has no part starting with '" + led.name + "'. Choose another LED brightness or colour.", 8000, {position: "top-right"});
+                return;
+            }
+            if(isLit && led.isStandIn) Toast.warn("Corebridge has no " + led.voltage + " '" + led.name + "' part, so the LEDs are priced as '" + led.part + "'.", 10000, {position: "top-right"});
             thisClass._isCreating = true;
             thisClass.footer.classList.add("ld-busy");
             try {
@@ -446,10 +503,10 @@ class LightboxMenu extends LHSMenuWindow {
             const countAt = (spacing) => Math.ceil(Math.abs(size / spacing - 1));
             const [, frameWidth, frameWall] = fieldIsDoubleSidedReinforcementMaterial[1].value.split("x").map(parseFloat);
             const hasFrame = frameDepth > 0;
-            //depths 0 and 2 are the acrylic extrusion, 1 the flexface one, 3 (double-sided flexface) a banner on the acrylic extrusion
-            const extrusion = fieldBoxDepth[1].selectedIndex % 2 === 0 ? "acrylic" : sides === 2 ? "banner" : "flexface";
+            const extrusion = getExtrusion();
             return {
                 extrusion,
+                coating: getCoating(width, height, sides, frameDepth, extrusion),
                 gussets: extrusion === "banner" ? getGussets(width, height) : null,
                 faceThickness: extrusion === "banner" ? 0.6 : fieldFaceType[1].value.startsWith("ACM") ? 3 : 4.5, isFaceACM: fieldFaceType[1].value.startsWith("ACM"),
                 isLit: fieldIsIlluminated[1].checked, rows: Math.max(0, zeroIfNaN(numberRows)), columns: Math.max(0, zeroIfNaN(numberColumns)),
@@ -500,7 +557,7 @@ class LightboxMenu extends LHSMenuWindow {
             //the lips of the two sides cover the edges of the frame, so the finished box is that much shallower
             const frameCover = frameDepth > 0 ? ModalLightbox3D.frameCover(construction.extrusion) : 0;
 
-            boxPreview.setBox(isValid ? {width, height, depth, sides, light, frameDepth, frameCover, bodyColour, bodyFinish: fieldSprayFinish[1].value, finishText, faceLabel, hasFace, wiring, boxQty: totalQuantity.qty, ledName: "LED Module - " + fieldLEDColour[1].value + " " + fieldLEDWatt[1].value + "W", ledCode: fieldLEDCode[1].value.trim(), ...construction} : null);
+            boxPreview.setBox(isValid ? {width, height, depth, sides, light, frameDepth, frameCover, bodyColour, bodyFinish: fieldSprayFinish[1].value, finishText, faceLabel, hasFace, wiring, boxQty: totalQuantity.qty, ledName: "LED Module - " + fieldLEDColour[1].value + " " + fieldLEDWatt[1].value + "W " + fieldVoltage[1].value + "V", ledCode: fieldLEDCode[1].value.trim(), ...construction} : null);
 
             setOutput("size", isValid ? width + " x " + height + " x " + (depth * sides + frameDepth - frameCover) + " mm" : "—");
             setOutput("pieces", split ? split.sizes.join(" + ") + " mm" : "");
@@ -576,6 +633,7 @@ class LightboxMenu extends LHSMenuWindow {
             else if(split) numberRows = splitLeds.centres.length;
             totalLEDs = numberRows * numberColumns * (fieldIsDoubleSided[1].checked ? 2 : 1);
             totalAmp = ((totalLEDs * (parseFloat(fieldLEDWatt[1].value.replace(/[^0-9\.]+/g, "")) / (fieldLoading[1].value / 100))) / fieldVoltage[1].value);
+            updateLEDCode();
             const transformer = chooseTransformer();
 
             var allFields = [fieldLEDWatt[0], fieldLoading[0], fieldVoltage[0], fieldLEDColour[0], fieldAmpAllowance[0], fieldDimmable[0]];
@@ -642,7 +700,6 @@ class LightboxMenu extends LHSMenuWindow {
             var sprayColour = fieldSprayColour[1].value;
             var sprayType = fieldSprayType[1].value;
             var ledColour = fieldLEDColour[1].value;
-            var ledWatt = fieldLEDWatt[1].value;
 
             //----------MAKE INHOUSE-----------//
             var IH_OS;
@@ -892,9 +949,12 @@ class LightboxMenu extends LHSMenuWindow {
 
                 //--------------POWDERCOATING---------------//
                 if(sprayType == "Powdercoat") {
-                    var boxOuterArea_m2 = (boxWidth * boxDepth * 2 + boxHeight * boxDepth * 2) / 1000000;
-                    var powdercoatCost = getPowdercoatCost(boxOuterArea_m2, boxIsDoubleSided);
-                    await q_AddPart_CostMarkup(productIndex, partIndex, true, false, 1, powdercoatCost, 1.6, "[PAINTING] Powdercoat");
+                    const coating = getCoating(boxWidth, boxHeight, boxIsDoubleSided ? 2 : 1, boxDoubleSided_RequiresReinforcement ? parseFloat(boxDoubleSided_ReinforcementMaterial) : 0, getExtrusion());
+                    //width = once round the box, height = all the coated faces side by side
+                    await q_AddPart_DimensionWH(productIndex, partIndex, true, "Outsource - (sqm) - Powdercoating (ACE) Coat Only", 1, coating.perimeter, coating.girth, "[PAINTING] Powdercoat, coat only",
+                        roundNumber(coating.sqm, 3) + " m2 per box, outside faces x " + coating.perimeter + "mm round the box\n" +
+                        coating.areas.map(({name, side, front, count, sqm}) => name + ": " + side + (front ? " + " + front : "") + "mm" + (count > 1 ? " x " + count + " sides" : "") + " = " + roundNumber(sqm, 3) + " m2").join("\n"),
+                        false);
                     partIndex++;
                 }
 
@@ -909,12 +969,11 @@ class LightboxMenu extends LHSMenuWindow {
                     }
 
                     //LED
-                    var knownStartingName = "LED Module - " + ledColour + " " + ledWatt + "W";
-                    var fullName = $.grep(predefinedParts_Name_Id, function(obj) {return obj.key.startsWith(knownStartingName);})[0].key;
-                    await AddPart(fullName, productIndex);
+                    const led = findLEDPart(), ledCode = fieldLEDCode[1].value.trim();
+                    await AddPart(led.part, productIndex);
                     partIndex++;
                     await setPartQty(productIndex, partIndex, totalLEDs);
-                    await setPartDescription(productIndex, partIndex, '[LED] ' + knownStartingName);
+                    await setPartDescription(productIndex, partIndex, '[LED] ' + led.name + " " + led.voltage + (ledCode ? " (" + ledCode + ")" : ""));
                     await savePart(productIndex, partIndex);
 
                     //TRANSFORMER
@@ -990,14 +1049,5 @@ class LightboxMenu extends LHSMenuWindow {
 
     tickUpdate() {
 
-    }
-}
-
-function getPowdercoatCost(sqm, isDoubleSided) {
-    if(!isDoubleSided) {
-        return ((35 * sqm) + 25).toFixed(2);
-    } else {
-        //TODO: find exact from ACE
-        return (2 * ((35 * sqm) + 25)).toFixed(2);
     }
 }

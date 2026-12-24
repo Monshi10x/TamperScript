@@ -11,6 +11,8 @@ class LightboxSplit {
       /** through each half of a block, so four a block once the pieces are together */
       static SCREWS_PER_HALF = 2;
       static LEAST_PIECE_MM = 200;
+      /** a piece can be this much longer than the longest one asked for before it's split again: 2600 stays whole at 2400 */
+      static ALLOWANCE = 1.1;
 
       /** true = pieces side by side; false = one above the other */
       isAlongWidth;
@@ -29,9 +31,9 @@ class LightboxSplit {
             this.joins = this.pieces.slice(1).map(({from}) => from);
       }
 
-      /** the fewest equal pieces no longer than most, in whole mm. @returns {number[]} */
+      /** the fewest equal pieces no longer than most, or only a little longer (ALLOWANCE), in whole mm. @returns {number[]} */
       static suggest(length, most) {
-            const count = most > 0 ? Math.ceil(length / most) : 1, stop = (i) => i === count ? length : Math.round(length * i / count);
+            const count = most > 0 ? Math.ceil(length / (most * LightboxSplit.ALLOWANCE) - 1e-9) : 1, stop = (i) => i === count ? length : Math.round(length * i / count);
             return Array.from({length: count}, (_, i) => roundNumber(stop(i + 1) - stop(i), 2));
       }
 

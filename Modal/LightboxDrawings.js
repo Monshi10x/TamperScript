@@ -50,7 +50,8 @@ class LightboxDrawings {
             if(data.cuts.length) this.#cutListPage();
             this.#partsPage();
             if(data.weld.length) data.weld.forEach(piece => this.#weldPage(piece));
-            others.forEach(image => this.#imagePage(image));
+            others.filter(({isCoating}) => !isCoating).forEach(image => this.#imagePage(image));
+            if(data.coating) this.#coatingPage(others.find(({isCoating}) => isCoating));
             this.#panelPages();
             if(data.face) this.#facePages();
             if(data.plan) this.#wiringPages();
@@ -111,6 +112,47 @@ class LightboxDrawings {
             this.#addPage(image.title);
             this.#image(image, {x: margin, y: 28, w: width - 2 * margin, h: 246});
             this.#text(image.note, margin, 281, {size: 9, colour: "#555555"});
+      }
+
+      /** which faces are powdercoated, and how the area and its cost are worked out */
+      #coatingPage(image) {
+            const {coating: {areas, colours, rate, perimeter, sqm, cost, girth, boxQty, finishText, section}, boxes} = this.#data, {margin, width} = LightboxDrawings.#PAGE, f = (value) => this.#f(value, 3), money = (value) => "$" + value.toFixed(2);
+            this.#addPage("Powdercoating", boxes);
+            this.#image(image, {x: margin, y: 28, w: 250, h: 150});
+            this.#text("Coloured = coated and charged. Grey = not charged. Pulled apart so every part shows.", margin, 183, {size: 9, colour: "#555555"});
+
+            //the wall cut through, its coated faces in the same colours
+            const scale = 0.62, left = 312, top = 62, x = (u) => left + u * scale, y = (d) => top + (section.depth - d) * scale;
+            this.#text("One wall, cut through", 276, 34, {size: 11, bold: true});
+            this.#text("Seen from the end of the box: front at the top, outside on the left", 276, 38.4, {size: 7.5, colour: "#555555"});
+            [[section.box, "#b9c0c9"], [section.capping, "#dfe3e8"]].forEach(([outlines, fill]) => outlines.forEach((outline, i) => this.#polygon(outline.map(([u, d]) => [x(u), y(d)]), {fill: i ? "#ffffff" : fill, colour: "#222222", width: 0.15})));
+            areas.filter(({part}) => part !== "frame").forEach(({part, side, front}) => {
+                  const isCapping = part === "capping", away = isCapping ? 1.2 : 3.4, look = {colour: colours[part], width: 1.4}, from = section.depth - side, at = x(isCapping ? 0 : section.inset) - away;
+                  this.#line([at, y(section.depth) - (front ? away : 0)], [at, y(from)], look);
+                  this.#dimension([at - (isCapping ? 8 : 17), y(section.depth)], [at - (isCapping ? 8 : 17), y(from)], String(side));
+                  if(!front) return;
+                  this.#line([at, y(section.depth) - away], [x(front), y(section.depth) - away], look);
+                  this.#dimension([x(0), y(section.depth) - 8], [x(front), y(section.depth) - 8], String(front));
+            });
+            areas.forEach(({part, name, side}, i) => {
+                  this.#rectangle(345, 118 + i * 7, 5, 3.6, {fill: colours[part]});
+                  this.#text(name + (part === "frame" ? ", " + side + " deep" : ""), 352, 121 + i * 7, {size: 9});
+            });
+
+            this.#y = 191;
+            this.#heading("Area and cost");
+            const round = f(perimeter / 1000) + " m";
+            this.#table([{title: "Part", width: 56}, {title: "Coated width", width: 92}, {title: "Sides", width: 20, align: "right"}, {title: "Round the box", width: 40, align: "right"}, {title: "Area", width: 34, align: "right"}, {title: "Rate, coat only", width: 40, align: "right"}, {title: "Cost", width: 34, align: "right"}],
+                  [...areas.map(({name, side, front, count, sqm: area, cost: price}) => [name, front ? side + " side + " + front + " front = " + (side + front) + " mm" : side + " mm deep", String(count), round, f(area) + " m\u00b2", money(rate) + " / m\u00b2", money(price)]),
+                        ["Total for one box", this.#f(girth) + " mm in all", "", round, f(sqm) + " m\u00b2", money(rate) + " / m\u00b2", money(cost)],
+                        ...(boxQty > 1 ? [["Total for " + boxQty + " boxes", "", "", "", f(sqm * boxQty) + " m\u00b2", money(rate) + " / m\u00b2", money(cost * boxQty)]] : [])], "Powdercoating");
+            this.#y += 6;
+            [
+                  "Area = coated width x sides x round the box. Round the box = 2 x (width + height) = " + this.#f(perimeter) + " mm; nothing is taken off for the mitres.",
+                  "Cost = area x " + money(rate) + " a square metre, coat only: before markup and GST, with no set-up fee. The quote's own price comes from the Corebridge part \"Outsource - (sqm) - Powdercoating (ACE) Coat Only\".",
+                  ...(areas.some(({part}) => part === "box") ? [] : ["Only the capping is coated: it covers the box's walls."]),
+                  ...(finishText ? ["Finish: " + finishText] : [])
+            ].forEach(text => {this.#y += this.#text(text, margin, this.#y, {size: 9.5, width: width - 2 * margin}) + 1.6;});
       }
 
       #image({url, width, height}, {x, y, w, h}) {

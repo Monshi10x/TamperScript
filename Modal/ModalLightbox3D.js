@@ -32,6 +32,9 @@ class ModalLightbox3D extends ModalJoinHelper {
             flexface: {name: "Flexface 150", box: "flexBox", capping: "flexCover", seam: {side: 0, front: 7}, inner: 40, joiners: {size: 12, wall: 1.6, inset: 32, depths: [40.25, 56.5]}, rivet: [33, 33], sailtrack: "flexSailtrack", depth: 150, lip: 4.5, frameOverlap: 4.5, wall: 4, faceAt: 146.6, support: {depth: 6.75, inset: 12.5}}
       };
 
+      /** the powdercoating page's colour for each coated part */
+      static #COATED = {box: "#2f6fd0", capping: "#e8821e", frame: "#2f9e5b"};
+
       /** how much of a reinforcing frame's depth the two sides' lips cover, mm: overall depth = both sides + frame - this */
       static frameCover(extrusion) {return 2 * (ModalLightbox3D.#BUILDS[extrusion]?.frameOverlap ?? 0);}
 
@@ -597,6 +600,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             const lines = [["Extrusion", this.#build.name + (spec.sides === 2 ? " x 2 sides" : "")], ["Overall depth", f(this.#totalDepth) + " mm"]];
             lines.push(["Capping", (spec.extrusion === "banner" ? "70x40x1.6 angle, 70 on the front, " : "") + "4 mitred pieces" + perSide]);
             if(spec.finishText) lines.push(["Finish", spec.finishText]);
+            if(spec.coating) lines.push(["Powdercoat", roundNumber(spec.coating.sqm, 2) + " m\u00b2, coat only: " + spec.coating.areas.map(({name, side, front, count}) => name.toLowerCase() + " " + (front ? side + " + " + front : f(side)) + " mm" + (count > 1 ? " x " + count + " sides" : "")).join(", ")]);
             if(build.screwDepth) {
                   const across = this.#screwCentres(spec.width), down = this.#screwCentres(spec.height), gap = (centres) => centres.length > 1 ? f(centres[1] - centres[0]) : "-";
                   lines.push(["Capping screws", 2 * (across.length + down.length) + perSide + ", " + gap(across) + " mm apart across, " + gap(down) + " mm down"]);
@@ -877,16 +881,17 @@ class ModalLightbox3D extends ModalJoinHelper {
 
       /** the 3D views in the PDF, the cover's first. hidden = parts left out; look = where from; corner = close up on the profile */
       #pictures() {
-            const {split, sides, isLit} = this.#spec, view = {explode: 0, cut: 0, separate: 0, peel: true, lit: true, faceOpacity: 0.5, measures: true, hidden: ["groups"]}, noFace = ["groups", "face"];
+            const {split, sides, isLit} = this.#spec, view = {explode: 0, cut: 0, separate: 0, peel: true, lit: true, faceOpacity: 0.5, measures: true, coating: false, hidden: ["groups"]}, noFace = ["groups", "face"];
             return [
                   {title: "Finished, face not shown", note: "The finished box with its face left off.", view: {...view, hidden: noFace}, look: [0.6, 0.3, 1], width: 2100, height: 1600},
                   {title: "Exploded view", note: "Every part pulled apart in the order it goes together." + (sides === 2 ? " Both sides are the same." : "") + (split ? " The face and capping run across the joins, so they aren't split." : ""), view: {...view, explode: 100, separate: split ? 100 : 0, faceOpacity: 0.3}, look: [1.2, 0.4, 0.8]},
                   {title: "Corner profile", note: "The box cut through near its right-hand end. Orange is where it's cut." + (isLit ? " The LED panel sits " + (sides === 2 ? "in from the front, between the inner walls." : "in the lip at the back.") : ""), view: {...view, cut: 35, peel: false, measures: false}, corner: true},
-                  ...(split ? [{title: "In pieces", note: "How the pieces go together on site. Each join has two blocks in every extrusion that meets there.", view: {...view, separate: 100, hidden: noFace}, look: [0.6, 0.3, 1]}] : [])
+                  ...(split ? [{title: "In pieces", note: "How the pieces go together on site. Each join has two blocks in every extrusion that meets there.", view: {...view, separate: 100, hidden: noFace}, look: [0.6, 0.3, 1]}] : []),
+                  ...(this.#spec.coating ? [{title: "Powdercoating", isCoating: true, note: "", view: {...view, explode: 40, coating: true, measures: false, hidden: Object.keys(this.#checks).filter(part => !["box", "capping", "frame"].includes(part))}, look: [0.75, 0.45, 0.9], width: 2200, height: 1500}] : [])
             ];
       }
 
-      async #takePicture({title, note, view, look, corner = false, width = 2600, height = 1600}) {
+      async #takePicture({title, note, view, look, corner = false, isCoating = false, width = 2600, height = 1600}) {
             const camera = this.#camera;
             Object.assign(this.#view, view, {hidden: new Set(view.hidden)});
             this.#renderer.setSize(width, height, false);
@@ -898,7 +903,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             await this.#renderer.compileAsync(this.#scene, camera);
             if(this.#closed) return null;
             this.#renderer.render(this.#scene, camera);
-            return {title, note, width, height, url: this.#canvas.toDataURL("image/jpeg", 0.9)};
+            return {title, note, isCoating, width, height, url: this.#canvas.toDataURL("image/jpeg", 0.9)};
       }
 
       /** [{length, count, ends}] of one member that goes along the width (or the height) of the box, cut at the joins. short = how much shorter than the box at each end */
@@ -987,6 +992,22 @@ class ModalLightbox3D extends ModalJoinHelper {
             return pieces;
       }
 
+      /** the powdercoating page: the areas and prices, and the wall cut through with its capping on, [in from the outside, depth from the back] */
+      #coatingData() {
+            const {coating, boxQty, finishText} = this.#spec, build = this.#build;
+            if(!coating) return null;
+            const flip = (name, inset) => this.#profile(name).map(outline => outline.map(([depth, inwards]) => [inwards + inset, depth]));
+            return {...coating, finishText, boxQty: boxQty > 1 ? boxQty : 1, colours: ModalLightbox3D.#COATED, section: {box: flip(build.box, this.#inset), capping: flip(build.capping, 0), inset: this.#inset, depth: build.depth}};
+      }
+
+      /** the picture for the powdercoating page: a coloured skin over each face that's charged */
+      #addCoat(group, part, {from = 0, at = 0, ...place}) {
+            const area = this.#spec.coating?.areas.find(item => item.part === part), skin = 2;
+            if(!area) return;
+            const to = from + area.side, outline = area.front ? [[from, at - skin], [to + skin, at - skin], [to + skin, area.front], [to, area.front], [to, at], [from, at]] : [[from, at - skin], [to, at - skin], [to, at], [from, at]];
+            this.#addSweep(group, [outline], {material: new this.#THREE.MeshStandardMaterial({color: ModalLightbox3D.#COATED[part], roughness: 0.7, side: this.#THREE.DoubleSide}), ...place});
+      }
+
       /** everything LightboxDrawings needs, in mm from the middle of the box */
       #workshopData(images) {
             const spec = this.#spec, build = this.#build, {sides, split, width, height, wiring, light, isLit, isPanelOnly} = spec, plan = this.#wiring;
@@ -1032,14 +1053,14 @@ class ModalLightbox3D extends ModalJoinHelper {
             const pitchOf = (list, whole) => list.length > 1 ? Math.min(...list.slice(1).map((at, i) => at - list[i])) : whole;
             const summary = [
                   ["Size", size + " mm"], ["Quantity", spec.boxQty ? String(spec.boxQty) : "1"], ["Sides", sides === 2 ? "Double-sided" : "Single-sided"],
-                  ...(hasBox ? [["Extrusion", build.name]] : []), ...(spec.finishText ? [["Finish", spec.finishText]] : []),
+                  ...(hasBox ? [["Extrusion", build.name]] : []), ...(spec.finishText ? [["Finish", spec.finishText]] : []), ...(spec.coating ? [["Powdercoat", roundNumber(spec.coating.sqm, 2) + " m\u00b2 a box, coat only"]] : []),
                   ...(split ? [["Pieces", split.sizes.map(value => f(value)).join(" + ") + (split.isAlongWidth ? ", left to right" : ", bottom to top")]] : []),
                   ...(count ? [["LEDs", count + (sides === 2 ? " (" + count / 2 + " a side)" : "") + (spec.ledName ? ", " + spec.ledName.replace("LED Module - ", "") : "")]] : []), ...(count && spec.ledCode ? [["LED code", spec.ledCode]] : []),
                   ...(plan?.transformers.length ? [["Transformers", plan.transformers.length + " x " + wiring.transformerName]] : [])
             ];
             const cuts = hasBox ? this.#cutList() : [], weld = hasBox ? this.#weldPieces() : [];
             return {
-                  size, boxes, date: new Date().toLocaleDateString("en-AU"), summary, cuts, sheets, parts, weld, panels, face, plan, ledCode: count ? spec.ledCode ?? "" : "",
+                  size, boxes, date: new Date().toLocaleDateString("en-AU"), summary, cuts, sheets, parts, weld, panels, face, plan, coating: this.#coatingData(), ledCode: count ? spec.ledCode ?? "" : "",
                   supports: sides === 1 && this.#hasSupports ? this.#supportMembers(this.#supportCentres).map(({vertical, at, from, to}) => ({vertical, at, from, to, size: ModalLightbox3D.#SUPPORT.size})) : [], columns, rows, led, rivet, bead: {...bead, mlEach: this.#siliconeMl / Math.max(1, count)},
                   pitch: {x: pitchOf(columns, width - 60), y: pitchOf(rows, height - 60)}, lightColour: light.stops[0], transformerColours: ModalLightbox3D.#TRANSFORMER_COLOURS, transformerName: wiring?.transformerName ?? "",
                   contents: [
@@ -1172,7 +1193,8 @@ class ModalLightbox3D extends ModalJoinHelper {
             //the extrusion is four mitred lengths, and so is everything fixed round it
             const split = this.#mitreSplit(apart);
             if(isShown("box")) {
-                  this.#addSweep(group, this.#profile(build.box), {material: this.#paint(), out: -this.#inset, split, isJoined: true});
+                  this.#addSweep(group, this.#profile(build.box), {material: this.#paint({isPainted: !isFlex}), out: -this.#inset, split, isJoined: true});
+                  if(this.#view.coating) this.#addCoat(group, "box", {out: -this.#inset, split, isJoined: true});
                   this.#addMitreLines(group, this.#profile(build.box), {colour: colours.body, out: -this.#inset, split});
                   this.#addJoinLines(group, {colour: colours.body, split});
             }
@@ -1185,6 +1207,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                   //the angle comes off forwards, the flexface cover plate snaps on from outside
                   const place = {z: isFlex ? 0 : apart * (isDouble ? 1.3 : 1), split: isFlex ? split + apart * 0.25 : split};
                   this.#addSweep(whole, this.#profile(build.capping), {material: this.#paint(), ...place});
+                  if(this.#view.coating) this.#addCoat(whole, "capping", {from: build.depth - (spec.coating?.areas.find(({part}) => part === "capping")?.side ?? 0), ...place});
                   this.#addSeams(whole, {colour: colours.body, ...place});
             }
             if(build.screwDepth && isShown("screws")) this.#addScrews(whole, {z: apart * (isDouble ? 1.3 : 1), out: split + apart * 0.1});
@@ -1699,6 +1722,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                   [[-half + wall, inset + wall], [half - wall, inset + wall], [half - wall, inset + width - wall], [-half + wall, inset + width - wall]]
             ];
             this.#addSweep(this.#model, profile, {colour, material, split, isJoined: true});
+            if(this.#view.coating) this.#addCoat(this.#model, "frame", {from: -half, at: inset, split, isJoined: true});
             this.#addMitreLines(this.#model, profile, {colour: this.#spec.bodyColour ?? colour, split});
             this.#frameTubes().forEach(member => this.#addTube(this.#model, {...member, z: -half, width, depth, wall, colour}));
       }
@@ -2003,10 +2027,11 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.#addLineSegments(group, points, colour);
       }
 
-      /** the box's powdercoat or paint, as shiny as its finish; bare aluminium when it isn't painted */
-      #paint() {
+      /** the box's powdercoat or paint, as shiny as its finish; bare aluminium when it isn't painted (the flexface extrusion, under its capping) */
+      #paint({isPainted = true} = {}) {
             const THREE = this.#THREE, {bodyColour, bodyFinish} = this.#spec, side = THREE.DoubleSide;
-            if(!bodyColour) return this.#reflective(new THREE.MeshStandardMaterial({color: "#c3c8ce", roughness: 0.24, metalness: 0.55, side}));
+            if(this.#view.coating) return new THREE.MeshStandardMaterial({color: "#c9ced4", roughness: 0.8, side});
+            if(!bodyColour || !isPainted) return this.#reflective(new THREE.MeshStandardMaterial({color: "#c3c8ce", roughness: 0.24, metalness: 0.55, side}));
             const roughness = {Gloss: 0.3, Satin: 0.4, Matte: 0.85}[bodyFinish] ?? 0.3;
             //satin is halfway: it reflects, softly
             const [clearcoat, clearcoatRoughness] = {Satin: [0.6, 0.18], Matte: [0, 0]}[bodyFinish] ?? [1, 0.05];
