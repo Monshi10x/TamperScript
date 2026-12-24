@@ -80,7 +80,7 @@ class LEDBoxPreview {
      *   face colour); frameDepth = a frame between the two sides, frameCover = how much of it the sides' lips cover; bodyColour = #rrggbb; hasFace: false draws the box open.
      *   For the 3D viewer only (see ModalLightbox3D): extrusion ("acrylic" / "flexface" / "plain"), isLit, rows, columns, faceThickness,
      *   supports and frameMembers ({count, vertical}), frameMaterial, frameWidth, frameWall, bodyFinish ("Gloss" / "Satin" / "Matte"), finishText,
-     *   split (a LightboxSplit, also drawn here) with columnCentres / columnPieces or rowCentres / rowPieces, wiring (transformerName, transformerAmp, transformerQty per box, cheapest, ampPerLed, ampAllowance: see LEDWiringPlan)
+     *   split (a LightboxSplit, also drawn here) with columnCentres / columnPieces or rowCentres / rowPieces, boxQty, ledName, isPanelOnly (only the LED panel is being made, so its PDF has no box parts), wiring (transformerName, transformerAmp, transformerQty per box, cheapest, ampPerLed, ampAllowance: see LEDWiringPlan)
      */
     setBox(box) {
         this.#box = box && {frameDepth: 0, frameCover: 0, bodyColour: null, faceLabel: "Illuminated face", hasFace: true, ...box};
@@ -613,7 +613,7 @@ class LEDMenu extends LHSMenuWindow {
             transformerName: result.transformerName, transformerAmp: result.transformerAmp, transformerQty: result.transformerQty, cheapest: result.cheapestTransformer,
             ampPerLed: result.totalLEDs > 0 ? result.totalAmp / result.totalLEDs : 0, ampAllowance: parseFloat(f.ampAllowance.value)
         };
-        this.#preview.setBox(boxIsValid ? {width: parseFloat(f.boxWidth.value), height: parseFloat(f.boxHeight.value), depth, sides, light, wiring, ...construction} : null);
+        this.#preview.setBox(boxIsValid ? {width: parseFloat(f.boxWidth.value), height: parseFloat(f.boxHeight.value), depth, sides, light, wiring, isPanelOnly: true, ledName: "LED Module - " + f.ledColour.value + " " + f.ledWatt.value + "W", ...construction} : null);
 
         const setOutput = (name, text) => {this.#page.querySelector(`[data-out="${name}"]`).textContent = text;};
         setOutput("faces", sides + (sides === 1 ? " face" : " faces"));

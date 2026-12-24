@@ -307,6 +307,28 @@ class LEDWiringPlan {
             };
       }
 
+      /** half the width and height of the pair of Wagos at a joint. @returns {{w: number, h: number}} */
+      static footprint({ways, facing}) {
+            const {width, depth} = LEDWiringPlan.WAGO[ways];
+            return facing[1] ? {w: width + 1, h: depth / 2} : {w: depth / 2, h: width + 1};
+      }
+
+      /**
+       * a cable's way across the panel [x, y][], into the ports at its ends. Without a polarity it's the middle of the pair
+       * @param {object} cable one of this.cables
+       * @param {number} [polarity] 0 = red, 1 = white
+       */
+      static wireRoute({kind, points, ends}, polarity = null) {
+            const apart = polarity === null ? 0 : (polarity ? -1 : 1) * (kind === "lead" ? 1.5 : 1.9);
+            const [start, end] = (ends ?? [null, null]).map(port => {
+                  if(!port) return [];
+                  const sides = (polarity === null ? [0, 1] : [polarity]).map(own => LEDWiringPlan.port(port.joint, own, port.way));
+                  const middle = (key) => sides.reduce((sum, side) => sum + key(side), 0) / sides.length;
+                  return [port.joint.room, -2].map(out => [middle(side => side.x + side.out[0] * out), middle(side => side.y + side.out[1] * out)]);
+            });
+            return [...start.reverse(), ...points.map(([x, y]) => [x + apart, y + apart]), ...end];
+      }
+
       /** the free height between the box's leg and the first row's LEDs, on the panel */
       get #panelChannel() {return this.#rows[0] - LEDWiringPlan.#LED_HEIGHT / 2 + this.#clear.y;}
 
@@ -375,12 +397,12 @@ class LEDWiringPlan {
             return {start: -(first ?? 1), end: last ?? (n % 2 ? 1 : -1)};
       }
 
-      /** an x in the gap beside a column; share = 0 at the LED to 1 at the next one (or the wall) */
+      /** an x in the gap beside a column; share = 0 at the LED to 1 at the next one (or the box's leg, which would lie on the cable) */
       #lane(column, side, share) {
             const exit = this.#columns[column] + side * LEDWiringPlan.LED_WIDTH / 2, next = this.#columns[column + side];
             const join = this.#joins.x.find(at => (at - exit) * side > 0 && (next === undefined || (next - at) * side > 0));
             //not under the upright beside a join
-            const room = join !== undefined ? Math.abs(join - exit) - LightboxSplit.SUPPORT_MM - 3 : next === undefined ? this.#edge.x - side * exit : Math.abs(next - exit) - LEDWiringPlan.LED_WIDTH / 2;
+            const room = join !== undefined ? Math.abs(join - exit) - LightboxSplit.SUPPORT_MM - 3 : next === undefined ? this.#clear.x - side * exit : Math.abs(next - exit) - LEDWiringPlan.LED_WIDTH / 2;
             return exit + side * Math.max(4, Math.min(60, room)) * share;
       }
 

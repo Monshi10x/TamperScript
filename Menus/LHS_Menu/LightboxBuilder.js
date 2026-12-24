@@ -496,7 +496,7 @@ class LightboxMenu extends LHSMenuWindow {
             //the lips of the two sides cover the edges of the frame, so the finished box is that much shallower
             const frameCover = frameDepth > 0 ? ModalLightbox3D.frameCover(construction.extrusion) : 0;
 
-            boxPreview.setBox(isValid ? {width, height, depth, sides, light, frameDepth, frameCover, bodyColour, bodyFinish: fieldSprayFinish[1].value, finishText, faceLabel, hasFace, wiring, ...construction} : null);
+            boxPreview.setBox(isValid ? {width, height, depth, sides, light, frameDepth, frameCover, bodyColour, bodyFinish: fieldSprayFinish[1].value, finishText, faceLabel, hasFace, wiring, boxQty: totalQuantity.qty, ledName: "LED Module - " + fieldLEDColour[1].value + " " + fieldLEDWatt[1].value + "W", ...construction} : null);
 
             setOutput("size", isValid ? width + " x " + height + " x " + (depth * sides + frameDepth - frameCover) + " mm" : "—");
             setOutput("pieces", split ? split.sizes.join(" + ") + " mm" : "");

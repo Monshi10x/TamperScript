@@ -26,22 +26,33 @@ class ModalLightbox3D extends ModalJoinHelper {
        * inner = outside to the innermost wall; joiners = the RHS blocks across a join, in the extrusion's two hollows: size, wall, their middle in from the outside, their middles' depths (flexface: at its screw grooves); rivet = the line of rivets through the LED panel into the back flange, in from the outside (single- / double-sided).
        */
       static #BUILDS = {
-            acrylic: {name: "SS 150D acrylic", box: "acrylicBox", capping: "acrylicCap", seam: {side: 125, front: 25}, screwDepth: 137.5, inner: 25, joiners: {size: 20, wall: 3, inset: 12, depths: [58.95, 105]}, rivet: [24, 37], depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 141.9, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 30}},
+            acrylic: {name: "SS 150D acrylic", box: "acrylicBox", capping: "acrylicCap", seam: {side: 125, front: 25}, screwDepth: 137.5, inner: 25, joiners: {size: 20, wall: 3, inset: 12, depths: [58.95, 105]}, rivet: [24, 37], depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 141.9, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 26}},
             //a double-sided "flexface" box: its sides can't be reached to take flexface capping off, so it's the acrylic extrusion with a banner
-            banner: {name: "SS 150D acrylic", box: "acrylicBox", capping: "bannerCap", seam: {side: 110, front: 70}, screwDepth: 130, inner: 25, joiners: {size: 20, wall: 3, inset: 12, depths: [58.95, 105]}, rivet: [24, 37], sailtrack: "bannerSailtrack", inset: 1.6, depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 147, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 30}},
+            banner: {name: "SS 150D acrylic", box: "acrylicBox", capping: "bannerCap", seam: {side: 110, front: 70}, screwDepth: 130, inner: 25, joiners: {size: 20, wall: 3, inset: 12, depths: [58.95, 105]}, rivet: [24, 37], sailtrack: "bannerSailtrack", inset: 1.6, depth: 150, lip: 3, frameOverlap: 3, wall: 2, faceAt: 147, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 26}},
             flexface: {name: "Flexface 150", box: "flexBox", capping: "flexCover", seam: {side: 0, front: 7}, inner: 40, joiners: {size: 12, wall: 1.6, inset: 32, depths: [40.25, 56.5]}, rivet: [33, 33], sailtrack: "flexSailtrack", depth: 150, lip: 4.5, frameOverlap: 4.5, wall: 4, faceAt: 146.6, support: {depth: 6.75, inset: 12.5}}
       };
 
       /** how much of a reinforcing frame's depth the two sides' lips cover, mm: overall depth = both sides + frame - this */
       static frameCover(extrusion) {return 2 * (ModalLightbox3D.#BUILDS[extrusion]?.frameOverlap ?? 0);}
 
+      /** Lucide "file-down" (ISC), with PDF under it */
+      static #ICON_PDF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11V4a2 2 0 0 1 2-2h7l5 5v4"/><path d="M14 2v5h5"/><text x="12" y="21.5" text-anchor="middle" font-size="9.5" font-weight="700" fill="currentColor" stroke="none" font-family="Arial,sans-serif">PDF</text></svg>';
+
       static #SUPPORT = {size: 25, wall: 3};
       static #PANEL_MM = 2;
       static #GUSSET_MM = 3;
       /** capping screws: how far in from each end, and the most they are apart */
       static #SCREW = {fromEnd: 25, spacing: 600, head: 4.5, headHeight: 2.2, shank: 2, length: 13};
-      /** rivets through the LED panel: how far the first is from the box's edge, and the most they are apart */
-      static #RIVET = {fromEnd: 50, spacing: 400, head: 5, headHeight: 1.6, shank: 1.6, length: 6};
+      /** rivets through the LED panel: how far the first is from the box's edge, the most they are apart, the hole drilled for one, the least to the panel's edge, and to the middle of a pair of wires (the second only where there's no room for the first) */
+      static #RIVET = {fromEnd: 50, spacing: 400, head: 5, headHeight: 1.6, shank: 1.6, length: 6, hole: 3.3, edge: 9, clear: [16, 12]};
+      /** the LED panel is this much short of its opening at every edge (2 mm smaller overall), to allow for the welds moving */
+      static #PANEL_GAP = 1;
+      /** the bead of silicone along the top of every LED, in case its tape lets go */
+      static #BEAD = {diameter: 5, waste: 1.1, cartridgeMl: 300};
+      /** the slot in a double-sided banner box's LED panel round each gusset: its width, and how far in from the extrusion's outside it goes */
+      static #SLOT = {width: 6, reach: 77};
+      /** scrolling: how much a notch (100) zooms, the same as the SVG viewers, and the least distance it works from, so it never slows to a stop at a surface */
+      static #ZOOM = {perDelta: 0.0017, least: 60};
       /** each transformer's groups are tinted in its colour */
       static #TRANSFORMER_COLOURS = ["#3b82f6", "#f59e0b", "#10b981", "#ec4899", "#8b5cf6", "#ef4444", "#14b8a6", "#a3a31a"];
       static #LED = {width: 66, height: 15, depth: 8};
@@ -83,7 +94,7 @@ class ModalLightbox3D extends ModalJoinHelper {
       /** draw on the next frame; nothing is drawn while the view is still */
       #needsDraw = true;
       #profileCache = {};
-      #view = {explode: 0, cut: 0, separate: 0, peel: true, lit: true, measures: true, faceOpacity: 0.5, shadows: false, hidden: new Set(["groups"])};
+      #view = {explode: 0, cut: 0, separate: 0, peel: true, lit: true, measures: true, faceOpacity: 0.5, shadows: true, hidden: new Set(["groups"])};
       #inputs = {};
       /** part -> its tick box */
       #checks = {};
@@ -91,6 +102,14 @@ class ModalLightbox3D extends ModalJoinHelper {
       #ticksBeforeWiring = null;
       /** null when the box isn't lit */
       #wiring = null;
+      /** each side's rivets, once worked out */
+      #rivets = [];
+      #gussetSpots = null;
+      #fps;
+      /** what the wheel is zooming towards: {x, y, time, distance} */
+      #zoomPick = null;
+      #exportButton;
+      #isExporting = false;
 
       /** @param {object} spec the box given to LEDBoxPreview.setBox */
       constructor(spec) {
@@ -115,7 +134,19 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.#message = document.createElement("div");
             this.#message.style = "position:absolute;inset:0;display:grid;place-items:center;color:#d0d0d3;font-size:13px;pointer-events:none;";
             this.#message.textContent = "Loading 3D viewer...";
-            holder.append(this.#canvas, this.#message);
+            this.#fps = document.createElement("div");
+            this.#fps.style = "position:absolute;top:8px;left:10px;color:#8f949c;font-size:11px;font-variant-numeric:tabular-nums;pointer-events:none;";
+            this.#fps.title = "Frames drawn per second while the view moves";
+            this.#exportButton = document.createElement("button");
+            this.#exportButton.type = "button";
+            this.#exportButton.className = "cd-button cd-iconbtn";
+            this.#exportButton.style = "position:absolute;top:10px;right:10px;";
+            this.#exportButton.title = "Export PDF: workshop drawings, cut list, router files and wiring";
+            this.#exportButton.setAttribute("aria-label", "Export PDF");
+            this.#exportButton.innerHTML = ModalLightbox3D.#ICON_PDF;
+            this.#exportButton.disabled = true;
+            this.#exportButton.addEventListener("click", () => this.#exportPdf());
+            holder.append(this.#canvas, this.#message, this.#fps, this.#exportButton);
             this.stageElement.appendChild(holder);
 
             this.#buildPanel();
@@ -131,7 +162,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             const depth = this.#spec.depth;
             this.#profileCache.plainBox = [[[0, 0], [depth - 1.6, 0], [depth - 1.6, 2], [5, 2], [5, 25], [3, 25], [3, 2], [0, 2]]];
             this.#profileCache.plainCap = [[[depth - 1.6, 0], [depth, 0], [depth, 25], [depth - 1.6, 25]]];
-            return {name: "Plain 2 mm box", box: "plainBox", capping: "plainCap", seam: {side: depth - 1.6, front: 25}, inner: 2, rivet: [14, 14], depth, lip: 3, frameOverlap: 3, wall: 2, faceAt: depth - 1.6 - this.#spec.faceThickness, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 4}};
+            return {name: "Plain 2 mm box", box: "plainBox", capping: "plainCap", seam: {side: depth - 1.6, front: 25}, inner: 2, rivet: [14, 14], depth, lip: 3, frameOverlap: 3, wall: 2, faceAt: depth - 1.6 - this.#spec.faceThickness, support: {depth: 5.5, inset: 2}, leg: {depth: 5, panelInset: 3}};
       }
 
       /** the z of a side's back edge: half the frame, less what the extrusion's lip covers of it */
@@ -150,6 +181,7 @@ class ModalLightbox3D extends ModalJoinHelper {
       }
 
       #free() {
+            if(this.#isExporting) return;//it's freed when that's finished
             if(this.#model) this.#clear(this.#model);
             if(this.#measures) this.#clear(this.#measures);
             //the browser only allows a few live WebGL views
@@ -194,6 +226,8 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.#camera.add(head);
             this.#scene.add(key, back, key.target, back.target);
             this.#shadowLights = this.#spec.sides === 2 ? [key, back] : [key];
+            this.#shadowLights.forEach(light => {light.castShadow = this.#view.shadows;});
+            this.#renderer.shadowMap.enabled = this.#view.shadows;
             this.#renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             this.#renderer.shadowMap.autoUpdate = false;//they only change when the box does, not as the view turns
             this.#reflections = this.#makeReflections();
@@ -203,27 +237,41 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.#scene.add(this.#model, this.#measures);
 
             this.#controls = new OrbitControls(this.#camera, this.#canvas);
-            this.#controls.enableDamping = true;
-            this.#controls.dampingFactor = 0.1;
+            this.#controls.enableDamping = false;//it stops when the mouse does
+            this.#controls.enableZoom = false;//its zoom slows to a stop at the point it turns round
             this.#controls.addEventListener("change", () => this.#onCameraMove());
+            this.#canvas.addEventListener("wheel", (e) => this.#onWheel(e), {passive: false});
 
             this.#resize();
-            this.#resizeObserver = new ResizeObserver(() => this.#resize());
+            this.#resizeObserver = new ResizeObserver(() => {if(!this.#isExporting) this.#resize();});
             this.#resizeObserver.observe(this.#canvas.parentElement);
             this.#rebuild();
             this.#lookFrom("front");
             if(!await this.#prepareMaterials()) return;
-            this.#message.remove();
+            this.#message.style.display = "none";
             this.#panel.inert = false;
-            const loop = () => {
-                  this.#controls.update();//fires "change" while it glides to a stop
-                  if(this.#needsDraw && !this.#isPreparing) {
+            this.#exportButton.disabled = false;
+            //nothing is drawn while the view is still, so a pause doesn't count (the mouse can miss the odd frame while it moves)
+            let lastDrawn = 0, drawn = 0, spent = 0, wasDrawn = false;
+            const loop = (now) => {
+                  if(this.#needsDraw && !this.#isPreparing && !this.#isExporting) {
                         this.#needsDraw = false;
                         this.#renderer.render(this.#scene, this.#camera);
-                  }
+                        if(wasDrawn || now - lastDrawn < 100) {
+                              drawn++;
+                              spent += now - lastDrawn;
+                        }
+                        lastDrawn = now;
+                        wasDrawn = true;
+                        if(spent >= 300) {
+                              setTextIfChanged(this.#fps, Math.round(1000 * drawn / spent) + " fps");
+                              drawn = spent = 0;
+                        }
+                  } else wasDrawn = false;
                   this.#frame = requestAnimationFrame(loop);
             };
-            loop();
+            this.#fps.textContent = "- fps";
+            this.#frame = requestAnimationFrame(loop);
       }
 
       /** gets the graphics card ready in the background, or the next picture would freeze the page while it's done. @returns {boolean} false if the viewer was closed meanwhile */
@@ -473,11 +521,11 @@ class ModalLightbox3D extends ModalJoinHelper {
             parts.classList.add("cd-checks");
             const hasPart = {
                   face: spec.hasFace, capping: true, screws: !!build.screwDepth, sailtrack: !!build.sailtrack, box: true, leds: spec.isLit && spec.rows * spec.columns > 0, panel: spec.isLit, rivets: spec.isLit,
-                  cables: !!this.#wiring, groups: !!this.#wiring, transformers: this.#wiring?.transformers.length > 0,
+                  silicone: spec.isLit && spec.rows * spec.columns > 0, cables: !!this.#wiring, groups: !!this.#wiring, transformers: this.#wiring?.transformers.length > 0,
                   supports: this.#hasSupports, frame: spec.frameDepth > 0, gussets: this.#hasGussets, joiners: !!spec.split
             };
             const labels = {
-                  face: spec.extrusion === "flexface" || spec.extrusion === "banner" ? "Banner" : "Face", capping: "Capping", screws: "Capping screws", sailtrack: "Sailtrack", box: "Extrusion", leds: "LEDs", panel: "LED panel", rivets: "Panel rivets", cables: "LED cables", groups: "LED groups", transformers: "Transformers",
+                  face: spec.extrusion === "flexface" || spec.extrusion === "banner" ? "Banner" : "Face", capping: "Capping", screws: "Capping screws", sailtrack: "Sailtrack", box: "Extrusion", leds: "LEDs", silicone: "Silicone", panel: "LED panel", rivets: "Panel rivets", cables: "LED cables", groups: "LED groups", transformers: "Transformers",
                   supports: "Supports", frame: "Reinforcing frame", gussets: "Gussets", joiners: "Joiners"
             };
             Object.keys(labels).filter(part => hasPart[part]).forEach(part => {
@@ -490,7 +538,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             if(spec.isLit) this.createCheckField("Lights on", true, (e) => {this.#view.lit = e.target.checked; this.#requestRebuild();}, parts);
             this.createCheckField("Measures", true, (e) => {this.#view.measures = e.target.checked; this.#requestRebuild();}, parts);
 
-            this.createCheckField("Shadows", false, (e) => this.#setShadows(e.target.checked), parts);
+            this.createCheckField("Shadows", this.#view.shadows, (e) => this.#setShadows(e.target.checked), parts);
 
             this.#addLines("Construction", this.#constructionLines());
             if(this.#wiring) this.#addLines("LED wiring", this.#wiringLines());
@@ -553,7 +601,14 @@ class ModalLightbox3D extends ModalJoinHelper {
             }
             if(spec.hasFace) lines.push(build.sailtrack ? ["Face", "Banner in sailtrack"] : ["Face", f(spec.width - 10) + " x " + f(spec.height - 10) + " x " + spec.faceThickness + " mm"]);
             if(spec.isLit) lines.push(["LEDs", spec.columns + " x " + spec.rows + " = " + spec.columns * spec.rows + perSide]);
-            if(spec.isLit) lines.push(["LED panel", "2 mm ACM, gloss white in, matte white out, " + this.#rivetPlaces().length + " rivets" + perSide]);
+            if(spec.isLit) {
+                  const sizes = LightboxSplit.tally(this.#panelRects().map(({x1, x2, y1, y2}) => (spec.split && !spec.split.isAlongWidth ? y2 - y1 : x2 - x1))), [{x1, x2, y1, y2}] = this.#panelRects();
+                  const text = sizes.map(({length, count}) => (count > 1 ? count + " x " : "") + (spec.split && !spec.split.isAlongWidth ? f(x2 - x1) + " x " + length : length + " x " + f(y2 - y1))).join(", ");
+                  lines.push(["LED panel", "2 mm ACM, gloss white in, matte white out, " + text + " mm" + perSide + " (2 mm under the opening)"]);
+                  const rivets = this.#rivetPlaces(0), onSupports = rivets.filter(({isOnSupport}) => isOnSupport).length;
+                  lines.push(["Rivets", rivets.length + perSide + (onSupports && onSupports < rivets.length ? ", " + onSupports + " of them into the supports" : onSupports ? ", into the supports" : "") + ", clear of the LEDs and wires"]);
+            }
+            if(spec.isLit && spec.rows * spec.columns > 0) lines.push(["Silicone", "A " + ModalLightbox3D.#BEAD.diameter + " mm bead along the top of every LED, about " + Math.ceil(this.#siliconeMl) + " ml a box"]);
             if(spec.split) {
                   const {split} = spec, ends = split.joins.length * 2 * spec.sides, {size} = build.joiners;
                   lines.push(["Pieces", split.sizes.map(f).join(" + ") + " mm " + (split.isAlongWidth ? "wide, left to right" : "high, bottom to top")]);
@@ -662,6 +717,10 @@ class ModalLightbox3D extends ModalJoinHelper {
       #showCorner() {
             if(!this.#renderer) return;
             this.#setView({explode: 0, cut: 35, separate: 0, peel: false});
+            this.#aimAtCorner();
+      }
+
+      #aimAtCorner() {
             const depth = this.#totalDepth;
             const centreZ = this.#spec.sides === 2 ? 0 : depth / 2;
             this.#controls.target.set(this.#cutX, this.#spec.height / 2 - 45, centreZ);
@@ -718,6 +777,7 @@ class ModalLightbox3D extends ModalJoinHelper {
 
       #onCameraMove() {
             this.#needsDraw = true;
+            this.#camera.lookAt(this.#controls.target);
             const distance = this.#distance();
             //as tight round the box as it can be, so parts a millimetre apart don't show through each other
             const {center, radius} = this.#bounds, toCentre = this.#camera.position.distanceTo(center);
@@ -729,12 +789,259 @@ class ModalLightbox3D extends ModalJoinHelper {
 
       #zoomBy(factor) {
             if(!this.#renderer || !(factor > 0)) return;
-            const target = this.#controls.target;
-            this.#camera.position.sub(target).multiplyScalar(1 / factor).add(target);
+            this.#zoomPick = null;
+            this.#zoomAt(factor, 0, 0);
+            this.#zoomPick = null;
+      }
+
+      /** the same as scrolling an SVG viewer: every notch zooms by the same share, towards the mouse, with no closest or furthest */
+      #onWheel(event) {
+            event.preventDefault();
+            if(!this.#renderer || this.#isPreparing || this.#isExporting) return;
+            const delta = event.deltaMode ? event.deltaY * 100 : event.deltaY, rect = this.#canvas.getBoundingClientRect();
+            this.#zoomAt(Math.exp(-delta * ModalLightbox3D.#ZOOM.perDelta), (event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
+      }
+
+      /** moves the camera along the line under the mouse (x, y from -1 to 1), by a share of the distance to what's there. It goes on through a surface it reaches */
+      #zoomAt(factor, x, y) {
+            const THREE = this.#THREE, {least} = ModalLightbox3D.#ZOOM, camera = this.#camera, target = this.#controls.target, now = performance.now();
+            const ray = new THREE.Raycaster();
+            camera.updateMatrixWorld();
+            ray.setFromCamera(new THREE.Vector2(x, y), camera);
+            //looked up once for a run of notches in one place
+            let pick = this.#zoomPick;
+            if(!pick || now - pick.time > 250 || Math.hypot(pick.x - x, pick.y - y) > 0.01 || !(pick.distance > 0)) {
+                  const hit = ray.intersectObject(this.#model, true).find(({object}) => !object.material.transparent);
+                  const forward = camera.getWorldDirection(new THREE.Vector3());
+                  pick = {x, y, distance: hit?.distance ?? this.#distance() / Math.max(0.1, ray.ray.direction.dot(forward))};
+            }
+            const move = Math.max(least, pick.distance) * (1 - 1 / factor), turning = Math.max(least, this.#distance() / factor);
+            this.#zoomPick = {...pick, time: now, distance: pick.distance - move};
+            const forward = target.clone().sub(camera.position).normalize();
+            camera.position.addScaledVector(ray.ray.direction, move);
+            target.copy(camera.position).addScaledVector(forward, turning);//it still turns round what's in front
             this.#onCameraMove();
       }
 
       #zoomPercent() {return this.#renderer && this.#fitDistance > 0 ? this.#fitDistance / this.#distance() * 100 : 100;}
+
+      // ----- PDF -----
+
+      /** the workshop drawings (see LightboxDrawings) */
+      async #exportPdf() {
+            if(!this.#renderer || this.#isPreparing || this.#isExporting) return;
+            this.#isExporting = true;
+            this.#exportButton.disabled = true;
+            this.#panel.inert = true;
+            Object.assign(this.#message.style, {display: "grid", backgroundColor: "#17181b"});
+            this.#message.textContent = "Making the PDF...";
+            const camera = this.#camera, target = this.#controls.target, before = {view: {...this.#view}, position: camera.position.clone(), target: target.clone(), fitDistance: this.#fitDistance, background: this.#scene.background, ratio: this.#renderer.getPixelRatio()};
+            try {
+                  //only fetched when it's wanted; pinned, like three.js
+                  const [{jsPDF}] = await Promise.all([import("https://cdn.jsdelivr.net/npm/jspdf@2.5.1/+esm"), new Promise(resolve => setTimeout(resolve, 50))]);
+                  if(this.#closed) return;
+                  this.#scene.background = new this.#THREE.Color("#8a96a3");
+                  this.#renderer.setPixelRatio(1);
+                  const images = [];
+                  for(const picture of this.#pictures()) {
+                        images.push(await this.#takePicture(picture));
+                        if(this.#closed) return;
+                  }
+                  const {width, height} = this.#spec;
+                  new LightboxDrawings({jsPDF, data: this.#workshopData(images), images}).save("Lightbox " + width + "x" + height + "x" + roundNumber(this.#totalDepth, 1) + " workshop drawings.pdf");
+            } catch(error) {
+                  console.error("[TamperScript] lightbox PDF failed", error);
+                  Toast.error("The PDF couldn't be made: " + (error?.message || error), 8000, {position: "top-right"});
+            } finally {
+                  this.#isExporting = false;
+                  if(this.#closed) this.#free();
+                  else {
+                        this.#view = before.view;
+                        this.#scene.background = before.background;
+                        this.#renderer.setPixelRatio(before.ratio);
+                        this.#resize();
+                        this.#rebuild();
+                        this.#fitDistance = before.fitDistance;
+                        target.copy(before.target);
+                        camera.position.copy(before.position);
+                        camera.lookAt(target);
+                        this.#onCameraMove();
+                        this.#message.style.display = "none";
+                        this.#panel.inert = false;
+                        this.#exportButton.disabled = false;
+                  }
+            }
+      }
+
+      /** the 3D views in the PDF, the cover's first. hidden = parts left out; look = where from; corner = close up on the profile */
+      #pictures() {
+            const {split, sides, isLit} = this.#spec, view = {explode: 0, cut: 0, separate: 0, peel: true, lit: true, faceOpacity: 0.5, measures: true, hidden: ["groups"]}, noFace = ["groups", "face"];
+            return [
+                  {title: "Finished, face not shown", note: "The finished box with its face left off.", view: {...view, hidden: noFace}, look: [0.6, 0.3, 1], width: 2100, height: 1600},
+                  {title: "Exploded view", note: "Every part pulled apart in the order it goes together." + (sides === 2 ? " Both sides are the same." : ""), view: {...view, explode: 100, faceOpacity: 0.3}, look: [1.2, 0.4, 0.8]},
+                  {title: "Corner profile", note: "The box cut through near its right-hand end. Orange is where it's cut." + (isLit ? " The LED panel sits " + (sides === 2 ? "in from the front, between the inner walls." : "in the lip at the back.") : ""), view: {...view, cut: 35, peel: false, measures: false}, corner: true},
+                  ...(split ? [{title: "In pieces", note: "How the pieces go together on site. Each join has two blocks in every extrusion that meets there.", view: {...view, separate: 100, hidden: noFace}, look: [0.6, 0.3, 1]}] : [])
+            ];
+      }
+
+      async #takePicture({title, note, view, look, corner = false, width = 2600, height = 1600}) {
+            const camera = this.#camera;
+            Object.assign(this.#view, view, {hidden: new Set(view.hidden)});
+            this.#renderer.setSize(width, height, false);
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            this.#rebuild();
+            if(corner) this.#aimAtCorner();
+            else this.#lookAlong(look);
+            await this.#renderer.compileAsync(this.#scene, camera);
+            if(this.#closed) return null;
+            this.#renderer.render(this.#scene, camera);
+            return {title, note, width, height, url: this.#canvas.toDataURL("image/jpeg", 0.9)};
+      }
+
+      /** [{length, count, ends}] of one member that goes along the width (or the height) of the box, cut at the joins. short = how much shorter than the box at each end */
+      #cutLengths(isAlongWidth, short, hasJoins) {
+            const {split, width, height} = this.#spec, size = isAlongWidth ? width : height;
+            if(!hasJoins || split?.isAlongWidth !== isAlongWidth) return [{length: size - 2 * short, count: 1, ends: "Mitred 45\u00b0 both ends"}];
+            const last = split.sizes.length - 1, lengths = split.cutLengths(short, 0), counts = new Map();
+            lengths.forEach((length, i) => {
+                  const ends = i && i < last ? "Square both ends" : "1 mitred 45\u00b0, 1 square", key = roundNumber(length, 1) + "|" + ends, entry = counts.get(key) ?? {length, count: 0, ends};
+                  entry.count++;
+                  counts.set(key, entry);
+            });
+            return [...counts.values()];
+      }
+
+      /** every length of extrusion, angle and RHS in one box, as it's drawn */
+      #cutList() {
+            const spec = this.#spec, build = this.#build, {sides, extrusion, split} = spec, inset = this.#inset, cuts = [];
+            const addRound = (item, material, short, {hasJoins = false, qty = sides, note = ""} = {}) => [true, false].forEach(isAlongWidth =>
+                  this.#cutLengths(isAlongWidth, short, hasJoins).forEach(({length, count, ends}) => cuts.push({item: item + (isAlongWidth ? ", top and bottom" : ", left and right"), material, qty: 2 * qty * count, length, ends, note})));
+            const addMembers = (item, material, members, qty, note) => LightboxSplit.tally(members.map(({from, to}) => to - from)).forEach(({length, count}) => cuts.push({item, material, qty: count * qty, length, ends: "Square both ends", note}));
+            const nearest = (name) => Math.min(...this.#profile(name).flat().map(([, inwards]) => inwards));
+
+            addRound("Box", build.name + " extrusion", inset + nearest(build.box), {hasJoins: true, note: inset ? "The angle capping goes outside it" : ""});
+            addRound("Capping", {acrylic: "Angle 25x25x1.6 aluminium", banner: "Angle 70x40x1.6 aluminium", flexface: "Flexface 150 capping"}[extrusion], nearest(build.capping), {note: extrusion === "banner" ? "70 leg on the front" : ""});
+            //flexface sailtrack is cut 20 mm under the box, as the quote has it
+            if(build.sailtrack) addRound("Sailtrack", extrusion === "banner" ? "Sailtrack, mill" : "Flexface 150 sailtrack", extrusion === "banner" ? inset + nearest(build.sailtrack) : 10, {note: extrusion === "banner" ? "Goes round the inside of the inner walls" : ""});
+            if(spec.frameDepth > 0) {
+                  const material = "RHS " + spec.frameMaterial, tubes = this.#frameTubes();
+                  addRound("Reinforcing frame", material, this.#frameInset, {hasJoins: true, qty: 1});
+                  addMembers("Frame, inner", material, tubes.filter(({isJoin}) => !isJoin), 1, "");
+                  addMembers("Frame, closing a piece", material, tubes.filter(({isJoin}) => isJoin), 1, "One each side of a join");
+            }
+            if(this.#hasSupports) {
+                  const members = this.#supportMembers(this.#supportCentres);
+                  addMembers("Support", "RHS 25x25x3", members.filter(({isJoin}) => !isJoin), sides, "Between the extrusion's walls");
+                  addMembers("Join support", "RHS 25x25x3", members.filter(({isJoin}) => isJoin), sides, "One each side of a join, flush with the end of the piece");
+            }
+            if(split) {
+                  const {size, wall} = build.joiners;
+                  cuts.push({item: "Joiner block", material: "RHS " + size + "x" + size + "x" + wall, qty: split.joinerCount(sides), length: LightboxSplit.JOINER_MM, ends: "Square both ends", note: "Fixed half way into one extrusion end, the other slides on"});
+            }
+            return cuts;
+      }
+
+      /** the welder's view of the box (or of each side, or the frame), piece by piece */
+      #weldPieces() {
+            const spec = this.#spec, {split, width, height, sides} = spec, build = this.#build, pieces = [];
+            const add = ({name, count, outer, inner, members, size, note, gussets = [], hasJoiners = false}) => {
+                  const runs = split ? split.pieces : [{from: -Infinity, to: Infinity}];
+                  runs.forEach(({from, to}, i) => {
+                        const isWide = split?.isAlongWidth, clip = (inset, [x, y]) => ({
+                              x1: Math.max(inset - x, isWide ? from : -Infinity), x2: Math.min(x - inset, isWide ? to : Infinity), y1: Math.max(inset - y, split && !isWide ? from : -Infinity), y2: Math.min(y - inset, split && !isWide ? to : Infinity)
+                        });
+                        const box = [width / 2, height / 2], inside = clip(inner, box), hold = 0.5;
+                        const own = members.filter(member => {
+                              if(!split) return true;
+                              const at = member.vertical === isWide ? member.at : (member.from + member.to) / 2;
+                              return at > from - hold && at < to + hold;
+                        }).sort((a, b) => a.at - b.at).map(member => ({...member, size, name: member.isJoin ? member.joinName : member.name, weld: member.isJoin ? "Both ends, flush with the open end of the piece" : "Both ends"}));
+                        const across = (list) => list.filter(({isAlongWidth, at, end}) => !split || (isAlongWidth === isWide ? at > from && at < to : isWide ? (end < 0 ? i === 0 : i === runs.length - 1) : (end < 0 ? i === 0 : i === runs.length - 1)));
+                        const joiners = !hasJoiners || !split ? [] : split.joins.flatMap((join, k) => k !== i ? [] : [1, -1].map(end => {
+                              const {size: block, inset} = build.joiners, middle = end * ((isWide ? height : width) / 2 - this.#inset - inset), half = LightboxSplit.JOINER_MM / 2;
+                              return isWide ? {x1: join - half, x2: join + half, y1: middle - block / 2, y2: middle + block / 2} : {x1: middle - block / 2, x2: middle + block / 2, y1: join - half, y2: join + half};
+                        }));
+                        const isOpen = split && i, text = note + (split ? " Middles are from the inside of the box" + (isOpen ? ", or from the open end of this piece where it has no wall there" : "") + "." : " Middles are from the inside of the box.")
+                              + (joiners.length ? " Blue: " + 2 * LightboxSplit.JOINERS_PER_END + " joiner blocks at this end, half in." : "");
+                        pieces.push({
+                              title: name + (split ? ", piece " + (i + 1) + " of " + runs.length : ""), count, note: text, outside: clip(outer, box), inside, members: own, joiners,
+                              gussets: across(gussets).map(({isAlongWidth, at, end}) => ({isAlongWidth, end, x: isAlongWidth ? at : end * (width / 2 - outer - 25), y: isAlongWidth ? end * (height / 2 - outer - 25) : at}))
+                        });
+                  });
+            };
+            if(this.#hasSupports || this.#hasGussets) add({
+                  name: "Box", count: sides === 2 ? "2 the same, one each side; for the rear one measure from the right" : "", outer: this.#inset, inner: this.#inset + build.support.inset, size: ModalLightbox3D.#SUPPORT.size, hasJoiners: true, gussets: this.#gussetPlaces(),
+                  members: this.#hasSupports ? this.#supportMembers(this.#supportCentres).map(member => ({...member, name: "Support, RHS 25x25x3", joinName: "Join support, RHS 25x25x3"})) : [],
+                  note: (this.#hasSupports ? "RHS supports sit between the extrusion's outer walls, on the LED side of its back leg." : "")
+                        + (this.#hasGussets && this.#wiring ? " The LED cables run along the inside of the bottom wall, so the gussets there need a hole for them." : "")
+            });
+            if(spec.frameDepth > 0) add({
+                  name: "Reinforcing frame", count: "", outer: this.#frameInset, inner: this.#frameInset + spec.frameWidth, size: spec.frameWidth,
+                  members: this.#frameTubes().map(member => ({...member, name: "Inner member, RHS " + spec.frameMaterial, joinName: "Closes the piece, RHS " + spec.frameMaterial})), note: "Goes between the two sides, inside their lips."
+            });
+            return pieces;
+      }
+
+      /** everything LightboxDrawings needs, in mm from the middle of the box */
+      #workshopData(images) {
+            const spec = this.#spec, build = this.#build, {sides, split, width, height, wiring, light, isLit, isPanelOnly} = spec, plan = this.#wiring;
+            const f = (value, places = 1) => roundNumber(value, places), {columns, rows} = this.#ledCentres, led = ModalLightbox3D.#LED, bead = ModalLightbox3D.#BEAD, rivet = ModalLightbox3D.#RIVET;
+            const count = isLit ? spec.columns * spec.rows * sides : 0, hasBox = !isPanelOnly && spec.extrusion !== "plain", parts = [], sheets = [];
+            const place = (list) => list.flatMap(x => rows.map(y => [x, y])), isIn = ({x1, x2, y1, y2}) => ([x, y]) => x > x1 && x < x2 && y > y1 && y < y2;
+
+            const panels = !isLit ? [] : Array.from({length: sides}, (_, side) => this.#panelRects().map((rect, i, all) => ({
+                  name: (sides === 2 ? side ? "Rear" : "Front" : "Panel") + (all.length > 1 ? " " + (i + 1) : ""), side, rect, isMirrored: side === 1, leds: place(columns).filter(isIn(rect)),
+                  rivets: this.#rivetPlaces(side).map(({x, y}) => [x, y]).filter(isIn(rect)), holes: (plan?.holes ?? []).filter(hole => hole.side === side).map(({x, y}) => [x, y]).filter(isIn(rect)),
+                  slots: this.#panelSlots().filter(slot => slot.x2 > rect.x1 && slot.x1 < rect.x2 && slot.y2 > rect.y1 && slot.y1 < rect.y2)
+            }))).flat();
+
+            if(isLit) LightboxSplit.tally(panels.map(({rect}) => split && !split.isAlongWidth ? rect.y2 - rect.y1 : rect.x2 - rect.x1)).forEach(({length, count: qty}) => {
+                  const [{rect}] = panels, isDown = split && !split.isAlongWidth;
+                  sheets.push({item: "LED panel", material: "ACM 2 mm, white gloss", qty, width: isDown ? rect.x2 - rect.x1 : length, height: isDown ? length : rect.y2 - rect.y1, note: "2 mm under its opening. Routed from the cut file" + (panels.some(({slots}) => slots.length) ? ", with slots for the gussets" : "")});
+            });
+            if(hasBox && spec.hasFace) sheets.push(build.sailtrack ? {item: "Banner", material: "Lightbox banner", qty: sides, width: width + 65, height: height + 65, note: "Allows for the sailtrack edges, as quoted"} : {item: "Face", material: spec.faceThickness + " mm sheet", qty: sides, width: width - 10, height: height - 10});
+            if(hasBox && this.#hasGussets) sheets.push({item: "Gusset", material: "Aluminium 3 mm", qty: spec.gussets.perBox, width: 72, height: 103, note: "Welded to the wall and the foot of the extrusion"});
+
+            const add = (item, qty, note) => parts.push({item, qty, note});
+            if(count) {
+                  add(spec.ledName ?? "LED module", count, "In " + plan.groups.length + (plan.groups.length === 1 ? " group" : " groups") + ". Double-sided tape on the back");
+                  if(plan.transformers.length) add("Transformer", plan.transformers.length, wiring.transformerName);
+                  [...plan.wagoCounts].forEach(([ways, qty]) => add("Wago " + (ways === 1 ? "inline" : ways + "-way"), qty, "WAGO " + LEDWiringPlan.WAGO[ways].part + ", half for red and half for white"));
+                  const metres = Math.ceil(plan.cableMetres * 1.1 + plan.cables.filter(cable => cable.kind !== "lead").length * 0.06);
+                  if(plan.cableMetres > 0) ["Red", "White"].forEach(colour => add(colour + " 16 AWG cable", "about " + metres + " m", "Along its routes, with 10% and the ends added"));
+                  const added = plan.cables.filter(cable => cable.kind === "lead" && cable.ends?.every(Boolean)).length;
+                  if(added) add("LED lead extensions", added, "Red and white pairs, where two LEDs are too far apart for their own " + LEDWiringPlan.LEAD_MM + " mm lead");
+                  const ml = this.#siliconeMl, tubes = Math.ceil(ml / bead.cartridgeMl);
+                  add("Silicone, clear or white", tubes + (tubes === 1 ? " cartridge" : " cartridges"), "About " + Math.ceil(ml) + " ml: a " + bead.diameter + " mm bead along the top of all " + count + " LEDs, in " + bead.cartridgeMl + " ml cartridges");
+            }
+            const rivets = panels.length ? Array.from({length: sides}, (_, side) => this.#rivetPlaces(side)).flat() : [], onSupports = rivets.filter(({isOnSupport}) => isOnSupport).length;
+            if(rivets.length) add("Rivets, 3.2 mm", rivets.length, "LED panel: " + [[rivets.length - onSupports, "into the extrusion's back leg"], [onSupports, "into the 25x25 supports"]].filter(([qty]) => qty).map(([qty, text]) => qty + " " + text).join(", ") + ". " + rivet.hole + " mm holes");
+            if(hasBox) {
+                  if(build.screwDepth) add("Capping screws", 2 * (this.#screwCentres(width).length + this.#screwCentres(height).length) * sides, "Through the side of the capping, " + ModalLightbox3D.#SCREW.fromEnd + " mm in from each end, then " + ModalLightbox3D.#SCREW.spacing + " mm apart at most");
+                  if(split) add("Joiner screws", split.joinerCount(sides) * 2, LightboxSplit.SCREWS_PER_END + " in each extrusion end at a join");
+            }
+
+            const size = [width, height, this.#totalDepth].map(value => f(value)).join(" x "), boxes = spec.boxQty > 1 ? "For one box. This job has " + spec.boxQty : "For one box";
+            const pitchOf = (list, whole) => list.length > 1 ? Math.min(...list.slice(1).map((at, i) => at - list[i])) : whole;
+            const summary = [
+                  ["Size", size + " mm"], ["Quantity", spec.boxQty ? String(spec.boxQty) : "1"], ["Sides", sides === 2 ? "Double-sided" : "Single-sided"],
+                  ...(hasBox ? [["Extrusion", build.name]] : []), ...(spec.finishText ? [["Finish", spec.finishText]] : []),
+                  ...(split ? [["Pieces", split.sizes.map(value => f(value)).join(" + ") + (split.isAlongWidth ? ", left to right" : ", bottom to top")]] : []),
+                  ...(count ? [["LEDs", count + (sides === 2 ? " (" + count / 2 + " a side)" : "") + (spec.ledName ? ", " + spec.ledName.replace("LED Module - ", "") : "")]] : []),
+                  ...(plan?.transformers.length ? [["Transformers", plan.transformers.length + " x " + wiring.transformerName]] : [])
+            ];
+            const cuts = hasBox ? this.#cutList() : [], weld = hasBox ? this.#weldPieces() : [];
+            return {
+                  size, boxes, date: new Date().toLocaleDateString("en-AU"), summary, cuts, sheets, parts, weld, panels, plan, columns, rows, led, rivet, bead: {...bead, mlEach: this.#siliconeMl / Math.max(1, count)},
+                  pitch: {x: pitchOf(columns, width - 60), y: pitchOf(rows, height - 60)}, lightColour: light.stops[0], transformerColours: ModalLightbox3D.#TRANSFORMER_COLOURS, transformerName: wiring?.transformerName ?? "",
+                  contents: [
+                        ...(cuts.length ? ["Cut list"] : []), "Parts and materials", ...(weld.length ? ["Welding schedule"] : []), ...images.slice(1).map(({title}) => title),
+                        ...(panels.length ? ["LED panels", "Router drawings, each with its cut file on the next page (the page is the panel's real size)"] : []),
+                        ...(plan ? ["LED wiring, with every pair of Wagos keyed W1, W2...", "Cable cut list", "A close-up of every keyed Wago"] : [])
+                  ]
+            };
+      }
 
       // ----- model -----
 
@@ -894,14 +1201,15 @@ class ModalLightbox3D extends ModalJoinHelper {
             const panelTop = isDouble ? restsOn + ModalLightbox3D.#PANEL_MM : build.lip;
             const panelZ = isDouble ? apart * 0.55 : -apart;
             if(spec.isLit && isShown("panel")) {
-                  this.#addPanel(group, {inset: this.#inset + (isDouble ? build.leg.panelInset : build.wall), from: panelTop - ModalLightbox3D.#PANEL_MM + panelZ});
+                  this.#addPanel(group, panelTop - ModalLightbox3D.#PANEL_MM + panelZ);
             }
             if(spec.isLit && isShown("rivets")) {
                   //in from behind on a single-sided box, from the front on a double-sided one
-                  this.#addRivets(group, {z: isDouble ? panelTop + panelZ + apart * 0.12 : panelTop - ModalLightbox3D.#PANEL_MM + panelZ - apart * 0.15, isFromFront: isDouble});
+                  this.#addRivets(group, {side, z: isDouble ? panelTop + panelZ + apart * 0.12 : panelTop - ModalLightbox3D.#PANEL_MM + panelZ - apart * 0.15, isFromFront: isDouble});
             }
             if(this.#wiring) this.#addWiring(group, {side, z: panelTop + panelZ, isShown});
             if(spec.isLit && isShown("leds")) this.#addLeds(group, panelTop + panelZ);
+            if(spec.isLit && isShown("silicone")) this.#addSilicone(group, panelTop + panelZ);
 
             if(this.#hasSupports && isShown("supports")) {
                   const {size, wall} = ModalLightbox3D.#SUPPORT;
@@ -992,57 +1300,122 @@ class ModalLightbox3D extends ModalJoinHelper {
             [[head, 0.9], [0.9, head]].forEach(([w, l]) => addAll(new THREE.BoxGeometry(w, 0.4, l).translate(0, headHeight + 0.1, 0), dark));
       }
 
+      /** a side's LED panel, in its pieces: 1 mm short of its opening all round. A double-sided box's goes in from the front, between the inner walls */
+      #panelRects() {
+            const build = this.#build, gap = ModalLightbox3D.#PANEL_GAP, inset = this.#inset + (this.#spec.sides === 2 && build.leg ? build.leg.panelInset : build.wall + gap);
+            const ends = {outer: inset, joined: gap}, down = this.#runs(false, ends);
+            return this.#runs(true, ends).flatMap(([x1, x2]) => down.map(([y1, y2]) => ({x1, x2, y1, y2}))).filter(({x1, x2, y1, y2}) => x2 > x1 && y2 > y1);
+      }
+
+      /** the silicone for a whole box, with some waste */
+      get #siliconeMl() {
+            const {diameter, waste} = ModalLightbox3D.#BEAD, {columns, rows, sides} = this.#spec;
+            return Math.PI * (diameter / 2) ** 2 * ModalLightbox3D.#LED.width / 1000 * columns * rows * sides * waste;
+      }
+
       /**
-       * [x, y] of the rivets that hold the LED panel: into the back flange on all four sides, evenly spaced at 400 mm or a little less.
-       * In a double-sided box without a frame the panel lies on the supports instead of the flange, so it's riveted to those.
-       * The panel's edges at a join are always riveted to the supports there.
+       * What a rivet can't go through or near on one side's panel, as a test. The wires run between the panel and the supports, so
+       * the holes are kept well clear of them. isAtEdge = a rivet into the extrusion's flange: a support lying over it leaves its tail no room.
        */
-      #rivetPlaces() {
-            const {width, height, sides} = this.#spec, {fromEnd, spacing} = ModalLightbox3D.#RIVET, places = [];
-            const along = (from, to) => {
-                  const run = to - from - 2 * fromEnd, gaps = Math.ceil(run / spacing);
-                  return run > 0 ? Array.from({length: gaps + 1}, (_, i) => from + fromEnd + run * i / gaps) : [(from + to) / 2];
-            };
-            //a split box's panel is in pieces, each held on its own
-            const alongPieces = (isAlongWidth) => this.#runs(isAlongWidth).flatMap(run => along(...run));
-            const addOnSupport = ({vertical, at, from, to}) => {
-                  const {columns, rows} = this.#ledCentres, led = ModalLightbox3D.#LED, end = this.#inset + this.#build.support.inset;
-                  //measured from the outside of the box, not the end of the support
-                  along(...[from, to].map(stop => Math.abs(Math.abs(stop) + end - this.#span(vertical).length / 2) < 0.1 ? stop + Math.sign(stop) * end : stop)).forEach(run => {
-                        let [x, y] = vertical ? [at, run] : [run, at];
-                        //beside an LED, not under it
-                        const row = rows.find(centre => Math.abs(centre - y) < led.height / 2 + 6);
-                        if(row !== undefined && columns.some(centre => Math.abs(centre - x) < led.width / 2 + 6)) {
-                              if(vertical) y = row + (row > 0 ? -1 : 1) * (led.height / 2 + 10);
-                              else x += led.width / 2 + 10;
-                        }
-                        places.push([x, y]);
+      #rivetTest(side) {
+            const led = ModalLightbox3D.#LED, {edge} = ModalLightbox3D.#RIVET, rects = this.#panelRects(), {columns, rows} = this.#ledCentres, {sides} = this.#spec;
+            const plan = this.#wiring, slots = this.#panelSlots(), {size} = ModalLightbox3D.#SUPPORT;
+            const wires = (plan?.cables ?? []).filter(cable => cable.side === side).flatMap(cable => {
+                  const path = LEDWiringPlan.wireRoute(cable);
+                  return path.slice(1).map(([bx, by], i) => {
+                        const [ax, ay] = path[i];
+                        return {ax, ay, dx: bx - ax, dy: by - ay, length: (bx - ax) ** 2 + (by - ay) ** 2, left: Math.min(ax, bx), right: Math.max(ax, bx), low: Math.min(ay, by), high: Math.max(ay, by)};
+                  });
+            });
+            const wagos = (plan?.joints ?? []).filter(joint => joint.side === side).map(joint => {
+                  const {w, h} = LEDWiringPlan.footprint(joint);
+                  return {x: joint.x, y: joint.y, w: w + 7, h: h + 7};
+            });
+            const holes = (plan?.holes ?? []).filter(hole => hole.side === side).map(({x, y}) => ({x, y, w: 17, h: 17}));
+            const boxes = [...wagos, ...holes, ...slots.map(({x1, x2, y1, y2}) => ({x: (x1 + x2) / 2, y: (y1 + y2) / 2, w: (x2 - x1) / 2 + 8, h: (y2 - y1) / 2 + 8}))];
+            const supports = sides === 1 && this.#hasSupports ? this.#supportMembers(this.#supportCentres) : [];
+            const isInside = (x, y, box) => Math.abs(x - box.x) < box.w && Math.abs(y - box.y) < box.h;
+            return ([x, y], isAtEdge, clear) => {
+                  if(!rects.some(({x1, x2, y1, y2}) => x >= x1 + edge && x <= x2 - edge && y >= y1 + edge && y <= y2 - edge)) return false;
+                  if(rows.some(row => Math.abs(row - y) < led.height / 2 + 9) && columns.some(column => Math.abs(column - x) < led.width / 2 + 7)) return false;
+                  if(boxes.some(box => isInside(x, y, box))) return false;
+                  if(isAtEdge && supports.some(({vertical, at}) => Math.abs((vertical ? x : y) - at) < size / 2 + 6)) return false;
+                  //thousands of these are looked at: no globals in here (see "sandbox" in CLAUDE.md)
+                  return wires.every(({ax, ay, dx, dy, length, left, right, low, high}) => {
+                        if(x < left - clear || x > right + clear || y < low - clear || y > high + clear) return true;
+                        let t = length ? ((x - ax) * dx + (y - ay) * dy) / length : 0;
+                        t = t < 0 ? 0 : t > 1 ? 1 : t;
+                        return (ax + dx * t - x) ** 2 + (ay + dy * t - y) ** 2 >= clear * clear;
                   });
             };
-            const members = this.#hasSupports ? this.#supportMembers(this.#spread(this.#spec.supports)) : [];
-            if(sides === 2 && members.length) {
-                  members.forEach(addOnSupport);
-                  return places;
-            }
-            members.filter(({isJoin}) => isJoin).forEach(addOnSupport);
+      }
+
+      /**
+       * the rivets that hold one side's LED panel: into the back flange on all four sides and into every 25 mm support, evenly spaced at
+       * 400 mm or a little less, each moved along to the nearest spot clear of the LEDs, wires and Wagos.
+       * In a double-sided box without a frame the panel lies on the supports instead of the flange, so it's riveted to those only.
+       * @returns {{x: number, y: number, isOnSupport: boolean}[]}
+       */
+      #rivetPlaces(side) {return this.#rivets[side] ??= this.#planRivets(side);}
+
+      #planRivets(side) {
+            const {width, height, sides} = this.#spec, {fromEnd, spacing, clear} = ModalLightbox3D.#RIVET, places = [], isClear = this.#rivetTest(side), step = 5;
+            const addAlong = (from, to, place, isOnSupport) => {
+                  const run = to - from - 2 * fromEnd, gaps = Math.ceil(run / spacing), spots = [];
+                  const isFree = (at, room) => at >= from + 10 && at <= to - 10 && spots.every(other => Math.abs(other - at) >= 40) && isClear(place(at), !isOnSupport, room);
+                  /** the nearest clear spot, or null */
+                  const nearest = (at, most) => {
+                        for(const room of clear) {
+                              for(let away = 0; away <= most; away += step) {
+                                    if(isFree(at - away, room)) return at - away;
+                                    if(isFree(at + away, room)) return at + away;
+                              }
+                        }
+                        return null;
+                  };
+                  (run > 0 ? Array.from({length: gaps + 1}, (_, i) => from + fromEnd + run * i / gaps) : [(from + to) / 2]).forEach(at => {
+                        const spot = nearest(at, spacing / 2);
+                        if(spot !== null) spots.push(spot);
+                  });
+                  //moving them can leave two too far apart: another goes between
+                  for(let tries = 0; tries < 20; tries++) {
+                        spots.sort((a, b) => a - b);
+                        const i = spots.findIndex((spot, k) => k && spot - spots[k - 1] > spacing + 0.1);
+                        const extra = i > 0 ? nearest((spots[i] + spots[i - 1]) / 2, (spots[i] - spots[i - 1]) / 2 - 40) : null;
+                        if(extra === null) break;
+                        spots.push(extra);
+                  }
+                  spots.forEach(at => {
+                        const [x, y] = place(at);
+                        places.push({x, y, isOnSupport});
+                  });
+            };
+            const members = this.#hasSupports ? this.#supportMembers(this.#supportCentres) : [], end = this.#inset + this.#build.support.inset;
+            members.forEach(({vertical, at, from, to}) => {
+                  //measured from the outside of the box, not the end of the support
+                  const stops = [from, to].map(stop => Math.abs(Math.abs(stop) + end - this.#span(vertical).length / 2) < 0.1 ? stop + Math.sign(stop) * end : stop);
+                  addAlong(...stops, (along) => vertical ? [at, along] : [along, at], true);
+            });
+            if(sides === 2 && members.length) return places;
             const inset = this.#inset + this.#build.rivet[sides - 1];
+            //a split box's panel is in pieces, each held on its own
             [1, -1].forEach(end => {
-                  alongPieces(true).forEach(x => places.push([x, end * (height / 2 - inset)]));
-                  alongPieces(false).forEach(y => places.push([end * (width / 2 - inset), y]));
+                  this.#runs(true).forEach(run => addAlong(...run, (x) => [x, end * (height / 2 - inset)], false));
+                  this.#runs(false).forEach(run => addAlong(...run, (y) => [end * (width / 2 - inset), y], false));
             });
             return places;
       }
 
       /** z = the panel's surface under the rivets' heads */
-      #addRivets(group, {z, isFromFront}) {
+      #addRivets(group, {side, z, isFromFront}) {
             const THREE = this.#THREE, {head, headHeight, shank, length} = ModalLightbox3D.#RIVET;
-            const places = this.#rivetPlaces().filter(([x]) => x + head < this.#cutX);
+            const places = this.#rivetPlaces(side).filter(({x}) => x + head < this.#cutX);
             if(!places.length) return;
             const material = new THREE.MeshStandardMaterial({color: "#b9c0c8", roughness: 0.3, metalness: 0.6});
             const direction = isFromFront ? 1 : -1, matrix = new THREE.Matrix4();
             [new THREE.CylinderGeometry(head * 0.55, head, headHeight, 18).translate(0, headHeight / 2, 0), new THREE.CylinderGeometry(shank, shank, length, 10).translate(0, -length / 2, 0)].forEach(geometry => {
                   const mesh = new THREE.InstancedMesh(geometry.rotateX(direction * Math.PI / 2), material, places.length);
-                  places.forEach(([x, y], i) => mesh.setMatrixAt(i, matrix.makeTranslation(x, y, z)));
+                  places.forEach(({x, y}, i) => mesh.setMatrixAt(i, matrix.makeTranslation(x, y, z)));
                   mesh.computeBoundingSphere();
                   group.add(mesh);
             });
@@ -1060,7 +1433,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                               const sign = polarity ? -1 : 1, path = points.map(([x, y, own]) => [x + sign * apart, y + sign * apart, own === undefined ? up : z + own]);
                               if(!ends) return this.#addWire(wires[colour], path, radius);
                               const [start, end] = ends.map((end, i) => end ? this.#portRun(end, polarity, path[i ? path.length - 1 : 0], z) : null);
-                              this.#addTubeWire(wires[colour], this.#bend([...(start ? [...start.run].reverse() : []), ...path, ...(end ? end.run : [])]), radius);
+                              this.#addTubeWire(wires[colour], ModalLightbox3D.bend([...(start ? [...start.run].reverse() : []), ...path, ...(end ? end.run : [])]), radius);
                               //the stripped ends, seen through the housing
                               [start, end].filter(Boolean).forEach(({run, tip}) => this.#addTubeWire(copper, [run[run.length - 1], tip], radius * 0.62));
                         });
@@ -1125,7 +1498,7 @@ class ModalLightbox3D extends ModalJoinHelper {
       }
 
       /** rounds the corners of a path [x, y, z][] */
-      #bend(points, radius = 8) {
+      static bend(points, radius = 8) {
             const path = points.filter((point, i) => !i || Math.hypot(...point.map((value, k) => value - points[i - 1][k])) > 1.5);
             return path.flatMap((point, i) => {
                   if(!i || i === path.length - 1) return [point];
@@ -1305,48 +1678,84 @@ class ModalLightbox3D extends ModalJoinHelper {
 
       /** the RHS frame between the two sides, 2.5 mm in from the outside so it fits inside the lips */
       #addFrame(split) {
-            const {frameDepth: depth, frameWidth: width, frameWall: wall, frameMembers} = this.#spec;
-            const half = depth / 2, inset = this.#inset + this.#build.wall + 0.5, material = this.#spec.bodyColour ? this.#paint() : null, colour = "#9ba3ad";
+            const {frameDepth: depth, frameWidth: width, frameWall: wall} = this.#spec;
+            const half = depth / 2, inset = this.#frameInset, material = this.#spec.bodyColour ? this.#paint() : null, colour = "#9ba3ad";
             const profile = [
                   [[-half, inset], [half, inset], [half, inset + width], [-half, inset + width]],
                   [[-half + wall, inset + wall], [half - wall, inset + wall], [half - wall, inset + width - wall], [-half + wall, inset + width - wall]]
             ];
             this.#addSweep(this.#model, profile, {colour, material, split, isJoined: true});
             this.#addMitreLines(this.#model, profile, {colour: this.#spec.bodyColour ?? colour, split});
-            const tube = {z: -half, width, depth, wall, colour}, ends = {outer: inset + width, joined: width};
-            if(frameMembers?.count > 0) {
-                  const {vertical} = frameMembers;
-                  this.#spread(frameMembers).forEach(at => this.#runs(!vertical, ends).forEach(([from, to]) => this.#addTube(this.#model, {...tube, vertical, at, from, to})));
-            }
-            //a split box: each piece's frame is closed off at the join
+            this.#frameTubes().forEach(member => this.#addTube(this.#model, {...member, z: -half, width, depth, wall, colour}));
+      }
+
+      /** the frame's members inside its outline; a split box's pieces are each closed off at the join. {vertical, at, from, to, isJoin} */
+      #frameTubes() {
+            const {frameWidth: width, frameMembers, split} = this.#spec, ends = {outer: this.#frameInset + width, joined: width};
+            const members = !(frameMembers?.count > 0) ? [] : this.#spread(frameMembers).flatMap(at => this.#runs(!frameMembers.vertical, ends).map(([from, to]) => ({vertical: frameMembers.vertical, at, from, to, isJoin: false})));
             this.#besideJoins(width).forEach(at => {
-                  const vertical = this.#spec.split.isAlongWidth, [[from, to]] = this.#runs(!vertical, ends);
-                  this.#addTube(this.#model, {...tube, vertical, at, from, to});
+                  const [[from, to]] = this.#runs(!split.isAlongWidth, ends);
+                  members.push({vertical: split.isAlongWidth, at, from, to, isJoin: true});
+            });
+            return members;
+      }
+
+      /** from the outside of the box to the outside of the frame */
+      get #frameInset() {return this.#inset + this.#build.wall + 0.5;}
+
+      /**
+       * one side's gussets: about every metre along each wall, moved beside anything in their way (supports, joins, LEDs, wires going up).
+       * @returns {{isAlongWidth: boolean, at: number, end: number}[]} end = 1 top / right, -1 bottom / left
+       */
+      #gussetPlaces() {return this.#gussetSpots ??= this.#planGussets();}
+
+      #planGussets() {
+            if(!this.#hasGussets) return [];
+            const {gussets, supports, width, height, isLit} = this.#spec, led = ModalLightbox3D.#LED, reach = ModalLightbox3D.#SLOT.reach + this.#inset, {columns, rows} = this.#ledCentres;
+            const routes = (this.#wiring?.cables ?? []).map(cable => LEDWiringPlan.wireRoute(cable));
+            return [true, false].flatMap(isAlongWidth => {
+                  const across = isAlongWidth ? height : width, blocks = [];
+                  const block = (at, half) => blocks.push({at, half});
+                  if(supports?.vertical === isAlongWidth) this.#spread(supports).forEach(at => block(at, 18));
+                  this.#joins(isAlongWidth).forEach(at => block(at, 32));
+                  if(isLit && columns.length * rows.length) {
+                        //the LEDs beside the wall, if they're within reach of it
+                        const [first, half] = isAlongWidth ? [rows[0], led.height / 2] : [columns[0], led.width / 2];
+                        if(first - half + across / 2 < reach + 3) (isAlongWidth ? columns : rows).forEach(at => block(at, (isAlongWidth ? led.width : led.height) / 2 + 8));
+                  }
+                  return Array.from(this.#spread({count: isAlongWidth ? gussets.alongWidth : gussets.alongHeight, vertical: isAlongWidth})).flatMap(centre => [1, -1].map(end => {
+                        const own = [...blocks];
+                        //wires that go up past this wall's gussets; the ones along it can't be avoided
+                        routes.forEach(path => path.forEach(([x, y], i) => {
+                              if(!i) return;
+                              const [fromX, fromY] = path[i - 1], [a, b, c, d] = isAlongWidth ? [fromX, x, fromY, y] : [fromY, y, fromX, x];
+                              if(Math.abs(a - b) > 8 || Math.max(end * c, end * d) < across / 2 - reach) return;
+                              own.push({at: (a + b) / 2, half: Math.abs(a - b) / 2 + 10});
+                        }));
+                        const isFree = (at) => own.every(({at: other, half}) => Math.abs(other - at) >= half), away = Array.from({length: 61}, (_, i) => i * 5).find(step => isFree(centre - step) || isFree(centre + step));
+                        return {isAlongWidth, at: away === undefined ? centre : isFree(centre - away) ? centre - away : centre + away, end};
+                  }));
+            });
+      }
+
+      /** the slots in the LED panel for the gussets, which stand across its edges */
+      #panelSlots() {
+            const {width, height} = this.#spec, {width: slot, reach} = ModalLightbox3D.#SLOT;
+            return this.#gussetPlaces().map(({isAlongWidth, at, end}) => {
+                  const outside = (isAlongWidth ? height : width) / 2, [from, to] = [end * outside, end * (outside - this.#inset - reach)].sort((a, b) => a - b);
+                  return isAlongWidth ? {x1: at - slot / 2, x2: at + slot / 2, y1: from, y2: to} : {x1: from, x2: to, y1: at - slot / 2, y2: at + slot / 2};
             });
       }
 
       /** gussets stop a tensioned banner pulling the walls in: welded to the wall and to the foot / frame, about every metre along all four walls */
       #addGussets(group, split) {
-            const {width, height, gussets} = this.#spec, supports = this.#spec.supports, inset = this.#inset, half = ModalLightbox3D.#GUSSET_MM / 2;
-            const outline = this.#profile("gusset"), builder = this.#newBuilder();
-            [true, false].forEach(isAlongWidth => {
-                  const count = isAlongWidth ? gussets.alongWidth : gussets.alongHeight;
-                  const supportsHere = supports?.count > 0 && supports.vertical === isAlongWidth ? this.#spread(supports) : [];
-                  const nearJoin = (centre) => {
-                        const join = this.#joins(isAlongWidth).find(at => Math.abs(at - centre) < 32);
-                        return join === undefined ? centre : join + (centre < join ? -32 : 32);
-                  };
-                  this.#spread({count, vertical: isAlongWidth}).forEach(centre => {
-                        //beside a support, not through it
-                        const at = supportsHere.some(support => Math.abs(support - centre) < 20) ? centre + 25 : nearJoin(centre);
-                        [1, -1].forEach(end => {
-                              if(isAlongWidth ? at + half > this.#cutX : end > 0 && this.#cutX < Infinity) return;
-                              const place = isAlongWidth
-                                    ? ([d, u], t) => [at + (t ? half : -half), end * (height / 2 - inset - u + split), d]
-                                    : ([d, u], t) => [end * (width / 2 - inset - u + split), at + (t ? half : -half), d];
-                              this.#addPrism(builder, outline, place, {caps: true});
-                        });
-                  });
+            const {width, height} = this.#spec, inset = this.#inset, half = ModalLightbox3D.#GUSSET_MM / 2, outline = this.#profile("gusset"), builder = this.#newBuilder();
+            this.#gussetPlaces().forEach(({isAlongWidth, at, end}) => {
+                  if(isAlongWidth ? at + half > this.#cutX : end > 0 && this.#cutX < Infinity) return;
+                  const place = isAlongWidth
+                        ? ([d, u], t) => [at + (t ? half : -half), end * (height / 2 - inset - u + split), d]
+                        : ([d, u], t) => [end * (width / 2 - inset - u + split), at + (t ? half : -half), d];
+                  this.#addPrism(builder, outline, place, {caps: true});
             });
             this.#addMesh(group, builder, {colour: "#7f8a97"});
       }
@@ -1374,6 +1783,18 @@ class ModalLightbox3D extends ModalJoinHelper {
                   addAll(new THREE.CylinderGeometry(5, 5, 2.5, 16).rotateX(Math.PI / 2).translate(0, 0, z + led.depth + 1),
                         new THREE.MeshStandardMaterial({color: stop, emissive: isOn ? stop : "#000000", emissiveIntensity: 1}), offsets);
             });
+      }
+
+      /** a bead of silicone along the top edge of every LED, half on it and half on the panel */
+      #addSilicone(group, z) {
+            const THREE = this.#THREE, led = ModalLightbox3D.#LED, radius = ModalLightbox3D.#BEAD.diameter / 2, {columns, rows} = this.#ledCentres;
+            const places = columns.filter(x => x + led.width / 2 < this.#cutX).flatMap(x => rows.map(y => [x, y]));
+            if(!places.length) return;
+            const matrix = new THREE.Matrix4(), mesh = new THREE.InstancedMesh(new THREE.CapsuleGeometry(radius, led.width - 2 * radius, 3, 8).rotateZ(Math.PI / 2).translate(0, led.height / 2 + 1, z + 1.5),
+                  new THREE.MeshStandardMaterial({color: "#ffffff", roughness: 0.25, envMapIntensity: 0.8}), places.length);
+            places.forEach(([x, y], i) => mesh.setMatrixAt(i, matrix.makeTranslation(x, y, 0)));
+            mesh.computeBoundingSphere();
+            group.add(mesh);
       }
 
       #faceMaterial() {
@@ -1408,7 +1829,8 @@ class ModalLightbox3D extends ModalJoinHelper {
             const v = (x, y, z) => new THREE.Vector3(x, y, z);
             const add = (a, b, direction, labelText, rows = 1) => svg3dViewerAddDraftDimension({
                   THREE, group: this.#measures, a, b, offsetDir: direction, offset: offset * rows, extOver: size * 0.012, arrowSize: size * 0.018, labelText, labelPx: 18, labelScale: 3,
-                  worldTextSize: size * 0.1, labelBgColor: "#101012", labelTextColor: "#e2e5ea", labelBorderColor: "#5c6470", color: 0xaeb9c8
+                  worldTextSize: size * 0.1, ...(this.#isExporting ? {labelBgColor: "#ffffff", labelTextColor: "#16181b", labelBorderColor: "#5c6470", color: 0x3a4048}
+                        : {labelBgColor: "#101012", labelTextColor: "#e2e5ea", labelBorderColor: "#5c6470", color: 0xaeb9c8})
             });
             const frontZ = this.#view.explode > 0 ? bounds.max.z : front;
             //cut away, there is no right-hand end to measure to
@@ -1581,12 +2003,12 @@ class ModalLightbox3D extends ModalJoinHelper {
       }
 
       /** the 2 mm ACM behind the LEDs: gloss white towards the LEDs, matte white on the back, with its dark core showing at the edges */
-      #addPanel(group, {inset, from}) {
+      #addPanel(group, from) {
             const THREE = this.#THREE, cutX = this.#cutX, to = from + ModalLightbox3D.#PANEL_MM, side = THREE.DoubleSide;
-            const ends = {outer: inset, joined: 0.05}, front = this.#newBuilder(), back = this.#newBuilder(), edges = this.#newBuilder();
+            const front = this.#newBuilder(), back = this.#newBuilder(), edges = this.#newBuilder();
             const face = ({walls}, z, [x1, x2], [y1, y2]) => walls.push(x1, y1, z, x2, y1, z, x2, y2, z, x1, y1, z, x2, y2, z, x1, y2, z);
             const edge = (list, x1, y1, x2, y2) => list.push(x1, y1, from, x2, y2, from, x2, y2, to, x1, y1, from, x2, y2, to, x1, y1, to);
-            this.#runs(true, ends).filter(([left]) => left < cutX).forEach(([left, end]) => this.#runs(false, ends).forEach(([bottom, top]) => {
+            this.#panelRects().filter(({x1}) => x1 < cutX).forEach(({x1: left, x2: end, y1: bottom, y2: top}) => {
                   const right = Math.min(end, cutX);
                   if(!(right > left) || !(top > bottom)) return;
                   face(front, to, [left, right], [bottom, top]);
@@ -1595,7 +2017,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                   edge(edges.walls, left, top, right, top);
                   edge(edges.walls, left, bottom, left, top);
                   edge(right < end ? edges.cuts : edges.walls, right, bottom, right, top);
-            }));
+            });
             if(!front.walls.length) return;
             this.#addMesh(group, front, {material: this.#reflective(new THREE.MeshPhysicalMaterial({color: "#d9dce1", roughness: 0.7, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 0.6, side}))});
             this.#addMesh(group, back, {material: new THREE.MeshStandardMaterial({color: "#eceded", roughness: 1, envMapIntensity: 0.3, side})});
