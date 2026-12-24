@@ -267,6 +267,11 @@ class LightboxMenu extends LHSMenuWindow {
             createDropdownOption("Side Mounted", "Side Mounted"),
             createDropdownOption("Top Mounted", "Top Mounted")], lightboxUpdate, c3);
 
+        const showChangedFinish = MenuCard.addAdvancedToggle(c3, {
+            fields: [fieldLightboxShape[0], fieldMountingType[0]],
+            isChanged: () => fieldLightboxShape[1].selectedIndex !== 0 || fieldMountingType[1].selectedIndex !== 0
+        });
+
         lightboxContentContainer.appendChild(c3);
 
         var c4 = document.createElement('div');
@@ -357,7 +362,7 @@ class LightboxMenu extends LHSMenuWindow {
         [production, artwork].forEach(subMenu => subMenu.container.container.classList.add("lb-thirds"));
         production.removeModifiers();
         install.limitInstallRates([{value: InstallLookup["1P $135"], text: "1 person, $135/h"}, {value: InstallLookup["2P $270"], text: "2 people, $270/h"}]);
-        const showChanged = [showChangedIllumination, ...[install, artwork].map(subMenu => MenuCard.addAdvancedToggle(subMenu.container.container, {...subMenu.advanced, onShow: () => subMenu.Maximize()}))];
+        const showChanged = [showChangedFinish, showChangedIllumination, ...[production, install, artwork].map(subMenu => MenuCard.addAdvancedToggle(subMenu.container.container, {...subMenu.advanced, onShow: () => subMenu.Maximize()}))];
         this._showChangedAdvanced = () => showChanged.forEach(show => show());
         production.container.container.classList.add("lb-production");
         install.container.container.classList.add("lb-install");

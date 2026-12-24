@@ -138,6 +138,11 @@ class Production extends SubMenu {
 		this.updateOtherItemFields();
 	}
 
+	/** for MenuCard.addAdvancedToggle */
+	get advanced() {
+		return {fields: [this.#qty[0], this.#productionTimeTotalEach[0]], isChanged: () => parseFloat(this.qty) !== 1 || this.productionTotalEach !== "Each"};
+	}
+
 	/** takes the Modifiers button off. Its extra fields (eyelets, pins...) stay hidden, also when a menu saved with them is restored; they never added anything to the quote */
 	removeModifiers() {
 		this.#toggleAdditionalFields.remove();
