@@ -78,7 +78,7 @@ class LEDBoxPreview {
      * @param {null|{width: number, height: number, depth: number, sides: number, light: {stops: string[], ink: string}, frameDepth?: number, frameCover?: number,
      *   bodyColour?: string, faceLabel?: string, hasFace?: boolean}} box sizes in mm. depth is per side; light = one of LIGHT (or any
      *   face colour); frameDepth = a frame between the two sides, frameCover = how much of it the sides' lips cover; bodyColour = #rrggbb; hasFace: false draws the box open.
-     *   For the 3D viewer only (see ModalLightbox3D): extrusion ("acrylic" / "flexface" / "plain"), isLit, rows, columns, faceThickness,
+     *   For the 3D viewer only (see ModalLightbox3D): extrusion ("acrylic" / "flexface" / "plain"), isLit, rows, columns, faceThickness, isFaceACM,
      *   supports and frameMembers ({count, vertical}), frameMaterial, frameWidth, frameWall, bodyFinish ("Gloss" / "Satin" / "Matte"), finishText,
      *   split (a LightboxSplit, also drawn here) with columnCentres / columnPieces or rowCentres / rowPieces, boxQty, ledName, isPanelOnly (only the LED panel is being made, so its PDF has no box parts), wiring (transformerName, transformerAmp, transformerQty per box, cheapest, ampPerLed, ampAllowance: see LEDWiringPlan)
      */

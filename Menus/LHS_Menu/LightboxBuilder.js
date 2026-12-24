@@ -447,7 +447,7 @@ class LightboxMenu extends LHSMenuWindow {
             return {
                 extrusion,
                 gussets: extrusion === "banner" ? getGussets(width, height) : null,
-                faceThickness: extrusion === "banner" ? 0.6 : fieldFaceType[1].value.startsWith("ACM") ? 3 : 4.5,
+                faceThickness: extrusion === "banner" ? 0.6 : fieldFaceType[1].value.startsWith("ACM") ? 3 : 4.5, isFaceACM: fieldFaceType[1].value.startsWith("ACM"),
                 isLit: fieldIsIlluminated[1].checked, rows: Math.max(0, zeroIfNaN(numberRows)), columns: Math.max(0, zeroIfNaN(numberColumns)),
                 supports: hasFrame ? null : members(supportSpacing),
                 frameMembers: hasFrame ? members(supportSpacing_ReinforcedFrame) : null,

@@ -43,6 +43,8 @@ class ModalLightbox3D extends ModalJoinHelper {
       static #GUSSET_MM = 3;
       /** capping screws: how far in from each end, and the most they are apart */
       static #SCREW = {fromEnd: 25, spacing: 600, head: 4.5, headHeight: 2.2, shank: 2, length: 13};
+      /** the face is this much smaller than the outside of the box on every side */
+      static #FACE_SMALLER = 5;
       /** rivets through the LED panel: how far the first is from the box's edge, the most they are apart, the hole drilled for one, the least to the panel's edge, and to the middle of a pair of wires (the second only where there's no room for the first) */
       static #RIVET = {fromEnd: 50, spacing: 400, head: 5, headHeight: 1.6, shank: 1.6, length: 6, hole: 3.3, edge: 9, clear: [16, 12]};
       /** the LED panel is this much short of its opening at every edge (2 mm smaller overall), to allow for the welds moving */
@@ -120,7 +122,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.removeOnHide = true;
             this.shouldHideOnEnterKeyPress = false;//Enter in a field would close it
             this.modalOpaqueBackground.style.zIndex = "1004";
-            this.#spec = {extrusion: "plain", frameDepth: 0, frameWidth: 0, bodyColour: null, hasFace: true, faceThickness: 4.5, isLit: true, rows: 0, columns: 0, supports: null, frameMembers: null, gussets: null, bodyFinish: "Gloss", wiring: null, split: null, ...spec};
+            this.#spec = {extrusion: "plain", frameDepth: 0, frameWidth: 0, bodyColour: null, hasFace: true, faceThickness: 4.5, isFaceACM: false, isLit: true, rows: 0, columns: 0, supports: null, frameMembers: null, gussets: null, bodyFinish: "Gloss", wiring: null, split: null, ...spec};
             //on the inner wall behind the 70 mm leg, its track towards the front; drawn with the flexface sailtrack's profile
             this.#profileCache.bannerSailtrack = this.#profile("flexSailtrack").map(outline => outline.map(([d, u]) => [d + 36, 45.1 - u]));
             this.#build = ModalLightbox3D.#BUILDS[this.#spec.extrusion] ?? this.#plainBuild();
@@ -945,7 +947,7 @@ class ModalLightbox3D extends ModalJoinHelper {
       /** the welder's view of the box (or of each side, or the frame), piece by piece */
       #weldPieces() {
             const spec = this.#spec, {split, width, height, sides} = spec, build = this.#build, pieces = [];
-            const add = ({name, count, outer, inner, members, size, note, gussets = [], hasJoiners = false}) => {
+            const add = ({name, count, outer, inner, members, size, note, section, gussets = [], hasJoiners = false}) => {
                   const runs = split ? split.pieces : [{from: -Infinity, to: Infinity}];
                   runs.forEach(({from, to}, i) => {
                         const isWide = split?.isAlongWidth, clip = (inset, [x, y]) => ({
@@ -965,15 +967,17 @@ class ModalLightbox3D extends ModalJoinHelper {
                         const isOpen = split && i, text = note + (split ? " Middles are from the inside of the box" + (isOpen ? ", or from the open end of this piece where it has no wall there" : "") + "." : " Middles are from the inside of the box.")
                               + (joiners.length ? " Blue: " + 2 * LightboxSplit.JOINERS_PER_END + " joiner blocks at this end, half in." : "");
                         pieces.push({
-                              title: name + (split ? ", piece " + (i + 1) + " of " + runs.length : ""), count, note: text, outside: clip(outer, box), inside, members: own, joiners,
+                              title: name + (split ? ", piece " + (i + 1) + " of " + runs.length : ""), count, note: text, outside: clip(outer, box), inside, members: own, joiners, section,
+                              walls: {left: !isWide || !i, right: !isWide || i === runs.length - 1, bottom: !split || isWide || !i, top: !split || isWide || i === runs.length - 1},
                               gussets: across(gussets).map(({isAlongWidth, at, end}) => ({isAlongWidth, end, x: isAlongWidth ? at : end * (width / 2 - outer - 25), y: isAlongWidth ? end * (height / 2 - outer - 25) : at}))
                         });
                   });
             };
             if(this.#hasSupports || this.#hasGussets) add({
-                  name: "Box", count: sides === 2 ? "2 the same, one each side; for the rear one measure from the right" : "", outer: this.#inset, inner: this.#inset + build.support.inset, size: ModalLightbox3D.#SUPPORT.size, hasJoiners: true, gussets: this.#gussetPlaces(),
+                  name: "Box", count: sides === 2 ? "2 the same, one each side; for the rear one measure from the right" : "", outer: this.#inset, inner: this.#inset + build.support.inset, size: ModalLightbox3D.#SUPPORT.size, hasJoiners: true,
+                  section: {outlines: this.#profile(build.box).map(outline => outline.map(([d, u]) => [u, d])), name: build.name + " extrusion", depth: build.depth, insideAt: build.support.inset, support: {...ModalLightbox3D.#SUPPORT, depth: build.support.depth}}, gussets: this.#gussetPlaces(),
                   members: this.#hasSupports ? this.#supportMembers(this.#supportCentres).map(member => ({...member, name: "Support, RHS 25x25x3", joinName: "Join support, RHS 25x25x3"})) : [],
-                  note: (this.#hasSupports ? "RHS supports sit between the extrusion's outer walls, on the LED side of its back leg." : "")
+                  note: (this.#hasSupports ? "RHS supports sit between the extrusion's outer walls, on the LED side of its back leg." : "") + " The outer wall is drawn thicker than it is." + (this.#inset ? " The capping adds the last " + this.#inset + " mm to the box size at each side." : "")
                         + (this.#hasGussets && this.#wiring ? " The LED cables run along the inside of the bottom wall, so the gussets there need a hole for them." : "")
             });
             if(spec.frameDepth > 0) add({
@@ -988,6 +992,8 @@ class ModalLightbox3D extends ModalJoinHelper {
             const spec = this.#spec, build = this.#build, {sides, split, width, height, wiring, light, isLit, isPanelOnly} = spec, plan = this.#wiring;
             const f = (value, places = 1) => roundNumber(value, places), {columns, rows} = this.#ledCentres, led = ModalLightbox3D.#LED, bead = ModalLightbox3D.#BEAD, rivet = ModalLightbox3D.#RIVET;
             const count = isLit ? spec.columns * spec.rows * sides : 0, hasBox = !isPanelOnly && spec.extrusion !== "plain", parts = [], sheets = [];
+            //an ACM face has its lettering cut out too, so its outline alone would be no use to the router
+            const smaller = ModalLightbox3D.#FACE_SMALLER, face = hasBox && spec.hasFace && !build.sailtrack && !spec.isFaceACM ? {width: width - 2 * smaller, height: height - 2 * smaller, qty: sides, thickness: spec.faceThickness, smaller, boxWidth: width, boxHeight: height} : null;
             const place = (list) => list.flatMap(x => rows.map(y => [x, y])), isIn = ({x1, x2, y1, y2}) => ([x, y]) => x > x1 && x < x2 && y > y1 && y < y2;
 
             const panels = !isLit ? [] : Array.from({length: sides}, (_, side) => this.#panelRects().map((rect, i, all) => ({
@@ -1000,7 +1006,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                   const [{rect}] = panels, isDown = split && !split.isAlongWidth;
                   sheets.push({item: "LED panel", material: "ACM 2 mm, white gloss", qty, width: isDown ? rect.x2 - rect.x1 : length, height: isDown ? length : rect.y2 - rect.y1, note: "2 mm under its opening. Routed from the cut file" + (panels.some(({slots}) => slots.length) ? ", with slots for the gussets" : "")});
             });
-            if(hasBox && spec.hasFace) sheets.push(build.sailtrack ? {item: "Banner", material: "Lightbox banner", qty: sides, width: width + 65, height: height + 65, note: "Allows for the sailtrack edges, as quoted"} : {item: "Face", material: spec.faceThickness + " mm sheet", qty: sides, width: width - 10, height: height - 10});
+            if(hasBox && spec.hasFace) sheets.push(build.sailtrack ? {item: "Banner", material: "Lightbox banner", qty: sides, width: width + 65, height: height + 65, note: "Allows for the sailtrack edges, as quoted"} : {item: "Face", material: spec.faceThickness + " mm " + (spec.isFaceACM ? "ACM" : "acrylic"), qty: sides, width: width - 2 * smaller, height: height - 2 * smaller, note: smaller + " mm smaller than the box on every side" + (face ? ". Routed from the cut file" : "")});
             if(hasBox && this.#hasGussets) sheets.push({item: "Gusset", material: "Aluminium 3 mm", qty: spec.gussets.perBox, width: 72, height: 103, note: "Welded to the wall and the foot of the extrusion"});
 
             const add = (item, qty, note) => parts.push({item, qty, note});
@@ -1033,12 +1039,12 @@ class ModalLightbox3D extends ModalJoinHelper {
             ];
             const cuts = hasBox ? this.#cutList() : [], weld = hasBox ? this.#weldPieces() : [];
             return {
-                  size, boxes, date: new Date().toLocaleDateString("en-AU"), summary, cuts, sheets, parts, weld, panels, plan, columns, rows, led, rivet, bead: {...bead, mlEach: this.#siliconeMl / Math.max(1, count)},
+                  size, boxes, date: new Date().toLocaleDateString("en-AU"), summary, cuts, sheets, parts, weld, panels, face, plan, columns, rows, led, rivet, bead: {...bead, mlEach: this.#siliconeMl / Math.max(1, count)},
                   pitch: {x: pitchOf(columns, width - 60), y: pitchOf(rows, height - 60)}, lightColour: light.stops[0], transformerColours: ModalLightbox3D.#TRANSFORMER_COLOURS, transformerName: wiring?.transformerName ?? "",
                   contents: [
                         ...(cuts.length ? ["Cut list"] : []), "Parts and materials", ...(weld.length ? ["Welding schedule"] : []), ...images.slice(1).map(({title}) => title),
-                        ...(panels.length ? ["LED panels", "Router drawings, each with its cut file on the next page (the page is the panel's real size)"] : []),
-                        ...(plan ? ["LED wiring, with every pair of Wagos keyed W1, W2...", "Cable cut list", "A close-up of every keyed Wago"] : [])
+                        ...(panels.length ? ["LED panels", "Router drawings, each with its cut file on the next page (the page is the panel's real size)"] : []), ...(face ? ["Acrylic face, with its cut file"] : []),
+                        ...(plan ? ["LED wiring, with every joint keyed J1, J2...", "Cable cut list", "A close-up of every joint's Wagos"] : [])
                   ]
             };
       }

@@ -256,8 +256,10 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - **No momentum:** damping is off, so the view stops with the mouse. The wheel is our own (`#onWheel` / `#zoomAt`, not OrbitControls'): each step scales by the wheel's delta, towards the mouse, with no limit, and carries on through surfaces. Fit brings the box back.
 - The frame counter (top left) only counts while the view moves, because nothing is drawn otherwise.
 - **PDF button** (top right of the drawing): `#exportPdf` takes the 3D pictures (`#pictures`), gathers `#workshopData` (cut list, parts, welding, panels, wiring) and passes both to **`Modal/LightboxDrawings.js`**, which lays out the A3 pages and knows nothing about three.js. jsPDF is imported on demand, not `@require`d; its Helvetica has no arrows or other symbols.
-  - The router's cut-file page is bare (no heading) and the panel's real size, 1:10 above 5070 mm (PDF limit): red = cut, blue = drill, black = one 66 mm pen line per LED along its **bottom** edge.
-  - Rear panels are drawn mirrored, as seen from their LED side. Wagos are keyed W1, W2... on the wiring page, with a close-up of each.
+  - The router's cut-file page is bare (no heading) and the panel's real size, 1:10 above 5070 mm (PDF limit): red = cut, blue = drill, black = one 66 mm pen line per LED along its **middle**, plus every Wago's outline with its size in single-line letters (`#penText`; the user's code: W5 = 5-way, W1 = inline).
+  - Rear panels are drawn mirrored, as seen from their LED side. Joints are keyed J1, J2... on the wiring page (not W, which means a Wago's size), with a close-up of each.
+  - The acrylic face (5 mm smaller than the box on every side, `#FACE_SMALLER`) has its own drawing and cut file; ACM faces don't, because their lettering is cut out too.
+  - Welding pages measure from the inside of the outer wall, which is drawn thicker than it is, outwards. `#weldSection` shows the real profile.
   - The gussets of double-sided banner boxes stand across the LED panel's edge, so the panel gets slots for them (`#panelSlots`), and gussets are moved off LEDs and wires.
 - **Shadows** tick (Parts, on by default): `#setShadows` / `#castShadows`. The shadows are only redrawn when the box changes, not as the view turns. The face doesn't cast any, because light comes through it.
 - It draws only when something changes (`#needsDraw`), and `hide()` frees the WebGL view. Headless tests need the graphics card (`--use-angle=d3d11`); software drawing takes minutes.

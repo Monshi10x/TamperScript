@@ -18,6 +18,15 @@ class LightboxDrawings {
       static #CUT = "#ff0000";
       static #DRILL = "#0000ff";
       static #PEN = "#000000";
+      /** the pen's letters: lines in a box 1 high (down the page) */
+      static #STROKES = {
+            W: {width: 0.8, lines: [[[0, 0], [0.2, 1], [0.4, 0.3], [0.6, 1], [0.8, 0]]]},
+            0: {width: 0.5, lines: [[[0.15, 0], [0.35, 0], [0.5, 0.15], [0.5, 0.85], [0.35, 1], [0.15, 1], [0, 0.85], [0, 0.15], [0.15, 0]]]},
+            1: {width: 0.25, lines: [[[0, 0.2], [0.25, 0], [0.25, 1]]]},
+            2: {width: 0.5, lines: [[[0, 0.18], [0.12, 0], [0.38, 0], [0.5, 0.15], [0.5, 0.35], [0, 1], [0.5, 1]]]},
+            3: {width: 0.5, lines: [[[0, 0], [0.5, 0], [0.2, 0.4], [0.38, 0.4], [0.5, 0.55], [0.5, 0.85], [0.38, 1], [0.12, 1], [0, 0.85]]]},
+            5: {width: 0.5, lines: [[[0.5, 0], [0.05, 0], [0, 0.45], [0.35, 0.4], [0.5, 0.55], [0.5, 0.85], [0.35, 1], [0.1, 1], [0, 0.88]]]}
+      };
       /** a PDF page can't be longer than 5080 mm */
       static #LONGEST_PAGE = 5070;
       /** the shop's logo, from its proof template, on that header's black */
@@ -44,6 +53,7 @@ class LightboxDrawings {
             if(data.weld.length) data.weld.forEach(piece => this.#weldPage(piece));
             others.forEach(image => this.#imagePage(image));
             this.#panelPages();
+            if(data.face) this.#facePages();
             if(data.plan) this.#wiringPages();
             this.#finishPages();
       }
@@ -75,8 +85,6 @@ class LightboxDrawings {
                   if(subtitle) this.#text(subtitle, width / 2, 12.6, {size: 9, colour: "#e5e5e5", align: "center"});
                   this.#text("Lightbox " + size, width - margin, 6, {size: 10, bold: true, colour: "#ffffff", align: "right"});
                   this.#text(date + "   Page " + number + " of " + count, width - margin, 11, {size: 9, colour: "#e5e5e5", align: "right"});
-                  this.#text("Job:", margin, height - 4.5, {size: 9, bold: true});
-                  this.#line([margin + 9, height - 4], [margin + 110, height - 4], {colour: "#9a9a9a", width: 0.2});
                   this.#text("All sizes in mm. Seen from the front unless it says otherwise.", width - margin, height - 4.5, {size: 8, colour: "#6b6b6b", align: "right"});
             });
       }
@@ -132,14 +140,30 @@ class LightboxDrawings {
 
       // ----- welding -----
 
-      /** a piece's frame from the front: every member's middle from the inside of the box */
-      #weldPage({title, note, outside, inside, members, gussets, joiners, count}) {
+      /**
+       * a piece from the front with the walls round it: every member's middle from the inside of the outer wall. The walls are drawn thicker than
+       * they are, outwards, so the inside faces the measures are taken from are in their real places.
+       * walls = the sides that have one (a split box's piece is open at a join)
+       */
+      #weldPage({title, note, outside, inside, walls, members, gussets, joiners, count, section}) {
             this.#addPage("Welding schedule", title + (count ? "  (" + count + ")" : ""));
             const {width, margin} = LightboxDrawings.#PAGE, uprights = members.filter(member => member.vertical), levels = members.filter(member => !member.vertical);
-            const frame = this.#frame({x: margin + (levels.length ? 40 : 22), y: 34, w: width - 2 * margin - (levels.length ? 50 : 32), h: 118}, outside);
-            const {X, Y} = frame;
-            this.#rect(frame, outside, {fill: "#e3e6ea", colour: "#222222", width: 0.35});
-            this.#rect(frame, inside, {fill: "#ffffff", colour: "#222222", width: 0.25});
+            const frame = this.#frame({x: margin + (levels.length ? 40 : 22), y: 45, w: width - 2 * margin - (levels.length ? 60 : 42), h: 100}, outside);
+            const {X, Y} = frame, wall = Math.max(2.4 / frame.scale, inside.x1 - outside.x1, outside.y2 - inside.y2);
+            const drawn = {x1: inside.x1 - (walls.left ? wall : 0), x2: inside.x2 + (walls.right ? wall : 0), y1: inside.y1 - (walls.bottom ? wall : 0), y2: inside.y2 + (walls.top ? wall : 0)};
+            this.#rect(frame, drawn, {fill: "#aab3be"});
+            this.#rect(frame, inside, {fill: "#ffffff"});
+            //each wall's two faces and its mitres; nothing across an open end
+            const edge = (x1, y1, x2, y2, look = {}) => this.#line([X(x1), Y(y1)], [X(x2), Y(y2)], {colour: "#222222", width: 0.35, ...look});
+            [["left", "x1", "y"], ["right", "x2", "y"], ["bottom", "y1", "x"], ["top", "y2", "x"]].forEach(([name, key, along]) => {
+                  const line = (box, look) => along === "y" ? edge(box[key], box.y1, box[key], box.y2, look) : edge(box.x1, box[key], box.x2, box[key], look);
+                  if(!walls[name]) return line(inside, {width: 0.25, dash: [2, 1.5]});
+                  line(drawn);
+                  line(inside);
+            });
+            [["left", "x1"], ["right", "x2"]].forEach(([side, x]) => [["bottom", "y1"], ["top", "y2"]].forEach(([end, y]) => {
+                  if(walls[side] && walls[end]) edge(drawn[x], drawn[y], inside[x], inside[y], {width: 0.2});
+            }));
             members.forEach(({vertical, at, from, to, size, isJoin}) => {
                   const box = vertical ? {x1: at - size / 2, x2: at + size / 2, y1: from, y2: to} : {x1: from, x2: to, y1: at - size / 2, y2: at + size / 2};
                   this.#rect(frame, box, {fill: isJoin ? "#f9c9a6" : "#c4ccd6", colour: "#222222", width: 0.2});
@@ -150,7 +174,7 @@ class LightboxDrawings {
 
             //from one end, like a tape hooked on the inside
             const tape = (list, isUpright) => {
-                  const start = isUpright ? inside.x1 : inside.y1, stop = isUpright ? inside.x2 : inside.y2, base = isUpright ? Y(outside.y1) + 5 : X(outside.x1) - 5;
+                  const start = isUpright ? inside.x1 : inside.y1, stop = isUpright ? inside.x2 : inside.y2, base = isUpright ? Y(drawn.y1) + 5 : X(drawn.x1) - 5, from = isUpright ? Y(inside.y1) - base : base - X(inside.x1);
                   const at = (value) => isUpright ? X(value) : Y(value), point = (along, away) => isUpright ? [along, base + away] : [base - away, along];
                   this.#line(point(at(start), 3), point(at(stop), 3), {colour: "#444444", width: 0.2});
                   const step = isUpright ? 4 : 3;
@@ -160,7 +184,7 @@ class LightboxDrawings {
                         row = Math.abs(place - last) < (isUpright ? 11 : 4) ? (row + 1) % 3 : 0;
                         last = place;
                         const shift = !isUpright && row ? -3.6 * row : 0, end = point(place + shift, 4.5 + row * step);
-                        this.#line(point(place, 0), point(place, 4), {colour: "#444444", width: 0.2});
+                        this.#line(point(place, from), point(place, 4), {colour: "#444444", width: 0.2});
                         this.#line(point(place, 4), end, {colour: "#444444", width: 0.2});
                         const [x, y] = point(place + shift, 5 + row * step);
                         this.#text(stopAt.text, isUpright ? x : x - 0.5, isUpright ? y + 2.8 : y + 1.1, {size: 8, bold: stopAt.bold, align: isUpright ? "center" : "right"});
@@ -168,25 +192,53 @@ class LightboxDrawings {
             };
             if(uprights.length || !levels.length) tape(uprights, true);
             if(levels.length) tape(levels, false);
-            this.#y = Math.max(Y(outside.y1) + 26, 150);
-            this.#text(note, margin, this.#y, {size: 9, width: width - 2 * margin});
-            this.#y += 9;
+            this.#dimension([X(drawn.x1), Y(drawn.y2) - 6], [X(drawn.x2), Y(drawn.y2) - 6], this.#f(outside.x2 - outside.x1) + " outside", {bold: true});
+            this.#dimension([X(drawn.x2) + 8, Y(drawn.y1)], [X(drawn.x2) + 8, Y(drawn.y2)], this.#f(outside.y2 - outside.y1) + " outside", {bold: true});
+            this.#y = Math.max(Y(drawn.y1) + 26, 150);
+            this.#y += this.#text(note, margin, this.#y, {size: 9, width: width - 2 * margin}) + 4;
+            if(section && members.length) this.#weldSection(section, this.#y);
             const gaps = (list, start) => list.map((member, i) => member.at - (i ? list[i - 1].at : start));
             const rows = [[uprights, inside.x1, "Upright"], [levels, inside.y1, "Level"]].flatMap(([list, start, name]) => {
                   const steps = gaps(list, start);
                   return list.map((member, i) => [name + " " + (i + 1), member.name, this.#f(member.at - start), this.#f(steps[i]), this.#f(member.to - member.from), member.weld]);
             });
-            this.#table([{title: "Member", width: 30}, {title: "What", width: 96}, {title: "Centre from inside", width: 40, align: "right"}, {title: "From the last one", width: 38, align: "right"}, {title: "Length", width: 28, align: "right"}, {title: "Weld", width: 164}],
+            this.#table([{title: "Member", width: 30}, {title: "What", width: 96}, {title: "Centre from inside", width: 40, align: "right"}, {title: "From the last one", width: 38, align: "right"}, {title: "Length", width: 28, align: "right"}, {title: "Weld", width: 78}],
                   rows, "Welding schedule");
-            const walls = [[true, 1, "Top wall, from the left"], [true, -1, "Bottom wall, from the left"], [false, -1, "Left wall, from the bottom"], [false, 1, "Right wall, from the bottom"]].map(([isAlongWidth, end, name]) => {
+            const gussetRows = [[true, 1, "Top wall, from the left"], [true, -1, "Bottom wall, from the left"], [false, -1, "Left wall, from the bottom"], [false, 1, "Right wall, from the bottom"]].map(([isAlongWidth, end, name]) => {
                   const own = gussets.filter(gusset => gusset.isAlongWidth === isAlongWidth && gusset.end === end).map(({x, y}) => isAlongWidth ? x - inside.x1 : y - inside.y1).sort((a, b) => a - b);
                   return own.length ? [name, own.map(value => this.#f(value)).join(",  ")] : null;
             }).filter(Boolean);
-            if(!walls.length) return;
+            if(!gussetRows.length) return;
             this.#y += 5;
             this.#room(30, "Welding schedule");
             this.#heading("Gussets (3 mm, purple): middles from the inside of the box");
-            this.#table([{title: "Wall", width: 70}, {title: "Middles", width: 326}], walls, "Welding schedule");
+            this.#table([{title: "Wall", width: 70}, {title: "Middles", width: 240}], gussetRows, "Welding schedule");
+      }
+
+      /**
+       * beside the table: one wall cut through and the first support next to it (the space between is shortened), where the tape goes.
+       * outlines = the wall's own, [in from its outside, depth from the back][]; insideAt = its inside face
+       */
+      #weldSection({outlines, name, depth, insideAt, support: {size, wall, depth: supportDepth}}, top) {
+            const scale = Math.min(0.42, 60 / depth), left = 340, supportAt = insideAt + 70, x = (u) => left + u * scale, y = (d) => top + 15 + (depth - d) * scale;
+            this.#text("Where to measure from", left - 8, top + 3, {size: 11, bold: true});
+            this.#text("Seen from the end of the box, back at the bottom", left - 8, top + 7.2, {size: 7.5, colour: "#555555"});
+            outlines.forEach((outline, i) => this.#polygon(outline.map(([u, d]) => [x(u), y(d)]), {fill: i ? "#ffffff" : "#aab3be", colour: "#222222", width: 0.2}));
+            const tube = (inset, look) => this.#rectangle(x(supportAt - size / 2 + inset), y(supportDepth + size - inset), (size - 2 * inset) * scale, (size - 2 * inset) * scale, {colour: "#222222", width: 0.2, ...look});
+            tube(0, {fill: "#c4ccd6"});
+            tube(wall, {fill: "#ffffff"});
+            const base = y(0) + 7, red = {colour: LightboxDrawings.#WIRE_RED, width: 0.25};
+            this.#line([x(insideAt), y(supportDepth)], [x(insideAt), base + 2], red);
+            this.#line([x(supportAt), y(supportDepth + size) - 2], [x(supportAt), base + 2], {...red, dash: [3, 0.8, 0.6, 0.8]});
+            this.#dimension([x(insideAt), base], [x(supportAt), base], "measure");
+            const tip = (from, to, text) => {
+                  this.#line(from, to, {colour: "#444444", width: 0.2});
+                  this.#text(text, to[0] + 1, to[1] + 1, {size: 8});
+            };
+            const right = x(supportAt + size / 2) + 5;
+            tip([x(supportAt + size / 2), y(supportDepth + size / 2)], [right, y(supportDepth + size / 2)], "Middle of the RHS");
+            tip([x(insideAt), y(supportDepth + size / 2)], [right, y(supportDepth + size / 2) - 13], "Inside of the wall");
+            this.#text(name, x(0), y(depth) - 1.5, {size: 8});
       }
 
       // ----- LED panels -----
@@ -195,8 +247,8 @@ class LightboxDrawings {
             const {panels} = this.#data, unique = [];
             //panels that are the same are drawn once
             panels.forEach(panel => {
-                  const {rect, leds, rivets, holes, slots, isMirrored} = panel, fromLeft = ([x, y]) => [roundNumber(isMirrored ? rect.x2 - x : x - rect.x1, 1), roundNumber(y - rect.y1, 1)];
-                  const shape = JSON.stringify([fromLeft([isMirrored ? rect.x1 : rect.x2, rect.y2]), leds.map(fromLeft).sort(), rivets.map(fromLeft).sort(), holes.map(fromLeft).sort(), slots.map(({x1, x2, y1, y2}) => [fromLeft([x1, y1]), fromLeft([x2, y2])].sort()).sort()]);
+                  const {rect, leds, rivets, holes, slots, isMirrored} = panel, joints = this.#jointsOn(panel), fromLeft = ([x, y]) => [roundNumber(isMirrored ? rect.x2 - x : x - rect.x1, 1), roundNumber(y - rect.y1, 1)];
+                  const shape = JSON.stringify([fromLeft([isMirrored ? rect.x1 : rect.x2, rect.y2]), leds.map(fromLeft).sort(), rivets.map(fromLeft).sort(), holes.map(fromLeft).sort(), joints.map(({x, y, ways}) => [...fromLeft([x, y]), ways]).sort(), slots.map(({x1, x2, y1, y2}) => [fromLeft([x1, y1]), fromLeft([x2, y2])].sort()).sort()]);
                   const same = unique.find(other => other.shape === shape);
                   if(same) same.names.push(panel.name);
                   else unique.push({shape, names: [panel.name], panel});
@@ -208,6 +260,9 @@ class LightboxDrawings {
             });
       }
 
+      /** a panel's own Wagos */
+      #jointsOn({side, rect}) {return (this.#data.plan?.joints ?? []).filter(joint => joint.side === side && joint.x >= rect.x1 && joint.x <= rect.x2 && joint.y >= rect.y1 && joint.y <= rect.y2);}
+
       /** the panel as it's made up: LEDs, silicone, rivet holes and the sizes to check them by */
       #panelPage(names, panel) {
             const {rect, leds, rivets, holes, slots, isMirrored} = panel, {width, margin} = LightboxDrawings.#PAGE, {led, bead, rivet} = this.#data;
@@ -217,6 +272,7 @@ class LightboxDrawings {
             leds.forEach(place => this.#led(frame, place));
             rivets.forEach(([x, y]) => this.#circle([frame.X(x), frame.Y(y)], Math.max(0.55, rivet.hole / 2 * frame.scale), {fill: "#ffffff", colour: LightboxDrawings.#DRILL, width: 0.25}));
             holes.forEach(([x, y]) => this.#circle([frame.X(x), frame.Y(y)], 7 * frame.scale, {fill: "#ffffff", colour: LightboxDrawings.#CUT, width: 0.25}));
+            this.#wagoMarks(frame, panel, 0.12);
             this.#panelMeasures(frame, panel);
 
             //what each LED needs, bigger than life
@@ -224,17 +280,18 @@ class LightboxDrawings {
             this.#text("Each LED", margin, top - 7, {size: 11, bold: true});
             this.#rectangle(x - 5, top - 1, w + 10, h + 14, {fill: "#f7f8fa", colour: "#c9ccd1", width: 0.15});
             this.#ledAt(x, top + 6, scale);
-            this.#line([x, top + 6 + h + 0.6], [x + w, top + 6 + h + 0.6], {colour: LightboxDrawings.#PEN, width: 0.35});
+            this.#line([x, top + 6 + h / 2], [x + w, top + 6 + h / 2], {colour: LightboxDrawings.#PEN, width: 0.35, dash: [2, 1]});
             const tip = (from, to, text) => {
                   this.#line(from, to, {colour: "#444444", width: 0.2});
                   this.#text(text, to[0] + 1.5, to[1] + 1.1, {size: 8.5});
             };
             tip([x + w - 6, top + 5.4], [x + w + 14, top + 2], "Bead of clear or white silicone, " + bead.diameter + " mm, along the whole top edge");
-            tip([x + w - 6, top + 6 + h * 0.6], [x + w + 14, top + 11], "LED, double-sided tape on its back, " + led.width + " x " + led.height);
-            tip([x + w - 6, top + 6 + h + 0.6], [x + w + 14, top + 20], "Pen line from the router: sit the bottom edge of the LED on it, end to end");
+            tip([x + w, top + 6 + h / 2], [x + w + 14, top + 11], "Pen line from the router, under the LED: centre the LED on it, end to end");
+            tip([x + w - 6, top + 6 + h * 0.9], [x + w + 14, top + 20], "LED, double-sided tape on its back, " + led.width + " x " + led.height);
             const lines = [
                   this.#count(leds.length, "LED") + " on this panel, about " + Math.ceil(leds.length * bead.mlEach) + " ml of silicone",
                   this.#count(rivets.length, "rivet hole") + " (blue), " + rivet.hole + " mm, drilled right through. They're clear of the LEDs and the wires, so fit the LEDs to the pen lines",
+                  ...(this.#jointsOn(panel).length ? ["Wagos are drawn on by the router too: W5 is a 5-way, W1 an inline"] : []),
                   ...(slots.length ? [this.#count(slots.length, "slot") + " for the gussets"] : []), ...(holes.length ? [this.#count(holes.length, "hole") + " (red), 14 mm, for the cables to the other side"] : []),
                   "The panel is 2 mm smaller than its opening, 1 mm at each edge, to allow for the welds moving",
                   ...(isMirrored ? ["Seen from the rear of the box, the side its LEDs are on"] : [])
@@ -259,7 +316,7 @@ class LightboxDrawings {
 
       /** the router's lines, big enough to check, with what each colour is */
       #routerPage(names, panel) {
-            const {rect, leds, rivets, holes, slots, isMirrored} = panel, {width, margin} = LightboxDrawings.#PAGE, {rivet, led} = this.#data, scale = this.#cutScale(rect);
+            const {rect, leds, rivets, holes, slots, isMirrored} = panel, {width, margin} = LightboxDrawings.#PAGE, {rivet, led} = this.#data, joints = this.#jointsOn(panel);
             this.#addPage("Router drawing", names.join(", ") + "  (cut " + names.length + ")");
             const frame = this.#frame({x: margin + 28, y: 34, w: width - 2 * margin - 36, h: 178}, rect, isMirrored);
             this.#outline(frame, panel, {colour: LightboxDrawings.#CUT, width: 0.3});
@@ -268,7 +325,7 @@ class LightboxDrawings {
             const key = [
                   [LightboxDrawings.#CUT, "Cut", "Outside of the panel" + (slots.length ? ", " + this.#count(slots.length, "slot") + " for gussets" : "") + (holes.length ? ", " + this.#count(holes.length, "cable hole") : "")],
                   [LightboxDrawings.#DRILL, "Drill", this.#count(rivets.length, "rivet hole") + ", " + rivet.hole + " mm"],
-                  [LightboxDrawings.#PEN, "Pen", this.#count(leds.length, "line") + ", " + led.width + " mm: the bottom edge of each LED"]
+                  [LightboxDrawings.#PEN, "Pen", this.#count(leds.length, "line") + ", " + led.width + " mm: the middle of each LED" + (joints.length ? ". " + this.#count(joints.length * 2, "Wago") + ": W5 = 5-way, W1 = inline" : "")]
             ];
             key.forEach(([colour, name, text], i) => {
                   this.#line([margin, 240 + i * 7], [margin + 14, 240 + i * 7], {colour, width: 0.6});
@@ -276,30 +333,81 @@ class LightboxDrawings {
                   this.#text(text, margin + 32, 241.2 + i * 7, {size: 10});
             });
             this.#text("2 mm ACM, gloss white face up (the LED side)." + (isMirrored ? " Seen from the rear of the box." : ""), 210, 241.2, {size: 10});
-            this.#text("The next page is the cut file: only these lines, at " + (scale === 1 ? "full size." : "1:10, because a PDF page can't be longer than 5080 mm. Scale it up 1000%."), 210, 248.2, {size: 10, bold: true});
+            this.#text(this.#cutFileNote(rect), 210, 248.2, {size: 10, bold: true});
       }
 
       #cutScale({x1, x2, y1, y2}) {return Math.max(x2 - x1, y2 - y1) + 20 > LightboxDrawings.#LONGEST_PAGE ? 0.1 : 1;}
 
+      /** a page the real size of what's cut, with no heading. @returns its frame */
+      #barePage(rect, name, isMirrored = false) {
+            const scale = this.#cutScale(rect), edge = 10 * scale, w = (rect.x2 - rect.x1) * scale, h = (rect.y2 - rect.y1) * scale, pdf = this.#pdf;
+            pdf.addPage([w + 2 * edge, h + 2 * edge], w >= h ? "landscape" : "portrait");
+            pdf.outline.add(null, "CUT FILE " + (scale === 1 ? "1:1" : "1:10") + " - " + name, {pageNumber: pdf.getNumberOfPages()});
+            return this.#frame({x: edge, y: edge, w, h}, rect, isMirrored);
+      }
+
+      /** the acrylic face: a drawing with its sizes, then its cut file */
+      #facePages() {
+            const {margin, width: pageWidth} = LightboxDrawings.#PAGE, {width, height, qty, thickness, smaller, boxWidth, boxHeight} = this.#data.face;
+            const rect = {x1: -width / 2, x2: width / 2, y1: -height / 2, y2: height / 2}, box = {x1: -boxWidth / 2, x2: boxWidth / 2, y1: -boxHeight / 2, y2: boxHeight / 2};
+            this.#addPage("Acrylic face", "(cut " + qty + ")");
+            const frame = this.#frame({x: margin + 28, y: 34, w: pageWidth - 2 * margin - 36, h: 178}, box);
+            this.#rect(frame, box, {colour: "#8a9099", width: 0.15});
+            this.#rect(frame, rect, {fill: "#f4f8fb", colour: LightboxDrawings.#CUT, width: 0.3});
+            this.#panelMeasures(frame, {rect, leds: []});
+            [[LightboxDrawings.#CUT, "Cut", "Outside of the face, " + this.#f(width) + " x " + this.#f(height)], ["#8a9099", "Box", "Outside of the lightbox, " + this.#f(boxWidth) + " x " + this.#f(boxHeight) + ", for reference: not in the cut file"]].forEach(([colour, name, text], i) => {
+                  this.#line([margin, 240 + i * 7], [margin + 14, 240 + i * 7], {colour, width: 0.6});
+                  this.#text(name, margin + 18, 241.2 + i * 7, {size: 10, bold: true});
+                  this.#text(text, margin + 32, 241.2 + i * 7, {size: 10});
+            });
+            this.#text(thickness + " mm acrylic. " + smaller + " mm smaller than the lightbox on every side.", 230, 241.2, {size: 10});
+            this.#text(this.#cutFileNote(rect), 230, 248.2, {size: 10, bold: true, width: pageWidth - margin - 230});
+            this.#rect(this.#barePage(rect, "Acrylic face"), rect, {colour: LightboxDrawings.#CUT, width: 0.1});
+      }
+
+      #cutFileNote(rect) {return "The next page is the cut file: only these lines, at " + (this.#cutScale(rect) === 1 ? "full size." : "1:10, because a PDF page can't be longer than 5080 mm. Scale it up 1000%.");}
+
       /** nothing on this page but what the router follows */
       #cutFilePage(names, panel) {
-            const {rect, isMirrored} = panel, scale = this.#cutScale(rect), edge = 10 * scale, w = (rect.x2 - rect.x1) * scale, h = (rect.y2 - rect.y1) * scale, pdf = this.#pdf;
-            pdf.addPage([w + 2 * edge, h + 2 * edge], w >= h ? "landscape" : "portrait");
-            pdf.outline.add(null, "CUT FILE " + (scale === 1 ? "1:1" : "1:10") + " - " + names.join(", "), {pageNumber: pdf.getNumberOfPages()});
-            const frame = this.#frame({x: edge, y: edge, w, h}, rect, isMirrored);
+            const {rect, isMirrored} = panel;
+            const frame = this.#barePage(rect, names.join(", "), isMirrored);
             this.#outline(frame, panel, {colour: LightboxDrawings.#CUT, width: 0.1});
             this.#routerMarks(frame, panel, 0.1);
       }
 
-      #routerMarks(frame, {leds, rivets, holes}, width) {
+      #routerMarks(frame, panel, width) {
+            const {leds, rivets, holes} = panel;
             const {led, rivet} = this.#data, {X, Y, scale} = frame;
             rivets.forEach(([x, y]) => this.#circle([X(x), Y(y)], rivet.hole / 2 * scale, {colour: LightboxDrawings.#DRILL, width}));
             holes.forEach(([x, y]) => this.#circle([X(x), Y(y)], 7 * scale, {colour: LightboxDrawings.#CUT, width}));
             //row by row, back and forth, so the pen travels least
             const rows = [...new Set(leds.map(([, y]) => y))].sort((a, b) => a - b);
             rows.forEach((row, i) => {
-                  const turn = i % 2 ? -1 : 1, y = Y(row - led.height / 2);
+                  const turn = i % 2 ? -1 : 1, y = Y(row);
                   leds.filter(place => place[1] === row).sort((a, b) => turn * (a[0] - b[0])).forEach(([x]) => this.#line([X(x - turn * led.width / 2), y], [X(x + turn * led.width / 2), y], {colour: LightboxDrawings.#PEN, width}));
+            });
+            this.#wagoMarks(frame, panel, width);
+      }
+
+      /** where each Wago is glued, with its size in it: W5 = 5-way, W1 = inline */
+      #wagoMarks(frame, panel, width) {
+            const {X, Y, scale} = frame, look = {colour: LightboxDrawings.#PEN, width};
+            this.#jointsOn(panel).forEach(({x, y, ways, facing}) => [1, -1].forEach(end => {
+                  const {width: wide, depth} = LEDWiringPlan.WAGO[ways], shift = end * (wide / 2 + 1);
+                  const [cx, cy, w, h] = facing[1] ? [x + shift, y, wide, depth] : [x, y + shift, depth, wide];
+                  this.#rect(frame, {x1: cx - w / 2, x2: cx + w / 2, y1: cy - h / 2, y2: cy + h / 2}, look);
+                  this.#penText("W" + ways, X(cx), Y(cy), {w: (w - 2.4) * scale, h: Math.min(7, h - 2.4) * scale}, look);
+            }));
+      }
+
+      /** single lines for a pen to follow, not a font's outlines, as big as fits in {w, h} round a middle */
+      #penText(text, x, y, {w, h}, look) {
+            const glyphs = [...text].map(letter => LightboxDrawings.#STROKES[letter]), gap = 0.25;
+            const wide = glyphs.reduce((sum, {width}) => sum + width, 0) + gap * (glyphs.length - 1), size = Math.min(h, w / wide);
+            let left = x - wide * size / 2;
+            glyphs.forEach(({width, lines}) => {
+                  lines.forEach(line => this.#path(line.map(([u, v]) => [left + u * size, y + (v - 0.5) * size]), look));
+                  left += (width + gap) * size;
             });
       }
 
@@ -320,13 +428,12 @@ class LightboxDrawings {
       // ----- wiring -----
 
       #wiringPages() {
-            const {panels, plan} = this.#data;
-            //every Wago's key: panel by panel, up from the bottom left
+            const {panels} = this.#data;
+            //every joint's key: panel by panel, up from the bottom left. J, because W5 on the panel means a 5-way Wago
             let number = 0;
             const own = panels.map(panel => {
-                  const {rect, side, isMirrored} = panel, row = (y) => Math.round(y / 60);
-                  const joints = plan.joints.filter(joint => joint.side === side && joint.x >= rect.x1 && joint.x <= rect.x2 && joint.y >= rect.y1 && joint.y <= rect.y2)
-                        .sort((a, b) => row(a.y) - row(b.y) || (isMirrored ? b.x - a.x : a.x - b.x)).map(joint => ({joint, key: "W" + ++number}));
+                  const {isMirrored} = panel, row = (y) => Math.round(y / 60);
+                  const joints = this.#jointsOn(panel).sort((a, b) => row(a.y) - row(b.y) || (isMirrored ? b.x - a.x : a.x - b.x)).map(joint => ({joint, key: "J" + ++number}));
                   return {panel, joints};
             });
             const keys = new Map(own.flatMap(({joints}) => joints.map(({joint, key}) => [joint, key])));
@@ -379,8 +486,8 @@ class LightboxDrawings {
             this.#text("Red, positive", margin + 13, y, {size: 9});
             this.#wire([[margin + 42, y - 1], [margin + 52, y - 1]], "white", 0.7);
             this.#text("White, negative", margin + 55, y, {size: 9});
-            this.#key("W1", margin + 92, y - 1);
-            this.#text("A pair of Wagos, one red and one white: see its close-up", margin + 97, y, {size: 9});
+            this.#key("J1", margin + 92, y - 1);
+            this.#text("A joint, one red Wago and one white: see its close-up", margin + 97, y, {size: 9});
             this.#circle([margin + 194, y - 1], 0.8, {fill: "#ffffff", colour: LightboxDrawings.#DRILL, width: 0.25});
             this.#text("Rivet", margin + 197, y, {size: 9});
             y += 7;
@@ -445,7 +552,7 @@ class LightboxDrawings {
 
                   const left = x + view.w + 4, room = x + w - left - 1.5;
                   this.#key(key, left + 4, y + 6, 1.6);
-                  this.#text(joint.ways === 1 ? "Inline" : joint.ways + "-way", left + 11, y + 6, {size: 10, bold: true});
+                  this.#text((joint.ways === 1 ? "Inline" : joint.ways + "-way") + "  (W" + joint.ways + ")", left + 11, y + 6, {size: 10, bold: true});
                   this.#text("2 x " + part.part, left + 11, y + 9.8, {size: 7.5, colour: "#555555"});
                   const fromLeft = isMirrored ? rect.x2 - joint.x : joint.x - rect.x1;
                   let line = y + 15.5;
@@ -674,7 +781,7 @@ class LightboxDrawings {
             this.#text(text, x, y + size * 0.3528 * 0.36, {size, bold: true, align: "center"});
       }
 
-      /** a Wago's key, white on black */
+      /** a joint's key, white on black */
       #key(text, x, y, scale = 1) {
             const size = 6 * scale;
             this.#pdf.setFont("helvetica", "bold");
