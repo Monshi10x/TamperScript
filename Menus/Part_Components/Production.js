@@ -24,6 +24,7 @@ class Production extends SubMenu {
 	#productionTimeHours;
 	#productionTimeDays;
 	#toggleAdditionalFields;
+	#hasModifiers = true;
 	#eyeletsRequired;
 	#eyeletsQty;
 	#eyeletsHelper;
@@ -137,6 +138,17 @@ class Production extends SubMenu {
 		this.updateOtherItemFields();
 	}
 
+	/** for MenuCard.addAdvancedToggle */
+	get advanced() {
+		return {fields: [this.#qty[0], this.#productionTimeTotalEach[0]], isChanged: () => parseFloat(this.qty) !== 1 || this.productionTotalEach !== "Each"};
+	}
+
+	/** takes the Modifiers button off. Its extra fields (eyelets, pins...) stay hidden, also when a menu saved with them is restored; they never added anything to the quote */
+	removeModifiers() {
+		this.#toggleAdditionalFields.remove();
+		this.#hasModifiers = false;
+	}
+
 	updateOtherItemFields() {
 		for(let i = 0; i < Object.keys(this.#otherItemFields).length; i++) {
 			let masterCkb = this.#otherItemFields[Object.keys(this.#otherItemFields)[i]];
@@ -224,7 +236,7 @@ class Production extends SubMenu {
 		if(state.additionalFieldVisibility && typeof state.additionalFieldVisibility === "object") {
 			Object.keys(state.additionalFieldVisibility).forEach((key) => {
 				if(this.#otherItemFields[key]) {
-					this.#otherItemFields[key].show = !!state.additionalFieldVisibility[key];
+					this.#otherItemFields[key].show = this.#hasModifiers && !!state.additionalFieldVisibility[key];
 				}
 			});
 			this.updateOtherItemFields();

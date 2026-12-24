@@ -1810,12 +1810,17 @@ function getCorebridgeRequestCount() {
  * @returns {Promise<boolean>} false if it timed out
  */
 async function waitForCorebridgeRequestsIdle(options = {}) {
+    //pause the background part preload, otherwise its requests would keep this waiting
+    const canHold = typeof QuoteLoadAccelerator !== "undefined";
+    if(canHold) QuoteLoadAccelerator.hold();
     try {
         await waitUntil(() => getCorebridgeRequestCount() === 0 && isLoading() == false && isSaveInProgress() == false, {label: "Corebridge background requests to finish", timeout: 10000, showToast: false, ...options});
         return true;
     } catch(error) {
         console.warn("[TamperScript] " + error.message + " - continuing anyway");
         return false;
+    } finally {
+        if(canHold) QuoteLoadAccelerator.release();
     }
 }
 

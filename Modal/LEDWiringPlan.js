@@ -5,6 +5,8 @@
  * the top, and back and forth down the right half, so its start and end meet at the bottom centre and one joint feeds both (a closed
  * circuit). With an odd number of rows the halves finish at opposite ends of the top row, so the top is cut and re-linked with cable.
  * Each group is fed by one transformer. Every joint is a Wago per polarity.
+ * A box made in pieces (see LightboxSplit) keeps every group inside one piece. A transformer can feed groups in several, and each feed that
+ * crosses a join has a Wago beside it, so the pieces can be wired in the workshop and connected on site.
  */
 class LEDWiringPlan {
       static MAX_PER_GROUP = 50;
@@ -51,6 +53,9 @@ class LEDWiringPlan {
       /** links longer than the LED's lead: how many, the longest, and how many of them need cable added */
       longLinks = {count: 0, length: 0, extended: 0};
 
+      /** feeds that cross from one piece of the box to another, joined by a Wago */
+      joinLinks = 0;
+
       /** false when the groups couldn't be whole blocks of rows and columns */
       hasNeatGroups = true;
 
@@ -59,7 +64,13 @@ class LEDWiringPlan {
       #edge;
       /** the panel's free area: inside the box's leg, which the panel is screwed to once it's wired. No Wago may be past it */
       #clear;
+      /** uprights no Wago or transformer can be under, the ones either side of a join included */
       #avoidX;
+      /** where the box's pieces meet, from its middle */
+      #joins;
+      /** how many columns / rows each piece has */
+      #columnPieces;
+      #rowPieces;
 
       /**
        * @param {object} options
@@ -72,20 +83,26 @@ class LEDWiringPlan {
        * @param {number} options.ampPerLed including the loading allowance, as the quote works it out
        * @param {number} [options.ampAllowance] amps the quote leaves out
        * @param {number[]} [options.avoidX] uprights a transformer can't sit across
+       * @param {{x: number[], y: number[]}} [options.joins] where a box made in pieces is joined, from its middle
+       * @param {number[]} [options.columnPieces], [options.rowPieces] how many columns / rows are in each piece
        */
-      constructor({columns, rows, sides, edge, clear = edge, transformerQty = 0, transformerAmp = 0, ampPerLed = 0, ampAllowance = 0, avoidX = []}) {
+      constructor({columns, rows, sides, edge, clear = edge, transformerQty = 0, transformerAmp = 0, ampPerLed = 0, ampAllowance = 0, avoidX = [], joins = {x: [], y: []}, columnPieces = null, rowPieces = null}) {
             this.#columns = columns;
             this.#rows = rows;
             this.#edge = edge;
             this.#clear = {x: clear.x - 1, y: clear.y - 1};
-            this.#avoidX = avoidX;
+            const besideJoin = LightboxSplit.SUPPORT_MM / 2;
+            this.#avoidX = [...avoidX, ...joins.x.flatMap(at => [at - besideJoin, at + besideJoin])];
+            this.#joins = joins;
+            this.#columnPieces = columnPieces ?? [columns.length];
+            this.#rowPieces = rowPieces ?? [rows.length];
             const canFeed = transformerQty > 0 && ampPerLed > 0;
             const count = canFeed ? transformerQty : 0;
             const capacity = canFeed ? (transformerAmp + ampAllowance / count) / ampPerLed : Infinity;
             this.#makeGroups(sides, count, capacity);
             this.groups.forEach((group, i) => {group.number = i + 1;});
             this.groups.forEach(group => this.#wireString(group));
-            this.#makeTransformers(count, ampPerLed, avoidX);
+            this.#makeTransformers(count, ampPerLed, this.#avoidX);
             for(let side = 0; side < sides; side++) this.#runFeeds(side);
       }
 
@@ -105,6 +122,12 @@ class LEDWiringPlan {
       // ----- groups -----
 
       static #splitEvenly(total, parts) {return Array.from({length: parts}, (_, i) => Math.floor(total * (i + 1) / parts) - Math.floor(total * i / parts));}
+
+      /** columns (or rows) shared out into about this many blocks, none of which crosses from one piece of the box to the next */
+      static #divide(pieces, parts) {
+            const total = pieces.reduce((a, b) => a + b, 0);
+            return pieces.flatMap(count => LEDWiringPlan.#splitEvenly(count, Math.max(1, Math.ceil(count * parts / total))));
+      }
 
       /** back and forth along the rows of a block, from its bottom left */
       static #serpentine(fromColumn, columnCount, fromRow, rowCount) {
@@ -126,8 +149,8 @@ class LEDWiringPlan {
        * If no neat blocks can do that, the LEDs are divided evenly between the transformers in string order.
        */
       #makeGroups(sides, transformerCount, capacity) {
-            const max = LEDWiringPlan.MAX_PER_GROUP, C = this.#columns.length, R = this.#rows.length;
-            const neat = LEDWiringPlan.#neatBlocks(C, R, sides, transformerCount, capacity);
+            const max = LEDWiringPlan.MAX_PER_GROUP;
+            const neat = LEDWiringPlan.#neatBlocks(this.#columnPieces, this.#rowPieces, sides, transformerCount, capacity);
             if(neat) {
                   this.groups = neat.blocks.map(({side, block}, i) => ({
                         side, cutAt: null, ...(block[1] > 1 ? LEDWiringPlan.#ring(...block) : {leds: LEDWiringPlan.#serpentine(...block)}),
@@ -137,41 +160,56 @@ class LEDWiringPlan {
             }
 
             this.hasNeatGroups = false;
-            const perSide = C * R, all = LEDWiringPlan.#serpentine(0, C, 0, R);
+            //every piece of every side, one after the other
+            const zones = [];
+            let count = 0;
+            for(let side = 0; side < sides; side++) {
+                  this.#rowPieces.forEach((rowCount, r) => this.#columnPieces.forEach((columnCount, c) => {
+                        const before = (pieces, i) => pieces.slice(0, i).reduce((a, b) => a + b, 0);
+                        const leds = LEDWiringPlan.#serpentine(before(this.#columnPieces, c), columnCount, before(this.#rowPieces, r), rowCount);
+                        zones.push({side, leds, start: count});
+                        count += leds.length;
+                  }));
+            }
             let start = 0;
-            LEDWiringPlan.#splitEvenly(perSide * sides, Math.max(1, transformerCount)).forEach((share, t) => {
+            LEDWiringPlan.#splitEvenly(count, Math.max(1, transformerCount)).forEach((share, t) => {
                   const end = start + share;
-                  for(let side = Math.floor(start / perSide); side * perSide < end; side++) {
-                        const from = Math.max(start, side * perSide), to = Math.min(end, (side + 1) * perSide);
-                        let at = from - side * perSide;
+                  zones.forEach(({side, leds, start: zoneStart}) => {
+                        const from = Math.max(start, zoneStart) - zoneStart, to = Math.min(end, zoneStart + leds.length) - zoneStart;
+                        if(to <= from) return;
+                        let at = from;
                         LEDWiringPlan.#splitEvenly(to - from, Math.ceil((to - from) / max)).forEach(size => {
-                              this.groups.push({side, leds: all.slice(at, at += size), transformer: transformerCount ? t : null});
+                              this.groups.push({side, leds: leds.slice(at, at += size), transformer: transformerCount ? t : null});
                         });
-                  }
+                  });
                   start = end;
             });
       }
 
       /**
-       * the best whole blocks for C columns and R rows, or null if none can be shared between the transformers
+       * the best whole blocks for the columns and rows in each piece of the box, or null if none can be shared between the transformers
        * @returns {null|{blocks: {side: number, block: number[]}[], owners: null|number[]}} block = [first column, columns, first row, rows]; owners = each block's transformer
        */
-      static #neatBlocks(C, R, sides, transformerCount, capacity) {
-            const max = LEDWiringPlan.MAX_PER_GROUP, layouts = [];
+      static #neatBlocks(columnPieces, rowPieces, sides, transformerCount, capacity) {
+            const max = LEDWiringPlan.MAX_PER_GROUP, layouts = [], total = (list) => list.reduce((a, b) => a + b, 0), C = total(columnPieces), R = total(rowPieces);
+            const rowChoices = Array.from({length: R}, (_, i) => LEDWiringPlan.#divide(rowPieces, i + 1));
             for(let across = 1; across <= C; across++) {
-                  const down = Array.from({length: R}, (_, i) => i + 1).find(n => Math.ceil(C / across) * Math.ceil(R / n) <= max);
+                  const widths = LEDWiringPlan.#divide(columnPieces, across), widest = Math.max(...widths);
+                  const down = rowChoices.findIndex(heights => widest * Math.max(...heights) <= max) + 1;
                   if(!down) continue;
                   //more, smaller groups can be needed to share them out evenly
-                  for(let n = down; n <= Math.min(R, down * 2 + 1); n++) layouts.push({across, down: n, count: across * n, isOdd: Math.ceil(R / n) % 2});
+                  for(let n = down; n <= Math.min(R, down * 2 + 1); n++) {
+                        const heights = rowChoices[n - 1];
+                        layouts.push({across, widths, heights, count: widths.length * heights.length, isOdd: Math.max(...heights) % 2});
+                  }
             }
             //with an even number of rows the ring closes without cutting the top
             const fewest = Math.min(...layouts.map(layout => layout.count));
-            layouts.forEach(layout => {layout.isPreferred = layout.down === 1 && (C / layout.across >= 2 || C === 1) && layout.count <= Math.ceil(fewest * 1.5);});
+            layouts.forEach(layout => {layout.isPreferred = layout.heights.length === rowPieces.length && (Math.min(...layout.widths) >= 2 || C === 1) && layout.count <= Math.ceil(fewest * 1.5);});
             layouts.sort((a, b) => b.isPreferred - a.isPreferred || a.count - b.count || a.isOdd - b.isOdd || a.across - b.across);
-            const most = Math.ceil(C * R / max) * 2 + 2;
-            for(const {across, down} of layouts.filter(layout => layout.count <= most)) {
-                  const widths = LEDWiringPlan.#splitEvenly(C, across), heights = LEDWiringPlan.#splitEvenly(R, down);
-                  for(const isByRow of across > 1 && down > 1 ? [true, false] : [true]) {
+            const most = Math.max(Math.ceil(C * R / max), columnPieces.length * rowPieces.length) * 2 + 2;
+            for(const {widths, heights} of layouts.filter(layout => layout.count <= most)) {
+                  for(const isByRow of widths.length > 1 && heights.length > 1 ? [true, false] : [true]) {
                         const blocks = [];
                         for(let side = 0; side < sides; side++) {
                               const outer = isByRow ? heights : widths, inner = isByRow ? widths : heights;
@@ -192,11 +230,11 @@ class LEDWiringPlan {
       /**
        * The transformers to quote for a box: the cheapest that leave every LED group a whole block of rows and columns. Often that's
        * the cheapest there is; otherwise it's a spare transformer, or another size.
-       * @param {object} options columns, rows (per side), sides, totalAmp, ampAllowance, dimming, voltage
+       * @param {object} options columns, rows (per side), sides, totalAmp, ampAllowance, dimming, voltage, and columnPieces, rowPieces for a box made in pieces
        * @returns {undefined|object} a copy of the transformer with its i_totalComputedQuantity and i_totalComputedPrice, plus
        * cheapest: {name, quantity} when a cheaper choice was passed over; undefined when none matches
        */
-      static chooseTransformer({columns, rows, sides, totalAmp, ampAllowance, dimming, voltage}) {
+      static chooseTransformer({columns, rows, sides, totalAmp, ampAllowance, dimming, voltage, columnPieces = null, rowPieces = null}) {
             const allowance = zeroIfNaN(parseFloat(ampAllowance));
             //copies, because the lookup's own objects are shared and overwritten by the next search
             const choices = getCheapestTransformersInOrder(totalAmp, allowance, dimming, voltage).map(transformer => ({...transformer}));
@@ -209,7 +247,7 @@ class LEDWiringPlan {
                   const least = choice.i_totalComputedQuantity, most = least + Math.max(2, Math.ceil(least / 2));
                   for(let quantity = least; quantity <= most && (!best || quantity * choice.price < best.i_totalComputedPrice); quantity++) {
                         const capacity = (choice.amp + allowance / quantity) / (totalAmp / leds);
-                        if(!LEDWiringPlan.#neatBlocks(columns, rows, sides, quantity, capacity)) continue;
+                        if(!LEDWiringPlan.#neatBlocks(columnPieces ?? [columns], rowPieces ?? [rows], sides, quantity, capacity)) continue;
                         best = {...choice, i_totalComputedQuantity: quantity, i_totalComputedPrice: quantity * choice.price};
                         break;
                   }
@@ -267,6 +305,28 @@ class LEDWiringPlan {
                   x: x + out[0] * depth / 2 + (isUpright ? across : 0), y: y + out[1] * depth / 2 + (isUpright ? 0 : across), out,
                   height: isInline ? height / 2 : ways === 10 ? (way < 5 ? 4 : height - 4) : 3.4
             };
+      }
+
+      /** half the width and height of the pair of Wagos at a joint. @returns {{w: number, h: number}} */
+      static footprint({ways, facing}) {
+            const {width, depth} = LEDWiringPlan.WAGO[ways];
+            return facing[1] ? {w: width + 1, h: depth / 2} : {w: depth / 2, h: width + 1};
+      }
+
+      /**
+       * a cable's way across the panel [x, y][], into the ports at its ends. Without a polarity it's the middle of the pair
+       * @param {object} cable one of this.cables
+       * @param {number} [polarity] 0 = red, 1 = white
+       */
+      static wireRoute({kind, points, ends}, polarity = null) {
+            const apart = polarity === null ? 0 : (polarity ? -1 : 1) * (kind === "lead" ? 1.5 : 1.9);
+            const [start, end] = (ends ?? [null, null]).map(port => {
+                  if(!port) return [];
+                  const sides = (polarity === null ? [0, 1] : [polarity]).map(own => LEDWiringPlan.port(port.joint, own, port.way));
+                  const middle = (key) => sides.reduce((sum, side) => sum + key(side), 0) / sides.length;
+                  return [port.joint.room, -2].map(out => [middle(side => side.x + side.out[0] * out), middle(side => side.y + side.out[1] * out)]);
+            });
+            return [...start.reverse(), ...points.map(([x, y]) => [x + apart, y + apart]), ...end];
       }
 
       /** the free height between the box's leg and the first row's LEDs, on the panel */
@@ -337,10 +397,12 @@ class LEDWiringPlan {
             return {start: -(first ?? 1), end: last ?? (n % 2 ? 1 : -1)};
       }
 
-      /** an x in the gap beside a column; share = 0 at the LED to 1 at the next one (or the wall) */
+      /** an x in the gap beside a column; share = 0 at the LED to 1 at the next one (or the box's leg, which would lie on the cable) */
       #lane(column, side, share) {
             const exit = this.#columns[column] + side * LEDWiringPlan.LED_WIDTH / 2, next = this.#columns[column + side];
-            const room = next === undefined ? this.#edge.x - side * exit : Math.abs(next - exit) - LEDWiringPlan.LED_WIDTH / 2;
+            const join = this.#joins.x.find(at => (at - exit) * side > 0 && (next === undefined || (next - at) * side > 0));
+            //not under the upright beside a join
+            const room = join !== undefined ? Math.abs(join - exit) - LightboxSplit.SUPPORT_MM - 3 : next === undefined ? this.#clear.x - side * exit : Math.abs(next - exit) - LEDWiringPlan.LED_WIDTH / 2;
             return exit + side * Math.max(4, Math.min(60, room)) * share;
       }
 
@@ -406,9 +468,11 @@ class LEDWiringPlan {
 
             //any other string: 16 AWG from its start to its end closes the circuit
             const startExit = X[c0] + start * half, y0 = Y[r0], isAlone = leds.length === 1;
-            /** a joint's middle: beside the LED, moved in over it where that would be on the leg */
+            /** a joint's middle: beside the LED, moved in over it where that would be on the leg or under the support at a join */
             const inside = (x, ways) => {
-                  const most = this.#clear.x - LEDWiringPlan.WAGO[ways].width - 1;
+                  const width = LEDWiringPlan.WAGO[ways].width + 1, most = this.#clear.x - width, offJoin = LightboxSplit.SUPPORT_MM + 2 + width;
+                  const join = this.#joins.x.find(at => Math.abs(x - at) < offJoin);
+                  if(join !== undefined) return {x: join + Math.sign(x - join) * offJoin, isRaised: true};
                   return Math.abs(x) > most ? {x: Math.sign(x) * most, isRaised: true} : {x, isRaised: false};
             };
             if(isAlone && !isFed) {
@@ -477,7 +541,7 @@ class LEDWiringPlan {
                   return {x: (x + fromX) / 2, y: (y + fromY) / 2, w: Math.abs(x - fromX) / 2 + 2, h: Math.abs(y - fromY) / 2 + 2};
             }));
             const leds = Y.flatMap(y => X.map(x => ({x, y, w: half, h: LEDWiringPlan.#LED_HEIGHT / 2})));
-            const obstacles = [...boxes, ...wires, ...leds, ...this.#avoidX.map(x => ({x, y: 0, w: 13.5, h: Infinity}))];
+            const obstacles = [...boxes, ...wires, ...leds, ...this.#avoidX.map(x => ({x, y: 0, w: 13.5, h: Infinity})), ...this.#joins.y.map(y => ({x: 0, y, w: Infinity, h: LightboxSplit.SUPPORT_MM + 1}))];
             const isClear = (x, y, w, h, list) => list.every(item => Math.abs(x - item.x) >= w + item.w || Math.abs(y - item.y) >= h + item.h);
             const gaps = X.slice(1).map((x, i) => ({x: (x + X[i]) / 2, gap: x - X[i] - 2 * half, cost: 0}));
             //over an LED only when no gap is free, as the wires would cross its bulbs
@@ -558,7 +622,7 @@ class LEDWiringPlan {
                   if(row > 0) {
                         //up the gap beside the block, then across under its first row
                         const first = isRing ? Math.min(...leds.map(([c]) => c)) : column, out = isRing ? -1 : LEDWiringPlan.#ends(leds).start;
-                        const laneX = this.#lane(first, out, 0.6 + 0.35 * (i % 8) / 8), under = this.#rows[row] - this.#rowPitch * 0.35;
+                        const laneX = this.#lane(first, out, 0.6 + 0.35 * (i % 8) / 8), under = this.#rows[row] - this.#rowPitch * (this.#joins.y.length ? 0.27 : 0.35);//above the support at a join
                         points.push([laneX, y], [laneX, under], [upX, under]);
                         spans.push(laneX);
                   } else {
@@ -568,6 +632,64 @@ class LEDWiringPlan {
                   points.push(...feedPath);
                   this.cables.push({kind: "feed", side, level, ends: [port, {joint, way: feedWay}], points});
             });
+            this.#linkAcrossJoins(side, drop);
             if(laneCount > 1) this.runs.push({side, from: Math.max(-this.#edge.x, Math.min(...spans) - 12), to: Math.min(this.#edge.x, Math.max(...spans) + 12), y: runY, width: runWidth, level: Math.min(2, Math.floor((laneCount - 1) / perLevel))});
+      }
+
+      /** lets a Wago into each feed beside every join it crosses. drop(port, y) = the way from a port down to the run along the bottom */
+      #linkAcrossJoins(side, drop) {
+            const joins = [0, 1].flatMap(axis => this.#joins[axis ? "y" : "x"].map(at => ({axis, at})));
+            if(!joins.length) return;
+            this.cables.filter(cable => cable.side === side && cable.kind === "feed").forEach(feed => {
+                  const crossed = new Set();
+                  for(let cable = feed; cable;) cable = this.#linkFirstJoin(cable, joins, crossed, drop);
+            });
+      }
+
+      /** @returns {object|null} the rest of the cable past the first join it crosses, or null when it crosses no more */
+      #linkFirstJoin(cable, joins, crossed, drop) {
+            const {side, points, ends} = cable;
+            for(let i = 1; i < points.length; i++) {
+                  const from = points[i - 1], to = points[i];
+                  const join = joins.filter(({axis, at}) => !crossed.has(axis + ":" + at) && (from[axis] - at) * (to[axis] - at) < 0)
+                        .sort((a, b) => Math.abs(a.at - from[a.axis]) - Math.abs(b.at - from[b.axis]))[0];
+                  if(!join) continue;
+                  crossed.add(join.axis + ":" + join.at);
+                  this.joinLinks++;
+                  const direction = Math.sign(to[join.axis] - from[join.axis]);
+                  const link = join.axis ? this.#linkUpwards(side, from, to[1], join.at) : this.#linkAlong(side, from[1], direction, join.at, drop);
+                  const rest = {...cable, ends: [link.out, ends[1]], points: [...link.after, ...points.slice(i)]};
+                  Object.assign(cable, {ends: [ends[0], link.into], points: [...points.slice(0, i), ...link.before]});
+                  this.cables.push(rest);
+                  return rest;
+            }
+            return null;
+      }
+
+      /** a feed along the bottom: a 2-way just above a row beside the join, its wires coming up between the LEDs like a transformer's own */
+      #linkAlong(side, y, direction, at, drop) {
+            const reach = this.#columnPitch * 1.6, {x, row, gap} = this.#findFeedSpot(side, 2, at + direction * 50, [at - reach, at + reach]);
+            const joint = this.#addJoint({ways: 2, side, x, y: this.#rows[row] + 14.5 + LEDWiringPlan.WAGO[2].depth / 2, facing: [0, -1], room: 5, isFeed: true, row, gap});
+            //ways count from the left
+            const into = {joint, way: direction > 0 ? 0 : 1}, out = {joint, way: direction > 0 ? 1 : 0};
+            return {into, out, before: drop(into, y).reverse(), after: drop(out, y)};
+      }
+
+      /** a feed going up beside the LEDs: an inline Wago in it, just short of the support at the join or just past it */
+      #linkUpwards(side, [cableX, fromY], toY, at) {
+            const direction = Math.sign(toY - fromY);
+            const {width, depth} = LEDWiringPlan.WAGO[1], half = depth / 2, most = this.#clear.x - width - 1;
+            const x = Math.max(-most, Math.min(most, cableX)), first = LightboxSplit.SUPPORT_MM + 3 + half;
+            const others = this.joints.filter(joint => joint.side === side).map(({ways, x, y, facing}) => {
+                  const wago = LEDWiringPlan.WAGO[ways], across = wago.width + 1, along = wago.depth / 2;
+                  return facing[1] ? {x, y, w: across, h: along} : {x, y, w: along, h: across};
+            });
+            this.#joins.y.forEach(y => others.push({x, y, w: 0, h: LightboxSplit.SUPPORT_MM}));
+            const isClear = (y) => Math.min(Math.abs(y - fromY), Math.abs(y - toY)) > half + 10 && (y - fromY) * (y - toY) < 0 && others.every(item => Math.abs(x - item.x) >= width + 1 + item.w || Math.abs(y - item.y) >= half + item.h + 2);
+            const places = Array.from({length: 100}, (_, i) => [at - direction * (first + i * 10), at + direction * (first + i * 10)]).flat();
+            const y = places.find(isClear) ?? places[0];
+            const joint = this.#addJoint({ways: 1, side, x, y, facing: [0, -direction]}), reach = half + joint.room;
+            const beside = (sign) => [[cableX, y + sign * direction * (reach + 1)], [x, y + sign * direction * reach]];
+            return {into: {joint, way: 0}, out: {joint, way: 1}, before: beside(-1), after: beside(1).reverse()};
       }
 }

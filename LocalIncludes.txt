@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.769
+// @version      10.784
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -16,7 +16,6 @@
 // @grant        GM_setClipboard
 // @grant        GM_info
 // @grant        GM_xmlhttpRequest
-// @connect      api-shop.spandex.com
 // @connect      127.0.0.1
 // @connect      localhost
 // @grant        GM_getResourceText
@@ -148,7 +147,9 @@
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Modal/ModalVinylJoins.js
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Modal/ModalSVG.js
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Modal/ModalSVG3DViewer.js
+// @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Modal/LightboxSplit.js
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Modal/LEDWiringPlan.js
+// @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Modal/LightboxDrawings.js
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Modal/ModalLightbox3D.js
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Nesting/NestGeometry.js
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Nesting/NestEngineClient.js

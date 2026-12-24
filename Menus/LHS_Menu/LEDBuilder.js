@@ -78,9 +78,9 @@ class LEDBoxPreview {
      * @param {null|{width: number, height: number, depth: number, sides: number, light: {stops: string[], ink: string}, frameDepth?: number, frameCover?: number,
      *   bodyColour?: string, faceLabel?: string, hasFace?: boolean}} box sizes in mm. depth is per side; light = one of LIGHT (or any
      *   face colour); frameDepth = a frame between the two sides, frameCover = how much of it the sides' lips cover; bodyColour = #rrggbb; hasFace: false draws the box open.
-     *   For the 3D viewer only (see ModalLightbox3D): extrusion ("acrylic" / "flexface" / "plain"), isLit, rows, columns, faceThickness,
+     *   For the 3D viewer only (see ModalLightbox3D): extrusion ("acrylic" / "flexface" / "plain"), isLit, rows, columns, faceThickness, isFaceACM,
      *   supports and frameMembers ({count, vertical}), frameMaterial, frameWidth, frameWall, bodyFinish ("Gloss" / "Satin" / "Matte"), finishText,
-     *   wiring (transformerName, transformerAmp, transformerQty per box, cheapest, ampPerLed, ampAllowance: see LEDWiringPlan)
+     *   split (a LightboxSplit, also drawn here) with columnCentres / columnPieces or rowCentres / rowPieces, boxQty, ledName, ledCode (typed by the user, for the PDF and the pen), isPanelOnly (only the LED panel is being made, so its PDF has no box parts), wiring (transformerName, transformerAmp, transformerQty per box, cheapest, ampPerLed, ampAllowance: see LEDWiringPlan)
      */
     setBox(box) {
         this.#box = box && {frameDepth: 0, frameCover: 0, bodyColour: null, faceLabel: "Illuminated face", hasFace: true, ...box};
@@ -172,7 +172,7 @@ class LEDBoxPreview {
             return;
         }
 
-        const {width: w, height: h, depth: d, sides, light, frameDepth, frameCover, bodyColour, faceLabel, hasFace} = this.#box;
+        const {width: w, height: h, depth: d, sides, light, frameDepth, frameCover, bodyColour, faceLabel, hasFace, split} = this.#box;
         const shownFrame = frameDepth - frameCover, total = d * sides + shownFrame;
         const body = LEDBoxPreview.#bodyShades(bodyColour);
         const cosYaw = Math.cos(this.#yaw), sinYaw = Math.sin(this.#yaw);
@@ -227,6 +227,14 @@ class LEDBoxPreview {
                 this.#line(project(sideX, -h / 2, z), project(sideX, h / 2, z), centreLine);
             }
         }
+
+        //where the box's pieces join: round the body, and dashed over the face, which isn't cut there
+        (split?.joins ?? []).forEach(at => {
+            const onFace = (z) => split.isAlongWidth ? [project(at, -h / 2, z), project(at, h / 2, z)] : [project(-w / 2, at, z), project(w / 2, at, z)];
+            this.#line(...onFace(cosYaw >= 0 ? total / 2 : -total / 2), {stroke: hasFace && (cosYaw >= 0 || sides === 2) ? light.ink : "#ced8e3", width: 1, dash: [5, 4]});
+            const sideX = sinYaw >= 0 ? w / 2 : -w / 2, edge = (z) => split.isAlongWidth ? project(at, h / 2, z) : project(sideX, at, z);
+            this.#line(edge(-total / 2), edge(total / 2), {stroke: body.line, width: 1.4});
+        });
 
         const isFront = cosYaw >= 0;
         const face = isFront ? [4, 5, 6, 7] : [0, 1, 2, 3];
@@ -355,6 +363,42 @@ class MenuCard {
         sync();
     }
 
+    /**
+     * Advanced switch beside Included: the card's less used fields only show while it's on. They still count when hidden, so a dot on it says when any isn't at its default.
+     * @param {HTMLElement} card
+     * @param {{fields: HTMLElement[], groups?: HTMLElement[], isChanged: () => boolean, onShow?: () => void}} options
+     *   groups = boxes that hide too, unless something inside is ticked. onShow = opens the card
+     * @returns {() => void} call after restoring a saved menu: shows the fields if any was changed
+     */
+    static addAdvancedToggle(card, {fields, groups = [], isChanged, onShow = () => MenuCard.setCollapsed(card, false)}) {
+        fields.forEach(field => field.classList.add("mc-advfield"));
+        groups.forEach(group => group.classList.add("mc-advgroup"));
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "mc-switch mc-advtoggle";
+        button.setAttribute("role", "switch");
+        button.innerHTML = "<span>Advanced</span><i></i>";
+        const sync = () => {
+            const isOn = card.classList.contains("mc-advanced"), isHidingChanges = !isOn && isChanged();
+            button.setAttribute("aria-checked", String(isOn));
+            button.classList.toggle("mc-changed", isHidingChanges);
+            button.title = isHidingChanges ? "Some advanced settings have been changed" : "Show the advanced settings";
+        };
+        const setOn = (isOn) => {
+            card.classList.toggle("mc-advanced", isOn);
+            sync();
+        };
+        button.addEventListener("click", () => {
+            const isOn = !card.classList.contains("mc-advanced");
+            setOn(isOn);
+            if(isOn) onShow();
+        });
+        card.addEventListener("change", sync);
+        (card.querySelector(".mc-head > .mc-switch") ?? card.querySelector(".mc-head > h3")).after(button);
+        sync();
+        return () => setOn(isChanged());
+    }
+
     /** Restyles a Production / Install / Artwork section (SubMenu). Its minimise button is kept; its pop-out button is taken off. */
     static styleSubMenu(subMenu, title, icon) {
         const card = subMenu.container.container, head = subMenu.container.headingContainer;
@@ -416,7 +460,8 @@ class LEDMenu extends LHSMenuWindow {
             loading: f.loading.value,
             ampAllowance: f.ampAllowance.value,
             voltage: f.voltage.value,
-            dimmable: f.dimmable.checked
+            dimmable: f.dimmable.checked,
+            ledCode: f.ledCode.value
         };
     }
 
@@ -468,6 +513,9 @@ class LEDMenu extends LHSMenuWindow {
                                     ${LEDMenu.#selectHtml("ledColour", "LED colour", Object.keys(LEDBoxPreview.LIGHT).map(name => [name, name]), "6500K")}
                                     <span class="ld-swatch"></span>
                                 </div>
+                                <div class="ld-field"><label class="ld-fieldlabel" for="ts-led-ledCode">LED code (for the drawings)</label><span class="ld-num ld-textfield">
+                                    <input id="ts-led-ledCode" type="text" data-field="ledCode" data-serialization-skip="true" maxlength="40" autocomplete="off">
+                                </span></div>
                             </div>
                         </div>
                         <div class="ld-section" data-title="LED power supply" data-icon="power">
@@ -605,7 +653,7 @@ class LEDMenu extends LHSMenuWindow {
             transformerName: result.transformerName, transformerAmp: result.transformerAmp, transformerQty: result.transformerQty, cheapest: result.cheapestTransformer,
             ampPerLed: result.totalLEDs > 0 ? result.totalAmp / result.totalLEDs : 0, ampAllowance: parseFloat(f.ampAllowance.value)
         };
-        this.#preview.setBox(boxIsValid ? {width: parseFloat(f.boxWidth.value), height: parseFloat(f.boxHeight.value), depth, sides, light, wiring, ...construction} : null);
+        this.#preview.setBox(boxIsValid ? {width: parseFloat(f.boxWidth.value), height: parseFloat(f.boxHeight.value), depth, sides, light, wiring, isPanelOnly: true, ledName: "LED Module - " + f.ledColour.value + " " + f.ledWatt.value + "W", ledCode: f.ledCode.value.trim(), ...construction} : null);
 
         const setOutput = (name, text) => {this.#page.querySelector(`[data-out="${name}"]`).textContent = text;};
         setOutput("faces", sides + (sides === 1 ? " face" : " faces"));

@@ -47,7 +47,7 @@ class SpandexColourCards {
             // ===== CONFIG =====
             this.PAGE_SIZE = 500; // confirmed cap
             this.TOKEN_STORAGE_KEY = "spx_bearer_token";
-            this.TOKEN_ENDPOINT = "https://signschedulerapp.ts.r.appspot.com/SpandexBearerToken";
+            this.TOKEN_ENDPOINT = ""; //removed in v10.784 with the rest of the Spandex login (the shop has closed)
 
             // KEEP URL-ENCODED EXACTLY
             this.BASE_URL_PREFIX =
@@ -431,6 +431,7 @@ class SpandexColourCards {
       /* --------------------- fetch --------------------- */
 
       async fetchBearerToken() {
+            if(!this.TOKEN_ENDPOINT) throw new Error("The Spandex login has been removed");
             const response = await fetch(this.TOKEN_ENDPOINT, {
                   method: "GET",
                   headers: {accept: "application/json"},

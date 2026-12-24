@@ -36,10 +36,7 @@ class Install extends SubMenu {
 
 		///Outsourced
 		this.#outsourcedContainer = createDivStyle5(null, "Outsourced", this.contentContainer);
-		this.#isOutsourced = createCheckbox_Infield("Is Outsourced", false, null, () => {
-			$(this.#outsourceMarkup[0]).toggle();
-			$(this.#outsourceCost[0]).toggle();
-		}, this.#outsourcedContainer[1]);
+		this.#isOutsourced = createCheckbox_Infield("Is Outsourced", false, null, () => {this.syncVisibilityFromState();}, this.#outsourcedContainer[1]);
 		this.#outsourceCost = createInput_Infield("Outsource Cost", null, "width:30%;display:block;margin-left:40px;", () => { }, this.#outsourcedContainer[1], true, 1, {prefix: "$"});
 		$(this.#outsourceCost[0]).hide();
 		this.#outsourceMarkup = createInput_Infield("Markup", null, "width:30%;display:block;", () => { }, this.#outsourcedContainer[1], true, 1, {postfix: "x"});
@@ -114,6 +111,32 @@ class Install extends SubMenu {
 
 	}
 
+	/** for MenuCard.addAdvancedToggle */
+	get advanced() {
+		return {
+			fields: [this.#qtyContainer[0], this.#isOutsourced[0]],
+			//an outsourced install's cost and markup stay in view
+			groups: [this.#outsourcedContainer[0]],
+			isChanged: () => parseFloat(this.qty) !== 1 || this.installTotalEach !== "Each" || this.#isOutsourced[1].checked
+		};
+	}
+
+	/**
+	 * Offers only these install rates, the first one chosen. The others are hidden, not removed, so an older saved menu keeps the rate it was quoted at.
+	 * @param {{value: string, text: string}[]} rates value = Corebridge's name for the rate
+	 */
+	limitInstallRates(rates) {
+		const dropdown = this.#install_InstallRate[1], options = [...dropdown.options];
+		const missing = rates.filter(({value}) => !options.some(option => option.value === value));
+		if(missing.length) return console.warn("Install rates not in Corebridge: " + missing.map(({value}) => value).join(", "));
+		options.forEach(option => {
+			const rate = rates.find(({value}) => value === option.value);
+			option.hidden = !rate;
+			if(rate) option.text = rate.text;
+		});
+		dropdownSetSelectedValue(dropdown, rates[0].value);
+	}
+
 	get installTotalEach() {return this.#installTimeTotalEach[1].value;}
 	set installTotalEach(value) {this.#installTimeTotalEach[1].value = value;}
 
@@ -179,8 +202,7 @@ class Install extends SubMenu {
 		}
 
 			setCheckboxChecked(!!state.isOutsourced, this.#isOutsourced[1]);
-			setFieldHidden(!state.isOutsourced, this.#outsourceCost[0], this.#outsourceCost[0]);
-			setFieldHidden(!state.isOutsourced, this.#outsourceMarkup[0], this.#outsourceMarkup[0]);
+			this.syncVisibilityFromState();
 			$(this.#outsourceCost[1]).val(state.outsourceCost ?? "").change();
 			$(this.#outsourceMarkup[1]).val(state.outsourceMarkup ?? "").change();
 
@@ -267,6 +289,8 @@ class Install extends SubMenu {
 		const quickLookup = !!this.#quickLookup[1].checked;
 		setFieldHidden(!isOutsourced, this.#outsourceMarkup[0], this.#outsourceMarkup[0]);
 		setFieldHidden(!isOutsourced, this.#outsourceCost[0], this.#outsourceCost[0]);
+		//an outsourced install is only a quantity, a cost and a markup
+		setFieldHidden(isOutsourced, this.#timeContainer[0]);
 		setFieldHidden(!quickLookup, this.#quickItem[0], this.#quickItem[0]);
 		setFieldHidden(!quickLookup, this.#quickInstall_sub[0], this.#quickInstall_sub[0]);
 	}

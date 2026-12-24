@@ -147,9 +147,43 @@ class OrderHome {
             // Registered once. Capture phase runs before the Send button's inline onclick.
             document.addEventListener("click", (e) => this.onSendEmailClickCapture(e), true);
             this.patchSendEmailComplete();
+            this.prefetchEditPage();
 
             this.start();
             setInterval(() => this.tick(), 100);
+      }
+
+      /**
+       * Corebridge's server takes 2-9 seconds to send the edit page (longer for bigger quotes), although the page itself is nearly
+       * identical for every quote: the products and prices are only fetched once it opens. So Chrome downloads it in advance
+       * (speculation rules), and Edit opens it at once. Chrome decides whether to do it: in testing (Dec
+       * 2026) it did about a third of the time, for reasons we couldn't pin down. When it doesn't, Edit works the normal way.
+       * Corebridge's check for someone else's changes still runs when Edit is clicked.
+       * Quotes download straight away; orders, which are mostly only looked at, when the mouse reaches the Edit link.
+       */
+      prefetchEditPage() {
+            try {
+                  const supportsPrefetch = HTMLScriptElement.supports && HTMLScriptElement.supports("speculationrules");
+                  const editLink = document.getElementById("lbEditOrder");
+                  const page = typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
+                  const editPath = page.OrderProperties && page.OrderProperties.EditProductWithWizardNavigateUrl;
+                  if(!supportsPrefetch || !editLink || !editPath || typeof page.ResolvePath !== "function") return;
+
+                  const prefetch = () => {
+                        if(editLink.classList.contains("btnDisabled2")) return;
+                        //must be exactly the address Corebridge's Edit click goes to
+                        const editUrl = new URL(page.ResolvePath(editPath), location.href);
+                        if(editUrl.origin !== location.origin) return;
+                        const rules = document.createElement("script");
+                        rules.type = "speculationrules";
+                        rules.textContent = JSON.stringify({prefetch: [{source: "list", urls: [editUrl.href], eagerness: "immediate"}]});
+                        document.head.appendChild(rules);
+                  };
+                  if(page.OrderProperties.IsEstimate) prefetch();
+                  else editLink.addEventListener("pointerenter", prefetch, {once: true});
+            } catch(error) {
+                  console.warn("OrderHome: the edit page wasn't downloaded in advance", error);
+            }
       }
 
       async start() {
