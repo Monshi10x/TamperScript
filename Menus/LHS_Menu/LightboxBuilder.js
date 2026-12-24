@@ -937,11 +937,13 @@ class LightboxMenu extends LHSMenuWindow {
                     partIndex++;
                 }
 
+                //the outside faces that are painted, the same for 2pac and powdercoat
+                const coating = Powdercoat.lightbox({extrusion: getExtrusion(), width: boxWidth, height: boxHeight, sides: boxIsDoubleSided ? 2 : 1, frameDepth: boxDoubleSided_RequiresReinforcement ? parseFloat(boxDoubleSided_ReinforcementMaterial) : 0});
+
                 //--------------2PAC---------------//
                 if(sprayType == "2pac") {
-                    var boxOuterArea_m2 = (boxWidth * boxDepth * 2 + boxHeight * boxDepth * 2) / 1000000;
                     var boxLnm = (boxWidth * 2 + boxHeight * 2) / 1000;
-                    var litresPaintRequired = boxOuterArea_m2 * spraying_2pac_LitrePerM2;
+                    var litresPaintRequired = coating.sqm * spraying_2pac_LitrePerM2;
 
                     await q_AddPart_Painting(productIndex, partIndex, true, false, 1, litresPaintRequired, 15, 2, 60, 15, boxLnm * spray_MinsPerLnm, "[PAINTING] 2Pac");
                     partIndex++;
@@ -949,7 +951,6 @@ class LightboxMenu extends LHSMenuWindow {
 
                 //--------------POWDERCOATING---------------//
                 if(sprayType == "Powdercoat") {
-                    const coating = getCoating(boxWidth, boxHeight, boxIsDoubleSided ? 2 : 1, boxDoubleSided_RequiresReinforcement ? parseFloat(boxDoubleSided_ReinforcementMaterial) : 0, getExtrusion());
                     //width = once round the box, height = all the coated faces side by side
                     await q_AddPart_DimensionWH(productIndex, partIndex, true, "Outsource - (sqm) - Powdercoating (ACE) Coat Only", 1, coating.perimeter, coating.girth, "[PAINTING] Powdercoat, coat only",
                         roundNumber(coating.sqm, 3) + " m2 per box, outside faces x " + coating.perimeter + "mm round the box\n" +
