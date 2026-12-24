@@ -58,7 +58,7 @@ Increment `@version` by **0.001** for any functional change, in **both** `LocalI
 - `Estimate_Supplementals/`: per-tick quote decorations.
   - `ProductComponents.js` → `partInfoTick`: buttons, part price labels, SQM info, product totals rows, and the serialized-state "RELOAD MENU"/"SVG" buttons.
   - `CostAnalysisSummary.js`, `InstallSummary.js`, `SummaryHelper.js`, `TogglePartsMenu.js`.
-  - `QuoteLoadAccelerator.js` (preloads collapsed parts) and `SaveReminder.js`.
+  - `QuoteLoadAccelerator.js` (preloads all part details in the background, and stops Corebridge rebuilding every help tooltip) and `SaveReminder.js`.
 - `Menus/LHS_Menu/`: `LHSMenu.js` (`LHSMenuWindow` base, the menu bar, `initLHSMenu`, `openMenu`) plus the builder menus (PanelSigns, Menu3D, Billboard, LightboxBuilder, Windows, CapralMenu, MenuPOS, …).
 - `Menus/Part_Components/`: the building blocks the menus compose.
 - `Modal/`: `Modal` base (`show`/`hide`/`callback`/`borrowFields`) plus subclasses. `ModalWidthHeight` is the base of SheetJoins/VinylJoins/StandoffHelper2. `ModalSVG3DViewer` does **not** extend `Modal`.
@@ -286,7 +286,7 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - Handy check for tick churn: attach a `MutationObserver` to `document.body` for ~8 s on an idle quote. It should be close to zero.
 
 ## Secrets
-- Don't add API keys or tokens to the repo. Some are already committed and should be rotated: the Google Maps key in `GoogleMap/GoogleMap.js`, `API Key for Convertio.txt`, and the bearer token in `spandexcharts.html`.
+- Don't add API keys or tokens to the repo. Some are already committed and should be rotated: the Google Maps key in `GoogleMap/GoogleMap.js`, the bearer token in `spandexcharts.html`, and the Convertio key (file deleted in v10.783, but still in the git history).
 
 ## Definition of done
 - The change is scoped, follows the standards above, and doesn't break existing menus/flows.
