@@ -485,7 +485,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             show.classList.add("cd-grid2");
             button(show, "Finished", () => {this.#leaveWiring(); this.#setView({explode: 0, cut: 0, separate: 0});});
             button(show, "Cutaway", () => {this.#leaveWiring(); this.#setView({explode: 0, cut: 25, separate: 0, peel: true});});
-            button(show, "Exploded", () => {this.#leaveWiring(); this.#setView({explode: 100, cut: 0, separate: 0});});
+            button(show, "Exploded", () => {this.#leaveWiring(); this.#setView({explode: 100, cut: 0, separate: spec.split ? 100 : 0});});
             if(spec.split) button(show, "In pieces", () => {this.#leaveWiring(); this.#setView({explode: 0, cut: 0, separate: 100});});
             button(show, "Corner profile", () => {this.#leaveWiring(); this.#showCorner();});
             if(this.#wiring) button(show, "LED wiring", () => this.#showWiring());
@@ -878,7 +878,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             const {split, sides, isLit} = this.#spec, view = {explode: 0, cut: 0, separate: 0, peel: true, lit: true, faceOpacity: 0.5, measures: true, hidden: ["groups"]}, noFace = ["groups", "face"];
             return [
                   {title: "Finished, face not shown", note: "The finished box with its face left off.", view: {...view, hidden: noFace}, look: [0.6, 0.3, 1], width: 2100, height: 1600},
-                  {title: "Exploded view", note: "Every part pulled apart in the order it goes together." + (sides === 2 ? " Both sides are the same." : ""), view: {...view, explode: 100, faceOpacity: 0.3}, look: [1.2, 0.4, 0.8]},
+                  {title: "Exploded view", note: "Every part pulled apart in the order it goes together." + (sides === 2 ? " Both sides are the same." : "") + (split ? " The face and capping run across the joins, so they aren't split." : ""), view: {...view, explode: 100, separate: split ? 100 : 0, faceOpacity: 0.3}, look: [1.2, 0.4, 0.8]},
                   {title: "Corner profile", note: "The box cut through near its right-hand end. Orange is where it's cut." + (isLit ? " The LED panel sits " + (sides === 2 ? "in from the front, between the inner walls." : "in the lip at the back.") : ""), view: {...view, cut: 35, peel: false, measures: false}, corner: true},
                   ...(split ? [{title: "In pieces", note: "How the pieces go together on site. Each join has two blocks in every extrusion that meets there.", view: {...view, separate: 100, hidden: noFace}, look: [0.6, 0.3, 1]}] : [])
             ];
@@ -1086,8 +1086,8 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.#clear(this.#model);
             this.#clear(this.#measures);
             const apart = explode / 100 * ModalLightbox3D.#EXPLODE_MM;
-            //these run across the joins, so they go on once the pieces are together
-            const goesOnLast = new Set(this.#view.separate > 0 ? ["face", "capping", "screws", "sailtrack"] : []), isShown = (part) => !hidden.has(part) && !goesOnLast.has(part);
+            //these run across the joins, so they go on once the pieces are together (pulled apart, they're in front of the pieces, still whole)
+            const goesOnLast = new Set(this.#view.separate > 0 && !(explode > 0) ? ["face", "capping", "screws", "sailtrack"] : []), isShown = (part) => !hidden.has(part) && !goesOnLast.has(part);
 
             const side = new THREE.Group();
             this.#addSide(side, apart, isShown);
@@ -1117,7 +1117,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             return split ? split.sizes.map((_, i) => (i - split.joins.length / 2) * gap) : [0];
       }
 
-      /** moves everything that's drawn along with the piece it's in; cables stretch across the gaps. userData.piece = a part that belongs to one piece but reaches into the next */
+      /** moves everything that's drawn along with the piece it's in; cables stretch across the gaps. userData.isWhole = parts that aren't cut at the joins, left where they are. userData.piece = a part that belongs to one piece but reaches into the next */
       #separatePieces() {
             const {split} = this.#spec;
             if(!split || !(this.#view.separate > 0)) return;
@@ -1127,7 +1127,9 @@ class ModalLightbox3D extends ModalJoinHelper {
                   while(i < count && at > joins[i]) i++;
                   return shifts[i];
             };
-            this.#model.traverse(child => {
+            const move = (child) => {
+                  if(child.userData.isWhole) return;
+                  child.children.forEach(move);
                   if(child.isInstancedMesh) {
                         const values = child.instanceMatrix.array, length = values.length;
                         for(let i = 12 + axis; i < length; i += 16) values[i] += shiftAt(values[i]);
@@ -1145,7 +1147,8 @@ class ModalLightbox3D extends ModalJoinHelper {
                               for(let k = 0; k < corners; k++) values[i + k * 3] += shift;
                         }
                   }
-            });
+            };
+            move(this.#model);
       }
 
       #mitreSplit(apart) {
@@ -1167,14 +1170,18 @@ class ModalLightbox3D extends ModalJoinHelper {
                   this.#addJoinLines(group, {colour: colours.body, split});
             }
             if(spec.split && isShown("joiners")) this.#addJoiners(group, split);
+            //not cut at the joins of a split box
+            const whole = new this.#THREE.Group();
+            whole.userData.isWhole = true;
+            group.add(whole);
             if(isShown("capping")) {
                   //the angle comes off forwards, the flexface cover plate snaps on from outside
                   const place = {z: isFlex ? 0 : apart * (isDouble ? 1.3 : 1), split: isFlex ? split + apart * 0.25 : split};
-                  this.#addSweep(group, this.#profile(build.capping), {material: this.#paint(), ...place});
-                  this.#addSeams(group, {colour: colours.body, ...place});
+                  this.#addSweep(whole, this.#profile(build.capping), {material: this.#paint(), ...place});
+                  this.#addSeams(whole, {colour: colours.body, ...place});
             }
-            if(build.screwDepth && isShown("screws")) this.#addScrews(group, {z: apart * (isDouble ? 1.3 : 1), out: split + apart * 0.1});
-            if(build.sailtrack && isShown("sailtrack")) this.#addSweep(group, this.#profile(build.sailtrack), {colour: "#8f98a3", out: -this.#inset, z: apart * (isDouble ? 0.75 : 0.55), split});
+            if(build.screwDepth && isShown("screws")) this.#addScrews(whole, {z: apart * (isDouble ? 1.3 : 1), out: split + apart * 0.1});
+            if(build.sailtrack && isShown("sailtrack")) this.#addSweep(whole, this.#profile(build.sailtrack), {colour: "#8f98a3", out: -this.#inset, z: apart * (isDouble ? 0.75 : 0.55), split});
 
             if(spec.hasFace && isShown("face")) {
                   const cutX = this.#faceCutX;
@@ -1183,15 +1190,15 @@ class ModalLightbox3D extends ModalJoinHelper {
                   if(isFlex) {
                         //from the sailtrack out to the nose of the extrusion, round it and across the front
                         const banner = [[[98, 13.2], [145.4, 2.5], [147, 3], [147.2, 5], [147.2, 60], [146.6, 60], [146.6, 5], [146.3, 3.6], [145.4, 3.1], [98, 13.8]]];
-                        this.#addSweep(group, banner, {material, cutX, z: faceZ});
-                        this.#addSlab(group, {inset: 60, from: 146.6 + faceZ, thickness: 0.6, material, cutX});
+                        this.#addSweep(whole, banner, {material, cutX, z: faceZ});
+                        this.#addSlab(whole, {inset: 60, from: 146.6 + faceZ, thickness: 0.6, material, cutX});
                   } else if(isBanner) {
                         //forwards out of the sailtrack, then across behind the 70 mm leg
                         const banner = [[[132, 31.2], [147.6, 31.2], [147.6, 60], [147, 60], [147, 31.8], [132, 31.8]]];
-                        this.#addSweep(group, banner, {material, cutX, out: -this.#inset, z: faceZ});
-                        this.#addSlab(group, {inset: 60 + this.#inset, from: build.faceAt + faceZ, thickness: spec.faceThickness, material, cutX});
+                        this.#addSweep(whole, banner, {material, cutX, out: -this.#inset, z: faceZ});
+                        this.#addSlab(whole, {inset: 60 + this.#inset, from: build.faceAt + faceZ, thickness: spec.faceThickness, material, cutX});
                   } else {
-                        this.#addSlab(group, {inset: 5, from: build.faceAt + faceZ, thickness: spec.faceThickness, material, cutX});
+                        this.#addSlab(whole, {inset: 5, from: build.faceAt + faceZ, thickness: spec.faceThickness, material, cutX});
                   }
             }
 
