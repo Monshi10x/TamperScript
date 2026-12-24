@@ -41,11 +41,12 @@ class Powdercoat {
       /**
        * What's coated on one lightbox and what the powdercoater charges for it, coat only, no set-up fee.
        * Coated (areas, girth, sqm; 2pac's litres use these): outside faces x the whole way round, the mitres aren't taken off.
-       * Charged: a box on the acrylic extrusion goes in whole, so it's the room it takes in their booth: width x height once, however many sides.
-       * Flexface capping comes off and goes in on its own, so only its coated faces are charged.
+       * Charged: a box on the acrylic extrusion goes in whole, so it's the room it takes in their booth: width x height once, however many sides
+       * (a reinforcing frame is welded in, so it's part of that). Its capping goes in as separate pieces, so its coated faces are charged on top.
+       * Flexface is only its capping.
        * @param {{extrusion: "acrylic"|"banner"|"flexface", width: number, height: number, sides: number, frameDepth?: number}} box mm; frameDepth = a reinforcing frame between the sides
-       * @returns {{rate: number, perimeter: number, girth: number, sqm: number, areas: {part: string, name: string, side: number, front: number, count: number, girth: number, sqm: number}[], charged: {isWholeBox: boolean, width: number, height: number, sqm: number, cost: number}}}
-       *   girth = the width of all the coated faces together; charged.width x charged.height (mm) is the size to quote; cost is before markup
+       * @returns {{rate: number, perimeter: number, girth: number, sqm: number, areas: {part: string, name: string, side: number, front: number, count: number, girth: number, sqm: number}[], charged: {hasBox: boolean, sqm: number, cost: number, items: {part: "box"|"capping", name: string, width: number, height: number, sqm: number, cost: number}[]}}}
+       *   girth = the width of all the coated faces together; charged.items = the sizes to quote, mm; cost is before markup
        */
       static lightbox({extrusion, width, height, sides, frameDepth = 0}) {
             const {wall, capping} = Powdercoat.#LIGHTBOX[extrusion], rate = Powdercoat.#rateMap["coat only"], perimeter = 2 * (width + height);
@@ -57,9 +58,13 @@ class Powdercoat {
                   const girth = area.side + area.front;
                   return {...area, girth, sqm: girth * area.count * perimeter / 1000000};
             });
-            const girth = areas.reduce((sum, area) => sum + area.girth * area.count, 0), isWholeBox = extrusion !== "flexface";
-            const size = isWholeBox ? {width, height} : {width: perimeter, height: girth}, chargedSqm = size.width * size.height / 1000000;
-            return {rate, perimeter, areas, girth, sqm: girth * perimeter / 1000000, charged: {isWholeBox, ...size, sqm: chargedSqm, cost: chargedSqm * rate}};
+            const girth = areas.reduce((sum, area) => sum + area.girth * area.count, 0), hasBox = extrusion !== "flexface", cappingGirth = (capping.side + capping.front) * sides;
+            const items = [...(hasBox ? [{part: "box", name: "Box, one face", width, height}] : []), {part: "capping", name: "Capping", width: perimeter, height: cappingGirth}].map(item => {
+                  const sqm = item.width * item.height / 1000000;
+                  return {...item, sqm, cost: sqm * rate};
+            });
+            const total = (key) => items.reduce((sum, item) => sum + item[key], 0);
+            return {rate, perimeter, areas, girth, sqm: girth * perimeter / 1000000, charged: {hasBox, items, sqm: total("sqm"), cost: total("cost")}};
       }
 
       /**

@@ -600,7 +600,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             const lines = [["Extrusion", this.#build.name + (spec.sides === 2 ? " x 2 sides" : "")], ["Overall depth", f(this.#totalDepth) + " mm"]];
             lines.push(["Capping", (spec.extrusion === "banner" ? "70x40x1.6 angle, 70 on the front, " : "") + "4 mitred pieces" + perSide]);
             if(spec.finishText) lines.push(["Finish", spec.finishText]);
-            if(spec.coating && !spec.coating.litresPerSqm && spec.coating.charged.isWholeBox) lines.push(["Powdercoat", roundNumber(spec.coating.charged.sqm, 2) + " m\u00b2, coat only: charged as one face, " + f(spec.width) + " x " + f(spec.height) + " mm"]);
+            if(spec.coating && !spec.coating.litresPerSqm && spec.coating.charged.hasBox) lines.push(["Powdercoat", roundNumber(spec.coating.charged.sqm, 2) + " m\u00b2, coat only: " + spec.coating.charged.items.map(({name, sqm}) => name.toLowerCase() + " " + roundNumber(sqm, 2)).join(" + ")]);
             else if(spec.coating) lines.push([spec.coating.litresPerSqm ? "2pac" : "Powdercoat", roundNumber(spec.coating.sqm, 2) + " m\u00b2, " + (spec.coating.litresPerSqm ? roundNumber(spec.coating.sqm * spec.coating.litresPerSqm, 2) + " L: " : "coat only: ") + spec.coating.areas.map(({name, side, front, count}) => name.toLowerCase() + " " + (front ? side + " + " + front : f(side)) + " mm" + (count > 1 ? " x " + count + " sides" : "")).join(", ")]);
             if(build.screwDepth) {
                   const across = this.#screwCentres(spec.width), down = this.#screwCentres(spec.height), gap = (centres) => centres.length > 1 ? f(centres[1] - centres[0]) : "-";

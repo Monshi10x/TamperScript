@@ -952,11 +952,14 @@ class LightboxMenu extends LHSMenuWindow {
 
                 //--------------POWDERCOATING---------------//
                 if(sprayType == "Powdercoat") {
-                    await q_AddPart_DimensionWH(productIndex, partIndex, true, "Outsource - (sqm) - Powdercoating (ACE) Coat Only", 1, coating.charged.width, coating.charged.height, "[PAINTING] Powdercoat, coat only",
-                        coating.charged.isWholeBox ? roundNumber(coating.charged.sqm, 3) + " m2 per box: " + boxWidth + " x " + boxHeight + "mm, one face only (the room the box takes in the powdercoater's booth)" :
-                        roundNumber(coating.charged.sqm, 3) + " m2 per box, capping only, outside faces x " + coating.perimeter + "mm round the box\n" + coating.areas.map(({name, side, front, count, sqm}) => name + ": " + side + (front ? " + " + front : "") + "mm" + (count > 1 ? " x " + count + " sides" : "") + " = " + roundNumber(sqm, 3) + " m2").join("\n"),
-                        false);
-                    partIndex++;
+                    const capping = coating.areas.find(({part}) => part === "capping");
+                    for(const {part, width, height, sqm} of coating.charged.items) {
+                        await q_AddPart_DimensionWH(productIndex, partIndex, true, "Outsource - (sqm) - Powdercoating (ACE) Coat Only", 1, width, height, "[PAINTING] Powdercoat " + part + ", coat only",
+                            roundNumber(sqm, 3) + " m2 per box: " + (part === "box" ? width + " x " + height + "mm, one face only (the room the box takes in the powdercoater's booth)" :
+                                "outside faces " + capping.side + " + " + capping.front + "mm" + (capping.count > 1 ? " x " + capping.count + " sides" : "") + ", " + width + "mm round the box"),
+                            false);
+                        partIndex++;
+                    }
                 }
 
                 //-------------LED----------------------//

@@ -117,7 +117,7 @@ class LightboxDrawings {
       /** which faces are powdercoated or painted, and how the area and its cost (2pac: its litres) are worked out */
       #coatingPage(image) {
             const {coating: {areas, colours, rate, perimeter, sqm, girth, charged, boxQty, finishText, section, litresPerSqm}, boxes} = this.#data, {margin, width} = LightboxDrawings.#PAGE, f = (value) => this.#f(value, 3), money = (value) => "$" + value.toFixed(2);
-            const isPaint = !!litresPerSqm, isWholeBox = !isPaint && charged.isWholeBox, title = isPaint ? "2pac painting" : "Powdercoating";
+            const isPaint = !!litresPerSqm, hasBox = !isPaint && charged.hasBox, capping = areas.find(({part}) => part === "capping"), title = isPaint ? "2pac painting" : "Powdercoating";
             const amount = (area) => isPaint ? [f(litresPerSqm) + " L / m\u00b2", f(area * litresPerSqm) + " L"] : [money(rate) + " / m\u00b2", money(area * rate)];
             this.#addPage(title, boxes);
             this.#image(image, {x: margin, y: 28, w: 250, h: 150});
@@ -145,14 +145,15 @@ class LightboxDrawings {
             this.#heading(isPaint ? "Area and paint" : "Area and cost");
             const round = f(perimeter / 1000) + " m";
             const totals = (area) => boxQty > 1 ? [["Total for " + boxQty + " boxes", "", "", "", f(area * boxQty) + " m\u00b2", ...amount(area * boxQty)]] : [];
-            if(isWholeBox) this.#table([{title: "Part", width: 56}, {title: "Charged size", width: 92}, {title: "Faces charged", width: 30, align: "right"}, {title: "", width: 30}, {title: "Area", width: 34, align: "right"}, {title: "Rate, coat only", width: 40, align: "right"}, {title: "Cost", width: 34, align: "right"}],
-                  [["Whole box", this.#f(charged.width) + " x " + this.#f(charged.height) + " mm", "1", "", f(charged.sqm) + " m\u00b2", ...amount(charged.sqm)], ...totals(charged.sqm)], title);
+            if(hasBox) this.#table([{title: "Part", width: 56}, {title: "Charged size", width: 92}, {title: "", width: 30}, {title: "", width: 30}, {title: "Area", width: 34, align: "right"}, {title: "Rate, coat only", width: 40, align: "right"}, {title: "Cost", width: 34, align: "right"}],
+                  [...charged.items.map(({part, name, width: w, height: h, sqm: area}) => [name, part === "box" ? this.#f(w) + " x " + this.#f(h) + " mm" : capping.side + " side + " + capping.front + " front" + (capping.count > 1 ? ", x " + capping.count + " sides" : "") + ", x " + f(w / 1000) + " m round", "", "", f(area) + " m\u00b2", ...amount(area)]),
+                        ["Total for one box", "", "", "", f(charged.sqm) + " m\u00b2", ...amount(charged.sqm)], ...totals(charged.sqm)], title);
             else this.#table([{title: "Part", width: 56}, {title: isPaint ? "Painted width" : "Coated width", width: 92}, {title: "Sides", width: 20, align: "right"}, {title: "Round the box", width: 40, align: "right"}, {title: "Area", width: 34, align: "right"}, {title: isPaint ? "Paint used" : "Rate, coat only", width: 40, align: "right"}, {title: isPaint ? "Paint" : "Cost", width: 34, align: "right"}],
                   [...areas.map(({name, side, front, count, sqm: area}) => [name, front ? side + " side + " + front + " front = " + (side + front) + " mm" : side + " mm deep", String(count), round, f(area) + " m\u00b2", ...amount(area)]),
                         ["Total for one box", this.#f(girth) + " mm in all", "", round, f(sqm) + " m\u00b2", ...amount(sqm)], ...totals(sqm)], title);
             this.#y += 6;
             [
-                  isWholeBox ? "Area = width x height of one face, whether the box is single- or double-sided: the powdercoater charges for the room the box takes in their booth." : "Area = " + (isPaint ? "painted" : "coated") + " width x sides x round the box. Round the box = 2 x (width + height) = " + this.#f(perimeter) + " mm; nothing is taken off for the mitres.",
+                  hasBox ? "Box = width x height of one face, single- or double-sided: the powdercoater charges for the room it takes in their booth. The capping is separate pieces, so its coated faces are charged on top." : "Area = " + (isPaint ? "painted" : "coated") + " width x sides x round the box. Round the box = 2 x (width + height) = " + this.#f(perimeter) + " mm; nothing is taken off for the mitres.",
                   isPaint ? "Paint = area x " + f(litresPerSqm) + " L a square metre, the same litres as the quote." : "Cost = area x " + money(rate) + " a square metre, coat only: before markup and GST, with no set-up fee. The quote's own price comes from the Corebridge part \"Outsource - (sqm) - Powdercoating (ACE) Coat Only\".",
                   ...(areas.some(({part}) => part === "box") ? [] : ["Only the capping is " + (isPaint ? "painted" : "coated") + ": it covers the box's walls."]),
                   ...(finishText ? ["Finish: " + finishText] : [])
