@@ -1218,6 +1218,11 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-lightboxmenu .lb-card { padding: 0 14px 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 11px 8px; align-items: end; }
 .ts-lightboxmenu .lb-card > .mc-head { grid-column: 1 / -1; }
 .ts-lightboxmenu .lb-card > div:empty { display: none !important; }
+.ts-lightboxmenu .lb-card > .lb-rowstart { grid-column-start: 1; }
+.ts-lightboxmenu .lb-card > .lb-wide { grid-column: 1 / -1; }
+.ts-lightboxmenu .lb-card > .lb-note { grid-column: 1 / -1; margin: -4px 0 0; font-size: 11px; line-height: 1.4; color: var(--ld-muted); }
+.ts-lightboxmenu .lb-card > .lb-note[hidden] { display: none; }
+.ts-lightboxmenu .lb-card > .lb-note.lb-problem { color: #ff9aa3; }
 
 /* Production / Install / Artwork */
 .ts-lightboxmenu .lb-submenu { width: 100% !important; margin: 0 !important; float: none !important; max-height: none !important; overflow: hidden; }
@@ -1228,8 +1233,15 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* Production and Artwork: three across, with Modifiers beside Qty and Total or Each */
 .ts-lightboxmenu .lb-submenu.lb-thirds:not(.mc-excluded) > div:nth-child(2):not([style*="display: none"]) { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(30%, 90px)), 1fr)); }
 .ts-lightboxmenu .lb-thirds > div:nth-child(2) > * { order: 2; }
-.ts-lightboxmenu .lb-thirds > div:nth-child(2) > div:nth-child(-n+3) { order: 0; }
+.ts-lightboxmenu .lb-thirds > div:nth-child(2) > div:nth-child(-n+3) { order: 1; }
 .ts-lightboxmenu .lb-thirds > div:nth-child(2) > button:first-of-type { order: 1; }
+/* the times first (by CSS only: the fields are saved by their place in the page). Production: required, Qty, Total or Each, then the times */
+.ts-lightboxmenu .lb-production > div:nth-child(2) > div:nth-child(n+4):nth-child(-n+6) { order: 0; }
+.ts-lightboxmenu .lb-artwork > div:nth-child(2) > div:nth-child(n+2):nth-child(-n+4) { order: 0; }
+/* Install: required, Quantity, Outsourced, Time, Travel. The rate is twice as wide as each of the three times; Quick Lookup goes under them */
+.ts-lightboxmenu .lb-install > div:nth-child(2) > div:nth-child(4) { order: -1; }
+.ts-lightboxmenu .lb-submenu.lb-install > div:nth-child(2) > div:nth-child(4) > div:last-child:not([style*="display: none"]) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.ts-lightboxmenu .lb-install > div:nth-child(2) > div:nth-child(4) > div:last-child > div:first-child { grid-column: span 2; }
 /* Install's groups (createDivStyle5: heading, arrow, content): only the content shows, the card's own heading is enough */
 .ts-lightboxmenu .lb-submenu div:has(> div:nth-child(2) > span) { grid-column: 1 / -1; background: none !important; border: 0 !important; box-shadow: none !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; padding: 0 !important; }
 .ts-lightboxmenu .lb-submenu div:has(> div:nth-child(2) > span) > div:has(> span) { display: none !important; }
@@ -1274,6 +1286,12 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-lightboxmenu .lb-form div:has(> #optionText) > div { height: 30px !important; border-radius: 6px; border: 1px solid #909197; }
 .ts-lightboxmenu .lb-form div:has(> div + #optionText) > #optionText { height: 30px !important; line-height: 30px !important; }
 .ts-lightboxmenu .lb-form #optionText { color: #fff !important; }
+/* Install's narrow time fields: room for the reset icon beside the number */
+.ts-lightboxmenu .lb-form .lb-install > div:nth-child(2) > div:nth-child(4) > div:last-child > div > p + input:not([type="checkbox"]) { padding: 0 26px 0 28px !important; }
+@container (max-width: 480px) {
+      .ts-lightboxmenu .lb-submenu.lb-install > div:nth-child(2) > div:nth-child(4) > div:last-child:not([style*="display: none"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .ts-lightboxmenu .lb-install > div:nth-child(2) > div:nth-child(4) > div:last-child > div:first-child { grid-column: 1 / -1; }
+}
 /* tick boxes */
 .ts-lightboxmenu .lb-form div:has(> input[type="checkbox"] + p) { align-self: center; }
 .ts-lightboxmenu .lb-form input[type="checkbox"] { appearance: none; -webkit-appearance: none; display: grid !important; place-items: center; float: left !important; box-sizing: border-box; width: 17px !important; height: 17px !important; margin: 0 !important; padding: 0 !important;

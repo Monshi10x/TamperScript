@@ -174,6 +174,22 @@ class LightboxMenu extends LHSMenuWindow {
         }
         var fieldIsDoubleSidedReinforcementMaterial = createDropdown_Infield("Aluminium RHS Material", 12, "display:none;margin-left:50px;margin-right:1000px;width:47%", moOptions, lightboxUpdate, c2);
 
+        //after the older fields, so saved menu states still find those
+        const fieldIsSplit = createCheckbox_Infield("Split into pieces", null, "margin-right:500px;width:47%", lightboxUpdate, c2);
+        fieldIsSplit[0].classList.add("lb-rowstart");
+        const fieldSplitDirection = createDropdown_Infield("Split Along", 0, "display:none;width:47%",
+            [createDropdownOption("Longer side", "Longer side"), createDropdownOption("Width", "Width"), createDropdownOption("Height", "Height")], lightboxUpdate, c2);
+        const fieldMaxPiece = createInput_Infield("Max Piece Length", 2400, "display:none;width:47%", lightboxUpdate, c2, true, 100, {postfix: "mm"});
+        const fieldPieceSizes = createInput_Infield("Piece Sizes (edit to suit)", null, "display:none;width:96%", lightboxUpdate, c2, false, null);
+        fieldPieceSizes[0].classList.add("lb-wide");
+        const splitNote = document.createElement("small");
+        splitNote.className = "lb-note";
+        c2.appendChild(splitNote);
+        /** the box's pieces, or null when it's in one */
+        let split = null, splitProblem = null, suggestedFor = "";
+        /** LED centres along the split, and how many are in each piece */
+        let splitLeds = null;
+
         lightboxContentContainer.appendChild(c2);
 
         var c3 = document.createElement('div');
@@ -290,6 +306,9 @@ class LightboxMenu extends LHSMenuWindow {
             MenuCard.styleSubMenu(subMenu, title, icon);
         });
         [production, artwork].forEach(subMenu => subMenu.container.container.classList.add("lb-thirds"));
+        production.container.container.classList.add("lb-production");
+        install.container.container.classList.add("lb-install");
+        artwork.container.container.classList.add("lb-artwork");
 
         const previewCard = document.createElement("div");
         previewCard.className = "ld-results lb-preview";
@@ -297,6 +316,7 @@ class LightboxMenu extends LHSMenuWindow {
             <div class="ld-boxpreview"></div>
             <div class="ld-previewdetails">
                 <div class="ld-previewrow"><span>Box size</span><strong data-out="size"></strong></div>
+                <div class="ld-previewrow"><span>Pieces</span><strong data-out="pieces"></strong></div>
                 <div class="ld-previewrow"><span>Faces</span><strong data-out="faces"></strong></div>
                 <div class="ld-previewrow"><span>Finish</span><strong data-out="finish"></strong></div>
                 <div class="ld-previewrow ld-divider"><span>Total LEDs</span><strong data-out="leds"></strong></div>
@@ -337,9 +357,54 @@ class LightboxMenu extends LHSMenuWindow {
         this.footer.appendChild(dragButton);
 
         function sizeIsEntered() {
-            if(parseFloat(fieldBoxWidth[1].value) > 0 && parseFloat(fieldBoxHeight[1].value) > 0) return true;
-            Toast.warn("Enter the box width and height first.", 4000, {position: "top-right"});
+            const hasSize = parseFloat(fieldBoxWidth[1].value) > 0 && parseFloat(fieldBoxHeight[1].value) > 0;
+            if(hasSize && !splitProblem) return true;
+            Toast.warn(hasSize ? "Check the piece sizes: " + splitProblem + "." : "Enter the box width and height first.", 4000, {position: "top-right"});
             return false;
+        }
+
+        /** reads the split fields. The suggested sizes are filled in again whenever the box or the longest piece changes; typing over them wins until then */
+        function updateSplit() {
+            const width = parseFloat(fieldBoxWidth[1].value), height = parseFloat(fieldBoxHeight[1].value), most = parseFloat(fieldMaxPiece[1].value);
+            const isInhouse = fieldMakeInhouse[1].checked, isSplit = fieldIsSplit[1].checked && isInhouse, direction = fieldSplitDirection[1].value;
+            fieldIsSplit[0].style.display = isInhouse ? "block" : "none";
+            [fieldSplitDirection, fieldMaxPiece, fieldPieceSizes].forEach(([container]) => {container.style.display = isSplit ? "block" : "none";});
+            split = splitProblem = null;
+            splitNote.textContent = "";
+            splitNote.hidden = !isSplit;
+            if(!isSplit || !(width > 0 && height > 0)) return;
+
+            const isAlongWidth = direction === "Width" || (direction !== "Height" && width >= height), length = isAlongWidth ? width : height;
+            const key = [isAlongWidth, width, height, most].join("|");
+            if(!(most >= LightboxSplit.LEAST_PIECE_MM)) splitProblem = "The longest piece must be at least " + LightboxSplit.LEAST_PIECE_MM + " mm";
+            else if(key !== suggestedFor) {
+                suggestedFor = key;
+                fieldPieceSizes[1].value = LightboxSplit.suggest(length, most).join(", ");
+            }
+            const sizes = LightboxSplit.parse(fieldPieceSizes[1].value);
+            splitProblem ??= LightboxSplit.problem(sizes, length);
+            splitNote.classList.toggle("lb-problem", !!splitProblem);
+            if(splitProblem) {
+                splitNote.textContent = splitProblem;
+                return;
+            }
+            if(sizes.length > 1) split = new LightboxSplit({isAlongWidth, sizes});
+            const longest = Math.max(...sizes);
+            splitNote.textContent = (split ? sizes.length + " pieces, " + (isAlongWidth ? "left to right" : "bottom to top") + ", " + split.joins.length + (split.joins.length === 1 ? " join" : " joins") : "Fits in one piece")
+                + (longest > most ? ". The longest is over " + most + " mm" : "");
+        }
+
+        function plural(count, word) {return count + " " + word + (count === 1 ? "" : "s");}
+
+        /** "4 @ 2400mm, 2 @ 1200mm": the extrusion for each piece's walls */
+        function pieceCuts(sidesOfBox) {return LightboxSplit.tally(split.sizes).map(({length, count}) => 2 * sidesOfBox * count + " @ " + length + "mm").join(", ");}
+
+        function extrusionCutText(boxWidth, boxHeight, sidesOfBox) {
+            const whole = (length) => 2 * sidesOfBox + " @ " + length + "mm mitred (per box)", inPieces = pieceCuts(sidesOfBox) + " mitred at the outside corners, square at the joins (per box)";
+            return "Cut To: \n" +
+                "Width: " + (split.isAlongWidth ? inPieces : whole(boxWidth)) + "\n" +
+                "Height: " + (split.isAlongWidth ? whole(boxHeight) : inPieces) + "\n" +
+                "Pieces " + (split.isAlongWidth ? "left to right: " : "bottom to top: ") + split.sizes.join(" + ") + "mm\n";
         }
 
         //one at a time: part numbers would clash if two ran together
@@ -368,6 +433,12 @@ class LightboxMenu extends LHSMenuWindow {
         /** how the box is built, for the 3D viewer: the same supports, frame and LEDs that createLightboxProduct prices */
         function getConstruction(width, height, sides, frameDepth) {
             const vertical = supportOrientation === "vertical", size = vertical ? width : height;
+            //a split box's members are spaced piece by piece
+            const isSplitAcross = split?.isAlongWidth === vertical;
+            const members = (spacing) => {
+                const centres = isSplitAcross ? split.memberCentres(spacing) : null;
+                return {count: centres ? centres.length : countAt(spacing), vertical, centres};
+            };
             const countAt = (spacing) => Math.ceil(Math.abs(size / spacing - 1));
             const [, frameWidth, frameWall] = fieldIsDoubleSidedReinforcementMaterial[1].value.split("x").map(parseFloat);
             const hasFrame = frameDepth > 0;
@@ -378,10 +449,17 @@ class LightboxMenu extends LHSMenuWindow {
                 gussets: extrusion === "banner" ? getGussets(width, height) : null,
                 faceThickness: extrusion === "banner" ? 0.6 : fieldFaceType[1].value.startsWith("ACM") ? 3 : 4.5,
                 isLit: fieldIsIlluminated[1].checked, rows: Math.max(0, zeroIfNaN(numberRows)), columns: Math.max(0, zeroIfNaN(numberColumns)),
-                supports: hasFrame ? null : {count: countAt(supportSpacing), vertical},
-                frameMembers: hasFrame ? {count: countAt(supportSpacing_ReinforcedFrame), vertical} : null,
+                supports: hasFrame ? null : members(supportSpacing),
+                frameMembers: hasFrame ? members(supportSpacing_ReinforcedFrame) : null,
+                split, ...ledPieces(),
                 frameMaterial: fieldIsDoubleSidedReinforcementMaterial[1].value, frameWidth: frameWidth || frameDepth, frameWall: frameWall || 3
             };
+        }
+
+        /** how a split box's LEDs are shared between its pieces, for the wiring; nothing for a box in one piece */
+        function ledPieces() {
+            if(!split || !splitLeds) return {};
+            return split.isAlongWidth ? {columnCentres: splitLeds.centres, columnPieces: splitLeds.counts} : {rowCentres: splitLeds.centres, rowPieces: splitLeds.counts};
         }
 
         /** @param {object} [transformer] the one the quote uses; transformerQty covers every box, transformer.i_totalComputedQuantity one */
@@ -389,7 +467,7 @@ class LightboxMenu extends LHSMenuWindow {
         function chooseTransformer() {
             return LEDWiringPlan.chooseTransformer({
                 columns: numberColumns, rows: numberRows, sides: fieldIsDoubleSided[1].checked ? 2 : 1, totalAmp,
-                ampAllowance: fieldAmpAllowance[1].value, dimming: fieldDimmable[1].checked, voltage: fieldVoltage[1].value
+                ampAllowance: fieldAmpAllowance[1].value, dimming: fieldDimmable[1].checked, voltage: fieldVoltage[1].value, ...ledPieces()
             });
         }
 
@@ -421,6 +499,8 @@ class LightboxMenu extends LHSMenuWindow {
             boxPreview.setBox(isValid ? {width, height, depth, sides, light, frameDepth, frameCover, bodyColour, bodyFinish: fieldSprayFinish[1].value, finishText, faceLabel, hasFace, wiring, ...construction} : null);
 
             setOutput("size", isValid ? width + " x " + height + " x " + (depth * sides + frameDepth - frameCover) + " mm" : "—");
+            setOutput("pieces", split ? split.sizes.join(" + ") + " mm" : "");
+            previewCard.querySelector('[data-out="pieces"]').parentElement.hidden = !split;
             setOutput("faces", (sides === 2 ? "Double-sided" : "Single-sided") + (hasFace ? "" : ", no face"));
             setOutput("finish", finishText);
             setOutput("legendFace", faceLabel);
@@ -485,6 +565,11 @@ class LightboxMenu extends LHSMenuWindow {
             distanceToOutsideBox = parseFloat(tempDTF) / 2;
             numberRows = Math.ceil(((parseFloat(fieldBoxHeight[1].value) - 2 * distanceToOutsideBox) / (tempDTF + ledAllowanceH)) + 1);
             numberColumns = Math.ceil((((parseFloat(fieldBoxWidth[1].value) - 2 * distanceToOutsideBox) - ledWidth) / (tempDTF + ledAllowanceW)) + 1);
+            //each piece has its own LEDs, so none are over a join
+            updateSplit();
+            splitLeds = split ? split.ledRun(split.isAlongWidth ? distanceToOutsideBox + ledWidth / 2 : distanceToOutsideBox, tempDTF) : null;
+            if(split?.isAlongWidth) numberColumns = splitLeds.centres.length;
+            else if(split) numberRows = splitLeds.centres.length;
             totalLEDs = numberRows * numberColumns * (fieldIsDoubleSided[1].checked ? 2 : 1);
             totalAmp = ((totalLEDs * (parseFloat(fieldLEDWatt[1].value.replace(/[^0-9\.]+/g, "")) / (fieldLoading[1].value / 100))) / fieldVoltage[1].value);
             const transformer = chooseTransformer();
@@ -647,7 +732,7 @@ class LightboxMenu extends LHSMenuWindow {
                 const isBannerOnAcrylicExtrusion = FACETYPE == "(Flex-face Banner Type)" && boxIsDoubleSided;
                 if(FACETYPE != "(Flex-face Banner Type)" || isBannerOnAcrylicExtrusion) {
                     await q_AddPart_DimensionWH(productIndex, partIndex, true, "Extrusion - Lightbox SS 150D Aluminium Mill (DIR 263)", boxIsDoubleSided ? 2 : 1, boxWidth * 2 + boxHeight * 2, null, "[BOX] Extrusion",
-                        "Cut To: \n" +
+                        split ? extrusionCutText(boxWidth, boxHeight, boxIsDoubleSided ? 2 : 1) : "Cut To: \n" +
                         "Width: " + 2 * (boxIsDoubleSided ? 2 : 1) + " @ " + boxWidth + "mm mitred (per box)\n" +
                         "Height: " + 2 * (boxIsDoubleSided ? 2 : 1) + " @ " + boxHeight + "mm mitred (per box)\n",
                         true);
@@ -690,7 +775,7 @@ class LightboxMenu extends LHSMenuWindow {
                     }
                 } else if(FACETYPE == "(Flex-face Banner Type)") {
                     await q_AddPart_DimensionWH(productIndex, partIndex, true, "Extrusion - Aluminium Lightbox Flexface 150 (Box)", boxIsDoubleSided ? 2 : 1, boxWidth * 2 + boxHeight * 2 - 4, null, "[BOX] Extrusion",
-                        "Cut To: \n" +
+                        split ? extrusionCutText(boxWidth, boxHeight, 1) : "Cut To: \n" +
                         "Width: " + (2 * (boxIsDoubleSided ? 2 : 1) - 4) + " @ " + boxWidth + "mm mitred (per box)\n" +
                         "Height: " + (2 * (boxIsDoubleSided ? 2 : 1) - 4) + " @ " + boxHeight + "mm mitred (per box)\n",
                         false);
@@ -709,8 +794,35 @@ class LightboxMenu extends LHSMenuWindow {
                     partIndex++;
                 }
 
+                //--------------JOINERS--------------//
+                if(split) {
+                    const isFlexface = FACETYPE == "(Flex-face Banner Type)" && !isBannerOnAcrylicExtrusion, joiners = split.joinerCount(boxIsDoubleSided ? 2 : 1);
+                    //Corebridge has no 12x12 RHS (Dec 2026): 20x20 stands in for its price
+                    const ownPart = "RHS - Aluminium 12x12x1.6", joinerPart = isFlexface && predefinedParts_Name_Id.some(part => part.key === ownPart) ? ownPart : "RHS - Aluminium 20x20x3";
+                    const joinerSize = isFlexface ? "12x12" : "20x20", isStandIn = isFlexface && joinerPart !== ownPart;
+                    if(isStandIn) Toast.warn("Corebridge has no 'RHS - Aluminium 12x12' part, so the joiner blocks are priced as 20x20x3.", 10000, {position: "top-right"});
+                    await q_AddPart_DimensionWH(productIndex, partIndex, true, joinerPart, joiners, LightboxSplit.JOINER_MM, null, "[JOIN] Joiner blocks " + joinerSize + " RHS",
+                        (isStandIn ? "Use 12x12 RHS (priced as 20x20x3)\n" : "") +
+                        plural(split.joins.length, "join") + ": " + LightboxSplit.JOINERS_PER_END + " blocks in each extrusion end that's joined, fixed half way into one end (male), the other end slides on (female)\n" +
+                        LightboxSplit.SCREWS_PER_END + " screws in each extrusion end, " + joiners * 2 + " per box. Screw the female ends at install",
+                        false);
+                    partIndex++;
+                }
+
                 //--------------SUPPORTS--------------//
-                if(!boxDoubleSided_RequiresReinforcement) {
+                if(!boxDoubleSided_RequiresReinforcement && split) {
+                    //between the joins, then one each side of every join
+                    const sidesOfBox = boxIsDoubleSided ? 2 : 1, isAcross = split.isAlongWidth;
+                    const lengths = isAcross ? split.memberCentres(supportSpacing).map(() => boxHeight - supportReductionAmount)
+                        : Array(Math.ceil(Math.abs(boxWidth / supportSpacing - 1))).fill(split.cutLengths(supportReductionAmount / 2, LightboxSplit.SUPPORT_MM)).flat();
+                    for(const {length, count} of LightboxSplit.tally(lengths)) {
+                        await q_AddPart_DimensionWH(productIndex, partIndex, true, "RHS - Aluminium 25x25x3", count * sidesOfBox, length, null, "[Supports every " + supportSpacing + "mm centers at most]", null, false);
+                        partIndex++;
+                    }
+                    await q_AddPart_DimensionWH(productIndex, partIndex, true, "RHS - Aluminium 25x25x3", split.joins.length * 2 * sidesOfBox, (isAcross ? boxHeight : boxWidth) - supportReductionAmount, null,
+                        "[JOIN] Supports, one each side of a join", "Welded to the extrusion at both ends, " + (isAcross ? "upright" : "level") + ", flush with the end of the piece. The LED panel's edge sits on it", false);
+                    partIndex++;
+                } else if(!boxDoubleSided_RequiresReinforcement) {
                     var numSupports = 0;
                     var supportLength = 0;
                     var supportExactSpacing = 0;
@@ -744,7 +856,17 @@ class LightboxMenu extends LHSMenuWindow {
                     }
                     var perimeter = boxWidth * 2 + boxHeight * 2;
                     var totalLength = perimeter + supportLength_ReinforcedFrame * numSupports_ReinforcedFrame;
-                    var partText =
+                    let closingText = "";
+                    if(split) {
+                        //every piece is a whole frame: its walls are cut at the joins and closed off by one more length each side
+                        const isAcross = split.isAlongWidth, closers = split.joins.length * 2, closerLength = (isAcross ? boxHeight : boxWidth) - depthAddedByReinforcing * 2;
+                        const inner = isAcross ? split.memberCentres(supportSpacing_ReinforcedFrame).map(() => supportLength_ReinforcedFrame)
+                            : Array(numSupports_ReinforcedFrame).fill(split.cutLengths(Number(depthAddedByReinforcing), Number(depthAddedByReinforcing))).flat();
+                        totalLength = perimeter + inner.reduce((sum, length) => sum + length, 0) + closers * closerLength;
+                        closingText = extrusionCutText(boxWidth, boxHeight, 1) + "Closing the pieces at the joins: " + closers + " @ " + closerLength + "mm (per box)\n" +
+                            "Supports: " + (LightboxSplit.tally(inner).map(({length, count}) => count + " @ " + length + "mm").join(", ") || "none") + " (per box)";
+                    }
+                    var partText = closingText ||
                         "Cut To: \n" +
                         "Width: 2 @ " + boxWidth + "mm mitred (per box)\n" +
                         "Height: 2 @ " + boxHeight + "mm mitred (per box)\n" +
@@ -774,10 +896,13 @@ class LightboxMenu extends LHSMenuWindow {
 
                 //-------------LED----------------------//
                 if(isIlluminated) {
-                    //ACM
-                    await q_AddPart_DimensionWH(productIndex, partIndex, true, ACMLookup["2mm White Gloss"], boxIsDoubleSided ? 2 : 1, boxWidth, boxHeight, "[LED] ACM Panel",
-                        false);
-                    partIndex++;
+                    //ACM, one for each piece
+                    const panels = split ? LightboxSplit.tally(split.sizes).map(({length, count}) => ({count, width: split.isAlongWidth ? length : boxWidth, height: split.isAlongWidth ? boxHeight : length})) : [{count: 1, width: boxWidth, height: boxHeight}];
+                    for(const panel of panels) {
+                        await q_AddPart_DimensionWH(productIndex, partIndex, true, ACMLookup["2mm White Gloss"], panel.count * (boxIsDoubleSided ? 2 : 1), panel.width, panel.height, "[LED] ACM Panel",
+                            false);
+                        partIndex++;
+                    }
 
                     //LED
                     var knownStartingName = "LED Module - " + ledColour + " " + ledWatt + "W";

@@ -80,7 +80,7 @@ class LEDBoxPreview {
      *   face colour); frameDepth = a frame between the two sides, frameCover = how much of it the sides' lips cover; bodyColour = #rrggbb; hasFace: false draws the box open.
      *   For the 3D viewer only (see ModalLightbox3D): extrusion ("acrylic" / "flexface" / "plain"), isLit, rows, columns, faceThickness,
      *   supports and frameMembers ({count, vertical}), frameMaterial, frameWidth, frameWall, bodyFinish ("Gloss" / "Satin" / "Matte"), finishText,
-     *   wiring (transformerName, transformerAmp, transformerQty per box, cheapest, ampPerLed, ampAllowance: see LEDWiringPlan)
+     *   split (a LightboxSplit, also drawn here) with columnCentres / columnPieces or rowCentres / rowPieces, wiring (transformerName, transformerAmp, transformerQty per box, cheapest, ampPerLed, ampAllowance: see LEDWiringPlan)
      */
     setBox(box) {
         this.#box = box && {frameDepth: 0, frameCover: 0, bodyColour: null, faceLabel: "Illuminated face", hasFace: true, ...box};
@@ -172,7 +172,7 @@ class LEDBoxPreview {
             return;
         }
 
-        const {width: w, height: h, depth: d, sides, light, frameDepth, frameCover, bodyColour, faceLabel, hasFace} = this.#box;
+        const {width: w, height: h, depth: d, sides, light, frameDepth, frameCover, bodyColour, faceLabel, hasFace, split} = this.#box;
         const shownFrame = frameDepth - frameCover, total = d * sides + shownFrame;
         const body = LEDBoxPreview.#bodyShades(bodyColour);
         const cosYaw = Math.cos(this.#yaw), sinYaw = Math.sin(this.#yaw);
@@ -227,6 +227,14 @@ class LEDBoxPreview {
                 this.#line(project(sideX, -h / 2, z), project(sideX, h / 2, z), centreLine);
             }
         }
+
+        //where the box's pieces join: round the body, and dashed over the face, which isn't cut there
+        (split?.joins ?? []).forEach(at => {
+            const onFace = (z) => split.isAlongWidth ? [project(at, -h / 2, z), project(at, h / 2, z)] : [project(-w / 2, at, z), project(w / 2, at, z)];
+            this.#line(...onFace(cosYaw >= 0 ? total / 2 : -total / 2), {stroke: hasFace && (cosYaw >= 0 || sides === 2) ? light.ink : "#ced8e3", width: 1, dash: [5, 4]});
+            const sideX = sinYaw >= 0 ? w / 2 : -w / 2, edge = (z) => split.isAlongWidth ? project(at, h / 2, z) : project(sideX, at, z);
+            this.#line(edge(-total / 2), edge(total / 2), {stroke: body.line, width: 1.4});
+        });
 
         const isFront = cosYaw >= 0;
         const face = isFront ? [4, 5, 6, 7] : [0, 1, 2, 3];
