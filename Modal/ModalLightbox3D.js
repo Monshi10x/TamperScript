@@ -615,7 +615,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                   const {split} = spec, ends = split.joins.length * 2 * spec.sides, {size} = build.joiners;
                   lines.push(["Pieces", split.sizes.map(f).join(" + ") + " mm " + (split.isAlongWidth ? "wide, left to right" : "high, bottom to top")]);
                   lines.push(["Joiners", ends * LightboxSplit.JOINERS_PER_END + " x RHS " + size + "x" + size + ", " + LightboxSplit.JOINER_MM + " mm long, half in the male end"]);
-                  lines.push(["Joiner screws", ends * 2 * LightboxSplit.SCREWS_PER_END + ", " + LightboxSplit.SCREWS_PER_END + " in each extrusion end, from inside"]);
+                  lines.push(["Joiner screws", split.screwCount(spec.sides) + ", " + LightboxSplit.SCREWS_PER_HALF + " through each half of every block, from inside"]);
             }
             if(this.#hasSupports) {
                   const centres = this.#spread(spec.supports), hasMoved = this.#supportCentres.some((at, i) => at !== centres[i]);
@@ -965,7 +965,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                               return isWide ? {x1: join - half, x2: join + half, y1: middle - block / 2, y2: middle + block / 2} : {x1: middle - block / 2, x2: middle + block / 2, y1: join - half, y2: join + half};
                         }));
                         const isOpen = split && i, text = note + (split ? " Middles are from the inside of the box" + (isOpen ? ", or from the open end of this piece where it has no wall there" : "") + "." : " Middles are from the inside of the box.")
-                              + (joiners.length ? " Blue: " + 2 * LightboxSplit.JOINERS_PER_END + " joiner blocks at this end, half in." : "");
+                              + (joiners.length ? " Blue: " + 2 * LightboxSplit.JOINERS_PER_END + " joiner blocks at this end, half in, with " + LightboxSplit.SCREWS_PER_HALF + " screws through each half." : "");
                         pieces.push({
                               title: name + (split ? ", piece " + (i + 1) + " of " + runs.length : ""), count, note: text, outside: clip(outer, box), inside, members: own, joiners, section,
                               walls: {left: !isWide || !i, right: !isWide || i === runs.length - 1, bottom: !split || isWide || !i, top: !split || isWide || i === runs.length - 1},
@@ -1011,7 +1011,7 @@ class ModalLightbox3D extends ModalJoinHelper {
 
             const add = (item, qty, note) => parts.push({item, qty, note});
             if(count) {
-                  add(spec.ledName ?? "LED module", count, "In " + plan.groups.length + (plan.groups.length === 1 ? " group" : " groups") + ". Double-sided tape on the back");
+                  add(spec.ledName ?? "LED module", count, "In " + plan.groups.length + (plan.groups.length === 1 ? " group" : " groups") + ". Double-sided tape on the back" + (spec.ledCode ? ". LED code " + spec.ledCode : ""));
                   if(plan.transformers.length) add("Transformer", plan.transformers.length, wiring.transformerName);
                   [...plan.wagoCounts].forEach(([ways, qty]) => add("Wago " + (ways === 1 ? "inline" : ways + "-way"), qty, "WAGO " + LEDWiringPlan.WAGO[ways].part + ", half for red and half for white"));
                   const metres = Math.ceil(plan.cableMetres * 1.1 + plan.cables.filter(cable => cable.kind !== "lead").length * 0.06);
@@ -1025,7 +1025,7 @@ class ModalLightbox3D extends ModalJoinHelper {
             if(rivets.length) add("Rivets, 3.2 mm", rivets.length, "LED panel: " + [[rivets.length - onSupports, "into the extrusion's back leg"], [onSupports, "into the 25x25 supports"]].filter(([qty]) => qty).map(([qty, text]) => qty + " " + text).join(", ") + ". " + rivet.hole + " mm holes");
             if(hasBox) {
                   if(build.screwDepth) add("Capping screws", 2 * (this.#screwCentres(width).length + this.#screwCentres(height).length) * sides, "Through the side of the capping, " + ModalLightbox3D.#SCREW.fromEnd + " mm in from each end, then " + ModalLightbox3D.#SCREW.spacing + " mm apart at most");
-                  if(split) add("Joiner screws", split.joinerCount(sides) * 2, LightboxSplit.SCREWS_PER_END + " in each extrusion end at a join");
+                  if(split) add("Joiner screws", split.screwCount(sides), LightboxSplit.SCREWS_PER_HALF + " through each half of every joiner block, " + 2 * LightboxSplit.SCREWS_PER_HALF + " a block");
             }
 
             const size = [width, height, this.#totalDepth].map(value => f(value)).join(" x "), boxes = spec.boxQty > 1 ? "For one box. This job has " + spec.boxQty : "For one box";
@@ -1034,12 +1034,13 @@ class ModalLightbox3D extends ModalJoinHelper {
                   ["Size", size + " mm"], ["Quantity", spec.boxQty ? String(spec.boxQty) : "1"], ["Sides", sides === 2 ? "Double-sided" : "Single-sided"],
                   ...(hasBox ? [["Extrusion", build.name]] : []), ...(spec.finishText ? [["Finish", spec.finishText]] : []),
                   ...(split ? [["Pieces", split.sizes.map(value => f(value)).join(" + ") + (split.isAlongWidth ? ", left to right" : ", bottom to top")]] : []),
-                  ...(count ? [["LEDs", count + (sides === 2 ? " (" + count / 2 + " a side)" : "") + (spec.ledName ? ", " + spec.ledName.replace("LED Module - ", "") : "")]] : []),
+                  ...(count ? [["LEDs", count + (sides === 2 ? " (" + count / 2 + " a side)" : "") + (spec.ledName ? ", " + spec.ledName.replace("LED Module - ", "") : "")]] : []), ...(count && spec.ledCode ? [["LED code", spec.ledCode]] : []),
                   ...(plan?.transformers.length ? [["Transformers", plan.transformers.length + " x " + wiring.transformerName]] : [])
             ];
             const cuts = hasBox ? this.#cutList() : [], weld = hasBox ? this.#weldPieces() : [];
             return {
-                  size, boxes, date: new Date().toLocaleDateString("en-AU"), summary, cuts, sheets, parts, weld, panels, face, plan, columns, rows, led, rivet, bead: {...bead, mlEach: this.#siliconeMl / Math.max(1, count)},
+                  size, boxes, date: new Date().toLocaleDateString("en-AU"), summary, cuts, sheets, parts, weld, panels, face, plan, ledCode: count ? spec.ledCode ?? "" : "",
+                  supports: sides === 1 && this.#hasSupports ? this.#supportMembers(this.#supportCentres).map(({vertical, at, from, to}) => ({vertical, at, from, to, size: ModalLightbox3D.#SUPPORT.size})) : [], columns, rows, led, rivet, bead: {...bead, mlEach: this.#siliconeMl / Math.max(1, count)},
                   pitch: {x: pitchOf(columns, width - 60), y: pitchOf(rows, height - 60)}, lightColour: light.stops[0], transformerColours: ModalLightbox3D.#TRANSFORMER_COLOURS, transformerName: wiring?.transformerName ?? "",
                   contents: [
                         ...(cuts.length ? ["Cut list"] : []), "Parts and materials", ...(weld.length ? ["Welding schedule"] : []), ...images.slice(1).map(({title}) => title),
@@ -1242,7 +1243,7 @@ class ModalLightbox3D extends ModalJoinHelper {
 
       /**
        * The RHS blocks across each join, two in each extrusion that meets there, fixed in the left (or lower) piece and sliding into the next,
-       * with two screws in each extrusion. The screws are drawn from inside the box, where they don't mark the paint.
+       * with two screws through each half of every block. The screws are drawn from inside the box, where they don't mark the paint.
        */
       #addJoiners(group, split) {
             const THREE = this.#THREE, {width, height, split: {joins, isAlongWidth}} = this.#spec, {size, wall, inset, depths} = this.#build.joiners, cutX = this.#cutX;
@@ -1256,7 +1257,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                         depths.forEach(depth => {
                               this.#addPrism(blocks, outlines, ([d, u], t) => place(join + (t ? half : -half), inset + u, depth + d), {caps: true});
                               const inwards = isAlongWidth ? new THREE.Vector3(0, -end, 0) : new THREE.Vector3(-end, 0, 0);
-                              [-half / 2, half / 2].forEach(offset => screws.push(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), inwards))
+                              [-0.7, -0.3, 0.3, 0.7].map(share => share * half).forEach(offset => screws.push(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), inwards))
                                     .setPosition(...place(join + offset, this.#build.inner + clear, depth))));
                         });
                   });

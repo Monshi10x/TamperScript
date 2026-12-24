@@ -18,14 +18,13 @@ class LightboxDrawings {
       static #CUT = "#ff0000";
       static #DRILL = "#0000ff";
       static #PEN = "#000000";
-      /** the pen's letters: lines in a box 1 high (down the page) */
+      /** the pen's letters, single lines: each path is x, y pairs of digits, 6 high (down the page) and mostly 4 wide */
       static #STROKES = {
-            W: {width: 0.8, lines: [[[0, 0], [0.2, 1], [0.4, 0.3], [0.6, 1], [0.8, 0]]]},
-            0: {width: 0.5, lines: [[[0.15, 0], [0.35, 0], [0.5, 0.15], [0.5, 0.85], [0.35, 1], [0.15, 1], [0, 0.85], [0, 0.15], [0.15, 0]]]},
-            1: {width: 0.25, lines: [[[0, 0.2], [0.25, 0], [0.25, 1]]]},
-            2: {width: 0.5, lines: [[[0, 0.18], [0.12, 0], [0.38, 0], [0.5, 0.15], [0.5, 0.35], [0, 1], [0.5, 1]]]},
-            3: {width: 0.5, lines: [[[0, 0], [0.5, 0], [0.2, 0.4], [0.38, 0.4], [0.5, 0.55], [0.5, 0.85], [0.38, 1], [0.12, 1], [0, 0.85]]]},
-            5: {width: 0.5, lines: [[[0.5, 0], [0.05, 0], [0, 0.45], [0.35, 0.4], [0.5, 0.55], [0.5, 0.85], [0.35, 1], [0.1, 1], [0, 0.88]]]}
+            A: "062046 1333", B: "06003041423303 3344453606", C: "4130100105163645", D: "00063645413000", E: "40000646 0333", F: "400006 0333", G: "413010010516364543 4323", H: "0006 4046 0343",
+            I: "0020 1016 0626", J: "4045361605", K: "0006 400346", L: "000646", M: "0600234046", N: "06004640", O: "103041453616050110", P: "06003041423303", Q: "103041453616050110 2446", R: "06003041423303 2346",
+            S: "413010010213334445361605", T: "0040 2026", U: "000516364540", V: "002640", W: "0016233640", X: "0046 4006", Y: "002340 2326", Z: "00400646",
+            0: "103041453616050110", 1: "011016", 2: "01103041420646", 3: "004022324345361605", 4: "36300444", 5: "400002324345361605", 6: "30100105163645443303", 7: "004016", 8: "103041423313020110 1304051636454433", 9: "16364541301001021343",
+            "-": "0333", "+": "0343 2125", "_": "0646", "/": "0640", ".": "0506", ",": "1506", ":": "0102 0506", "(": "10010516", ")": "00111506", "#": "1016 3036 0242 0444"
       };
       /** a PDF page can't be longer than 5080 mm */
       static #LONGEST_PAGE = 5070;
@@ -85,6 +84,7 @@ class LightboxDrawings {
                   if(subtitle) this.#text(subtitle, width / 2, 12.6, {size: 9, colour: "#e5e5e5", align: "center"});
                   this.#text("Lightbox " + size, width - margin, 6, {size: 10, bold: true, colour: "#ffffff", align: "right"});
                   this.#text(date + "   Page " + number + " of " + count, width - margin, 11, {size: 9, colour: "#e5e5e5", align: "right"});
+                  if(this.#data.ledCode) this.#text("LED code: " + this.#data.ledCode, margin, height - 4.5, {size: 9, bold: true});
                   this.#text("All sizes in mm. Seen from the front unless it says otherwise.", width - margin, height - 4.5, {size: 8, colour: "#6b6b6b", align: "right"});
             });
       }
@@ -248,7 +248,7 @@ class LightboxDrawings {
             //panels that are the same are drawn once
             panels.forEach(panel => {
                   const {rect, leds, rivets, holes, slots, isMirrored} = panel, joints = this.#jointsOn(panel), fromLeft = ([x, y]) => [roundNumber(isMirrored ? rect.x2 - x : x - rect.x1, 1), roundNumber(y - rect.y1, 1)];
-                  const shape = JSON.stringify([fromLeft([isMirrored ? rect.x1 : rect.x2, rect.y2]), leds.map(fromLeft).sort(), rivets.map(fromLeft).sort(), holes.map(fromLeft).sort(), joints.map(({x, y, ways}) => [...fromLeft([x, y]), ways]).sort(), slots.map(({x1, x2, y1, y2}) => [fromLeft([x1, y1]), fromLeft([x2, y2])].sort()).sort()]);
+                  const shape = JSON.stringify([fromLeft([isMirrored ? rect.x1 : rect.x2, rect.y2]), leds.map(fromLeft).sort(), rivets.map(fromLeft).sort(), holes.map(fromLeft).sort(), this.#groupBorders(panel).map(line => line.map(fromLeft).sort()).sort(), joints.map(({x, y, ways}) => [...fromLeft([x, y]), ways]).sort(), slots.map(({x1, x2, y1, y2}) => [fromLeft([x1, y1]), fromLeft([x2, y2])].sort()).sort()]);
                   const same = unique.find(other => other.shape === shape);
                   if(same) same.names.push(panel.name);
                   else unique.push({shape, names: [panel.name], panel});
@@ -325,7 +325,8 @@ class LightboxDrawings {
             const key = [
                   [LightboxDrawings.#CUT, "Cut", "Outside of the panel" + (slots.length ? ", " + this.#count(slots.length, "slot") + " for gussets" : "") + (holes.length ? ", " + this.#count(holes.length, "cable hole") : "")],
                   [LightboxDrawings.#DRILL, "Drill", this.#count(rivets.length, "rivet hole") + ", " + rivet.hole + " mm"],
-                  [LightboxDrawings.#PEN, "Pen", this.#count(leds.length, "line") + ", " + led.width + " mm: the middle of each LED" + (joints.length ? ". " + this.#count(joints.length * 2, "Wago") + ": W5 = 5-way, W1 = inline" : "")]
+                  [LightboxDrawings.#PEN, "Pen", this.#count(leds.length, "line") + ", " + led.width + " mm: the middle of each LED" + (joints.length ? ". " + this.#count(joints.length * 2, "Wago") + ": W5 = 5-way, W1 = inline" : "") + (this.#groupsOn(panel).length ? ". " + this.#count(this.#groupsOn(panel).length, "LED group border") : "")
+                        + (this.#data.ledCode ? this.#codeSpot(panel) ? ". LED code " + this.#data.ledCode : ". No room for the LED code" : "")]
             ];
             key.forEach(([colour, name, text], i) => {
                   this.#line([margin, 240 + i * 7], [margin + 14, 240 + i * 7], {colour, width: 0.6});
@@ -387,6 +388,9 @@ class LightboxDrawings {
                   leds.filter(place => place[1] === row).sort((a, b) => turn * (a[0] - b[0])).forEach(([x]) => this.#line([X(x - turn * led.width / 2), y], [X(x + turn * led.width / 2), y], {colour: LightboxDrawings.#PEN, width}));
             });
             this.#wagoMarks(frame, panel, width);
+            this.#groupBorders(panel).forEach(([from, to]) => this.#line([X(from[0]), Y(from[1])], [X(to[0]), Y(to[1])], {colour: LightboxDrawings.#PEN, width}));
+            const spot = this.#codeSpot(panel);
+            if(spot) this.#penText(this.#data.ledCode, X(spot.x), Y(spot.y), {w: spot.w * scale, h: spot.h * scale}, {colour: LightboxDrawings.#PEN, width});
       }
 
       /** where each Wago is glued, with its size in it: W5 = 5-way, W1 = inline */
@@ -400,15 +404,116 @@ class LightboxDrawings {
             }));
       }
 
+      /** @returns {{width: number, lines: number[][][]}[]} each letter's lines in a box 1 high */
+      static #glyphs(text) {
+            return [...text.toUpperCase()].map(letter => {
+                  const lines = (LightboxDrawings.#STROKES[letter] ?? "").split(" ").filter(Boolean).map(path => path.match(/../g).map(([x, y]) => [x / 6, y / 6]));
+                  return {lines, width: lines.length ? Math.max(...lines.flat().map(([x]) => x)) : 0.4};
+            });
+      }
+
+      static #PEN_GAP = 0.25;
+      static #penWidth(glyphs) {return glyphs.reduce((sum, {width}) => sum + width, 0) + LightboxDrawings.#PEN_GAP * (glyphs.length - 1);}
+
       /** single lines for a pen to follow, not a font's outlines, as big as fits in {w, h} round a middle */
       #penText(text, x, y, {w, h}, look) {
-            const glyphs = [...text].map(letter => LightboxDrawings.#STROKES[letter]), gap = 0.25;
-            const wide = glyphs.reduce((sum, {width}) => sum + width, 0) + gap * (glyphs.length - 1), size = Math.min(h, w / wide);
+            const glyphs = LightboxDrawings.#glyphs(text), wide = LightboxDrawings.#penWidth(glyphs), size = Math.min(h, w / wide);
             let left = x - wide * size / 2;
             glyphs.forEach(({width, lines}) => {
                   lines.forEach(line => this.#path(line.map(([u, v]) => [left + u * size, y + (v - 0.5) * size]), look));
-                  left += (width + gap) * size;
+                  left += (width + LightboxDrawings.#PEN_GAP) * size;
             });
+      }
+
+      /** the LED groups on a panel, each with a border just inside its share of it. box = null for one that isn't a whole block */
+      #groupsOn({side, rect}) {
+            const {plan, pitch} = this.#data, isHere = ([x, y]) => x > rect.x1 && x < rect.x2 && y > rect.y1 && y < rect.y2;
+            return (plan?.groups ?? []).filter(group => group.side === side && isHere(this.#ledPlace(group.leds[0]))).map(group => {
+                  const places = group.leds.map(led => this.#ledPlace(led)), xs = places.map(([x]) => x), ys = places.map(([, y]) => y), inset = 4;
+                  const isBlock = new Set(xs).size * new Set(ys).size === places.length;
+                  return {group, places, box: {x1: Math.max(rect.x1, Math.min(...xs) - pitch.x / 2) + inset, x2: Math.min(rect.x2, Math.max(...xs) + pitch.x / 2) - inset,
+                        y1: Math.max(rect.y1, Math.min(...ys) - pitch.y / 2) + inset, y2: Math.min(rect.y2, Math.max(...ys) + pitch.y / 2) - inset}, isBlock};
+            });
+      }
+
+      /** the groups' borders for the pen, broken where a Wago or a cable hole is. @returns {number[][][]} [[x, y], [x, y]][] */
+      #groupBorders(panel) {
+            const {rect} = panel, {pitch} = this.#data, lines = [], near = 2;
+            const gaps = [...this.#jointsOn(panel).map(joint => ({x: joint.x, y: joint.y, ...LEDWiringPlan.footprint(joint)})).map(({x, y, w, h}) => ({x1: x - w - near, x2: x + w + near, y1: y - h - near, y2: y + h + near})),
+                  ...panel.holes.map(([x, y]) => ({x1: x - 7 - near, x2: x + 7 + near, y1: y - 7 - near, y2: y + 7 + near}))];
+            const add = (isLevel, at, from, to) => {
+                  let runs = [[from, to]];
+                  gaps.forEach(gap => {
+                        const [low, high, start, stop] = isLevel ? [gap.y1, gap.y2, gap.x1, gap.x2] : [gap.x1, gap.x2, gap.y1, gap.y2];
+                        if(at > low && at < high) runs = runs.flatMap(([a, b]) => stop <= a || start >= b ? [[a, b]] : [[a, start], [stop, b]].filter(([c, d]) => d - c > 1));
+                  });
+                  runs.forEach(([a, b]) => lines.push(isLevel ? [[a, at], [b, at]] : [[at, a], [at, b]]));
+            };
+            const groups = this.#groupsOn(panel);
+            groups.filter(({isBlock}) => isBlock).forEach(({box: {x1, x2, y1, y2}}) => {
+                  add(true, y1, x1, x2);
+                  add(false, x2, y1, y2);
+                  add(true, y2, x1, x2);
+                  add(false, x1, y1, y2);
+            });
+            //one that ends part way along a row: round the outside of its own LEDs' shares, once where two groups meet
+            const seen = new Set();
+            groups.filter(({isBlock}) => !isBlock).forEach(({places}) => {
+                  const isOwn = (x, y) => places.some(([px, py]) => Math.abs(px - x) < pitch.x / 2 && Math.abs(py - y) < pitch.y / 2);
+                  places.forEach(([x, y]) => [[true, 1], [true, -1], [false, 1], [false, -1]].forEach(([isLevel, end]) => {
+                        if(isLevel ? isOwn(x, y + end * pitch.y) : isOwn(x + end * pitch.x, y)) return;
+                        const within = (value, low, high) => Math.max(low + 4, Math.min(high - 4, value));
+                        const line = isLevel ? [within(y + end * pitch.y / 2, rect.y1, rect.y2), within(x - pitch.x / 2, rect.x1, rect.x2), within(x + pitch.x / 2, rect.x1, rect.x2)]
+                              : [within(x + end * pitch.x / 2, rect.x1, rect.x2), within(y - pitch.y / 2, rect.y1, rect.y2), within(y + pitch.y / 2, rect.y1, rect.y2)];
+                        const key = isLevel + line.map(value => this.#f(value)).join();
+                        if(!seen.has(key)) add(isLevel, ...line);
+                        seen.add(key);
+                  }));
+            });
+            return lines;
+      }
+
+      #codeSpots = new Map();
+
+      /**
+       * the biggest clear spot for the LED code on a panel, from the top left: off the LEDs, Wagos, holes, group borders and transformers, and where it can
+       * be out from under the supports and wires. @returns {{x: number, y: number, w: number, h: number}|null} its middle; null = no room, or no code
+       */
+      #codeSpot(panel) {
+            const {ledCode, led, bead, plan, supports} = this.#data;
+            if(!ledCode) return null;
+            if(this.#codeSpots.has(panel)) return this.#codeSpots.get(panel);
+            const {rect, side} = panel, round = (x, y, w, h) => ({x1: x - w, x2: x + w, y1: y - h, y2: y + h});
+            const solid = [
+                  ...panel.leds.map(([x, y]) => round(x, y, led.width / 2, led.height / 2 + bead.diameter)), ...panel.rivets.map(([x, y]) => round(x, y, 3, 3)), ...panel.holes.map(([x, y]) => round(x, y, 7, 7)), ...panel.slots,
+                  ...this.#jointsOn(panel).map(joint => round(joint.x, joint.y, LEDWiringPlan.footprint(joint).w, LEDWiringPlan.footprint(joint).h)),
+                  ...(plan?.transformers ?? []).filter(transformer => transformer.side === side).map(({x, y, length, height}) => round(x, y, length / 2, height / 2)),
+                  ...this.#groupBorders(panel).map(([[ax, ay], [bx, by]]) => ({x1: Math.min(ax, bx), x2: Math.max(ax, bx), y1: Math.min(ay, by), y2: Math.max(ay, by)}))
+            ];
+            const above = [
+                  ...supports.map(({vertical, at, from, to, size}) => vertical ? {x1: at - size / 2, x2: at + size / 2, y1: from, y2: to} : {x1: from, x2: to, y1: at - size / 2, y2: at + size / 2}),
+                  ...(plan?.cables ?? []).filter(cable => cable.side === side).flatMap(cable => {
+                        const path = LEDWiringPlan.wireRoute(cable);
+                        return path.slice(1).map(([x, y], i) => ({x1: Math.min(x, path[i][0]), x2: Math.max(x, path[i][0]), y1: Math.min(y, path[i][1]), y2: Math.max(y, path[i][1])}));
+                  })
+            ];
+            const wide = LightboxDrawings.#penWidth(LightboxDrawings.#glyphs(ledCode)), clear = 4;
+            //65 mm in, the box's leg doesn't cover it
+            const find = (obstacles, edge) => {
+                  for(const h of [20, 15, 12, 10, 8, 6]) {
+                        const w = wide * h;
+                        for(let y = rect.y2 - edge - h / 2; y > rect.y1 + edge + h / 2; y -= 5) {
+                              const row = obstacles.filter(({y1, y2}) => y2 > y - h / 2 - clear && y1 < y + h / 2 + clear);
+                              for(let left = rect.x1 + edge; left + w < rect.x2 - edge; left += 10) {
+                                    if(row.every(({x1, x2}) => x2 <= left - clear || x1 >= left + w + clear)) return {x: left + w / 2, y, w, h};
+                              }
+                        }
+                  }
+                  return null;
+            };
+            const spot = find([...solid, ...above], 65) ?? find([...solid, ...above], 10) ?? find(solid, 10);
+            this.#codeSpots.set(panel, spot);
+            return spot;
       }
 
       /** a panel's edge, going round its gusset slots */
@@ -450,14 +555,12 @@ class LightboxDrawings {
             const frame = this.#frame({x: margin, y: 33, w: width - 2 * margin, h: 212}, rect, isMirrored), {X, Y, scale} = frame;
             const area = this.#pageBox(frame, rect);
             this.#outline(frame, panel, {fill: "#ffffff", colour: "#222222", width: 0.35});
-            const isHere = ([x, y]) => x > rect.x1 && x < rect.x2 && y > rect.y1 && y < rect.y2;
-            const groups = plan.groups.filter(group => group.side === side && isHere(this.#ledPlace(group.leds[0])));
+            const own = this.#groupsOn(panel), groups = own.map(({group}) => group);
             const labels = [];
-            groups.forEach(group => {
-                  const places = group.leds.map(led => this.#ledPlace(led)), xs = places.map(([x]) => x), ys = places.map(([, y]) => y);
+            own.forEach(({group, places, box}) => {
+                  const ys = places.map(([, y]) => y);
                   const colour = group.transformer === null ? "#7a7a7a" : transformerColours[group.transformer % transformerColours.length];
                   places.forEach(([x, y]) => this.#rect(frame, {x1: Math.max(rect.x1, x - pitch.x / 2), x2: Math.min(rect.x2, x + pitch.x / 2), y1: Math.max(rect.y1, y - pitch.y / 2), y2: Math.min(rect.y2, y + pitch.y / 2)}, {fill: LightboxDrawings.#TINTS[colour] ?? "#eeeeee"}));
-                  const box = {x1: Math.max(rect.x1, Math.min(...xs) - pitch.x / 2) + 4, x2: Math.min(rect.x2, Math.max(...xs) + pitch.x / 2) - 4, y1: Math.max(rect.y1, Math.min(...ys) - pitch.y / 2) + 4, y2: Math.min(rect.y2, Math.max(...ys) + pitch.y / 2) - 4};
                   if(group.isRing) this.#rect(frame, box, {colour, width: 0.4});
                   const rows = [...new Set(ys)].sort((a, b) => a - b), middle = Math.floor((rows.length - 1) / 2);
                   labels.push({x: (box.x1 + box.x2) / 2, y: rows.length > 1 ? (rows[middle] + rows[middle + 1]) / 2 : rows[0] + pitch.y * 0.3, colour, text: "G" + group.number + "  " + group.leds.length + " LEDs" + (group.transformer === null ? "" : "  T" + (group.transformer + 1))});

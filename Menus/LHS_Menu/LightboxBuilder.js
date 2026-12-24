@@ -290,6 +290,10 @@ class LightboxMenu extends LHSMenuWindow {
 
         var fieldDimmable = createCheckbox_Infield('Dimmable', null, "width:47%", lightboxUpdate, c4);
 
+        //last in the card: the fields before it restore by their place
+        const fieldLEDCode = createInput_Infield("LED Code (for the drawings)", null, "width:96%", lightboxUpdate, c4, false, null);
+        fieldLEDCode[1].maxLength = 40;
+
         lightboxContentContainer.appendChild(c4);
 
         let production = new Production(lightboxContentContainer, null, lightboxUpdate);
@@ -496,7 +500,7 @@ class LightboxMenu extends LHSMenuWindow {
             //the lips of the two sides cover the edges of the frame, so the finished box is that much shallower
             const frameCover = frameDepth > 0 ? ModalLightbox3D.frameCover(construction.extrusion) : 0;
 
-            boxPreview.setBox(isValid ? {width, height, depth, sides, light, frameDepth, frameCover, bodyColour, bodyFinish: fieldSprayFinish[1].value, finishText, faceLabel, hasFace, wiring, boxQty: totalQuantity.qty, ledName: "LED Module - " + fieldLEDColour[1].value + " " + fieldLEDWatt[1].value + "W", ...construction} : null);
+            boxPreview.setBox(isValid ? {width, height, depth, sides, light, frameDepth, frameCover, bodyColour, bodyFinish: fieldSprayFinish[1].value, finishText, faceLabel, hasFace, wiring, boxQty: totalQuantity.qty, ledName: "LED Module - " + fieldLEDColour[1].value + " " + fieldLEDWatt[1].value + "W", ledCode: fieldLEDCode[1].value.trim(), ...construction} : null);
 
             setOutput("size", isValid ? width + " x " + height + " x " + (depth * sides + frameDepth - frameCover) + " mm" : "—");
             setOutput("pieces", split ? split.sizes.join(" + ") + " mm" : "");
@@ -804,7 +808,7 @@ class LightboxMenu extends LHSMenuWindow {
                     await q_AddPart_DimensionWH(productIndex, partIndex, true, joinerPart, joiners, LightboxSplit.JOINER_MM, null, "[JOIN] Joiner blocks " + joinerSize + " RHS",
                         (isStandIn ? "Use 12x12 RHS (priced as 20x20x3)\n" : "") +
                         plural(split.joins.length, "join") + ": " + LightboxSplit.JOINERS_PER_END + " blocks in each extrusion end that's joined, fixed half way into one end (male), the other end slides on (female)\n" +
-                        LightboxSplit.SCREWS_PER_END + " screws in each extrusion end, " + joiners * 2 + " per box. Screw the female ends at install",
+                        LightboxSplit.SCREWS_PER_HALF + " screws through each half of every block (" + 2 * LightboxSplit.SCREWS_PER_HALF + " a block), " + split.screwCount(boxIsDoubleSided ? 2 : 1) + " per box. Screw the female ends at install",
                         false);
                     partIndex++;
                 }

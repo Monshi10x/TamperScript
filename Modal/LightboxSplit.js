@@ -2,13 +2,14 @@
  * A lightbox made in pieces that are joined on site (sizes only, all in mm). The pieces have open ends: the extrusion only runs round the
  * outside of the whole box. The LED panel is cut at the joins too; the face, capping, banner and sailtrack run across them.
  * Each side of a join has a 25x25 RHS welded in at both ends to carry the LED panel's edge. Every extrusion end that meets another has two
- * RHS joiner blocks: they're fixed in one end (the male) and slide into the other (the female), with two screws in each.
+ * RHS joiner blocks: they're fixed in one end (the male) and slide into the other (the female), with two screws through each half of every block.
  */
 class LightboxSplit {
       static SUPPORT_MM = 25;
       static JOINER_MM = 100;
       static JOINERS_PER_END = 2;
-      static SCREWS_PER_END = 2;
+      /** through each half of a block, so four a block once the pieces are together */
+      static SCREWS_PER_HALF = 2;
       static LEAST_PIECE_MM = 200;
 
       /** true = pieces side by side; false = one above the other */
@@ -84,5 +85,7 @@ class LightboxSplit {
       }
 
       /** 100 mm joiner blocks for the whole box: two for each of the two walls that cross a join */
+      screwCount(sides) {return this.joinerCount(sides) * 2 * LightboxSplit.SCREWS_PER_HALF;}
+
       joinerCount(sides) {return this.joins.length * 2 * LightboxSplit.JOINERS_PER_END * sides;}
 }
