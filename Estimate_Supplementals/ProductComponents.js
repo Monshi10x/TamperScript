@@ -248,7 +248,6 @@ function partInfoTick() {
 	for(var product = 0; product < products.length; product++) {
 		var koProduct = ko.contextFor(products[product]).$data;
 		var koParts = koProduct.Parts();
-		let koProductNumber = koProduct.LineItemOrder();
 		let koProductPricePreDiscount = koProduct.PartTotals();
 		let koProductPricePostDiscount = koProduct.TotalPrice();
 
@@ -398,9 +397,11 @@ function partInfoTick() {
 
 			if(!p1.classList.contains("itemDrop")) {
 				p1.classList.add("itemDrop");
+				let droppedOnProduct = koProduct;
 				p1.addEventListener("drop", (e) => {
 					p1.classList.remove("dragOver");
-					onPartOverDrop(e, p1, koProductNumber, getPartIndexFromReal(koProductNumber, koPart.Index));
+					let productNumber = droppedOnProduct.LineItemOrder(); //now, not when the part was drawn: products keep their elements when reordered
+					onPartOverDrop(e, p1, productNumber, getPartIndexFromReal(productNumber, koPart.Index));
 				});
 			}
 
@@ -716,7 +717,7 @@ function partInfoTick() {
 
 	/** Presses Corebridge's Manage Product Notes link, which is hidden: it lives in another row, and Corebridge finds it there. */
 	function createProductNotesBtn(parent, productInstance) {
-		let btn = createButton("Notes", "height:27px;min-height:27px;padding:0px;margin:0px 5px;font-size:11px;", () => {
+		let btn = createButton("Product Notes", "height:27px;min-height:27px;padding:0px;margin:0px 5px;font-size:11px;", () => {
 			productInstance.querySelector("a[id^='hlPopViewNotesMngrModal_']")?.click();
 		}, parent);
 		btn.type = "button";
