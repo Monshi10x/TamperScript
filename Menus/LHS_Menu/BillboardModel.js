@@ -24,6 +24,8 @@ class BillboardModel {
     /** tek screws through the frame into the posts */
     static #SCREW_SPACING = 400;
     static #SCREW_FROM_END = 50;
+    /** phillips screws through the sheets into the bars: at the corners and about this far apart */
+    static #SIGN_SCREW_SPACING = 600;
     /** how much of a sheet's edge has to be on a bar */
     static #JOIN_BEARING = 8;
     static BAG_KG = 20;
@@ -54,7 +56,10 @@ class BillboardModel {
         this.sides.forEach(side => {
             side.tubes = spec.frame.isOn ? this.#tubes(side) : [];
             side.screws = this.#screws(side);
-            [side.front, side.back].filter(Boolean).forEach(face => {face.sheets = this.#sheets(side, face);});
+            [side.front, side.back].filter(Boolean).forEach(face => {
+                face.sheets = this.#sheets(side, face);
+                face.screws = this.#signScrews(side, face);
+            });
         });
         this.#check();
     }
@@ -185,6 +190,39 @@ class BillboardModel {
 
     get screwCount() {return this.sides.reduce((sum, {screws}) => sum + screws.length, 0);}
 
+    /**
+     * phillips screws holding a face's sheets: round each sheet, in the middle of the bars its edges are on, at the corners and about every 600 mm.
+     * An edge with no bar behind it has none. @returns {{x: number, y: number}[]} in the side's own coordinates
+     */
+    #signScrews(side, face) {
+        const {sign, frame, posts} = this.spec, places = new Map();
+        if(sign.type === "banner" || !(face.width > 0 && face.height > 0)) return [];
+        //the posts are behind the front too when the frame is flush with them, or there's no frame
+        const isOnPosts = posts.isOn && !face.isBack && (this.layout.place === "forward" || (!frame.isOn && this.layout.place === "front"));
+        const uprights = [...side.tubes.filter(({runsUp}) => runsUp), ...(isOnPosts ? side.postSpans.map(([x0, x1]) => ({x0, x1, y0: 0, y1: this.top})) : [])], levels = side.tubes.filter(({runsUp}) => !runsUp), members = [...uprights, ...levels];
+        const least = BillboardModel.#JOIN_BEARING, isOn = (x, y) => members.some(({x0, x1, y0, y1}) => x > x0 && x < x1 && y > y0 && y < y1);
+        /** the middle of the part of a bar that's under this edge of a sheet, or null. from and to: the sheet's two edges, isEnd = the one at to */
+        const line = (bars, [low, high], from, to, isEnd) => {
+            const under = bars.map(bar => [Math.max(bar[low], from), Math.min(bar[high], to)]).filter(([a, b]) => b - a >= least).sort((p, q) => isEnd ? q[1] - p[1] : p[0] - q[0])[0];
+            return under && Math.abs((isEnd ? to - under[1] : under[0] - from)) < 100 ? (under[0] + under[1]) / 2 : null;
+        };
+        const add = (x, y) => {if(isOn(x, y)) places.set(roundNumber(x, 0) + "," + roundNumber(y, 0), {x, y});};
+        const along = (from, to, place) => {
+            const count = Math.max(1, Math.ceil((to - from) / BillboardModel.#SIGN_SCREW_SPACING - 1e-6));
+            for(let i = 0; i <= count; i++) place(from + (to - from) * i / count);
+        };
+        BillboardModel.sheetPieces(face).forEach(piece => {
+            const x0 = face.x + piece.x, y0 = face.y + piece.y, x1 = x0 + piece.width, y1 = y0 + piece.height, inset = Math.max(frame.width / 2 || 0, 12);
+            const [left, right] = [false, true].map(isEnd => line(uprights, ["x0", "x1"], x0, x1, isEnd)), [bottom, top] = [false, true].map(isEnd => line(levels, ["y0", "y1"], y0, y1, isEnd));
+            const span = [left ?? x0 + inset, right ?? x1 - inset], rise = [bottom ?? y0 + inset, top ?? y1 - inset];
+            [bottom, top].filter(y => y !== null).forEach(y => along(...span, (x) => add(x, y)));
+            [left, right].filter(x => x !== null).forEach(x => along(...rise, (y) => add(x, y)));
+        });
+        return [...places.values()];
+    }
+
+    get signScrewCount() {return this.faces.reduce((sum, {face}) => sum + face.screws.length, 0);}
+
     // ----- sheets -----
 
     /** the middles of the bars a sheet's edge can be fixed to, from the face's own left (or bottom) */
@@ -255,25 +293,26 @@ class BillboardModel {
 
     /**
      * What the powdercoater charges for. A frame takes up its width x height in the booth, so that's its area (one face, whichever way round);
-     * loose posts are charged for their outside faces; posts welded to the frame hang with it, so they count in its width and height.
+     * loose posts are charged for their outside faces, and the baseplates welded to them for both faces; posts welded to the frame hang with it, so they and their plates count in its width and height.
      * @returns {{part: string, width: number, height: number, count: number, sqm: number, text: string}[]}
      */
     coating({frame, posts}) {
-        const {posts: {width: W, depth: D, isOn}} = this.spec, items = [], f = (value) => roundNumber(value, 1);
+        const {posts: {width: W, depth: D, isOn}, baseplate: plate} = this.spec, items = [], over = plate.isOn ? Math.max(0, plate.width - W) : 0, thick = plate.isOn ? plate.thickness : 0, f = (value) => roundNumber(value, 1);
         const add = (part, width, height, count, text) => items.push({part, width: f(width), height: f(height), count, sqm: width * height * count / 1e6, text});
         const isOne = this.isWeldedIn && frame && posts;
         if(frame && this.spec.frame.isOn) this.sides.forEach(({name, frame: {width, height}}, i) => {
-            if(isOne) add("frame and posts, side " + name, width + (i ? 1 : 2) * W, this.posts[0].length, 1, "welded together, so it's one frame: the room it takes in the powdercoater's booth");
+            if(isOne) add("frame and posts, side " + name, width + (i ? 1 : 2) * W + over, this.posts[0].length + thick, 1, "welded together, so it's one frame: the room it takes in the powdercoater's booth");
             else add("frame, side " + name, width, height, 1, "one face only: the room the frame takes in the powdercoater's booth");
         });
         if(posts && isOn && !(isOne && this.spec.frame.isOn)) add("posts", 2 * (W + D), this.posts[0].length, this.postCount, "all four outside faces (" + f(2 * (W + D)) + "mm round) x " + f(this.posts[0].length) + "mm long");
+        if(posts && isOn && plate.isOn && !(isOne && this.spec.frame.isOn)) add("baseplates", plate.width, plate.length, 2 * this.postCount, "both faces of the " + this.postCount + " plates welded to the posts");
         return items;
     }
 
-    /** outside faces of the tube, for paint: m2 */
+    /** outside faces of the tube, and the posts' baseplates, for paint: m2 */
     get paintedArea() {
-        const {frame, posts} = this.spec, frameMm = this.sides.reduce((sum, side) => sum + BillboardModel.tubeLength(side), 0);
-        return {frame: frame.isOn ? 2 * (frame.width + frame.depth) * frameMm / 1e6 : 0, posts: posts.isOn ? 2 * (posts.width + posts.depth) * this.posts[0].length * this.postCount / 1e6 : 0};
+        const {frame, posts, baseplate} = this.spec, plates = baseplate.isOn ? 2 * baseplate.width * baseplate.length * this.postCount / 1e6 : 0, frameMm = this.sides.reduce((sum, side) => sum + BillboardModel.tubeLength(side), 0);
+        return {frame: frame.isOn ? 2 * (frame.width + frame.depth) * frameMm / 1e6 : 0, posts: posts.isOn ? 2 * (posts.width + posts.depth) * this.posts[0].length * this.postCount / 1e6 + plates : 0};
     }
 
     // ----- sizes and checks -----

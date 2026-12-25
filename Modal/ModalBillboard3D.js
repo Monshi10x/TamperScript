@@ -3,7 +3,7 @@
  * Opened by the blue 3D viewer button under the Billboard menu's drawing.
  */
 class ModalBillboard3D extends ModalJoinHelper {
-      static #PARTS = {sign: "Sign", back: "Back sign", frame: "Frame", posts: "Posts", caps: "Post caps", plates: "Baseplates", screws: "Screws", footings: "Footings", cage: "Steel cage", grass: "Grass"};
+      static #PARTS = {sign: "Sign", back: "Back sign", frame: "Frame", posts: "Posts", caps: "Post caps", plates: "Baseplates", screws: "Screws", footings: "Footings", cage: "Steel cage", grass: "Grass", trees: "Trees", person: "Person, 1.75 m"};
 
       #scene;
       #model;
@@ -78,7 +78,7 @@ class ModalBillboard3D extends ModalJoinHelper {
             const model = this.#model, {posts, frame, footing, baseplate} = model.spec, faces = model.faces;
             const has = {
                   sign: faces.length > 0, back: faces.some(({face}) => face.isBack), frame: frame.isOn, posts: posts.isOn, caps: posts.isOn, plates: posts.isOn && baseplate.isOn,
-                  screws: model.screwCount > 0 || (posts.isOn && baseplate.isOn && !footing.isOn), footings: posts.isOn && (footing.isOn || baseplate.isOn), cage: posts.isOn && footing.isOn && footing.hasCage, grass: true
+                  screws: model.screwCount > 0 || model.signScrewCount > 0 || (posts.isOn && baseplate.isOn && !footing.isOn), footings: posts.isOn && (footing.isOn || baseplate.isOn), cage: posts.isOn && footing.isOn && footing.hasCage, grass: true, trees: true, person: true
             };
             return Object.keys(ModalBillboard3D.#PARTS).filter(part => has[part]);
       }
@@ -185,10 +185,10 @@ class ModalBillboard3D extends ModalJoinHelper {
             const {frame, posts} = this.#model.spec, plain = {explode: 0, measures: false, grass: 1, concrete: 0.6, shadows: true, sky: true};
             return [
                   {title: "Finished sign", note: "Sizes are on the next page.", look: "front", view: {...plain, measures: true}, width: 2100, height: 1600},
-                  ...(frame.isOn && this.#model.faces.length ? [{title: "Frame and posts", note: "Without the sheets.", look: "front", view: {...plain, hidden: ["sign", "back"]}}] : []),
+                  ...(frame.isOn && this.#model.faces.length ? [{title: "Frame and posts", note: "Without the sheets.", look: "front", view: {...plain, hidden: ["sign", "back", "person"]}}] : []),
                   {title: "Pulled apart", note: "The parts and how they go together.", look: "apart", view: {...plain, explode: 100, grass: 0.35}},
-                  {title: "From behind", note: "", look: "rear", view: plain},
-                  ...(posts.isOn ? [{title: "In the ground", note: "The grass is see-through.", look: "footings", view: {...plain, grass: 0.15}}] : [])
+                  {title: "From behind", note: "", look: "rear", view: {...plain, hidden: ["person"]}},
+                  ...(posts.isOn ? [{title: "In the ground", note: "The grass is see-through.", look: "footings", view: {...plain, grass: 0.15, hidden: ["person", "trees"]}}] : [])
             ];
       }
 

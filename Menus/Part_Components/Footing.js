@@ -15,7 +15,7 @@ class Footing extends BillboardPart {
       cageMarkup = this.addNumber("Cage markup", null, {step: 0.1, unit: "x"});
       cageTotalEach = this.addDropdown("Total or each", [["Total", "Total"], ["Each (per footing)", "Each"]]);
       hasCageField = this.addTick("Steel cage");
-      isBagsTyped = this.addTick("Set the bags by hand");
+      isBagsTyped = this.addTick("Use my own number of bags");
 
       #addMoney(label) {return createInput_Infield(label, null, null, this.onChange, this.container, false, 10, {prefix: "$"});}
 

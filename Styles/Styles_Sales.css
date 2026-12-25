@@ -1440,16 +1440,24 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-billboardmenu .bb-group { display: grid; gap: 10px; min-width: 0; }
 .ts-billboardmenu .mc-body > .bb-group:empty { display: none; }
 .ts-billboardmenu .bb-subhead { font-size: 12px; font-weight: 650; color: #fff; }
-.ts-billboardmenu .bb-pictures { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap: 8px; }
+.ts-billboardmenu .bb-art { display: grid; gap: 7px; min-width: 0; }
+.ts-billboardmenu .bb-pictures { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px,1fr)); gap: 8px; }
 .ts-billboardmenu .bb-picture { position: relative; min-width: 0; }
-.ts-billboardmenu .bb-picturebtn { display: grid; align-items: end; justify-items: center; width: 100%; min-width: 0; min-height: 0; height: 74px; margin: 0; padding: 0 0 6px; background: #151516 center / contain no-repeat; border: 1px dashed #73737a; border-radius: 8px; box-shadow: none; cursor: pointer; }
-.ts-billboardmenu .bb-picturebtn:hover { border-color: #d7d7db; }
-.ts-billboardmenu .bb-picturebtn > span { max-width: 96%; padding: 2px 7px; border-radius: 5px; background: rgba(20,20,22,.82); color: #fff; font: 600 11px/1.4 Manrope, Inter, "Segoe UI", Arial, sans-serif; }
+.ts-billboardmenu .bb-picturebtn { display: grid; align-content: center; justify-items: center; gap: 6px; width: 100%; min-width: 0; min-height: 0; height: 112px; margin: 0; padding: 8px; background: #151516 center / contain no-repeat; border: 1.5px dashed #85858d; border-radius: 8px; box-shadow: none; color: #fff; cursor: pointer; }
+.ts-billboardmenu .bb-picturebtn > * { pointer-events: none; }
+.ts-billboardmenu .bb-picturebtn > .mc-icon { width: 22px; height: 22px; color: #91b5f5; }
+.ts-billboardmenu .bb-picturebtn > span { display: grid; justify-items: center; max-width: 100%; padding: 3px 9px; border-radius: 6px; background: rgba(20,20,22,.85); font: 500 11px/1.4 Manrope, Inter, "Segoe UI", Arial, sans-serif; white-space: normal; text-align: center; }
+.ts-billboardmenu .bb-picturebtn > span > strong { font-size: 12px; font-weight: 650; }
+.ts-billboardmenu .bb-picturebtn > span > small { font-size: 11px; color: #c9c9d0; }
+.ts-billboardmenu .bb-picturebtn.bb-filled { align-content: end; border-style: solid; border-color: #5b5b61; }
+.ts-billboardmenu .bb-picturebtn:hover, .ts-billboardmenu .bb-dragging .bb-picturebtn { border-color: #78a2ee; }
+.ts-billboardmenu .bb-picturebtn.bb-over { background-color: #253c60; border-style: solid; border-color: #91b5f5; box-shadow: 0 0 0 3px rgba(93,146,246,.35); }
 .ts-billboardmenu .bb-pictureremove { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; min-width: 0; min-height: 0; margin: 0; padding: 0; background: #29292b; border: 1px solid #73737a; border-radius: 6px; box-shadow: none; color: #fff; font-size: 14px; line-height: 1; cursor: pointer; }
 .ts-billboardmenu .bb-3d, .ts-billboardmenu .bb-2d { position: absolute; inset: 0; }
 .ts-billboardmenu .bb-2d { background: #fff; }
 .ts-billboardmenu .lb-preview .ld-resultcanvas { height: 380px; }
 .ts-billboardmenu .bb-viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.ts-billboardmenu .bb-viewbar > button[aria-pressed="true"] { background: #253c60; border-color: #78a2ee; }
 .ts-billboardmenu .bb-viewbar > label { display: flex; flex: 1 1 130px; align-items: center; gap: 8px; float: none; width: auto; margin: 0 0 0 6px; padding: 0; color: var(--ld-muted); font: inherit; font-size: 11.5px; text-align: left; }
 .ts-billboardmenu .bb-viewbar input { flex: 1 1 0; min-width: 0; width: 100%; height: 16px; margin: 0; padding: 0; accent-color: #5d92f6; }
 .ts-billboardmenu .bb-warnings { display: grid; gap: 7px; }

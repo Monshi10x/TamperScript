@@ -7,8 +7,9 @@
  * so the grass is drawn by the graphics card, and nothing here loops over pixels.
  */
 class BillboardScene {
-      static #ZOOM = {perDelta: 0.0017, least: 60};
-      static #COLOURS = {steel: "#a9b0b8", aluminium: "#c9ced4", concrete: "#a7a49c", plastic: "#1d1e20", screw: "#d5d9de", back: "#cfd3d7"};
+      /** least = the shortest distance a step of the wheel counts from, as a share of the whole sign's, so zooming in never slows to a stop */
+      static #ZOOM = {perDelta: 0.0017, least: 0.09};
+      static #COLOURS = {steel: "#a9b0b8", aluminium: "#c9ced4", concrete: "#a7a49c", plastic: "#1d1e20", back: "#cfd3d7"};
       static #SOIL = "#5d4733";
       /** fully pulled apart: this share of the sign's size, or the least */
       static #EXPLODE = {share: 0.17, least: 350};
@@ -30,9 +31,17 @@ class BillboardScene {
       #ground;
       #grass;
       #tufts;
+      #trees;
+      #person;
       #sky;
       #built;
       #measures;
+      #measuresFor = "";
+      /** what was drawn before the last rebuild, kept until the next frame so its shaders can be used again */
+      #old = null;
+      #isDrawn = false;
+      /** face -> its picture as a texture, kept while the picture and size are the same */
+      #textures = new Map();
       #model = null;
       #finish = {posts: null, frame: null, finish: "Gloss"};
       /** "A front" -> {url, image: HTMLImageElement} */
@@ -45,6 +54,9 @@ class BillboardScene {
       #isPicturing = false;
       #isClosed = false;
       #hasLooked = false;
+      #isMoving = false;
+      #settleTimer = 0;
+      #slowFrames = 0;
       #fitDistance = 0;
       #bounds = null;
       #zoomPick = null;
@@ -99,7 +111,13 @@ class BillboardScene {
 
       /** explode 0-100, grass and concrete 0-1 (how solid), hidden = parts left out, measures, textSize (of the measures), shadows, sky */
       setView(change, {refit = false} = {}) {
+            const showed = this.#showsFootingMeasures;
             Object.assign(this.#view, change, change.hidden ? {hidden: new Set(change.hidden)} : {});
+            //only the ground is different, so nothing has to be made again
+            if(this.isReady && !refit && Object.keys(change).join() === "grass" && this.#model && !this.#model.error && showed === this.#showsFootingMeasures) {
+                  this.#placeGround();
+                  return this.#requestDraw();
+            }
             if(refit) this.#hasLooked = false;
             this.#requestRebuild();
       }
@@ -114,6 +132,7 @@ class BillboardScene {
             this.#isClosed = true;
             cancelAnimationFrame(this.#frame);
             cancelAnimationFrame(this.#rebuildFrame);
+            clearTimeout(this.#settleTimer);
             this.#resizeObserver?.disconnect();
             this.#controls?.dispose();
             if(!this.#isPreparing && !this.#isPicturing) this.#free();
@@ -121,7 +140,10 @@ class BillboardScene {
 
       #free() {
             if(!this.#renderer) return;
+            this.#clearOld();
             BillboardScene.#clear(this.#scene);
+            this.#textures.forEach(({map}) => map.dispose());
+            this.#textures.clear();
             this.#environment?.dispose();
             this.#renderer.dispose();
             this.#renderer.forceContextLoss();//the browser only allows a few live WebGL views
@@ -155,7 +177,7 @@ class BillboardScene {
             }
             const renderer = this.#renderer;
             renderer.debug.checkShaderErrors = false;//checking waits for the graphics card, with the page frozen
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setPixelRatio(this.#sharpness);
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             renderer.shadowMap.autoUpdate = false;//they only change when the sign does, not as the view turns
             this.#scene = new THREE.Scene();
@@ -171,7 +193,10 @@ class BillboardScene {
             this.#built = new THREE.Group();
             this.#measures = new THREE.Group();
             this.#ground = this.#makeGround();
-            this.#scene.add(this.#ground, this.#built, this.#measures);
+            this.#person = new THREE.Mesh(BillboardShapes.person(THREE), new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.8, envMapIntensity: 0.5}));
+            this.#person.castShadow = this.#person.receiveShadow = true;
+            this.#trees = this.#makeTrees();
+            this.#scene.add(this.#ground, this.#trees, this.#person, this.#built, this.#measures);
 
             this.#controls = new OrbitControls(this.#camera, this.#canvas);
             this.#controls.enableDamping = false;//it stops when the mouse does
@@ -194,10 +219,34 @@ class BillboardScene {
             this.#frame = requestAnimationFrame((now) => {
                   this.#frame = 0;
                   if(!this.isReady || this.#isPicturing || !this.#canvas.clientWidth) return;
-                  this.#renderer.render(this.#scene, this.#camera);
-                  if(now - this.#lastDrawn < 250) this.#events.onDraw?.(now - this.#lastDrawn);
+                  this.#render();
+                  const spent = now - this.#lastDrawn;
+                  if(spent < 250) this.#events.onDraw?.(spent);
                   this.#lastDrawn = now;
+                  //a computer that can't keep up gets a coarser picture while the view moves, and the sharp one as it stops
+                  this.#slowFrames = this.#isMoving && spent > 34 && spent < 250 ? this.#slowFrames + 1 : 0;
+                  if(this.#slowFrames >= 4 && this.#renderer.getPixelRatio() > 0.75) this.#setSharpness(Math.max(0.75, this.#renderer.getPixelRatio() * 0.7));
             });
+      }
+
+      get #sharpness() {return Math.min(window.devicePixelRatio || 1, 2);}
+
+      #setSharpness(ratio) {
+            this.#slowFrames = 0;
+            if(this.#renderer.getPixelRatio() === ratio) return;
+            this.#renderer.setPixelRatio(ratio);
+            this.#requestDraw();
+      }
+
+      #render() {
+            this.#renderer.render(this.#scene, this.#camera);
+            this.#isDrawn = true;
+            this.#clearOld();
+      }
+
+      #clearOld() {
+            if(this.#old) BillboardScene.#clear(this.#old);
+            this.#old = null;
       }
 
       /** gets the graphics card ready in the background, or the first picture would freeze the page. @returns {Promise<boolean>} false if it was closed meanwhile */
@@ -222,14 +271,14 @@ class BillboardScene {
             const material = new THREE.ShaderMaterial({
                   side: THREE.BackSide, depthWrite: false, depthTest: false, toneMapped: false,
                   uniforms: {isSky: {value: 1}, grass: {value: 1}, soil: {value: new THREE.Color(BillboardScene.#SOIL)}},
-                  vertexShader: "varying vec3 way; void main() { way = position; vec4 at = modelViewMatrix * vec4(position, 0.0); gl_Position = projectionMatrix * vec4(at.xyz, 1.0); gl_Position.z = gl_Position.w; }",
+                  vertexShader: "varying vec3 way; void main() { way = position; vec4 at = modelViewMatrix * vec4(position, 0.0); gl_Position = projectionMatrix * vec4(at.xyz, 1.0); gl_Position.z = 0.0; }",
                   fragmentShader: `
                         varying vec3 way; uniform float isSky, grass; uniform vec3 soil;
                         void main() {
                               float up = normalize(way).y;
                               vec3 sky = mix(vec3(0.68, 0.81, 0.92), vec3(0.13, 0.34, 0.7), pow(clamp(up * 1.7, 0.0, 1.0), 0.7));
                               vec3 earth = mix(soil, vec3(0.11, 0.19, 0.045), grass);
-                              earth = mix(earth, vec3(0.45, 0.55, 0.5), 0.45 * exp(up * 45.0));
+                              earth = mix(earth, vec3(0.45, 0.55, 0.5), 0.45 * exp(min(up, 0.0) * 45.0));//up isn't let past the horizon: it gets so big there that the sky overhead came out black
                               vec3 outside = mix(earth, sky, smoothstep(-0.012, 0.012, up));
                               vec3 plain = mix(vec3(0.0085), soil * 0.3, clamp(-up * 7.0, 0.0, 1.0) * (1.0 - grass));
                               gl_FragColor = vec4(mix(plain, outside, isSky), 1.0);
@@ -242,16 +291,23 @@ class BillboardScene {
             return sky;
       }
 
-      /** what paint and metal reflect: that sky, with a bright sun and a dark line of trees along the horizon */
+      /** what paint and metal reflect: that sky, with a bright sun and trees all round */
       #makeEnvironment() {
             const THREE = this.#THREE, scene = new THREE.Scene(), sky = this.#makeSky();
             const ball = new THREE.Mesh(new THREE.SphereGeometry(0.9, 16, 12), new THREE.MeshBasicMaterial({color: new THREE.Color(1, 0.95, 0.85).multiplyScalar(22)}));
             ball.position.set(5, 6, 4.5);
-            const trees = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 1.1, 48, 1, true), new THREE.MeshBasicMaterial({color: "#26331f", side: THREE.BackSide}));
-            trees.position.y = 0.45;
+            const trees = [0, 1].map(which => new THREE.InstancedMesh(BillboardShapes.tree(THREE, which), new THREE.MeshBasicMaterial({vertexColors: true, color: new THREE.Color(1.5, 1.5, 1.5)}), 13)), place = new THREE.Object3D();
+            for(let i = 0; i < 26; i++) {
+                  const turn = i * 2 * Math.PI / 26 + (i * 7 % 5) * 0.03, far = 6.2 + (i * 5 % 7) * 0.4;
+                  place.position.set(Math.cos(turn) * far, -0.4, Math.sin(turn) * far);
+                  place.rotation.y = i * 1.7;
+                  place.scale.setScalar((0.85 + (i * 3 % 5) * 0.12) / 2600);
+                  place.updateMatrix();
+                  trees[i % 2].setMatrixAt(i >> 1, place.matrix);
+            }
             const grass = new THREE.Mesh(new THREE.CircleGeometry(9.4, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({color: "#4c6330"}));
             grass.position.y = -0.4;
-            scene.add(sky, ball, trees, grass);
+            scene.add(sky, ball, ...trees, grass);
             const generator = new THREE.PMREMGenerator(this.#renderer), target = generator.fromScene(scene, 0.01, 0.1, 100);
             generator.dispose();
             BillboardScene.#clear(scene);
@@ -262,12 +318,55 @@ class BillboardScene {
             group.traverse(child => {
                   child.geometry?.dispose();
                   [child.material].flat().filter(Boolean).forEach(material => {
-                        material.map?.dispose();
+                        if(!material.map?.isKept) material.map?.dispose();
                         material.dispose();
                   });
                   if(child.isInstancedMesh) child.dispose();
             });
             group.clear();
+      }
+
+      // ----- surroundings -----
+
+      /** life-size trees in a ring, thicker behind the sign. Placed by #placeGround */
+      #makeTrees() {
+            const THREE = this.#THREE, group = new THREE.Group(), count = 17;
+            const leaves = new THREE.MeshStandardMaterial({vertexColors: true, roughness: 1, envMapIntensity: 0.35}), shade = new THREE.MeshBasicMaterial({color: "#0a1204", transparent: true, opacity: 0.42, depthWrite: false});
+            [0, 1].forEach(which => group.add(new THREE.InstancedMesh(BillboardShapes.tree(THREE, which), leaves, count)));
+            group.add(new THREE.InstancedMesh(new THREE.CircleGeometry(1900, 20).rotateX(-Math.PI / 2), shade, count * 2));
+            group.children.forEach(mesh => {mesh.frustumCulled = false;});
+            group.children[2].renderOrder = 6;
+            return group;
+      }
+
+      #placeTrees([x, z], size) {
+            const near = Math.max(13000, size * 3.4), key = [x, z, near].map(Math.round).join(), trees = this.#trees;
+            if(trees.userData.key === key) return;
+            trees.userData.key = key;
+            trees.position.set(x, 0, z);
+            const place = new this.#THREE.Object3D(), [one, two, shade] = trees.children, count = one.count * 2;
+            for(let i = 0; i < count; i++) {
+                  //two rings, offset, with different trees and distances along them
+                  const turn = i * 2 * Math.PI / count + (i * 7 % 5) * 0.035, far = near * (1 + (i * 11 % 7) * 0.09 + (i % 2) * 0.22), scale = 0.8 + (i * 5 % 9) * 0.075;
+                  place.position.set(Math.cos(turn) * far, 0, Math.sin(turn) * far);
+                  place.rotation.y = i * 1.9;
+                  place.scale.set(scale, scale * (0.9 + (i * 3 % 4) * 0.09), scale);
+                  place.updateMatrix();
+                  (i % 2 ? two : one).setMatrixAt(i >> 1, place.matrix);
+                  //their shadow, on the side away from the sun
+                  place.position.set(place.position.x - 500 * scale, 14, place.position.z - 700 * scale);
+                  place.updateMatrix();
+                  shade.setMatrixAt(i, place.matrix);
+            }
+            trees.children.forEach(mesh => {mesh.instanceMatrix.needsUpdate = true;});
+      }
+
+      /** beside the sign's right-hand end and a little in front, or a corner sign's left, out of the way of side B */
+      #placePerson() {
+            const {overall, hasCorner} = this.#model, {hidden, explode} = this.#view;
+            this.#person.visible = !hidden.has("person") && explode === 0;
+            this.#person.position.set(hasCorner ? overall.x0 - 800 : overall.x1 + 520, 0, overall.z1 + 260);
+            this.#person.rotation.y = 0.25;
       }
 
       // ----- ground -----
@@ -285,12 +384,12 @@ class BillboardScene {
                   shader.vertexShader = "varying vec2 lawn; varying float out01;\n" + shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vec4 onLawn = modelMatrix * vec4(position, 1.0); lawn = onLawn.xz; out01 = length(position.xz);");
                   shader.fragmentShader = "varying vec2 lawn; varying float out01;" + BillboardScene.#NOISE + shader.fragmentShader.replace("#include <color_fragment>", `
                         #include <color_fragment>
-                        float near = clamp(1.0 - length(fwidth(lawn)) / 14.0, 0.0, 1.0);
-                        float patches = noise(lawn / 900.0) * 0.6 + noise(lawn / 260.0 + 7.0) * 0.4;
-                        float blades = noise(vec2(lawn.x / 5.0, lawn.y / 16.0)) * 0.6 + noise(vec2(lawn.x / 13.0 + 3.0, lawn.y / 6.0)) * 0.4;
+                        float near = clamp(1.0 - length(fwidth(lawn)) / 30.0, 0.0, 1.0);
+                        float patches = noise(lawn / 1900.0) * 0.6 + noise(lawn / 560.0 + 7.0) * 0.4;
+                        float blades = noise(vec2(lawn.x / 11.0, lawn.y / 35.0)) * 0.6 + noise(vec2(lawn.x / 28.0 + 3.0, lawn.y / 13.0)) * 0.4;
                         vec3 green = mix(vec3(0.075, 0.15, 0.028), vec3(0.19, 0.29, 0.065), patches);
                         green *= mix(1.0, 0.55 + 0.9 * blades, near);
-                        green = mix(green, vec3(0.32, 0.29, 0.11), 0.3 * smoothstep(0.62, 0.95, noise(lawn / 520.0 + 31.0)));
+                        green = mix(green, vec3(0.32, 0.29, 0.11), 0.3 * smoothstep(0.62, 0.95, noise(lawn / 1100.0 + 31.0)));
                         if(!gl_FrontFacing) green = vec3(0.1, 0.066, 0.038) * (0.7 + 0.6 * blades);
                         diffuseColor.rgb = green;
                         diffuseColor.a *= 1.0 - smoothstep(0.55, 1.0, out01);`);
@@ -302,7 +401,7 @@ class BillboardScene {
             //one tuft: nine thin blades leaning out
             const points = [], colours = [], blades = 9, {sin, cos, PI} = Math;
             for(let i = 0; i < blades; i++) {
-                  const turn = i * 2.4, lean = 9 + (i * 7) % 19, tall = 34 + (i * 13) % 34, x = cos(turn) * (i % 3) * 5, z = sin(turn) * (i % 4) * 4, side = [cos(turn + PI / 2) * 1.7, sin(turn + PI / 2) * 1.7], tip = [x + cos(turn) * lean, z + sin(turn) * lean];
+                  const turn = i * 2.4, lean = 20 + (i * 15) % 42, tall = 72 + (i * 27) % 72, x = cos(turn) * (i % 3) * 11, z = sin(turn) * (i % 4) * 9, side = [cos(turn + PI / 2) * 3.8, sin(turn + PI / 2) * 3.8], tip = [x + cos(turn) * lean, z + sin(turn) * lean];
                   points.push(x - side[0], 0, z - side[1], x + side[0], 0, z + side[1], tip[0], tall, tip[1]);
                   const shade = 0.8 + (i % 4) * 0.13;
                   colours.push(...[0, 1].flatMap(() => [0.07 * shade, 0.13 * shade, 0.025 * shade]), 0.24 * shade, 0.36 * shade, 0.09 * shade);
@@ -337,14 +436,16 @@ class BillboardScene {
             const {grass, hidden, sky} = this.#view, isShown = !hidden.has("grass") && grass > 0;
             this.#ground.visible = isShown;
             this.#ground.position.set(middle[0], 0, middle[1]);
-            this.#grass.scale.setScalar(size * 14);
+            this.#grass.scale.setScalar(Math.max(size * 14, 48000));
+            this.#trees.visible = sky && !hidden.has("trees");
+            this.#placeTrees(middle, size);
             this.#grass.material.opacity = grass;
             this.#grass.material.depthWrite = grass === 1;
             this.#tufts.material.opacity = grass;
             this.#tufts.material.depthWrite = grass > 0.9;
             this.#sky.material.uniforms.isSky.value = sky ? 1 : 0;
             this.#sky.material.uniforms.grass.value = isShown ? grass : 0;
-            const radius = size * 1.6;
+            const radius = Math.max(size * 1.9, 4500);
             if(this.#tufts.userData.radius === radius && this.#tufts.userData.middle === middle.join()) return;
             Object.assign(this.#tufts.userData, {radius, middle: middle.join()});
             const {spots, matrices} = this.#tufts.userData, {sin, cos} = Math;
@@ -375,11 +476,13 @@ class BillboardScene {
       }
 
       #rebuild() {
-            BillboardScene.#clear(this.#built);
-            BillboardScene.#clear(this.#measures);
             const model = this.#model, THREE = this.#THREE;
+            this.#takeDown(this.#built);
+            const measuresFor = model && !model.error && this.#view.measures ? JSON.stringify([model.spec, this.#view.textSize, this.#view.explode > 0, this.#showsFootingMeasures]) : "", isNewMeasures = measuresFor !== this.#measuresFor;
+            if(isNewMeasures) BillboardScene.#clear(this.#measures);
+            this.#measuresFor = measuresFor;
             if(!model || model.error) {
-                  this.#ground.visible = false;
+                  this.#ground.visible = this.#trees.visible = this.#person.visible = false;
                   this.#message.textContent = model?.error ?? "";
                   this.#message.style.display = model?.error ? "grid" : "none";
                   this.#requestDraw();
@@ -387,6 +490,7 @@ class BillboardScene {
             }
             if(!this.#isPreparing) this.#message.style.display = "none";
             this.#placeGround();
+            this.#placePerson();
             const {hidden, explode, measures, shadows} = this.#view, apart = explode / 100 * Math.max(BillboardScene.#EXPLODE.least, BillboardScene.#EXPLODE.share * Math.max(model.overall.width, model.top)), has = (part) => !hidden.has(part);
             if(model.spec.posts.isOn) this.#addPosts(apart, has);
             model.sides.forEach(side => {
@@ -398,7 +502,7 @@ class BillboardScene {
                   [side.front, side.back].filter(Boolean).forEach(face => {if(has(face.isBack ? "back" : "sign")) this.#addFace(group, side, face, apart);});
                   this.#built.add(group);
             });
-            if(measures) this.#addMeasures();
+            if(measures && isNewMeasures) this.#addMeasures();
 
             this.#bounds = new THREE.Box3().setFromObject(this.#built).expandByObject(this.#measures).getBoundingSphere(new THREE.Sphere());
             this.#bounds.radius = Math.max(1, this.#bounds.radius) * 1.05;
@@ -408,6 +512,16 @@ class BillboardScene {
             if(shadows) this.#castShadows();
             if(!this.#hasLooked) this.lookFrom("front");
             else this.#onCameraMove();
+      }
+
+      /** what's standing goes, but is only thrown away once the next frame is drawn: its shaders would have to be made again, which is most of the work */
+      #takeDown(group) {
+            if(this.#isDrawn && group.children.length) {
+                  this.#clearOld();
+                  this.#old = new this.#THREE.Group();
+                  this.#old.add(...group.children);
+            } else BillboardScene.#clear(group);
+            this.#isDrawn = false;
       }
 
       #castShadows() {
@@ -483,7 +597,9 @@ class BillboardScene {
                   if(has("posts")) turned(this.#mesh(this.#built, this.#tube(width, depth, wall, length), material, [x, (top + bottom) / 2, z]));
                   if(has("caps")) {
                         const capMaterial = cap === "plastic" ? new THREE.MeshStandardMaterial({color: BillboardScene.#COLOURS.plastic, roughness: 0.55}) : this.#metal(this.#finish.posts);
-                        turned(this.#mesh(this.#built, new THREE.BoxGeometry(width + (cap === "gal" ? 3 : 0), cap === "plastic" ? 5 : 3, depth + (cap === "gal" ? 3 : 0)), capMaterial, [x, top + (cap === "plastic" ? 2.5 : 1.5) + apart * 0.35, z]));
+                        //a gal cap goes over the outside of the post; a welded one is a flat plate with its edge ground off
+                        const over = cap === "gal" ? 3 : 0, [high, bevel] = {plastic: [8, 5], gal: [8, 5]}[cap] ?? [3.5, 2];
+                        turned(this.#mesh(this.#built, BillboardShapes.cap(THREE, width + over, depth + over, high, bevel), capMaterial, [x, top + apart * 0.35, z]));
                   }
                   this.#addPlate(x, z, isTurned, apart, has);
                   this.#addFooting(x, z, has);
@@ -501,12 +617,12 @@ class BillboardScene {
             if(has("plates")) {
                   const shape = new THREE.Shape([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => new THREE.Vector2(u * width / 2, v * length / 2)));
                   places.forEach(([u, v]) => shape.holes.push(new THREE.Path().absarc(u, v, Math.max(0.5, holeDiameter / 2), 0, Math.PI * 2)));
-                  this.#mesh(group, new THREE.ExtrudeGeometry(shape, {depth: thickness, bevelEnabled: false, curveSegments: 12}).rotateX(-Math.PI / 2), this.#metal(null), [0, -apart * (footing.isOn ? 0 : 0.1), 0]);
+                  this.#mesh(group, new THREE.ExtrudeGeometry(shape, {depth: thickness, bevelEnabled: false, curveSegments: 12}).rotateX(-Math.PI / 2), this.#metal(this.#finish.posts), [0, -apart * (footing.isOn ? 0 : 0.1), 0]);
             }
             if(footing.isOn) return;
             //on top of the ground it's bolted down, so there's something under it to bolt to
             if(has("footings")) this.#mesh(group, new THREE.BoxGeometry(width + 260, 120, length + 260), this.#concrete(1), [0, -60.5, 0]);
-            if(has("screws")) places.forEach(([u, v]) => this.#mesh(group, new THREE.CylinderGeometry(holeDiameter * 0.75, holeDiameter * 0.75, 9, 6), new THREE.MeshStandardMaterial({color: BillboardScene.#COLOURS.screw, metalness: 0.8, roughness: 0.3}), [u, thickness + 4.5 + apart * 0.2, -v]));
+            if(has("screws")) this.#addFixings(group, BillboardShapes.boltHead(THREE, holeDiameter), places.map(([u, v]) => ({at: [u, thickness + apart * 0.2, -v], out: [0, 1, 0]})));
       }
 
       /** where a baseplate's holes go, from its middle: at the corners, then evenly round between them */
@@ -569,29 +685,41 @@ class BillboardScene {
             });
       }
 
-      #addScrews(group, side, apart) {
-            const THREE = this.#THREE, {screws} = side;
-            if(!screws.length) return;
-            const material = new THREE.MeshStandardMaterial({color: BillboardScene.#COLOURS.screw, metalness: 0.8, roughness: 0.3}), out = this.#model.isBetweenPosts ? apart * 0.25 : apart * 0.8;
-            const parts = [[new THREE.CylinderGeometry(5.5, 5.5, 5, 6), 2.5], [new THREE.CylinderGeometry(2.7, 2.7, 45, 8), -22.5]];
-            const place = new THREE.Object3D();
-            parts.forEach(([geometry, along]) => {
-                  const mesh = new THREE.InstancedMesh(geometry, material, screws.length);
-                  screws.forEach(({x, y, z, way: [wayX, wayZ]}, i) => {
-                        place.position.set(x - wayX * (along + out), y, z - wayZ * (along + out));
-                        place.rotation.set(wayZ ? Math.PI / 2 : 0, 0, wayX ? Math.PI / 2 : 0);
-                        place.updateMatrix();
-                        mesh.setMatrixAt(i, place.matrix);
-                  });
-                  mesh.frustumCulled = false;
-                  group.add(mesh);
+      /** one drawing of a screw or bolt, put in many places: [{at: [x, y, z], out: the way its head faces}] */
+      #addFixings(group, geometry, places) {
+            const THREE = this.#THREE;
+            if(!places.length) return geometry.dispose();
+            const mesh = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({vertexColors: true, metalness: 0.7, roughness: 0.3}), places.length), place = new THREE.Object3D(), up = new THREE.Vector3(0, 1, 0);
+            places.forEach(({at, out}, i) => {
+                  place.position.set(...at);
+                  place.quaternion.setFromUnitVectors(up, new THREE.Vector3(...out));
+                  place.updateMatrix();
+                  mesh.setMatrixAt(i, place.matrix);
             });
+            group.add(mesh);
+      }
+
+      /** the tek screws that hold the frame to the posts */
+      #addScrews(group, side, apart) {
+            const {isBetweenPosts, spec: {frame}} = this.#model, {screws} = side, out = isBetweenPosts ? apart * 0.25 : apart * 0.8;
+            //in front of the posts they're driven through the front of the tube and hold its back wall, or the sheet couldn't lie flat
+            const inside = !isBetweenPosts && side.front && !apart ? -(side.depth - (frame.wall || 2)) : 0;
+            this.#addFixings(group, BillboardShapes.hexScrew(this.#THREE), screws.map(({x, y, z, way: [wayX, wayZ]}) => ({at: [x - wayX * out, y, z + inside - wayZ * out], out: [-wayX, 0, -wayZ]})));
+      }
+
+      /** the phillips screws through a face's sheets, half the frame's depth into it */
+      #addSignScrews(group, side, face, out) {
+            const way = face.isBack ? -1 : 1, deep = this.#model.spec.frame.isOn ? side.depth / 2 : 20;
+            this.#addFixings(group, BillboardShapes.phillipsScrew(this.#THREE, face.z1 - face.z0 + deep), face.screws.map(({x, y}) => ({at: [x, y, (face.isBack ? face.z0 : face.z1) + out * 1.35], out: [0, 0, way]})));
       }
 
       /** the artwork (or plain white) for a whole face, as a texture. The picture is fitted without stretching it */
       #faceTexture(side, face) {
-            const art = this.#artwork.get(side.name + (face.isBack ? " back" : " front")) ?? (face.isBack ? this.#artwork.get(side.name + " front") : null);
+            const name = side.name + (face.isBack ? " back" : " front"), art = this.#artwork.get(name) ?? (face.isBack ? this.#artwork.get(side.name + " front") : null);
             if(face.isBlank || !art?.image) return null;
+            const kept = this.#textures.get(name), shape = roundNumber(face.width / face.height, 3);
+            if(kept?.image === art.image && kept.shape === shape) return kept.map;
+            kept?.map.dispose();
             const {image} = art, long = 2048, scale = long / Math.max(face.width, face.height), canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
             canvas.width = Math.max(8, Math.round(face.width * scale));
             canvas.height = Math.max(8, Math.round(face.height * scale));
@@ -603,6 +731,8 @@ class BillboardScene {
             const map = new this.#THREE.CanvasTexture(canvas);
             map.colorSpace = this.#THREE.SRGBColorSpace;
             map.anisotropy = this.#renderer.capabilities.getMaxAnisotropy();
+            map.isKept = true;
+            this.#textures.set(name, {image, shape, map});
             return map;
       }
 
@@ -621,6 +751,7 @@ class BillboardScene {
                   const shown = face.isBack ? 5 : 4, materials = Array.from({length: 6}, (_, k) => k === shown ? front : other);
                   this.#mesh(group, geometry, materials, [face.x + piece.x + piece.width / 2, face.y + piece.y + piece.height / 2, (face.z0 + face.z1) / 2 + out]);
             });
+            if(!this.#view.hidden.has("screws")) this.#addSignScrews(group, side, face, out);
             if(!isBanner) return;
             //the sailtrack round a banner
             const track = new THREE.MeshStandardMaterial({color: "#26282b", roughness: 0.5, metalness: 0.4}), size = 14, z = (face.isBack ? face.z0 : face.z1) + out;
@@ -629,6 +760,11 @@ class BillboardScene {
       }
 
       // ----- measures -----
+
+      get #showsFootingMeasures() {
+            const {footing, posts} = this.#model?.spec ?? {};
+            return !!footing?.isOn && posts.isOn && (this.#view.hidden.has("grass") || this.#view.grass <= 0.85);
+      }
 
       #addMeasures() {
             const THREE = this.#THREE, model = this.#model, {overall, sides: [a, b], spec} = model, size = Math.max(overall.width, overall.depth, model.top), isApart = this.#view.explode > 0, {textSize} = this.#view;
@@ -652,7 +788,7 @@ class BillboardScene {
                   add(v(overall.x1, model.top, from), v(overall.x1, model.top, from - width), v(0, 1, 0), width);
             }
             //not when solid grass hides what they measure
-            if(!spec.footing.isOn || !spec.posts.isOn || (this.#ground.visible && this.#view.grass > 0.85)) return;
+            if(!this.#showsFootingMeasures) return;
             const {depth, diameter} = spec.footing, last = model.posts[1] ?? model.posts[0], x = (last.x0 + last.x1) / 2, z = (last.z0 + last.z1) / 2;
             add(v(x + diameter / 2, -depth, z), v(x + diameter / 2, 0, z), v(1, 0, 0), depth);
             add(v(x - diameter / 2, -depth, z), v(x + diameter / 2, -depth, z), v(0, -1, 0), diameter);
@@ -683,6 +819,7 @@ class BillboardScene {
             if(!this.#renderer || !this.#model) return;
             const THREE = this.#THREE, bounds = new THREE.Box3().setFromObject(this.#built).expandByObject(this.#measures);
             if(bounds.isEmpty()) return;
+            if(this.#person.visible && !isFootings) bounds.expandByObject(this.#person);
             if(isFootings) {
                   const deep = this.#model.spec.footing.isOn ? this.#model.spec.footing.depth : 150;
                   bounds.max.y = deep * 0.45;
@@ -714,9 +851,15 @@ class BillboardScene {
                   //close round the sign, so parts a millimetre apart don't show through each other; the lawn goes on behind it
                   const {center, radius} = this.#bounds, toCentre = this.#camera.position.distanceTo(center);
                   this.#camera.near = Math.max(1, distance / 100, (toCentre - radius * 2.5) * 0.8);
-                  this.#camera.far = Math.max(this.#camera.near * 2, toCentre + radius * 24);
+                  this.#camera.far = Math.max(this.#camera.near * 2, toCentre + Math.max(radius * 24, 90000));
             }
             this.#camera.updateProjectionMatrix();
+            this.#isMoving = true;
+            clearTimeout(this.#settleTimer);
+            this.#settleTimer = setTimeout(() => {
+                  this.#isMoving = false;
+                  if(this.isReady && !this.#isPicturing) this.#setSharpness(this.#sharpness);
+            }, 220);
             this.#events.onMove();
       }
 
@@ -734,17 +877,23 @@ class BillboardScene {
             this.#zoomAt(Math.exp(-delta * BillboardScene.#ZOOM.perDelta), (event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
       }
 
-      /** the same zoom as the Lightbox viewer's: towards what's under the mouse (x, y from -1 to 1), by a share of the distance to it, and on through it */
+      /**
+       * Towards what's under the mouse (x, y from -1 to 1) by a share of the distance to it, like the SVG viewers. The step never gets shorter than a share
+       * of the whole sign's own distance, so it carries on at the same pace up to a surface and through it
+       */
       #zoomAt(factor, x, y) {
-            const THREE = this.#THREE, {least} = BillboardScene.#ZOOM, camera = this.#camera, target = this.#controls.target, now = performance.now(), ray = new THREE.Raycaster();
+            const THREE = this.#THREE, least = BillboardScene.#ZOOM.least * (this.#fitDistance || 1000), camera = this.#camera, target = this.#controls.target, now = performance.now(), ray = new THREE.Raycaster();
             camera.updateMatrixWorld();
             ray.setFromCamera(new THREE.Vector2(x, y), camera);
             let pick = this.#zoomPick;
             if(!pick || now - pick.time > 250 || Math.hypot(pick.x - x, pick.y - y) > 0.01 || !(pick.distance > 0)) {
                   const hit = ray.intersectObject(this.#built, true)[0], forward = camera.getWorldDirection(new THREE.Vector3());
-                  pick = {x, y, distance: hit?.distance ?? this.#distance() / Math.max(0.1, ray.ray.direction.dot(forward))};
+                  //or the lawn, where it's in front
+                  const lawn = this.#ground.visible && this.#view.grass > 0.5 && ray.ray.direction.y < -0.01 && camera.position.y > 0 ? -camera.position.y / ray.ray.direction.y : Infinity;
+                  const nearest = Math.min(hit?.distance ?? Infinity, lawn);
+                  pick = {x, y, distance: nearest < 1e6 ? nearest : this.#distance() / Math.max(0.1, ray.ray.direction.dot(forward))};
             }
-            const move = Math.max(least, pick.distance) * (1 - 1 / factor), turning = Math.max(least, this.#distance() / factor);
+            const move = Math.max(least, pick.distance) * (1 - 1 / factor), turning = Math.max(Math.min(least, 60), this.#distance() / factor);
             this.#zoomPick = {...pick, time: now, distance: pick.distance - move};
             const forward = target.clone().sub(camera.position).normalize();
             camera.position.addScaledVector(ray.ray.direction, move);
@@ -773,7 +922,7 @@ class BillboardScene {
                         this.lookFrom(look);
                         await this.#renderer.compileAsync(this.#scene, this.#camera);
                         if(this.#isClosed) return null;
-                        this.#renderer.render(this.#scene, this.#camera);
+                        this.#render();
                         taken.push({title, note, width, height, url: this.#canvas.toDataURL("image/jpeg", 0.9)});
                   }
                   return taken;

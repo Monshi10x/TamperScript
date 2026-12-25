@@ -308,6 +308,7 @@ class MenuCard {
         posts: '<path d="M6 3v18M18 3v18M3 21h18M6 5h12M6 11h12"/>',
         frame: '<rect width="18" height="14" x="3" y="5" rx="1"/><path d="M12 5v14M3 12h18"/>',
         ground: '<path d="M2 9h20M9 2v7M15 2v7M7 9v9a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9M4 9l-2 3M22 12l-2-3"/>',
+        upload: '<path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
         arrow: '<path d="m6 9 6 6 6-6"/>',
         sliders: '<path d="M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"/>',
         move: '<path d="M12 2v20M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M5 9l-3 3 3 3M9 5l3-3 3 3"/>',

@@ -259,7 +259,13 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
   - A face over 2440x1220 is butt joined over a frame member, with a warning when there's no bar behind the join. ACM is still charged by the sign's area.
   - Install rates and the 0 minute start are the Lightbox ones.
 - Assumptions: baseplate hole places, 2pac at 0.5 L/m² (a suggestion only), and slow-set concrete bags priced as rapid-set.
-- The customer's artwork is for the 3D view only. It's shrunk to a JPEG of 140 KB at most, because it's saved with the menu state in the part notes.
+  - Baseplates are welded to the posts, so they're powdercoated (both faces, their own part line) and painted with them; with posts welded to the frame they count in its booth size.
+  - The sheets are held by phillips screws at the corners and about every 600 mm (`#signScrews`), in the middle of the bar behind and half the frame's depth into it. Tek screws are 5/16" hex-flange. Both are drawn and listed, not priced.
+  - Advanced buttons go in the card's body, so they collapse with it (never `isInHeading` here).
+- **Customer's artwork** (`Menus/LHS_Menu/ArtworkDrop.js`): a drop zone per printed face, several files at once, pictures plus PDF / AI pages (pdf.js, only fetched when a PDF is dropped). Files dropped anywhere in the menu are caught, or the browser would open them in place of the quote. It's for the 3D view only, and shrunk to a JPEG of 140 KB at most, because it's saved with the menu state in the part notes.
+- **Scene speed:** a rebuild keeps the old parts until the next frame is drawn (`#takeDown`), or their shaders are compiled again, and keeps the artwork textures and measures if they're the same. That took a slider step from 145 to 25 ms. The grass slider doesn't rebuild at all. A slow computer gets a coarser picture while the view moves.
+- **Zoom:** a wheel step never counts from less than a share of the whole sign's distance (`#ZOOM.least`), so zooming in doesn't slow to a stop at a surface.
+- `Modal/BillboardShapes.js` has the screws, caps, person (1.75 m, for scale) and trees. The trees stand round the sign and are in the reflections too.
 - The grass slider fades the ground to show the footings. The scene draws only on demand and frees its WebGL view when the menu or viewer closes.
 
 ## Lightbox 3D viewer (Modal/ModalLightbox3D.js)

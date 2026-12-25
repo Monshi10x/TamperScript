@@ -11,8 +11,6 @@
 class BillboardMenu extends LHSMenuWindow {
       static #COATING_PART = "Outsource - (sqm) - Powdercoating (ACE) Coat Only";
       static #PAINT_LITRES_PER_SQM = 0.5;
-      /** saved with the menu in a part's notes, so they're kept small */
-      static #PICTURE = {longest: 1100, most: 140000};
 
       #layout = BillboardModel.DEFAULT_LAYOUT;
       #layoutButtons = [];
@@ -34,10 +32,11 @@ class BillboardMenu extends LHSMenuWindow {
       #scene = null;
       #drawing = null;
       #drawingFor = "";
-      /** "A front" -> picture, a data URL */
-      #pictures = new Map();
+      /** the customer's artwork: an ArtworkDrop */
+      #pictures = null;
       #ui = {};
       #is3D = GM_getValue("billboardMenu_is3D", true);
+      #hasPerson = true;
       #showGround = true;
       #isUpdating = false;
       #isRestoring = false;
@@ -52,6 +51,7 @@ class BillboardMenu extends LHSMenuWindow {
             this.footer.classList.add("ld-actions");
             this.#beacon = new MissingBeacon(this, this.getPage(0));
             this.doesTick = false;
+            ArtworkDrop.catchDrops(this.container, () => this.#pictures);
       }
 
       // ----- opening and closing -----
@@ -60,7 +60,7 @@ class BillboardMenu extends LHSMenuWindow {
             this.#close();
             super.show();
             this.#layout = BillboardModel.DEFAULT_LAYOUT;
-            this.#pictures = new Map();
+            this.#pictures = new ArtworkDrop((face, url) => this.#scene?.setArtwork(face, url));
             this.#drawingFor = "";
             this.getPage(0).replaceChildren();
             this.footer.replaceChildren();
@@ -190,7 +190,7 @@ class BillboardMenu extends LHSMenuWindow {
             ui.sheetNote = note();
             ui.sizes = div("bb-group", ui.signSizes, ui.frameSizes);
             const heightRow = row("lb-two", leg.heightField), signRow = row("lb-two", sign.signType, sign.signSides, sign.backIsBlank);
-            ui.pictures = div("bb-pictures");
+            ui.pictures = this.#pictures.element;
             const layoutCard = card("Layout and size", "box", {canCollapse: false}, row("lb-quantity", quantity, div("")), layouts, ui.sizes, heightRow);
             const signCard = card("Sign", "face", {}, signRow, ui.sheetNote, ui.pictures);
             MenuCard.addIncludeSwitch(signCard, sign.required);
@@ -242,8 +242,8 @@ class BillboardMenu extends LHSMenuWindow {
 
             const switchOf = (element) => element.querySelector(".mc-switch"), one = (parts) => parts.filter(Boolean).map(text => ({text}));
             this.#syncs = [
-                  MenuCard.addAdvanced(postCard, {fields: [leg.flip[0]], isInHeading: true, isChanged: () => leg.isFlipped}),
-                  MenuCard.addAdvanced(frameCard, {fields: [frame.corners[0], frame.flip[0], frame.isQubelokField[0]], isInHeading: true, columns: 3, isChanged: () => frame.isFlipped || frame.isQubelok || frame.corners[1].value !== "Mitred"}),
+                  MenuCard.addAdvanced(postCard, {fields: [leg.flip[0]], isChanged: () => leg.isFlipped}),
+                  MenuCard.addAdvanced(frameCard, {fields: [frame.corners[0], frame.flip[0], frame.isQubelokField[0]], columns: 3, isChanged: () => frame.isFlipped || frame.isQubelok || frame.corners[1].value !== "Mitred"}),
                   MenuCard.addSummary(layoutCard, () => one([BillboardModel.LAYOUTS[this.#layout].posts + (BillboardModel.LAYOUTS[this.#layout].posts === 1 ? " post" : " posts"), this.#sizeText()])),
                   MenuCard.addSummary(signCard, () => one([sign.signType[1].selectedOptions[0].text, sign.signSides[1].value])),
                   MenuCard.addSummary(postCard, () => leg.size ? one([leg.width + " x " + leg.depth + " " + leg.material[1].value, leg.capField[1].selectedOptions[0].text]) : [{text: "No size chosen", isMissing: true}]),
@@ -255,7 +255,7 @@ class BillboardMenu extends LHSMenuWindow {
             return [
                   {title: "What's the layout?", hint: "Seen from above, with the front at the bottom.", icon: "box", fields: [layouts]},
                   {title: "How big is it?", hint: "The height is from the ground to the top of the posts.", icon: "move", fields: [ui.sizes, heightRow], problem: () => this.#model.error},
-                  {title: "What's the sign made of?", icon: "face", fields: [signRow], switchButton: switchOf(signCard)},
+                  {title: "What's the sign made of?", icon: "face", fields: [signRow, ui.pictures], switchButton: switchOf(signCard)},
                   {title: "Posts", icon: "posts", fields: [postRow, ui.capNote], switchButton: switchOf(postCard), problem: () => leg.isOn && !leg.size ? "Choose a post size." : null},
                   {title: "Frame", hint: "Sheets are 2440 x 1220, and need a bar behind each join.", icon: "frame", fields: [tubeRow, barRow, ui.joinNote], switchButton: switchOf(frameCard), problem: () => this.#model.error},
                   {title: "What holds it up?", icon: "ground", fields: [groundRow, ui.footingFields, ui.plateFields, ui.groundNote], problem: () => this.#model.error},
@@ -282,7 +282,7 @@ class BillboardMenu extends LHSMenuWindow {
                   <div class="ld-previewheading"><h2>Preview</h2><div class="ld-viewbuttons">
                         <button type="button" class="ld-smallbtn" data-view="3d">3D</button><button type="button" class="ld-smallbtn" data-view="2d">2D</button></div></div>
                   <div class="ld-resultcanvas"><div class="bb-3d"></div><div class="bb-2d" hidden></div></div>
-                  <div class="bb-viewbar"><button type="button" class="ld-smallbtn" data-look="front">Front</button><button type="button" class="ld-smallbtn" data-look="rear">Rear</button><button type="button" class="ld-smallbtn" data-look="footings">Footings</button>
+                  <div class="bb-viewbar"><button type="button" class="ld-smallbtn" data-look="front">Front</button><button type="button" class="ld-smallbtn" data-look="rear">Rear</button><button type="button" class="ld-smallbtn" data-look="footings">Footings</button><button type="button" class="ld-smallbtn" data-person title="Someone 1.75 m tall, for scale">Person</button>
                         <label>Grass<input type="range" min="0" max="1" step="0.05" value="1" data-serialization-skip="true" aria-label="How solid the grass is"></label></div>
                   <button type="button" class="ld-smallbtn ld-3dbtn">Open full-screen 3D viewer</button>
                   <div class="bb-warnings" role="status"></div>
@@ -304,8 +304,17 @@ class BillboardMenu extends LHSMenuWindow {
                   }
                   this.#scene?.lookFrom(button.dataset.look);
             }));
+            const person = card.querySelector("[data-person]");
+            this.#hasPerson = GM_getValue("billboardMenu_person", true);
+            person.setAttribute("aria-pressed", String(this.#hasPerson));
+            person.addEventListener("click", () => {
+                  this.#hasPerson = !this.#hasPerson;
+                  GM_setValue("billboardMenu_person", this.#hasPerson);
+                  person.setAttribute("aria-pressed", String(this.#hasPerson));
+                  this.#scene?.setHidden("person", !this.#hasPerson);
+            });
             grass.addEventListener("input", () => this.#scene?.setView({grass: parseFloat(grass.value)}));
-            ui.viewerButton.addEventListener("click", () => new ModalBillboard3D({model: this.#model, finish: this.#paintwork, artwork: this.#pictures, details: this.#details}));
+            ui.viewerButton.addEventListener("click", () => new ModalBillboard3D({model: this.#model, finish: this.#paintwork, artwork: this.#pictures.pictures, details: this.#details}));
       }
 
       #showView() {
@@ -316,8 +325,8 @@ class BillboardMenu extends LHSMenuWindow {
             viewButtons.forEach(button => button.setAttribute("aria-pressed", String((button.dataset.view === "3d") === this.#is3D)));
             if(this.#is3D) {
                   if(!this.#scene) {
-                        this.#scene = new BillboardScene(holder3D, {view: {textSize: 1.9}});
-                        this.#pictures.forEach((url, face) => this.#scene.setArtwork(face, url));
+                        this.#scene = new BillboardScene(holder3D, {view: {textSize: 1.9, hidden: this.#hasPerson ? [] : ["person"]}});
+                        this.#pictures.pictures.forEach((url, face) => this.#scene.setArtwork(face, url));
                   }
                   this.#scene.show(this.#model, this.#paintwork);
             } else this.#draw2D();
@@ -398,7 +407,7 @@ class BillboardMenu extends LHSMenuWindow {
             };
             const joins = model.warnings.filter(({text}) => text.includes("behind the sheet join")).map(({text}) => text);
             say(ui.joinNote, joins.join(" "), true);
-            say(ui.sheetNote, model.error || !this.#sign.isOn || this.#sign.type === "banner" ? "" : model.faces.map(({face: {sheets: {count}}, name}) => (model.faces.length > 1 ? name + ": " : "") + count + (count === 1 ? " sheet" : " sheets, butt joined")).join(". "));
+            say(ui.sheetNote, model.error || !this.#sign.isOn || this.#sign.type === "banner" ? "" : model.faces.map(({face: {isBack, sheets: {count}}, name}) => (model.faces.length > 1 ? (model.hasCorner ? name : isBack ? "Back" : "Front") + ": " : "") + count + (count === 1 ? " sheet" : " sheets, butt joined")).join(". "));
             say(ui.capNote, cap && !cap.part ? "Corebridge has no \"" + cap.name + "\" part, so caps won't be added." : "", true);
             say(ui.groundNote, this.#footing.isOn && this.#baseplate.isOn ? "The plates are buried in the footings." : "");
             const area = model.paintedArea, litres = [["Posts", this.#leg, area.posts], ["Frame", this.#frame, area.frame]].filter(([, part]) => part.isOn && part.isPainted[1].checked).map(([name, , sqm]) => name + ": " + f(sqm) + " m\u00b2, about " + f(sqm * BillboardMenu.#PAINT_LITRES_PER_SQM) + " L.");
@@ -472,7 +481,8 @@ class BillboardMenu extends LHSMenuWindow {
                   ...(sign.isOn && sign.type !== "banner" ? [["Sheets", model.faces.reduce((sum, {face}) => sum + face.sheets.count, 0) + " of 2440 x 1220 or less"]] : []),
                   ...(frame.isOn ? [["Frame", tube.dimensions[1].value + " " + tube.material[1].value + ", " + f(metres, 2) + " m"]] : []),
                   ...(posts.isOn ? [["Posts", model.postCount + " of " + leg.dimensions[1].value + " " + leg.material[1].value + ", " + f(post.length, 1) + " long"], ["Caps", cap ? cap.name.replace("Cap - ", "") : "Welded closed"]] : []),
-                  ...(model.screwCount ? [["Tek screws", String(model.screwCount)]] : []),
+                  ...(model.screwCount ? [["Tek screws", model.screwCount + ", 5/16\" hex"]] : []),
+                  ...(model.signScrewCount ? [["Sign screws", model.signScrewCount + " phillips"]] : []),
                   ...(baseplate.isOn ? [["Baseplates", model.postCount + " of " + this.#baseplate.dimensions[1].value]] : []),
                   ...(footing.isOn ? [["Footings", model.postCount + " of " + footing.diameter + " wide x " + footing.depth + " deep"], ["Concrete", f(model.concreteVolume * model.postCount, 3) + " m\u00b3, " + Math.ceil(model.concreteBags) + " bags"]] : []),
                   ["Finish", this.#hasColour ? [this.#finishText(leg) && leg.isOn ? "Posts: " + this.#finishText(leg) : "", this.#finishText(tube) && tube.isOn ? "Frame: " + this.#finishText(tube) : ""].filter(Boolean).join(". ") : "Not painted"]
@@ -495,7 +505,8 @@ class BillboardMenu extends LHSMenuWindow {
                         ...(frame.isOn && frame.isQubelok ? [["Qubelok joiners", String(corners + tees + crosses), corners + " corners, " + tees + " Ts, " + crosses + " crosses"]] : []),
                         ...(posts.isOn ? [["Post: " + tubeName(leg), count, roundNumber(model.posts[0].length, 1) + " mm long"]] : []),
                         ...(posts.isOn && cap ? [[cap.name, count, cap.part ? "" : "Not in Corebridge"]] : []),
-                        ...(model.screwCount ? [["Tek screws", String(model.screwCount), "Through the frame into the posts, about every 400 mm. Not priced"]] : []),
+                        ...(model.screwCount ? [["Tek screws", String(model.screwCount), "5/16\" hex head, through the frame into the posts, about every 400 mm. Not priced"]] : []),
+                        ...(model.signScrewCount ? [["Phillips screws", String(model.signScrewCount), "Through the sheets into the frame, at the corners and about every 600 mm. Not priced"]] : []),
                         ...(baseplate.isOn ? [["Baseplate: " + this.#baseplate.material[1].value + " " + this.#baseplate.dimensions[1].value, count, baseplate.holes + " holes, " + baseplate.holeDiameter + " mm"]] : []),
                         ...(footing.isOn ? [["Concrete", roundNumber(model.concreteVolume * model.postCount, 3) + " m\u00b3", "About " + Math.ceil(model.concreteBags) + " bags of 20 kg"]] : []),
                         ...(footing.hasCage ? [["Steel cage", count, "Welded, with J-bolts"]] : [])
@@ -506,90 +517,10 @@ class BillboardMenu extends LHSMenuWindow {
       // ----- the customer's artwork -----
 
       #showPictures() {
-            const {pictures} = this.#ui, faces = this.#model.error ? [] : this.#model.faces.filter(({face}) => !face.isBlank), names = faces.map(({side, face}) => side.name + (face.isBack ? " back" : " front")), isAlone = !this.#model.hasCorner;
-            const key = names.map(name => name + (this.#pictures.get(name)?.length ?? 0)).join();
-            if(pictures.dataset.shown === key) return;
-            pictures.dataset.shown = key;
-            pictures.replaceChildren(...faces.map(({face}, i) => {
-                  const name = names[i], own = this.#pictures.get(name), url = own ?? (face.isBack ? this.#pictures.get(name.replace("back", "front")) : null), holder = document.createElement("div"), button = document.createElement("button"), label = document.createElement("span");
-                  holder.className = "bb-picture";
-                  button.type = "button";
-                  button.className = "bb-picturebtn";
-                  button.title = "Choose a picture of the customer's artwork, or drop one here. Only for the 3D view";
-                  if(url) button.style.backgroundImage = "url(" + url + ")";
-                  label.textContent = (isAlone ? (face.isBack ? "Back" : "Front") : "Side " + name) + (own ? "" : url ? " (same as front)" : " artwork");
-                  button.append(label);
-                  button.addEventListener("click", () => this.#choosePicture(name));
-                  button.addEventListener("dragover", (e) => e.preventDefault());
-                  button.addEventListener("drop", (e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        this.#addPicture(name, e.dataTransfer.files[0]);
-                  });
-                  holder.append(button);
-                  if(own) {
-                        const remove = document.createElement("button");
-                        remove.type = "button";
-                        remove.className = "bb-pictureremove";
-                        remove.textContent = "\u00d7";
-                        remove.setAttribute("aria-label", "Remove the artwork");
-                        remove.addEventListener("click", () => this.#setPicture(name, null));
-                        holder.append(remove);
-                  }
-                  return holder;
-            }));
-      }
-
-      #choosePicture(face) {
-            const input = document.createElement("input");
-            input.type = "file";
-            input.accept = "image/*";
-            input.addEventListener("change", () => this.#addPicture(face, input.files[0]));
-            input.click();
-      }
-
-      async #addPicture(face, file) {
-            if(!file) return;
-            const url = URL.createObjectURL(file);
-            try {
-                  const image = new Image();
-                  image.src = url;
-                  await image.decode();
-                  this.#setPicture(face, BillboardMenu.#shrink(image));
-            } catch(error) {
-                  console.warn("[TamperScript] artwork picture", error);
-                  Toast.warn("That file can't be shown as a picture. Use a JPG, PNG or SVG.", 5000, {position: "top-right"});
-            } finally {
-                  URL.revokeObjectURL(url);
-            }
-      }
-
-      /** a JPEG small enough to save with the menu */
-      static #shrink(image) {
-            const {longest, most} = BillboardMenu.#PICTURE, canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
-            let url = "", size = longest;
-            for(let quality = 0.85; ; quality -= 0.12) {
-                  const scale = size / Math.max(image.naturalWidth, image.naturalHeight);
-                  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-                  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-                  ctx.fillStyle = "#ffffff";
-                  ctx.fillRect(0, 0, canvas.width, canvas.height);
-                  ctx.imageSmoothingQuality = "high";
-                  ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-                  url = canvas.toDataURL("image/jpeg", quality);
-                  if(url.length <= most || size < 300) return url;
-                  if(quality < 0.5) {
-                        quality = 0.85;
-                        size *= 0.75;
-                  }
-            }
-      }
-
-      #setPicture(face, url) {
-            if(url) this.#pictures.set(face, url);
-            else this.#pictures.delete(face);
-            this.#scene?.setArtwork(face, url);
-            this.#showPictures();
+            const isAlone = !this.#model.hasCorner, faces = this.#model.error ? [] : this.#model.faces.filter(({face}) => !face.isBlank);
+            this.#pictures.setFaces(faces.map(({side, face}) => ({
+                  name: side.name + (face.isBack ? " back" : " front"), label: isAlone ? (face.isBack ? "Back" : "Front") : "Side " + side.name + (face.isBack ? " back" : " front"), ...(face.isBack ? {sameAs: side.name + " front"} : {})
+            })));
       }
 
       // ----- saving and restoring -----
@@ -618,7 +549,7 @@ class BillboardMenu extends LHSMenuWindow {
                   if(saved && field[1].value !== String(saved.value ?? "")) $(field[1]).val(saved.value).change();
             });
             if(billboardState.colour) dropdownInfieldIconsSearchSetSelected(this.#colour, billboardState.colour, false, true);
-            Object.entries(billboardState.artwork ?? {}).forEach(([face, url]) => {if(String(url).startsWith("data:image/")) this.#setPicture(face, url);});
+            Object.entries(billboardState.artwork ?? {}).forEach(([face, url]) => {if(String(url).startsWith("data:image/")) this.#pictures.set(face, url);});
             this.#setLayout(attachmentType ?? BillboardModel.DEFAULT_LAYOUT);
             this.#syncCards({openIfChanged: true});
       }
@@ -626,7 +557,7 @@ class BillboardMenu extends LHSMenuWindow {
       get #savedState() {
             this.#draw2D();
             return {
-                  payload: {attachmentType: this.#layout, showGround: this.#showGround, installState: this.#install.getSerializedState(), billboardState: {colour: this.#colour[1].value, artwork: Object.fromEntries(this.#pictures)}},
+                  payload: {attachmentType: this.#layout, showGround: this.#showGround, installState: this.#install.getSerializedState(), billboardState: {colour: this.#colour[1].value, artwork: Object.fromEntries(this.#pictures.pictures)}},
                   captureAssets: (assets) => {
                         const data = this.#drawing?.unscaledSVGString;
                         if(!data) return;

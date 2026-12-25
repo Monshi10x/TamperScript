@@ -68,6 +68,7 @@ class WorkCards {
         installCard.querySelector(".mc-body").append(timeBox[0], outsourceRow);
 
         const artCard = MenuCard.fromSubMenu(artwork, "Artwork", "artwork");
+        [weldCard, installCard, artCard].forEach(card => card.classList.add("lb-card"));
         const artTimes = MenuCard.timeRow(artwork.timeFields, "Artwork");
         artCard.querySelector(".mc-body").append(artTimes);
 
