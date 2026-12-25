@@ -33,7 +33,8 @@
 	const ORDER_ID_PARAMETER = "tamperOrderId";
 	const LOCATION_ID_PARAMETER = "tamperLocationId";
 
-	if(/\/Orders\/Order\.aspx$/i.test(location.pathname)) document.addEventListener("DOMContentLoaded", pointEditButtonAtQuickPage);
+	//setTimeout: Corebridge sets the Edit address in its own "page is ready" code, which runs after this listener
+	if(/\/Orders\/Order\.aspx$/i.test(location.pathname)) document.addEventListener("DOMContentLoaded", () => setTimeout(pointEditButtonAtQuickPage, 0));
 	else if(new URLSearchParams(location.search).has(ORDER_ID_PARAMETER)) fillInQuickPage();
 
 	/** On the quote's summary page. Edit still does its own checks first (e.g. for someone else's changes), then goes to this address. */
