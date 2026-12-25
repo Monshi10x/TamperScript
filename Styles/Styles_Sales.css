@@ -1768,6 +1768,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .productDragCard .product-description-wrapper input[type="text"] { background: var(--q-well); border: 1px solid #4b4b51; box-shadow: var(--q-sunk); color: #fff; font-family: var(--q-font); }
 /* parts hidden: only the totals */
 .ts-quotedark [data-parts-hidden] .ord-prod-body { display: none; }
+.ts-quotedark .ord-prod-model-item[data-parts-hidden] .ord-prod-footer { border-top: 0; }
 .ts-quotedark #MainContent #orderProductBody [data-parts-hidden] .ord-prod-footer > :not(.classProductTotals) { display: none !important; }
 
 /* ----- below the products ----- */
