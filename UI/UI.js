@@ -175,8 +175,11 @@ function createDivStyle5(overrideCssStyles, headingText, parentObjectToAppendTo)
 
     return [f_div, f_contentContainer, f_headingText, f_headingTextWrapper];
 }
+/* Every button in this file is type "button". Left out, a button counts as a submit button, and in the quote page's form of 100,000 elements the
+   browser then searches the whole form each time one is added, removed or moved: a product with its parts took 170ms to move instead of 40. */
 function createButton(text, overrideCssStyles, optionalCallback, parentObjectToAppendTo) {
     var btn = document.createElement('button');
+    btn.type = "button";
     btn.appendChild(document.createTextNode(text));
     btn.style = STYLE.Button;
     btn.style.cssText += overrideCssStyles;
@@ -206,6 +209,7 @@ function createButton(text, overrideCssStyles, optionalCallback, parentObjectToA
 }
 function createIconButton(src, text, overrideCssStyles, optionalCallback, parentObjectToAppendTo, invertOff) {
     let btn = document.createElement('button');
+    btn.type = "button";
     let icon = document.createElement("img");
     let textField = document.createElement("p");
     let height;
@@ -314,6 +318,7 @@ function createInput_Infield(text, defaultValue, overrideCssStyles, optionalCall
     }
     if(increments != null) {
         var upArrow = document.createElement('button');
+        upArrow.type = "button";
         upArrow.innerHTML = "&#9650";
         upArrow.style = "width:15px;height:20px;float:right;background-color:" + COLOUR.DarkGrey + ";position:absolute;top:0;right:0;color:white; border:0px solid " + COLOUR.DarkGrey + ";cursor: pointer;padding:0px;";
         upArrow.tabIndex = "-1";
@@ -331,6 +336,7 @@ function createInput_Infield(text, defaultValue, overrideCssStyles, optionalCall
         };
 
         var downArrow = document.createElement('button');
+        downArrow.type = "button";
         downArrow.innerHTML = "&#9660";
         downArrow.style = "width:15px;height:20px;float:right;background-color:" + COLOUR.DarkGrey + ";position:absolute;bottom:0px;right:0;color:white; border:0px solid " + COLOUR.DarkGrey + ";cursor: pointer;padding:0px;tabindex:-1;";
         downArrow.tabIndex = "-1";
@@ -659,6 +665,7 @@ function createDropdown_Infield_Icons(text, selectedIndex, overrideCssStyles, wi
 
 
     var dropdownArrow = document.createElement('button');
+    dropdownArrow.type = "button";
     dropdownArrow.innerHTML = "&#9660";
     dropdownArrow.style = "width:15px;height:100%;float:right;background-color:" + COLOUR.Blue + ";position:absolute;bottom:0px;right:0;color:white; border:0px solid " + COLOUR.Blue + ";cursor: pointer;padding:0px";
     $(dropdownArrow).hover(function() {
@@ -763,6 +770,7 @@ function createDropdown_Infield_Icons_Search(text, selectedIndex, overrideCssSty
 
 
     var dropdownArrow = document.createElement('button');
+    dropdownArrow.type = "button";
     dropdownArrow.innerHTML = "&#9660";
     dropdownArrow.style = "width:15px;height:100%;float:right;background-color:" + COLOUR.DarkGrey + ";position:absolute;bottom:0px;right:0;color:white; border:0px solid " + COLOUR.DarkGrey + ";cursor: pointer;padding:0px";
     $(dropdownArrow).hover(function() {
@@ -1057,6 +1065,7 @@ function createOptGroupDropdown(text, parent, classN, innerH, selectedIndex, ove
     }
 
     var btn = document.createElement("button");
+    btn.type = "button";
     btn.style = STYLE.Button;
     btn.style.cssText += "width:30px;margin:0px;margin-left:3px";
     btn.innerHTML = "+";
@@ -1817,6 +1826,7 @@ class TButton {
         this.iconPosition = iconPosition;
 
         this.button = document.createElement('button');
+        this.button.type = "button";
         Object.assign(this.button.style, {
             display: 'flex',
             alignItems: 'center',
@@ -1961,6 +1971,7 @@ class TIconDropdown {
         this.container.className = "T-dropdown";
 
         this.button = document.createElement("button");
+        this.button.type = "button";
         this.button.className = "T-dropdown-btn";
         this.button.innerHTML = `<span>${placeholder}</span><i class="fas fa-chevron-down"></i>`;
         Object.assign(this.button.style, styles.button || {});

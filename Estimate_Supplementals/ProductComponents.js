@@ -323,7 +323,6 @@ function partInfoTick() {
 		}
 		markTickedParts(productElement, koProduct); //grouping parts unticks them
 		setTextIfChanged(productElement.querySelector(".productStripPrice"), formatPartPrice(koProductPricePostDiscount));
-		setTextIfChanged(productElement.querySelector(".partsTitle > small"), koParts.length + (koParts.length === 1 ? " part" : " parts"));
 
 		if(!productElement.querySelector(".addMissingBtn")) {
 			if(!productElement.querySelector(".addArtworkBtn")) {
@@ -779,11 +778,11 @@ function partInfoTick() {
 		productElement.toggleAttribute("data-parts-ticked", koProduct.Parts().some(part => part.PartGroupSelected?.()));
 	}
 
-	/** "Parts" with a count. Added last, because Corebridge's own controls here are found by their position. */
+	/** "Parts". Added last, because Corebridge's own controls here are found by their position. */
 	function createPartsHeading(productHeader) {
 		let title = document.createElement("div");
 		title.className = "partsTitle";
-		title.append("Parts", document.createElement("small"));
+		title.append("Parts");
 		productHeader.append(title);
 	}
 
@@ -1154,6 +1153,7 @@ class ProductReorder {
 
 	#body = document.getElementById("orderProductBody");
 	#isCorebridgeDragOff = false;
+	#submitButtons = []; //Corebridge's, during a drag
 
 	constructor() {
 		if(!this.#body) return;
@@ -1188,6 +1188,9 @@ class ProductReorder {
 	#start(product) {
 		ProductReorder.isDragging = true;
 		document.activeElement?.blur(); //so a half-typed field is taken in
+		//Corebridge has a hidden submit button in every part. The browser searches the whole form for each one that moves (see createButton in UI.js)
+		this.#submitButtons = [...this.#body.querySelectorAll("input[type='submit']")];
+		this.#submitButtons.forEach(button => {button.type = "button";});
 		this.#keepInPlace(product, () => {
 			this.#body.classList.add("productsReordering");
 			this.#body.style.paddingBottom = window.innerHeight + "px";
@@ -1203,6 +1206,8 @@ class ProductReorder {
 				this.#body.style.paddingTop = "";
 				this.#body.style.paddingBottom = "";
 			});
+			this.#submitButtons.forEach(button => {button.type = "submit";});
+			this.#submitButtons = [];
 			ProductReorder.isDragging = false;
 		}
 	}
@@ -1259,6 +1264,7 @@ function createCopyPartModal() {
 	copyPartModal_Container_RHS.style = "float:right; width:45%;height:510px;background-color:#fff;z-index:1000;overflow: auto;";
 
 	copyPartModal_Container_RHS_NewBlankProduct = document.createElement('button');
+	copyPartModal_Container_RHS_NewBlankProduct.type = "button";
 	copyPartModal_Container_RHS_NewBlankProduct.style = "background-color:white;color:" + COLOUR.Blue + ";border:2px solid rgb(0, 100, 255);margin-top:10px;margin-left:10px;margin-right:10px;margin-bottom:0px;min-height:15px;width:93%;padding:5px;float:left;display:block;cursor: pointer;white-space: nowrap;overflow: hidden !important;text-overflow: ellipsis;";
 	$(copyPartModal_Container_RHS_NewBlankProduct).on('click', function() {
 		if(this.style.background != "rgb(0, 100, 255)") {
@@ -1273,6 +1279,7 @@ function createCopyPartModal() {
 	//copyPartModal_Container_RHS_NewBlankProduct.onclick=closeCopyModal;
 
 	copyPartModal_Container_CopyBtn = document.createElement('button');
+	copyPartModal_Container_CopyBtn.type = "button";
 	copyPartModal_Container_CopyBtn.style = "font-size:20px;display: block; float: left; width: 96%; background-color: " + COLOUR.Blue + "; color: white; min-height: 45px; margin: 10px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;";
 	copyPartModal_Container_CopyBtn.innerText = 'COPY';
 	copyPartModal_Container_CopyBtn.onclick = async function() {
@@ -1283,6 +1290,7 @@ function createCopyPartModal() {
 	copyPartModal_Container_Top.style = "float:left; width:100%;height:30px;background-color:#fff; z-index:1000;";
 
 	copyPartModal_Container_CloseBtn = document.createElement('button');
+	copyPartModal_Container_CloseBtn.type = "button";
 	copyPartModal_Container_CloseBtn.style = "float:right;font-size:10px;display: block; width: 100px; background-color: rgb(0, 100, 255); color: white; height: 30px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;";
 	copyPartModal_Container_CloseBtn.innerText = 'CLOSE';
 	copyPartModal_Container_CloseBtn.onclick = closeCopyModal;
