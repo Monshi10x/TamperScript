@@ -1696,6 +1696,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark [data-parts-hidden] .ord-prod-header > div:nth-child(2) { padding-bottom: 11px !important; }
 .ts-quotedark [data-parts-hidden] .ord-prod-body { padding: 0 !important; min-height: 0 !important; }
 .ts-quotedark [data-parts-hidden] .ord-prod-footer::before { display: none; }
+.ts-quotedark #MainContent #orderProductBody [data-parts-hidden] .ord-prod-footer > :not(.classProductTotals) { display: none !important; }
 
 /* ----- below the products ----- */
 .ts-quotedark #MainContent #orderProductFooter > :is(a.btnAddProduct, button, div) { margin: 3px 4px !important; }
