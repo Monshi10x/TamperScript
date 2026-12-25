@@ -1636,7 +1636,9 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .pnlProperties .sectionTitle { color: #fff; }
 .ts-quotedark .pnlProperties .sectionTitle span { color: var(--q-muted) !important; }
 .ts-quotedark .divPartProperty { border-color: var(--q-edge); }
-.ts-quotedark #MainContent :is(.pnlEditModePanel, .dynamic-data) input[type="text"] { box-sizing: border-box; height: 27px; padding: 0 7px; }
+.ts-quotedark #MainContent :is(.pnlEditModePanel, .dynamic-data) input[type="text"] { box-sizing: content-box; height: 23px; padding: 0 5px; }
+/* Corebridge's 35px cuts off "1697.06" */
+.ts-quotedark #MainContent .pnlEditModePanel :is([id^="txtWidth_"], [id^="txtHeight_"], [id^="txtDepth_"]) { min-width: 58px; }
 .ts-quotedark #MainContent a.lbSavePart { box-sizing: border-box; height: 34px; padding: 0 13px; line-height: 32px; font-size: 13px; font-weight: 650; }
 
 /* add part (left) and the product summary (right) */
