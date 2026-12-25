@@ -1538,7 +1538,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-header br { display: none; }
 
 /* name strip */
-.ts-quotedark .product-description-wrapper { box-sizing: border-box; float: none !important; height: 64px; background: #1f232c; border-bottom: 1px solid #3d414c; border-radius: 10px 10px 0 0; }
+.ts-quotedark .product-description-wrapper { box-sizing: border-box; float: none !important; height: 64px; background: linear-gradient(#3d414c, #3d414c) 0 100% / 384px 1px no-repeat, #1f232c; border-radius: 10px 10px 0 0; } /* the line is only the shape's bottom edge, up to the tab below */
 .ts-quotedark .ord-prod-model-item > .ord-prod-header-tab { position: static !important; overflow: visible !important; display: flow-root; float: none; width: 100%; height: 0; margin: 0; padding: 0; border: 0; }
 .ts-quotedark .ord-prod-model-item .ord-prod-header-tab .ord-prod-title { --qi: var(--qi-grip); position: absolute; z-index: 1; top: 10px; left: 10px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: auto; height: 42px; margin: 0 !important; padding: 0 !important; float: none;
       background: none !important; border: 0 !important; color: #fff; font: 650 0/1 var(--q-font); cursor: grab; } /* font-size 0: only the number shows, not the word Product */
@@ -1587,7 +1587,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-header .ddOrderProductCategory { box-sizing: border-box; display: block; width: 100% !important; max-width: none !important; height: 34px; margin: 0; font-size: 12px; text-overflow: ellipsis; }
 
 /* parts */
-.ts-quotedark .ord-prod-header > div:nth-child(2) { box-sizing: border-box; display: flex; align-items: center; gap: 5px; float: none !important; width: 380px !important; height: 52px; margin: 10px 0 0 10px !important; padding: 0 0 0 12px !important; } /* on the tray's tab, beside the blue one */
+.ts-quotedark .ord-prod-header > div:nth-child(2) { box-sizing: border-box; display: flex; align-items: center; gap: 5px; float: none !important; width: 380px !important; height: 52px; margin: 10px 0 0 10px !important; padding: 2px 0 0 18px !important; } /* on the tray's tab, beside the blue one */
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span { float: none !important; margin: 0 !important; }
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) { position: absolute; z-index: 1; bottom: 55px; left: 13px; width: 274px; }
 /* the bottom of a product: category, Is Vended and Quick Product, each from a different place in Corebridge's markup */
@@ -1611,7 +1611,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark [data-parts-hidden] .showProductParts::before { transform: rotate(180deg); }
 /* the parts sit in a sunken tray with a tab at its top left, which holds the Parts heading and its buttons. One shape: --tray cuts out both the
    background (::before, behind the parts) and the shadow round the inside of its edge (::after, over them, or a coloured part would cover it) */
-.ts-quotedark #MainContent .ord-prod-model-item > .ord-prod-model-content > .ord-prod-body { position: relative; z-index: 0; width: calc(100% - 20px); min-height: 14px; margin: 0 10px 2px; padding: 5px 0 6px; background: none; border: 0; overflow: visible !important; }
+.ts-quotedark #MainContent .ord-prod-model-item > .ord-prod-model-content > .ord-prod-body { position: relative; z-index: 0; width: calc(100% - 20px); min-height: 14px; margin: 0 10px 2px; padding: 9px 9px 13px; background: none; border: 0; overflow: visible !important; }
 .ts-quotedark .ord-prod-model-item .ord-prod-body {
       --tray: shape(from 0 11px, arc to 11px 0 of 11px cw, hline to 369px, arc to 380px 11px of 11px cw, vline to 32px, arc to 400px 52px of 20px ccw, hline to calc(100% - 11px), arc to 100% 63px of 11px cw, vline to calc(100% - 11px), arc to calc(100% - 11px) 100% of 11px cw, hline to 11px, arc to 0 calc(100% - 11px) of 11px cw, close);
       --edge: rgba(0,0,0,.95), rgba(0,0,0,.5) 35%, transparent; }
@@ -1624,7 +1624,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 
 /* part rows */
 /* two ids, not !important: partInfoTick's red border on an install without a price is inline, and has to win */
-.ts-quotedark #createProducts #orderProductBody .ord-prod-model-item .ord-prod-body .ord-prod-part { box-sizing: border-box; float: none; width: 100% !important; margin: 0 !important; background: none; border: 0; overflow: hidden; }
+.ts-quotedark #createProducts #orderProductBody .ord-prod-model-item .ord-prod-body .ord-prod-part { box-sizing: border-box; float: none; width: 100% !important; margin: 0 !important; background: none; border: 0; border-radius: 8px; overflow: hidden; }
 .ts-quotedark .ord-prod-model-item .ord-prod-part.dragOver { border: 3px solid var(--q-primaryedge) !important; }
 .ts-quotedark .ord-prod-model-item .ord-prod-body .ord-prod-part .ord-prod-part-header { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; float: none; width: 100%; height: auto; min-height: 41px; padding: 4px 9px 4px 7px; background: none !important; border: 0; border-left: 3px solid transparent; }
 .ts-quotedark .ord-prod-part-header:hover { background: #28282b !important; }
@@ -1634,7 +1634,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-part[data-part-flag="heading"] .txtPartDescription { background: #241d0a !important; border-color: #9c8442 !important; color: #fff1c4 !important; }
 .ts-quotedark .ord-prod-part-header > :is(span, div, button, label) { float: none !important; margin: 0 !important; padding: 0 !important; flex: none; }
 .ts-quotedark .ord-prod-part-header > .draggable-handle-part { order: 1; width: 11px; height: 26px; background: currentColor !important; color: #9b9ba4; -webkit-mask: var(--qi-grip) center / 17px 20px no-repeat; mask: var(--qi-grip) center / 17px 20px no-repeat; cursor: grab; }
-.ts-quotedark .ord-prod-part-header > span:nth-child(5) { order: 2; width: 16px; }
+.ts-quotedark .ord-prod-part-header > span:nth-child(5) { order: 4; width: 16px; } /* the tick: between the part's number and its (i) */
 .ts-quotedark #MainContent .ord-prod-part-header > span:nth-child(5) > input { display: block; margin: 0; }
 .ts-quotedark .ord-prod-part-header > span:nth-child(2) { order: 3; }
 .ts-quotedark .ord-prod-part-header .partExpander { display: block; float: none; margin: 0 !important; }
@@ -1766,7 +1766,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .productStripPrice { display: none; position: absolute; top: 10px; right: 157px; width: 118px; color: #fff; font-size: 17px; font-weight: 650; line-height: 42px; text-align: right; letter-spacing: -.3px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .productStripPrice { display: block; }
 .ts-quotedark #MainContent #orderProductBody .ord-prod-model-item:is([data-product-collapsed], .productsReordering > *) { height: 66px; }
-.ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .product-description-wrapper { border-bottom: 0; border-radius: 10px; }
+.ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .product-description-wrapper { background: #1f232c; border-radius: 10px; }
 .ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .product-description-wrapper > span:first-child { right: 288px; }
 .ts-quotedark #MainContent #orderProductBody .ord-prod-model-item:is([data-product-collapsed]:not([data-folding="product"]), .productsReordering > *) :is(.ord-prod-action, .ord-prod-header > div:nth-child(2), .ord-prod-body, .ord-prod-footer), .ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .product-description-wrapper > span:nth-child(2) > input + span > label { display: none !important; }
 /* dragging a product: the copy under the mouse is on <body>, so nothing with #MainContent in its selector reaches it */
