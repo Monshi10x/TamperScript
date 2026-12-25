@@ -24,9 +24,11 @@
      -> CorebridgeRequestAnswers gives it the copy CatalogueCache (Async_Functions.js) already has.
   Saving a part takes ~0.4s: 0.1s to pack up the quote, and the rest is the server. It has to finish before the price is right.
 
-  The server manages about 8 parts a second however many are asked for at once (10 and 24 took the same time), which sets the total.
-  Don't swap in Corebridge's bulk endpoint (GetOrderProductPart?productId=) to beat that: it returns Width/Height in mm and drops the
-  unit they were entered in, whereas GetOrderProductPartByOppId (used here) returns inches plus the unit.
+  Asked one at a time, the server manages about 8 parts a second however many are asked for at once (10 and 24 took the same time).
+  Corebridge's bulk endpoint (GetOrderProductPart?productId=) returns a whole product's parts in one go: 121 parts in 3.8s instead of 13s.
+  But it gives sizes in rounded mm and drops the unit they were entered in. So a part with a size is still asked for by itself, and the
+  rest come from the bulk reply: 6.4s altogether. Everything else in the two replies was the same for 405 parts from 61 quotes
+  (25 Dec 2026), apart from the unit types and Index, which PartDetailsCache puts back.
 */
 
 /** Makes Corebridge's $(...).tooltip() skip elements that are already set up. The tooltip's text is read on hover, so it never goes stale. */
@@ -344,7 +346,11 @@ function installPartRequestSharing(options = {}) {
  */
 class PartDetailsCache {
 	static #DETAILS_PATH = "/OrderEntryProducts/GetOrderProductPartByOppId";
+	static #PRODUCT_PATH = "/OrderEntryProducts/GetOrderProductPart";
 	static #MACHINES_PATH = "/OrderEntryProducts/GetPartProductionMachines";
+	//Corebridge's short names, from ProductPart.FromMinify and PartView.FromMinify
+	static #PART_KEYS = {id: "H8", index: "H9", partId: "I3", definitionId: "A5", sizes: ["L3", "L4", "L5"], unitTypes: ["P0", "P1", "W0"]};
+	static #UNIT_MM = 7;
 	static #MAX_AGE_MS = 60000;
 	static #TIMEOUT_MS = 30000;
 
@@ -387,6 +393,51 @@ class PartDetailsCache {
 		this.#details.set(orderPartId, entry);
 		await entry.response.catch(() => {entry.hasFailed = true;});
 		entry.isSettled = true;
+	}
+
+	/** False where the bulk reply hasn't been checked against the one-part reply. */
+	get canDownloadProducts() {
+		let page = getCorebridgePageWindow();
+		return this.#isInstalled && page.OrderProperties.IsDraft === false && !page.CurrentOrder.ExistInIntegrationObjectMaps;
+	}
+
+	/**
+	 * Downloads all of a product's parts in one request, and keeps the ones it can give exactly (see the top of this file).
+	 * The rest, or all of them if this fails, are left for download().
+	 */
+	async downloadProduct(productId) {
+		let startedAt = Date.now();
+		try {
+			let reply = JSON.parse(await this.#request(PartDetailsCache.#PRODUCT_PATH, {productId}));
+			if(!reply.IsSuccess) return;
+			reply.OrderProductParts.forEach(orderPart => {
+				let orderPartId = orderPart[PartDetailsCache.#PART_KEYS.id];
+				if(!(orderPartId > 0) || this.#details.has(orderPartId)) return; //e.g. it was opened while this was downloading
+				let text = PartDetailsCache.#toOnePartReply(orderPart, reply.Parts);
+				if(text) this.#details.set(orderPartId, {startedAt, isSettled: true, response: Promise.resolve(text)});
+			});
+		} catch(error) {
+			console.warn("[Quote load] Getting a product's parts one at a time instead", error);
+		}
+	}
+
+	/** The reply Corebridge would have had for this part by itself. @returns {string|null} null if that can't be known exactly */
+	static #toOnePartReply(orderPart, parts) {
+		let keys = PartDetailsCache.#PART_KEYS;
+		if(!keys.sizes.every(key => orderPart[key] === 0) || !keys.unitTypes.every(key => orderPart[key] === PartDetailsCache.#UNIT_MM)) return null;
+		let partId = orderPart[keys.partId];
+		let definition = parts.find(part => part[keys.definitionId] === partId);
+		if(!(partId > 0) || !definition) return null;
+
+		let onePart = {...orderPart, [keys.index]: 0};
+		keys.unitTypes.forEach(key => {onePart[key] = 0;});
+		return JSON.stringify({
+			IsSuccess: true, Status: "Success", Message: "Successful retrieval.",
+			Part: definition,
+			OrderProductPart: onePart,
+			PartDiscountQuantitiesByPartId: {PartDiscountQuantitiesChart: [], PartId: partId}, //Corebridge expects a list here, so it skips this either way
+			OrderProduct: null, Criteria: null, PartColorList: []
+		});
 	}
 
 	/** True once a part's download has finished, whether or not it worked. */
@@ -616,13 +667,31 @@ class QuoteLoadAccelerator {
 
 	/** Downloads only: safe while Corebridge is still setting up the page, because nothing in the quote changes. */
 	async #downloadParts(state) {
-		let requested = new Set();
+		let requested = new Set(); //order part ids
+		let products = new Map(); //product id -> its download, or null once that has finished
 		let downloadNext = async () => {
 			while(!state.isStopped) {
-				let next = this.#findPendingParts(requested)[0]; //looked up fresh each time, so scrolling changes the order
-				if(!next) return;
-				requested.add(next.id);
-				await this.#cache.download(next.id);
+				let pending = this.#findPendingParts(requested).filter(item => !this.#cache.isSettled(item.id)); //looked up fresh each time, so scrolling changes the order
+				if(pending.length === 0) return;
+
+				//one request for a whole product, unless it only has one part to get
+				let nextProduct = this.#cache.canDownloadProducts
+					? pending.find(({product}, index) => !products.has(product.Id) && pending.some((other, otherIndex) => otherIndex !== index && other.product === product))?.product
+					: null;
+				if(nextProduct) {
+					let download = this.#cache.downloadProduct(nextProduct.Id);
+					products.set(nextProduct.Id, download);
+					await download;
+					products.set(nextProduct.Id, null);
+				} else {
+					let next = pending.find(item => !products.get(item.product.Id));
+					if(!next) { //all that's left is in products still on their way
+						await Promise.race([...products.values()].filter(Boolean));
+						continue;
+					}
+					requested.add(next.id);
+					await this.#cache.download(next.id);
+				}
 				this.#showProgress();
 			}
 		};
