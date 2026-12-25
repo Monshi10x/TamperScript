@@ -1584,19 +1584,20 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-header .ddOrderProductCategory { box-sizing: border-box; display: block; width: 100% !important; height: 34px; margin: 0; font-size: 12px; text-overflow: ellipsis; }
 
 /* parts */
-.ts-quotedark .ord-prod-header > div:nth-child(2) { box-sizing: border-box; display: flex; align-items: center; gap: 6px; float: none !important; width: calc(100% - 495px) !important; height: 52px; margin: 0 !important; padding: 0 0 0 13px !important; } /* 495px: the buttons on the right, which are Corebridge's in another place */
+.ts-quotedark .ord-prod-header > div:nth-child(2) { box-sizing: border-box; display: flex; align-items: center; gap: 5px; float: none !important; width: calc(100% - 490px) !important; height: 52px; margin: 0 !important; padding: 0 0 0 13px !important; } /* 490px: the buttons on the right, which are Corebridge's in another place */
 .ts-quotedark .ord-prod-header > div:nth-child(2)::after { content: ""; order: 4; flex: none; width: 1px; height: 24px; margin-left: 3px; background: #4a4a50; }
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span { float: none !important; margin: 0 !important; }
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) { position: absolute; z-index: 1; bottom: 13px; left: 95px; right: calc((100% - 29px) * .4709 + 264px); }
 /* the bottom of a product: category, Is Vended and Quick Product, each from a different place in Corebridge's markup */
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) > span:first-child { display: none; }
-.ts-quotedark .ord-prod-header .partsTitle { --qi: var(--qi-layers); display: flex; align-items: center; gap: 8px; margin-right: auto !important; color: #fff; font-size: 14px; font-weight: 650; }
+.ts-quotedark .ord-prod-header .partsTitle { --qi: var(--qi-layers); display: flex; align-items: center; gap: 7px; margin-right: auto !important; white-space: nowrap; color: #fff; font-size: 14px; font-weight: 650; }
 .ts-quotedark .partsTitle > small { color: var(--q-muted); font-size: 11.5px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .ts-quotedark .ord-prod-header > div:nth-child(2) > :is(span, button) { order: 1; }
 .ts-quotedark #MainContent .ord-prod-header > div:nth-child(2) :is(a.btnAddProduct, .addOpenAllBtn, .addCloseAllBtn, .showProductParts) { box-sizing: border-box; display: flex !important; align-items: center; justify-content: center; gap: 6px; float: none !important; width: auto !important; height: 31px !important; min-height: 31px !important; margin: 0 !important; padding: 0 9px !important; font-size: 11.5px !important; font-weight: 550; line-height: 1; white-space: nowrap; }
 .ts-quotedark .ord-prod-header a.btnAddProduct { --qi: var(--qi-group); }
 /* Group Selected Parts: only while a part is ticked (markTickedParts in ProductComponents.js), and shortened to fit */
-.ts-quotedark #MainContent .ord-prod-header > div:nth-child(2) > span > a.btnAddProduct { font-size: 0 !important; }
+.ts-quotedark #MainContent .ord-prod-header > div:nth-child(2) > span > a.btnAddProduct { padding: 0 7px !important; font-size: 0 !important; }
+.ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(2) { display: none; } /* Notes: see below */
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span > a.btnAddProduct::after { content: "Group"; font-size: 11.5px; }
 .ts-quotedark #MainContent #orderProductBody .ord-prod-model-item:not([data-parts-ticked]) .ord-prod-header > div:nth-child(2) > span > a.btnAddProduct { display: none !important; }
 /* pressed by our Notes button on the settings row (createProductNotesBtn in ProductComponents.js) */
