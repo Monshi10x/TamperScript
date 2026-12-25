@@ -511,7 +511,7 @@ function partInfoTick() {
 				label.className = "partPrice";
 
 				if(!isSerializationPart) {
-					partDescriptionField.style.cssText += "width:240px;";
+					partDescriptionField.style.cssText += "width:300px;"; //rows with an SVG button wrap from about 330px
 				}
 			} else {
 				setTextIfChanged(partPriceLabel, "$" + partPrice);

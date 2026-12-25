@@ -20,7 +20,7 @@
   6. Edit Part and Clone Part ask the server whether the part's definition changed before opening (~0.3-0.45s; 0.2s of any request is
      just the distance to the server).
      -> PartEditPrefetch asks as the mouse reaches the button, so the answer is usually there by the click.
-  7. Add Part downloads the whole parts list each time.
+  7. The first Add Part on each quote downloads the whole parts list again.
      -> CorebridgeRequestAnswers gives it the copy CatalogueCache (Async_Functions.js) already has.
   Saving a part takes ~0.4s: 0.1s to pack up the quote, and the rest is the server. It has to finish before the price is right.
 
