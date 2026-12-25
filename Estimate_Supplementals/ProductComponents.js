@@ -435,7 +435,8 @@ function partInfoTick() {
 				}
 			}
 			if(koPartDescription.includes("@")) {
-				setPartFlag(p1, "heading");
+				//a real part can have an @ in its name too, and still needs its buttons
+				setPartFlag(p1, koPartName?.includes("No Cost") && !koPartTotalPrice ? "text" : "heading");
 			} else if(koPartDescription.includes("?")) {
 				setPartFlag(p1, "review");
 			} else {
@@ -704,15 +705,8 @@ function partInfoTick() {
 	}
 
 	function createMoveProductBtn(partInstance, classN, productIndex, productInstance) {
-		let btn = createButton("Move", "height:27px;min-height:27px;width:68px;padding:0px;margin:0px 5px;font-size:11px;", async function() {
-			let l_currentProductIndex = ko.contextFor(productInstance).$data.LineItemOrder() - 1;
-			let l_newProductIndex = 0;
-			let modal = new ModalMoveProduct("Move Product To...", async function() {
-				l_newProductIndex = parseInt(modal.value) - 1;
-				console.log(productInstance);
-				await MoveProduct(l_currentProductIndex, l_newProductIndex);
-			});
-			modal.removeOnHide = true;
+		let btn = createButton("Move", "height:27px;min-height:27px;width:68px;padding:0px;margin:0px 5px;font-size:11px;", () => {
+			new ModalMoveProduct(ko.contextFor(productInstance).$data);
 		}, partInstance);
 		btn.className = classN;
 	}
@@ -788,7 +782,7 @@ function partInfoTick() {
 		productHeader.append(title);
 	}
 
-	/** "@" parts are headings (yellow) and "?" parts need checking (red): Styles_Sales.css colours them. */
+	/** Styles_Sales.css shows these differently: "text" (a No Cost "@" part, only there as a heading), "heading" (any other "@" part, yellow), "review" ("?", red). */
 	function setPartFlag(partElement, flag) {
 		if((partElement.dataset.partFlag ?? null) === flag) return;
 		if(flag) partElement.dataset.partFlag = flag;

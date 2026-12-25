@@ -978,6 +978,27 @@
     #roundRectWidget .cd-rrlabel { fill: #1d6fe0; stroke: #fff; paint-order: stroke; font-weight: 700; font-family: sans-serif; pointer-events: none; opacity: 0; transition: opacity .15s; }
     #roundRectWidget.cd-showlabel .cd-rrlabel { opacity: 1; }
 
+    /* Move / re-order products (ModalMoveProduct.js) */
+    .tsDarkModal.mp-modal { display: flex; flex-direction: column; overflow: hidden; }
+    .tsDarkModal.mp-modal > .modalContainerBody { height: auto !important; min-height: 0 !important; }
+    .mp-modal .mp-quick { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; flex-shrink: 0; padding: 14px 20px 0; }
+    .mp-modal .mp-position { display: flex; align-items: center; gap: 8px; margin-left: auto; color: #d0d0d3; font-size: 12px; font-weight: 600; }
+    .mp-modal .mp-position input { box-sizing: border-box; width: 62px; height: 32px; padding: 0 4px 0 10px; background: #09090a; border: 1px solid #4b4b51; border-radius: 8px; color: #fff; font-weight: 650;
+      box-shadow: inset 0 2px 5px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.09); }
+    .mp-modal .mp-list { flex: 1 1 auto; min-height: 60px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; margin: 14px 20px; padding: 10px; background: #19191c; border-radius: 11px;
+      box-shadow: inset 0 6px 12px -3px #000, inset 4px 0 8px -4px #000, inset -4px 0 8px -4px #000, 0 1px 0 rgba(255,255,255,.11); }
+    .mp-row { box-sizing: border-box; flex: none; display: flex; align-items: center; gap: 11px; width: 100%; height: 44px; padding: 0 13px 0 10px; background: #2c2c2f; border: 1px solid #5b5b61; border-radius: 9px;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,.16), 0 2px 4px rgba(0,0,0,.22); color: #fff; font: 600 13px/1.3 Manrope, Inter, "Segoe UI", Arial, sans-serif; cursor: grab; user-select: none; }
+    .mp-row:hover { background: #3b3b3e; }
+    .mp-row.mp-current { background: #1d3560; border-color: #5d92f6; }
+    .mp-row > .mp-grip { flex: none; width: 11px; height: 18px; background: radial-gradient(circle, #b9b9c1 1.4px, transparent 1.8px) 0 0 / 5.5px 6px; }
+    .mp-row > .mp-number { flex: none; display: grid; place-items: center; box-sizing: border-box; min-width: 30px; height: 28px; padding: 0 5px; background: #26334b; border: 1px solid #4d6a9c; border-radius: 6px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .mp-row > .mp-name { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mp-row > .mp-price { flex: none; color: #d0d0d3; font-variant-numeric: tabular-nums; }
+    .mp-row.mp-dragcard { opacity: 1 !important; border-color: #5d92f6; box-shadow: 0 14px 34px rgba(0,0,0,.65); cursor: grabbing; }
+    .mp-modal .mp-footer { flex-shrink: 0; padding: 0 20px 18px; }
+    .mp-modal .cd-button:disabled { opacity: .45; cursor: default; filter: none !important; }
+
 /* DragZoomSVG: holes of split compound paths are cut out of their shape with a mask (view only), so they show the background */
 svg.tsvg-holemasks .innerPath { fill: none !important; pointer-events: all; }
 /* SVG viewer X-ray (bottom bar): every shape as a thin outline, so overlapped / hidden shapes show; selected ones in green */
@@ -1473,9 +1494,9 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark :is(#MainContent, .standardModal) :is(input[type="text"], input[type="number"], textarea, select):hover { border-color: #a9a9b0; }
 .ts-quotedark :is(#MainContent, .standardModal) :is(input, textarea)::placeholder { color: #a9a9b0; opacity: 1; }
 .ts-quotedark :is(#MainContent, .standardModal) :is(input, select, textarea, button, a):focus-visible { outline: 2px solid #91c9ff; outline-offset: 1px; }
-.ts-quotedark :is(#MainContent, .standardModal) select { appearance: none; -webkit-appearance: none; padding-right: 26px; background: var(--q-control) var(--q-chevron) no-repeat right 9px center !important; border-color: var(--q-soft); box-shadow: var(--q-shadow); cursor: pointer; }
-.ts-quotedark :is(#MainContent, .standardModal) select:hover { background-color: var(--q-hover) !important; border-color: var(--q-border); }
-.ts-quotedark :is(#MainContent, .standardModal) select[multiple] { background: var(--q-well) !important; box-shadow: var(--q-sunk); padding-right: 4px; }
+.ts-quotedark :is(#MainContent, .standardModal) select { appearance: none; -webkit-appearance: none; padding-right: 26px; background: var(--q-control) var(--q-chevron) no-repeat right 9px center !important; border-color: var(--q-soft) !important; box-shadow: var(--q-shadow) !important; cursor: pointer; } /* !important: the fields' rule above counts for more, through its input[type] */
+.ts-quotedark :is(#MainContent, .standardModal) select:hover { background-color: var(--q-hover) !important; border-color: var(--q-border) !important; }
+.ts-quotedark :is(#MainContent, .standardModal) select[multiple] { background: var(--q-well) !important; box-shadow: var(--q-sunk) !important; padding-right: 4px; }
 .ts-quotedark :is(#MainContent, .standardModal) :is(option, optgroup) { background: #343437; color: #fff; }
 .ts-quotedark :is(#MainContent, .standardModal) input[type="checkbox"] { appearance: none; -webkit-appearance: none; display: inline-block; box-sizing: border-box; width: 17px; height: 17px; margin: 0 5px 0 0; padding: 0; vertical-align: -3px;
       background: var(--q-well); border: 1px solid #77777e; border-radius: 4px; box-shadow: inset 0 1px 3px rgba(0,0,0,.8); cursor: pointer; }
@@ -1624,7 +1645,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 
 /* part rows */
 /* two ids, not !important: partInfoTick's red border on an install without a price is inline, and has to win */
-.ts-quotedark #createProducts #orderProductBody .ord-prod-model-item .ord-prod-body .ord-prod-part { box-sizing: border-box; float: none; width: 100% !important; margin: 0 !important; background: none; border: 0; border-radius: 8px; overflow: hidden; }
+.ts-quotedark #createProducts #orderProductBody .ord-prod-model-item .ord-prod-body .ord-prod-part { box-sizing: border-box; float: none; width: 100% !important; margin: 0 !important; background: none; border: 0; border-radius: 8px; overflow: clip !important; overflow-clip-margin: 20px; }
+.ts-quotedark #MainContent .ord-prod-body :is(.ord-prod-part-header, .ord-prod-part-header > span:nth-child(6)) { overflow: visible !important; }
 .ts-quotedark .ord-prod-model-item .ord-prod-part.dragOver { border: 3px solid var(--q-primaryedge) !important; }
 .ts-quotedark .ord-prod-model-item .ord-prod-body .ord-prod-part .ord-prod-part-header { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; float: none; width: 100%; height: auto; min-height: 41px; padding: 4px 9px 4px 7px; background: none !important; border: 0; border-left: 3px solid transparent; }
 .ts-quotedark .ord-prod-part-header:hover { background: #28282b !important; }
@@ -1641,7 +1663,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-part-header > [id^="lblPartHeader_"] { order: 4; width: 53px; height: auto !important; color: #e8e8ec !important; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ts-quotedark .ord-prod-part[data-part-flag="review"] [id^="lblPartHeader_"] { color: #ffa0a4 !important; }
 .ts-quotedark .ord-prod-part[data-part-flag="heading"] [id^="lblPartHeader_"] { color: #f7d67d !important; }
-.ts-quotedark .ord-prod-part-header > span:nth-child(4) { order: 5; width: 17px; }
+.ts-quotedark #MainContent .ord-prod-part-header > span:nth-child(4) { display: none; order: 5; width: 17px; } /* the (i): not useful for now (user, 25 Dec 2026), and the name needs the room */
 .ts-quotedark .ord-prod-part-header .ord-icon.info { --qi: var(--qi-info); display: grid; place-items: center; float: none; width: 17px; height: 22px; margin: 0 !important; background: none; color: #bcbcc3; }
 .ts-quotedark .ord-prod-part-header .ord-icon.info:hover { color: #fff; }
 .ts-quotedark .ord-prod-part-header > span:nth-child(6) { order: 6; display: flex; align-items: center; gap: 6px; flex: 1 1 0; width: auto !important; max-width: none !important; min-width: 0; }
@@ -1663,6 +1685,15 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #MainContent .ord-prod-part-header :is(a.btnSwitchPart[id^="lbEditPart_"], a.btnSwitchPart.partCloneBtn, .copyPartBtn, .partNameBtn) { background: var(--q-field) !important; border-color: var(--q-border) !important; }
 .ts-quotedark #MainContent .ord-prod-part-header :is(a.btnSwitchPart[id^="lbEditPart_"], a.btnSwitchPart.partCloneBtn, .copyPartBtn, .partNameBtn):hover { background: var(--q-primary) !important; border-color: var(--q-primaryedge) !important; }
 
+
+/* a heading ("@" on a No Cost part) is only text: the dots to drag it by, and delete. It turns into a field while it's being typed in */
+.ts-quotedark #MainContent .ord-prod-part[data-part-flag="text"] > .ord-prod-part-header > :not(.draggable-handle-part, span:nth-child(6), div, .partPrice), .ts-quotedark #MainContent .ord-prod-part[data-part-flag="text"] > .ord-prod-part-header :is(.partCloneBtn, .copyPartBtn, [id^="lbEditPart_"]) { display: none !important; }
+.ts-quotedark .ord-prod-part[data-part-flag="text"] > .ord-prod-part-header > .partPrice { visibility: hidden; }
+.ts-quotedark #MainContent .ord-prod-part[data-part-flag="text"] .txtPartDescription { height: 34px; padding: 0 4px; font-size: 15px; font-weight: 700; color: #f7d67d !important; }
+.ts-quotedark #MainContent .ord-prod-part[data-part-flag="text"] .txtPartDescription:not(:focus) { background: none; border-color: transparent !important; box-shadow: none; }
+
+/* typing in a product: the field lifts off the page. No coloured outline */
+.ts-quotedark #MainContent .ord-prod-model-item :is(input[type="text"], input[type="number"], input:not([type]), textarea):focus { outline: none !important; border-color: #5b5b61 !important; box-shadow: 0 8px 20px 4px rgba(0,0,0,.9), 0 2px 6px rgba(0,0,0,.9) !important; }
 
 /* an open part */
 .ts-quotedark .ord-prod-model-item .ord-prod-body .orderProductModelItemViewWrapper, .ts-quotedark .ord-prod-model-item .ord-prod-body .ord-prod-part .ord-prod-part-container { background: var(--q-inset) !important; border-color: var(--q-edge) !important; }

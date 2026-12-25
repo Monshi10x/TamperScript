@@ -882,25 +882,34 @@ async function DeleteProduct(productNo) {
     await sleep(sleepMS);
 }
 /**
- * Moves a product to another place in the quote. Corebridge's own drag takes the product out and puts it back, which redraws it and so opens
- * everything in it. This tells Knockout about the finished order once, and it then moves the product's existing elements, so whatever is
- * open, closed, collapsed or half typed stays that way.
- * @param {number} currentIndex 0-based @param {number} newIndex 0-based @returns {boolean} true if it moved
+ * Puts the quote's products in a new order. Corebridge's own drag takes a product out and puts it back, which redraws it and so opens everything
+ * in it. This tells Knockout about the finished order once, and it then moves the products' existing elements, so whatever is open, closed,
+ * collapsed or half typed stays that way.
+ * @param {object[]} order every product's Knockout model @returns {boolean} true if anything moved
  */
-function reorderProduct(currentIndex, newIndex) {
+function setProductOrder(order) {
     let page = getCorebridgePageWindow();
     let products = page.CurrentOrder.OrderProducts;
     let list = products();
-    newIndex = clamp(newIndex, 0, list.length - 1);
-    if(currentIndex === newIndex || !list[currentIndex]) return false;
+    if(order.length !== list.length || !list.every(product => order.includes(product))) throw new Error("setProductOrder needs every product once");
+    if(order.every((product, index) => product === list[index])) return false;
 
+    //Corebridge has a hidden submit button in every part. The browser searches the whole form for each one that moves (see createButton in UI.js)
+    let submitButtons = document.querySelectorAll("#orderProductBody input[type='submit']");
+    submitButtons.forEach(button => {button.type = "button";});
     products.valueWillMutate();
-    let product = list.splice(currentIndex, 1)[0];
-    list.splice(newIndex, 0, product);
+    list.splice(0, list.length, ...order);
     products.valueHasMutated();
+    submitButtons.forEach(button => {button.type = "submit";});
     //the numbers, which are also the order it's saved in: the first half of Corebridge's OrderProductsMoveEvent (the rest is for a redrawn product)
     page.ChangeRowIdentifierByArrayPosition(list, (item, lineItemOrder) => {item.LineItemOrder(lineItemOrder);});
     return true;
+}
+/** @param {number} currentIndex 0-based @param {number} newIndex 0-based @returns {boolean} true if it moved */
+function reorderProduct(currentIndex, newIndex) {
+    let order = [...getCorebridgePageWindow().CurrentOrder.OrderProducts()];
+    order.splice(newIndex, 0, order.splice(currentIndex, 1)[0]);
+    return setProductOrder(order);
 }
 /**
  * Moves a part to another place in its product, the same way. Corebridge's own checks still run first (it has rules about grouped parts, and says so).
@@ -928,9 +937,6 @@ function reorderPart(product, currentIndex, newIndex) {
     });
     parts.PlaySubscription();
     return true;
-}
-async function MoveProduct(currentIndex, newIndex) {
-    if(reorderProduct(currentIndex, newIndex)) Toast.notify("Move Successful", 3000, {position: "top-right"});
 }
 async function AddPart(name, productNo) {
     console.log("Add Part " + name);

@@ -1,60 +1,132 @@
+/**
+ * Re-orders the quote's products: drag any of them, or send one straight to the top, the bottom or a position. Same look as the drawing windows
+ * (.tsDarkModal in Styles_Sales.css). Opened by a product's Move button, and by Re-Order Products in the left column.
+ */
 class ModalMoveProduct extends Modal {
-      constructor(headerText, callback) {
-            super(headerText, callback);
+      #product;
+      #list;
+      #positionField;
+      #applyButton;
+      #original;
+      #models = new Map(); //row -> Knockout model
 
-            //this.callback = callback;
-            var tempThis = this;
-            this.valField = createInput_Infield("Value", 0, null, () => { }, null, true, 1);
+      /** @param {object|null} product the Knockout model of the product to move, or null to only re-order the list */
+      constructor(product = null) {
+            super(product ? "Move product" : "Re-order products", null);
+            this.removeOnHide = true;
+            this.shouldHideOnEnterKeyPress = false;
+            this.#product = product;
 
-            console.log(this.valField[1]);
-            this.addBodyElement(this.valField[0]);
+            const container = this.container;
+            container.classList.add("tsDarkModal", "mp-modal");
+            container.style.width = "min(640px, calc(100% - 40px))";
+            container.style.height = "auto";
+            container.style.minHeight = "0px";
+            container.style.maxHeight = "calc(100% - 190px)";
+            //Corebridge listens for Enter on the whole page: it goes to the next step, or saves the quote
+            for(const type of ["keydown", "keypress"]) this.modalOpaqueBackground.addEventListener(type, (event) => {if(event.key === "Enter") event.stopPropagation();});
 
-            this.moveToFirstField = createButton("Move First", "width:200px;float:left;", () => {tempThis.moveToFirst(); console.log("in move to first");});
-            this.addBodyElement(this.moveToFirstField);
-            this.moveToLastField = createButton("Move Last", "width:200px;float:left;", () => {tempThis.moveToLast(); console.log("in move to last");});
-            this.addBodyElement(this.moveToLastField);
+            const body = this.getBodyElement();
+            const top = ModalMoveProduct.#make("div", "cd-top", body);
+            const titles = ModalMoveProduct.#make("div", "mp-titles", top);
+            ModalMoveProduct.#make("div", "cd-path", titles, "Quote products");
+            ModalMoveProduct.#make("h1", "", titles, product ? "Move product" : "Re-order products");
+            const close = this.#makeButton("cd-button cd-iconbtn cd-close", top, "\u00d7", () => this.hide());
+            close.title = "Close";
+            close.setAttribute("aria-label", "Close");
 
-            let itemContainer = createDiv("width:100%;height:70%;", "Products", null);
-            this.addBodyElement(itemContainer);
+            if(product) this.#createQuickMoves(body);
+            this.#createList(body);
 
-            /*var productNameElements = document.querySelectorAll("input[id^='productDescription']");
-            for(var i = 0; i < productNameElements.length; i++) {
-                  var elem = document.createElement('div');
-                  elem.style = "background-color:" + COLOUR.Blue + ";margin-top:10px;margin-left:10px;margin-right:10px;margin-bottom:0px;min-height:15px;width:90%;padding:5px;float:left;display:block;color:white;cursor: pointer;white-space: nowrap;overflow: hidden !important;text-overflow: ellipsis;";
-                  elem.id = i;
-                  elem.innerHTML = "<b>Product " + parseInt(i + 1) + " -</b> " + productNameElements[i].value;
-                  $(elem).hover(function() {
-                        $(this).css("background-color", "#0af");
-                  }, function() {
-                        $(this).css("background-color", COLOUR.Blue);
-                  });
-                  $(elem).on('click', function() {
+            const footer = ModalMoveProduct.#make("div", "mp-footer cd-actions", body);
+            this.#makeButton("cd-button", footer, "Cancel", () => this.hide());
+            this.#applyButton = this.#makeButton("cd-button cd-apply", footer, "Apply new order", () => this.#apply());
+            this.#applyButton.disabled = true;
 
-                  });
-                  itemContainer.appendChild(elem);
-            }*/
-
-            this.addFooterElement(createButton("Ok", "width:100px;float:right;", () => {tempThis.callback(); console.log("in callback");}));
-            this.addFooterElement(createButton("Cancel", "width:100px;float:right;", () => {tempThis.hide(); console.log("cancel called");}));
-
-            this.valField[1].focus();
+            this.#list.querySelector(".mp-current")?.scrollIntoView({block: "nearest"});
       }
 
-      moveToFirst() {
-            this.valField[1].value = 0;
-            this.callback();
+      static #make(tag, className, parent, text) {
+            const element = document.createElement(tag);
+            if(className) element.className = className;
+            if(text != null) element.textContent = text;
+            parent.appendChild(element);
+            return element;
       }
 
-      moveToLast() {
-            this.valField[1].value = 999;
-            this.callback();
+      #makeButton(className, parent, text, onClick) {
+            const button = ModalMoveProduct.#make("button", className, parent, text);
+            button.type = "button";
+            button.addEventListener("click", onClick);
+            return button;
       }
 
-      get value() {
-            return zeroIfNaNNullBlank(this.valField[1].value);
+      /** These move the product and finish, along with anything that's been dragged first. */
+      #createQuickMoves(body) {
+            const row = ModalMoveProduct.#make("div", "mp-quick", body);
+            this.#makeButton("cd-button", row, "Move first", () => this.#sendTo(1));
+            this.#makeButton("cd-button", row, "Move last", () => this.#sendTo(Infinity));
+            const position = ModalMoveProduct.#make("label", "mp-position", row, "Move to position");
+            this.#positionField = document.createElement("input");
+            this.#positionField.type = "number";
+            this.#positionField.min = "1";
+            this.#positionField.value = this.#product.LineItemOrder();
+            position.appendChild(this.#positionField);
+            const go = () => {
+                  const place = parseInt(this.#positionField.value);
+                  if(place >= 1) this.#sendTo(place);
+                  else this.#positionField.focus();
+            };
+            this.#positionField.addEventListener("focus", () => this.#positionField.select());
+            this.#positionField.addEventListener("keydown", (event) => {
+                  if(event.key !== "Enter") return;
+                  event.preventDefault();
+                  go();
+            });
+            this.#makeButton("cd-button", row, "Go", go);
       }
 
-      set value(val) {
-            this.valField[1].value = val;
+      #createList(body) {
+            this.#list = ModalMoveProduct.#make("div", "mp-list", body);
+            document.querySelectorAll("#orderProductBody > .ord-prod-model-item").forEach((element) => {
+                  const product = ko.contextFor(element).$data;
+                  const row = ModalMoveProduct.#make("div", "mp-row", this.#list);
+                  row.classList.toggle("mp-current", product === this.#product);
+                  ModalMoveProduct.#make("span", "mp-grip", row);
+                  ModalMoveProduct.#make("span", "mp-number", row);
+                  ModalMoveProduct.#make("span", "mp-name", row, element.querySelector("input[id^='productDescription']")?.value.trim() || "(no name)");
+                  ModalMoveProduct.#make("span", "mp-price", row, "$" + (Number(product.TotalPrice()) || 0).toFixed(2));
+                  this.#models.set(row, product);
+            });
+            this.#original = this.#order;
+            this.#showOrder();
+
+            //as on the design board (JobBoard.js)
+            new Sortable(this.#list, {
+                  animation: 120, swapThreshold: 1, direction: "vertical", draggable: ".mp-row", ghostClass: "sortable-ghost",
+                  forceFallback: true, fallbackOnBody: true, fallbackClass: "mp-dragcard", fallbackTolerance: 3,
+                  onEnd: () => this.#showOrder()
+            });
+      }
+
+      get #order() {return [...this.#list.children].map((row) => this.#models.get(row));}
+
+      #showOrder() {
+            [...this.#list.children].forEach((row, index) => {row.querySelector(".mp-number").textContent = index + 1;});
+            if(this.#applyButton) this.#applyButton.disabled = this.#order.every((product, index) => product === this.#original[index]);
+      }
+
+      /** @param {number} place 1-based */
+      #sendTo(place) {
+            const row = this.#list.querySelector(".mp-current");
+            row.remove();
+            this.#list.insertBefore(row, this.#list.children[place - 1] ?? null);
+            this.#apply();
+      }
+
+      #apply() {
+            const isMoved = setProductOrder(this.#order);
+            this.hide();
+            if(isMoved) Toast.notify("Products re-ordered", 3000, {position: "top-right"});
       }
 }
