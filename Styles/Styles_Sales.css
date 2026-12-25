@@ -1670,14 +1670,14 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .classProductTotals tr { display: flex; align-items: center; gap: 9px; min-height: 28px; color: var(--q-label) !important; font-size: 12px; font-weight: 400 !important; }
 .ts-quotedark .classProductTotals td { width: auto !important; padding: 0 !important; border: 0 !important; text-align: left !important; }
 .ts-quotedark .classProductTotals tr > td { flex: none; }
-/* rows 3 and 4 have no first cell (row 2's spans them), so theirs are label, value, link and the others' are blank, label, value, link */
-.ts-quotedark .classProductTotals tr > td:nth-child(1) { display: none; }
-.ts-quotedark .classProductTotals tr > td:nth-child(2), .ts-quotedark .classProductTotals tr:nth-child(3) > td:nth-child(1) { display: block; flex: 1; order: 1; color: inherit; font-weight: inherit; }
-.ts-quotedark .classProductTotals tr > td:nth-child(3), .ts-quotedark .classProductTotals tr:nth-child(3) > td:nth-child(2) { flex: none; order: 3; color: #f5f5f6; font-weight: 600; font-variant-numeric: tabular-nums; }
-.ts-quotedark .classProductTotals tr > td:nth-child(4), .ts-quotedark .classProductTotals tr:nth-child(3) > td:nth-child(3) { order: 2; font-size: 11.5px; font-weight: 500; }
+/* rows 1-4 end with label, value, link (some start with a blank or a spanning cell, and Quick Price differs from estimates, so count from the end). Rows 5-7 are ours: blank, label, value */
+.ts-quotedark .classProductTotals tr:nth-child(-n+4) > td:nth-last-child(4), .ts-quotedark .classProductTotals tr:nth-child(n+5) > td:first-child { display: none; }
+.ts-quotedark .classProductTotals tr:nth-child(-n+4) > td:nth-last-child(3), .ts-quotedark .classProductTotals tr:nth-child(n+5) > td:nth-child(2) { flex: 1; order: 1; color: inherit; font-weight: inherit; }
+.ts-quotedark .classProductTotals tr:nth-child(-n+4) > td:nth-last-child(2), .ts-quotedark .classProductTotals tr:nth-child(n+5) > td:nth-child(3) { order: 3; color: #f5f5f6; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ts-quotedark .classProductTotals tr:nth-child(-n+4) > td:last-child { order: 2; font-size: 11.5px; font-weight: 500; }
 .ts-quotedark .classProductTotals tr:first-child { flex-wrap: wrap; }
-.ts-quotedark .classProductTotals tr:first-child > td:first-child { --qi: var(--qi-calc); display: flex; align-items: center; gap: 8px; flex: 0 0 100%; height: 34px; margin-bottom: 5px; color: #fff; font-size: 13.5px; font-weight: 650 !important; letter-spacing: -.2px; }
-.ts-quotedark .classProductTotals tr:nth-child(2) > td:first-child { position: absolute; top: 14px; right: 13px; display: block; }
+.ts-quotedark .classProductTotals tr:first-child > td:nth-last-child(4) { --qi: var(--qi-calc); display: flex; align-items: center; gap: 8px; flex: 0 0 100%; height: 34px; margin-bottom: 5px; color: #fff; font-size: 13.5px; font-weight: 650 !important; letter-spacing: -.2px; }
+.ts-quotedark .classProductTotals tr:nth-child(2) > td:nth-last-child(4) { position: absolute; top: 14px; right: 13px; display: block; }
 .ts-quotedark .classProductTotals tr:nth-child(2) > td:first-child > div { display: flex; align-items: center; gap: 6px; padding: 0 !important; }
 .ts-quotedark .classProductTotals tr:nth-child(2) > td:first-child > div > div:first-child { width: auto !important; min-height: 0; }
 .ts-quotedark [id^="divPricingOptionsButtonWrapper_"] { display: flex; gap: 6px; }
@@ -1686,9 +1686,9 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #MainContent .cbdisc-btn { background: #3a1d20 !important; border-color: #8f474d !important; }
 .ts-quotedark #MainContent .cbdisc-btn:hover { background: #c62f38 !important; border-color: #f08a90 !important; }
 .ts-quotedark .classProductTotals tr:nth-child(4) { display: grid; grid-template-columns: minmax(0,1fr) auto; align-content: center; gap: 1px 10px; min-height: 58px; margin: 7px 0 6px; padding: 0 11px; background: var(--q-inset); border: 1px solid #39393d; border-radius: 8px; box-shadow: inset 0 1px 3px rgba(0,0,0,.4); }
-.ts-quotedark .classProductTotals tr:nth-child(4) > td:nth-child(1) { display: block; grid-area: 1 / 1; color: #fff; font-weight: 550; }
-.ts-quotedark .classProductTotals tr:nth-child(4) > td:nth-child(3) { grid-area: 2 / 1; color: #bfc0c6; font-size: 11px; font-weight: 400; }
-.ts-quotedark .classProductTotals tr:nth-child(4) > td:nth-child(2) { display: block; grid-area: 1 / 2 / 3 / 3; align-self: center; color: #fff; font-size: 22px; font-weight: 650; letter-spacing: -.45px; line-height: 1.2; }
+.ts-quotedark .classProductTotals tr:nth-child(4) > td:nth-last-child(3) { grid-area: 1 / 1; color: #fff; font-weight: 550; }
+.ts-quotedark .classProductTotals tr:nth-child(4) > td:last-child { grid-area: 2 / 1; color: #bfc0c6; font-size: 11px; font-weight: 400; }
+.ts-quotedark .classProductTotals tr:nth-child(4) > td:nth-last-child(2) { grid-area: 1 / 2 / 3 / 3; align-self: center; color: #fff; font-size: 22px; font-weight: 650; letter-spacing: -.45px; line-height: 1.2; }
 .ts-quotedark .classProductTotals tr:nth-child(6) > td:nth-child(3) { color: #98dba6; }
 .ts-quotedark .classProductTotals tr:nth-child(6)[style*="red"] > td:nth-child(3) { color: #ff8d92; }
 .ts-quotedark .classProductTotals tr:nth-child(7) { margin-top: 5px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,.08); }
@@ -1703,7 +1703,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #MainContent #orderProductFooter > a.btnAddProduct { box-sizing: border-box; height: 36px; padding: 0 12px; line-height: 34px; font-weight: 600; }
 .ts-quotedark #MainContent #orderProductFooter > div > select { box-sizing: border-box; height: 36px !important; margin: 0 3px 0 0 !important; padding: 0 24px 0 9px !important; border: 1px solid var(--q-border) !important; border-radius: 7px; box-shadow: var(--q-shadow) !important; color: #fff !important; }
 .ts-quotedark #MainContent #orderProductFooter > div > button { height: 36px !important; margin: 0 !important; }
-.ts-quotedark #orderProductFooter > hr { border: 0; border-top: 1px solid var(--q-edge); background: none !important; }
+.ts-quotedark #orderProductFooter > hr { height: 1px; border: 0 !important; background: rgba(255,255,255,.11) !important; }
 
 /* ----- Steps 1 and 3 ----- */
 .ts-quotedark :is(#userNameInfo, #userName) { color: #9b9ba4 !important; }
