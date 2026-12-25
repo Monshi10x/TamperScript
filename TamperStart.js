@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.812
+// @version      10.813
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -110,6 +110,9 @@
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/SVG_Common/DragZoomSVG.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/LHS_Menu/LHSMenu.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/LHS_Menu/Windows.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/LHS_Menu/BillboardModel.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/LHS_Menu/BillboardViews.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/LHS_Menu/WorkCards.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/LHS_Menu/Billboard.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/LHS_Menu/Admin.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/LHS_Menu/ProductCompare.js
@@ -147,8 +150,12 @@
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalSVG3DViewer.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/LightboxSplit.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/LEDWiringPlan.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/WorkshopPdf.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/LightboxDrawings.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalLightbox3D.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/BillboardScene.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/BillboardDrawings.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalBillboard3D.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Nesting/NestGeometry.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Nesting/NestEngineClient.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Nesting/NestSheetPicker.js
@@ -172,6 +179,7 @@
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/Part_Components/Size.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/Part_Components/SVGCutfile.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/Part_Components/Artwork.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/Part_Components/BillboardPart.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/Part_Components/Baseplate.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/Part_Components/Footing.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/Part_Components/Frame.js

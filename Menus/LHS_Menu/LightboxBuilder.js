@@ -5,8 +5,8 @@
  * (layOutCards). So change the look in layOutCards, and add new fields last in their box in the original build.
  */
 class LightboxMenu extends LHSMenuWindow {
-    /** spray colours as drawn; Custom Colour and unpainted boxes use the drawing's plain grey */
-    static #SPRAY_COLOURS = [["White", "#ffffff"],
+    /** also the Billboard menu's. Spray colours as drawn; Custom Colour and unpainted boxes use the drawing's plain grey */
+    static SPRAY_COLOURS = [["White", "#ffffff"],
     ["Black", "#000000"],
     ["Silver", "#c0c0c0"],
     ["Charcoal", "#444444"],
@@ -29,8 +29,8 @@ class LightboxMenu extends LHSMenuWindow {
     };
 
     /** the #rrggbb of a spray colour: one on the list, a Colorbond name, a hex code or a web colour name; null if it can't be told */
-    static #sprayHex(name) {
-        const known = LightboxMenu.#SPRAY_COLOURS.find(([listed]) => listed === name)?.[1];
+    static sprayHex(name) {
+        const known = LightboxMenu.SPRAY_COLOURS.find(([listed]) => listed === name)?.[1];
         if(known) return known.startsWith("#") ? known : null;
         const text = String(name ?? "").toLowerCase().replace("colorbond", "").replace("®", "").trim();
         const colorbond = Object.keys(LightboxMenu.#COLORBOND).find(listed => text.includes(listed));
@@ -240,7 +240,7 @@ class LightboxMenu extends LHSMenuWindow {
             createDropdownOption("Matte", "Matte")], lightboxUpdate, c3);
 
         var fieldSprayColour = createDropdown_Infield_Icons_Search("Spray colour", 0, "width:30%", 100, true,
-            LightboxMenu.#SPRAY_COLOURS,
+            LightboxMenu.SPRAY_COLOURS,
             lightboxUpdate, c3);
 
         var fieldLightboxShape = createDropdown_Infield("Lightbox shape", 0, "width:47%",
@@ -335,15 +335,7 @@ class LightboxMenu extends LHSMenuWindow {
 
         let artwork = new Artwork(lightboxContentContainer, null, lightboxUpdate);
         this._lightboxArtwork = artwork;
-        production.removeModifiers();
-        const installRates = [
-            {value: InstallLookup["1P $135"], text: "1 person, $135/h", people: 1, price: "$135/h"},
-            {value: InstallLookup["2P $270"], text: "2 people, $270/h", people: 2, price: "$270/h"}
-        ];
-        const hasInstallRates = install.limitInstallRates(installRates);
-
-        //its constructor's Quick Lookup leaves 30 minutes in it
-        install.installMinutes = 0;
+        const workCards = new WorkCards({production, install, artwork});
 
         MenuStateSerializer.keepPaths(this.container);
         const faceReminder = document.createElement("div");
@@ -405,58 +397,19 @@ class LightboxMenu extends LHSMenuWindow {
             MenuCard.setCollapsed(lightCard, true);
             fieldLEDCode[0].classList.add("mc-span2");
 
-            const weldCard = MenuCard.fromSubMenu(production, "Welding production", "welding");
-            const weldTimes = MenuCard.timeRow(production.timeFields, "Welding");
-            weldCard.querySelector(".mc-body").append(weldTimes);
-
-            const installCard = MenuCard.fromSubMenu(install, "Installation", "install");
-            const {rate, timeBox, quickLookup, quickLookupBox, outsourceCost, outsourceMarkup} = install.layoutFields;
-            const times = MenuCard.timeRow(install.timeFields, "Installation");
-            const crew = hasInstallRates ? crewButtons(rate) : null;
-            if(crew) times.prepend(crew.buttons);
-            times.classList.toggle("lb-crewtimes", !!crew);
-            //these boxes' own headings (heading, arrow, content) aren't needed: the card's is enough
-            [timeBox, quickLookupBox].forEach(([box, content]) => {
-                box.replaceChildren(content);
-                [box, content].forEach(element => element.removeAttribute("style"));
-            });
-            //the tick and what it fills in, in a box of their own
-            const lookup = document.createElement("div");
-            lookup.className = "lb-lookup";
-            timeBox[1].replaceChildren(...[rate[0], crew?.note, times, lookup].filter(Boolean));
-            quickLookupBox[1].className = "lb-row lb-two";
-            //holds the tick box's place: the size list is rebuilt whenever the type changes, and is saved by its place
-            const placeHolder = document.createElement("div");
-            placeHolder.style.display = "none";
-            quickLookup[0].before(placeHolder);
-            lookup.append(quickLookup[0], quickLookupBox[0]);
-            const outsourceRow = row("lb-two", outsourceCost[0], outsourceMarkup[0]);
-            installCard.querySelector(".mc-body").append(timeBox[0], outsourceRow);
-
-            const artCard = MenuCard.fromSubMenu(artwork, "Artwork", "artwork");
-            const artTimes = MenuCard.timeRow(artwork.timeFields, "Artwork");
-            artCard.querySelector(".mc-body").append(artTimes);
-
-            [...production.advanced.fields, ...install.advanced.fields].filter(field => field.querySelector("p").textContent === "Total or Each").forEach(field => relabel(field, "Total or each"));
-            relabel(install.advanced.fields[2], "Is outsourced");
-            relabel(artwork.advanced.fields[0], "Create in new product");
-
-            const cards = [boxCard, faceCard, lightCard, weldCard, installCard, artCard];
+            const {cards: work, steps: workSteps, syncs: workSyncs} = workCards.layOut("box");
+            const cards = [boxCard, faceCard, lightCard, ...work];
             cards.forEach(div => div.classList.add("lb-card"));
             lightboxContentContainer.replaceChildren(spare, ...cards);
 
-            const timeOf = (subMenu) => MenuCard.timeSummary(...subMenu.timeFields.map(([, input]) => input.value));
             const switchOf = (div) => div.querySelector(".mc-switch");
-            const timeProblem = (subMenu) => subMenu.required && !subMenu.isOutsourced && timeOf(subMenu).isMissing ? "Enter a time, switch it to Excluded, or skip this step." : null;
             guideSteps.push(
                 {title: "How big is the box?", hint: "Measured to the outside of the finished box.", icon: "box", fields: [sizeRow, frameRow], problem: () => hasBoxSize() ? null : "Enter the width and height, or skip this step."},
                 {title: "Split into pieces", hint: "Long boxes are made in pieces and joined on site.", icon: "move", fields: [splitBox], switchButton: splitSwitch.button, isShown: isLongBox, problem: () => splitProblem},
                 {title: "What face does it have?", icon: "face", fields: [faceRow, faceReminder]},
                 {title: "How is it finished?", icon: "paint", fields: [finishRow]},
                 {title: "Illumination", icon: "light", fields: [lightRow], offFields: [backRow], switchButton: switchOf(lightCard)},
-                {title: "Welding time", hint: "For one box.", icon: "welding", fields: [weldTimes], switchButton: switchOf(weldCard), problem: () => timeProblem(production)},
-                {title: "Installation", hint: "Who's going, and for how long.", icon: "install", fields: [timeBox[0], outsourceRow], switchButton: switchOf(installCard), problem: () => timeProblem(install)},
-                {title: "Artwork time", icon: "artwork", fields: [artTimes], switchButton: switchOf(artCard), problem: () => timeProblem(artwork)},
+                ...workSteps,
                 {title: "How many boxes?", hint: "Then check it over. You can change anything in the menu.", icon: "quantity", fields: [totalQuantity.l_qty[0]], review: () => [
                     {name: "Box", text: hasBoxSize() ? fieldBoxWidth[1].value + " × " + fieldBoxHeight[1].value + " mm, " + fieldBoxDepth[1].selectedOptions[0].text : "Size not entered", isMissing: !hasBoxSize()},
                     ...cards.slice(1).map(div => ({name: div.querySelector("h3").textContent, text: div.querySelector(".mc-summary").textContent, isMissing: !!div.querySelector(".mc-missing")}))
@@ -473,15 +426,9 @@ class LightboxMenu extends LHSMenuWindow {
                     isChanged: () => parseFloat(fieldLoading[1].value) !== 80 || zeroIfNaNNullBlank(fieldAmpAllowance[1].value) !== 0 || fieldVoltage[1].value !== LightboxMenu.#DEFAULT_LED.voltage
                         || fieldDimmable[1].checked || fieldLEDCode[1].value.trim() !== suggestedLEDCode
                 }),
-                MenuCard.addAdvanced(weldCard, production.advanced),
-                MenuCard.addAdvanced(installCard, install.advanced),
-                MenuCard.addAdvanced(artCard, artwork.advanced),
                 MenuCard.addSummary(faceCard, () => [faceSummary(), {text: finishText()}]),
                 MenuCard.addSummary(lightCard, () => [{text: fieldIsDoubleSided[1].checked ? "Double-sided" : "Single-sided"}, {text: fieldLEDColour[1].value}, {text: fieldVoltage[1].value + "V" + (fieldDimmable[1].checked ? " dimmable" : "")}]),
-                MenuCard.addSummary(weldCard, () => [timeOf(production)]),
-                MenuCard.addSummary(installCard, () => install.isOutsourced ? [{text: "Outsourced"}] : [timeOf(install), {text: crewText()}]),
-                MenuCard.addSummary(artCard, () => [timeOf(artwork)]),
-                ...(crew ? [crew.sync] : [])
+                ...workSyncs
             ];
         }
 
@@ -497,41 +444,6 @@ class LightboxMenu extends LHSMenuWindow {
 
         function finishText() {
             return fieldSprayType[1].value === "No Painting" ? "No painting" : [fieldSprayColour[1].value, fieldSprayFinish[1].value, fieldSprayType[1].value].join(" ");
-        }
-
-        function crewText() {
-            const people = installRates.find(({value}) => value === install.installRate)?.people;
-            return people ? plural(people, "person").replace("persons", "people") : install.installRate;
-        }
-
-        /** A button per install rate in place of the dropdown, which stays the field that's read and saved. A lightbox saved at another rate keeps it, and a note says which */
-        function crewButtons([container, dropdown]) {
-            container.classList.add("mc-source");
-            const buttons = document.createElement("div"), note = document.createElement("small");
-            buttons.className = "lb-crew";
-            buttons.setAttribute("role", "group");
-            buttons.setAttribute("aria-label", "Installers and hourly rate");
-            note.className = "lb-note";
-            installRates.forEach(({value, text, people, price}) => {
-                const button = document.createElement("button");
-                button.type = "button";
-                button.className = "lb-crewbtn";
-                button.dataset.rate = value;
-                button.title = text;
-                button.setAttribute("aria-label", text);
-                button.innerHTML = "<span>" + MenuCard.iconHtml("person").repeat(people) + "</span><strong>" + price + "</strong>";
-                button.addEventListener("click", () => dropdownSetSelectedValue(dropdown, value));
-                buttons.append(button);
-            });
-            const sync = () => {
-                [...buttons.children].forEach(button => button.setAttribute("aria-pressed", String(button.dataset.rate === dropdown.value)));
-                const isOther = !installRates.some(({value}) => value === dropdown.value);
-                note.hidden = !isOther;
-                note.textContent = isOther ? "Saved at another rate: " + dropdown.value : "";
-            };
-            $(dropdown).on("change", sync);
-            sync();
-            return {buttons, note, sync};
         }
 
         const previewCard = document.createElement("div");
@@ -742,7 +654,7 @@ class LightboxMenu extends LHSMenuWindow {
             const isIlluminated = fieldIsIlluminated[1].checked;
             const light = isIlluminated ? LEDBoxPreview.LIGHT[fieldLEDColour[1].value] || LEDBoxPreview.LIGHT["6500K"] : {stops: ["#c9cbd0"], ink: "#223649"};
             const isPainted = fieldSprayType[1].value !== "No Painting";
-            const bodyColour = isPainted ? LightboxMenu.#sprayHex(fieldSprayColour[1].value) : null;
+            const bodyColour = isPainted ? LightboxMenu.sprayHex(fieldSprayColour[1].value) : null;
             const wiring = {
                 transformerName, cheapest: transformer?.cheapest, transformerAmp: transformer?.amp, transformerQty: Math.max(0, zeroIfNaN(transformer?.i_totalComputedQuantity)),
                 ampPerLed: zeroIfNaN(totalAmp / totalLEDs), ampAllowance: zeroIfNaN(parseFloat(fieldAmpAllowance[1].value))

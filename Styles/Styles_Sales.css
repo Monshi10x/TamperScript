@@ -1426,6 +1426,35 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* a product's ▲ button, and Toggle Parts Visible: only its totals and prices are left showing */
 [data-parts-hidden] .ord-prod-part, [data-parts-hidden] .ord-prod-footer > :not(.classProductTotals) { display: none !important; }
 
+/* ===== Billboard menu (Billboard.js): the Lightbox menu's styles, and these ===== */
+.ts-billboardmenu .bb-layouts { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px,1fr)); gap: 7px; min-width: 0; }
+.ts-billboardmenu .bb-layout { display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; min-height: 0; margin: 0; padding: 8px 6px 7px; background: var(--ld-field); border: 1px solid #5b5b61; border-radius: 8px; box-shadow: var(--ld-shadow); color: #fff; font: inherit; cursor: pointer; }
+.ts-billboardmenu .bb-layout:hover { background: #424246; }
+.ts-billboardmenu .bb-layout[aria-pressed="true"] { background: #253c60; border-color: #78a2ee; }
+.ts-billboardmenu .bb-layout > svg { width: 100%; height: 46px; margin-bottom: 3px; }
+.ts-billboardmenu .bb-layout > strong { font-size: 11.5px; font-weight: 650; }
+.ts-billboardmenu .bb-layout > small { font-size: 10.5px; line-height: 1.25; color: #c3c3ca; text-align: center; white-space: normal; }
+.ts-billboardmenu .bb-post { fill: #dfe3e9; }
+.ts-billboardmenu .bb-frame { fill: #8b94a3; }
+.ts-billboardmenu .bb-signEdge { fill: #5d92f6; stroke: #5d92f6; stroke-width: 26px; }
+.ts-billboardmenu .bb-group { display: grid; gap: 10px; min-width: 0; }
+.ts-billboardmenu .mc-body > .bb-group:empty { display: none; }
+.ts-billboardmenu .bb-subhead { font-size: 12px; font-weight: 650; color: #fff; }
+.ts-billboardmenu .bb-pictures { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px,1fr)); gap: 8px; }
+.ts-billboardmenu .bb-picture { position: relative; min-width: 0; }
+.ts-billboardmenu .bb-picturebtn { display: grid; align-items: end; justify-items: center; width: 100%; min-width: 0; min-height: 0; height: 74px; margin: 0; padding: 0 0 6px; background: #151516 center / contain no-repeat; border: 1px dashed #73737a; border-radius: 8px; box-shadow: none; cursor: pointer; }
+.ts-billboardmenu .bb-picturebtn:hover { border-color: #d7d7db; }
+.ts-billboardmenu .bb-picturebtn > span { max-width: 96%; padding: 2px 7px; border-radius: 5px; background: rgba(20,20,22,.82); color: #fff; font: 600 11px/1.4 Manrope, Inter, "Segoe UI", Arial, sans-serif; }
+.ts-billboardmenu .bb-pictureremove { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; min-width: 0; min-height: 0; margin: 0; padding: 0; background: #29292b; border: 1px solid #73737a; border-radius: 6px; box-shadow: none; color: #fff; font-size: 14px; line-height: 1; cursor: pointer; }
+.ts-billboardmenu .bb-3d, .ts-billboardmenu .bb-2d { position: absolute; inset: 0; }
+.ts-billboardmenu .bb-2d { background: #fff; }
+.ts-billboardmenu .lb-preview .ld-resultcanvas { height: 380px; }
+.ts-billboardmenu .bb-viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.ts-billboardmenu .bb-viewbar > label { display: flex; flex: 1 1 130px; align-items: center; gap: 8px; float: none; width: auto; margin: 0 0 0 6px; padding: 0; color: var(--ld-muted); font: inherit; font-size: 11.5px; text-align: left; }
+.ts-billboardmenu .bb-viewbar input { flex: 1 1 0; min-width: 0; width: 100%; height: 16px; margin: 0; padding: 0; accent-color: #5d92f6; }
+.ts-billboardmenu .bb-warnings { display: grid; gap: 7px; }
+.ts-billboardmenu .bb-warnings:empty { display: none; }
+
 /* ===== Dark quote page (estimate / order edit page) =====
    Laid out like the user's mock-up, in the same style as the Lightbox menu and the SVG windows. All scoped to .ts-quotedark, which Main.js puts on <html>.
    Corebridge's own controls are restyled in place: nothing is moved or replaced, because its code (and ours) finds them by id, class and position.

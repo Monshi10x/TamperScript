@@ -86,7 +86,7 @@ Increment `@version` by **0.001** for any functional change, in **both** `LocalI
 ### Component families
 1. **SubMenu "form" style** (`SubMenu extends SubscriptionManager`): Install, Artwork, Production, Laser, Router, Supplier, VehicleTemplate. Constructor `(parentContainer, canvasCtx, updateFunction, headerText, options)`. Gets its data through the `updateFunction` callback.
 2. **Material "card" style** (`Material extends SubscriptionManager`): Sheet, Vinyl, Coil, Laminate, AppTaping, HandTrimming, PrintMounting, Finishing, Painting, LED, Transformer, plus `FrameSubscribable`, `InstallSubscribable`, `ArtworkSubscribable` and `ProductionSubscribable`, which wrap the SubMenu versions. Used by PanelSigns and Menu3D. Constructor `(parentContainer, lhsMenuWindow, options)`. `Size`, `SVGCutfile` and `ProductDetails` copy the card UI by hand.
-3. **Billboard-only** (no base class): Frame, Sign, Leg, Footing, Baseplate, TotalQuantity, Powdercoat, QWHD.
+3. **Billboard** (`BillboardPart`, see the Billboard menu section): Frame, Sign, Leg, Footing, Baseplate. With no base class: TotalQuantity, Powdercoat, QWHD.
 
 - **Shared contract:** `async Create(productNo, partIndex) → partIndex` and `Description() → string`.
 - **Data flow:** set `DATA_FOR_SUBSCRIBERS = {parent, data:[{QWHD,...}]}` → `PushToSubscribers()` → subscriber's `ReceiveSubscriptionData` → `UpdateFromFields()`, which usually pushes on down the chain. `UPDATES_PAUSED` suppresses the cascade.
@@ -243,6 +243,24 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
   - LEDs: each piece has its own evenly spaced run, half a pitch in from the join (`ledRun`), so the total can differ slightly from the same box in one piece. LED groups never cross a join; a transformer can feed several pieces, and every feed that crosses has a Wago beside the join (`LEDWiringPlan.#linkAcrossJoins`: 2-way along the bottom, inline going up).
   - Assumptions: which end is male (left / lower piece), the joiner screws go in from inside, and the acrylic blocks' depth in the hollows.
   - Viewer: the **In pieces** button / Separate pieces slider moves finished geometry piece by piece (`#separatePieces`), so anything drawn across a join must be cut there (`#runs`), be marked `isStretchy`, or have `userData.piece`. **Exploded** separates the pieces too; the face, capping, screws and sailtrack stay whole there (`userData.isWhole`) and are hidden in the In pieces view.
+
+## Billboard menu (Menus/LHS_Menu/Billboard.js, remodelled in v10.813)
+- Same dark cards, helper, beacon, Advanced buttons and Drag onto product as the Lightbox menu. Form on the left, one preview panel on the right that switches between live 3D and the 2D drawing, with a blue button for the full-screen viewer.
+- **`BillboardModel.js` is the one place the sizes are worked out.** The cards, 2D drawing, 3D scene, PDF and created parts all read it, so change geometry only there. An error on the model blocks Create; a warning doesn't.
+- `BillboardViews.js` makes the 2D views (also the drawing stored in the part notes, with its measures in `data-tsvg-measurement` groups). `Modal/BillboardScene.js` is the three.js scene, used by both the preview and `ModalBillboard3D.js`. `Modal/BillboardDrawings.js` lays out the PDF.
+- **Shared with the Lightbox menu:** `WorkCards.js` (Welding, Installation and Artwork cards) and `Modal/WorkshopPdf.js` (page frame, tables, text). Check both menus after changing either.
+- **Saved menus restore by DOM path**, as in the Lightbox menu: build in the original order, `keepPaths`, then move into cards; new fields go last. Anything no card takes, such as the tick boxes behind the Included switches, must go in the hidden `spare` box: a field that's off the page neither works nor gets saved. `installState` is applied after the fields, because Install's Quick Lookup overwrites the minutes, and worked-out sizes aren't written while restoring.
+- **User rules:**
+  - Caps match the post (galvanised when chosen), with a warning when Corebridge has no such cap.
+  - Powdercoat: the frame by booth space (width x height, one face), loose posts by their four outside faces x length, with `Outsource - (sqm) - Powdercoating (ACE) Coat Only`. Posts welded to the frame count in the frame's size.
+  - Welded length counts the frame once. "Post length with baseplates" was raised and left as it was.
+  - With a footing and a baseplate, the plate is buried in the footing.
+  - A frame that isn't welded on is tek screwed about every 400 mm (drawn and listed, not priced).
+  - A face over 2440x1220 is butt joined over a frame member, with a warning when there's no bar behind the join. ACM is still charged by the sign's area.
+  - Install rates and the 0 minute start are the Lightbox ones.
+- Assumptions: baseplate hole places, 2pac at 0.5 L/m² (a suggestion only), and slow-set concrete bags priced as rapid-set.
+- The customer's artwork is for the 3D view only. It's shrunk to a JPEG of 140 KB at most, because it's saved with the menu state in the part notes.
+- The grass slider fades the ground to show the footings. The scene draws only on demand and frees its WebGL view when the menu or viewer closes.
 
 ## Lightbox 3D viewer (Modal/ModalLightbox3D.js)
 - Opened by the **3D viewer** button under the Box preview of both dark menus (`LEDBoxPreview`), from the same object given to `setBox`. `LightboxBuilder.getConstruction` adds the supports, frame, LED grid and extrusion that `createLightboxProduct` prices, so change the two together. The LED menu uses the acrylic extrusion at 150 mm per side, otherwise a plain 2 mm box.

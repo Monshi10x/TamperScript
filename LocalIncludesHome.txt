@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.812
+// @version      10.813
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -113,6 +113,9 @@
 // @require      file://C:\Users\monsh\Documents\TamperScript\SVG_Common\DragZoomSVG.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Menus\LHS_Menu\LHSMenu.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Menus\LHS_Menu\Windows.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\Menus\LHS_Menu\BillboardModel.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\Menus\LHS_Menu\BillboardViews.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\Menus\LHS_Menu\WorkCards.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Menus\LHS_Menu\Billboard.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Menus\LHS_Menu\Admin.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Menus\LHS_Menu\ProductCompare.js
@@ -150,8 +153,12 @@
 // @require      file://C:\Users\monsh\Documents\TamperScript\Modal\ModalSVG3DViewer.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Modal\LightboxSplit.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Modal\LEDWiringPlan.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\Modal\WorkshopPdf.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Modal\LightboxDrawings.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Modal\ModalLightbox3D.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\Modal\BillboardScene.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\Modal\BillboardDrawings.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\Modal\ModalBillboard3D.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Nesting\NestGeometry.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Nesting\NestEngineClient.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Nesting\NestSheetPicker.js
@@ -175,6 +182,7 @@
 // @require      file://C:\Users\monsh\Documents\TamperScript\Menus\Part_Components\Size.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Menus\Part_Components\SVGCutfile.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Menus\Part_Components\Artwork.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\Menus\Part_Components\BillboardPart.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Menus\Part_Components\Baseplate.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Menus\Part_Components\Footing.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Menus\Part_Components\Frame.js
