@@ -6,7 +6,8 @@
   Asked for without a quote id, the same page takes 0.5s. So this asks for it that way, and puts the id in as the page arrives, before any
   of Corebridge's code has run.
 
-  The address stays as it is (OrderId empty, quickOrderId set), so refreshing the page is just as quick. If the extension is off, Main.js
+  The address stays as it is (OrderId empty, quickOrderId set), so refreshing the page is just as quick. An edit page that was opened the
+  normal way gets that address too once it's open, or every refresh of it would go on taking the server 2-9s. If the extension is off, Main.js
   notices the unfilled page and goes to the normal address.
 
   It also asks for the quote's products and prices (Corebridge's first request) while the page is still arriving, and hands Corebridge the
@@ -33,6 +34,7 @@
 	//setTimeout: Corebridge sets the Edit address in its own "page is ready" code, which runs after this listener
 	if(/\/Orders\/Order\.aspx$/i.test(location.pathname)) document.addEventListener("DOMContentLoaded", () => setTimeout(pointEditButtonAtQuickPage, 0));
 	else if(new URLSearchParams(location.search).has(ORDER_ID_PARAMETER)) fillInQuickPage();
+	else document.addEventListener("DOMContentLoaded", () => setTimeout(makeRefreshQuick, 0));
 
 	/** On the quote's summary page. Edit still does its own checks first (e.g. for someone else's changes), then goes to this address. */
 	function pointEditButtonAtQuickPage() {
@@ -46,6 +48,20 @@
 		let normalStart = "/EditEstimate.aspx?Edit=1&OrderId=" + orderId + "&";
 		if(!normalPath.includes(normalStart)) return;
 		properties.EditProductWithWizardNavigateUrl = normalPath.replace(normalStart, "/EditEstimate.aspx?Edit=1&" + quickIds(orderId, locationId) + "&");
+	}
+
+	/** On an edit page that was opened the normal way (e.g. before the extension was on). It stays as it is: only the address changes, so the next refresh is quick. */
+	function makeRefreshQuick() {
+		let properties = window.OrderProperties;
+		let orderId = String(properties?.OrderId ?? "");
+		let locationId = document.getElementById("hfLocationId")?.value ?? "";
+		if(properties?.Mode !== "EstimateEdit" || properties.OrderType !== "Estimate" || !/^[1-9]\d*$/.test(orderId) || !/^[1-9]\d*$/.test(locationId)) return;
+
+		//only the address this was tested with, not one that asks for something more (e.g. converting)
+		let normalStart = "?Edit=1&OrderId=" + orderId + "&";
+		if(!location.search.startsWith(normalStart)) return;
+		if([...new URLSearchParams(location.search).keys()].slice(2).some(name => !/^(acctid|acctname)$/i.test(name))) return;
+		history.replaceState(history.state, "", location.pathname + location.search.replace(normalStart, "?Edit=1&" + quickIds(orderId, locationId) + "&") + location.hash);
 	}
 
 	function quickIds(orderId, locationId) {
