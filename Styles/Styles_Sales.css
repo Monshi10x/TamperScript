@@ -1800,7 +1800,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* product discount: a card each for percentage and amount. The card is Corebridge's own radio button, stretched behind the label and the field, so
    pressing anywhere on it picks that kind, and the picked one is blue. installProductDiscountFields picks it when a field is clicked into */
 .ts-quotedark #advancedPricingTabs > .sectionTitle + div { margin: 12px 0 !important; }
-.ts-quotedark #btnMultiQuantity[style*="none"] ~ #btnDiscount { display: none; } /* the only tab */
+.ts-quotedark #btnMultiQuantity[style*="none"] ~ #btnDiscount { display: none !important; } /* the only tab */
 .ts-quotedark #pnlAdvancedPricingOptionsProduct > div { padding: 0 !important; }
 .ts-quotedark #pnlAdvancedPricingOptionsProduct > div > div { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-rows: 20px 46px 18px auto; column-gap: 38px; row-gap: 5px; padding: 13px 13px 0 !important; }
 .ts-quotedark #pnlAdvancedPricingOptionsProduct > div > div > br { display: none; }
@@ -1816,8 +1816,11 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #pnlAdvancedPricingOptionsProduct label[for="rbDiscountAmountTypeProduct"]::before { content: "Amount"; }
 .ts-quotedark :is(#txtDiscountPercentageProductSpan, #txtDiscountAmountProductSpan) { grid-row: 2; display: flex; align-items: center; gap: 8px; color: var(--q-label); font-size: 18px; font-weight: 600; }
 .ts-quotedark :is(#txtDiscountPercentageProductSpan, #txtDiscountAmountProductSpan) > .locker { display: none !important; }
-.ts-quotedark .standardModal :is(#txtDiscountPercentageProduct, #txtDiscountAmountProduct) { box-sizing: border-box; flex: 1 1 0; width: 0 !important; min-width: 0; height: 44px; margin: 0; padding: 0 11px; border: 1px solid #4b4b51 !important; border-radius: 7px; color: #fff !important; font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; opacity: 1; cursor: text; }
-.ts-quotedark #pnlAdvancedPricingOptionsProduct > div > div > span:is(:nth-of-type(5), :nth-of-type(10)) { position: relative; grid-row: 3; color: var(--q-muted) !important; font-size: 11px !important; pointer-events: none; }
+.ts-quotedark .standardModal :is(#txtDiscountPercentageProduct, #txtDiscountAmountProduct) { box-sizing: border-box; flex: 1 1 0; width: 0 !important; min-width: 0; height: 44px; margin: 0; padding: 0 11px; border: 1px solid #4b4b51 !important; border-radius: 7px; color: #fff !important; font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; opacity: 1; cursor: text; pointer-events: auto !important; } /* its locked-readonly class blocks the mouse, so the click that picks the card would never arrive */
+.ts-quotedark #pnlAdvancedPricingOptionsProduct > div > div > span:is(:nth-of-type(5), :nth-of-type(10)) { position: relative; grid-row: 3; color: var(--q-muted) !important; font-size: 0 !important; white-space: nowrap; pointer-events: none; }
+.ts-quotedark #pnlAdvancedPricingOptionsProduct > div > div > span:is(:nth-of-type(5), :nth-of-type(10)) > span, .ts-quotedark #pnlAdvancedPricingOptionsProduct > div > div > span:is(:nth-of-type(5), :nth-of-type(10))::before, .ts-quotedark #pnlAdvancedPricingOptionsProduct > div > div > span:nth-of-type(5)::after { font-size: 11px; }
+.ts-quotedark #pnlAdvancedPricingOptionsProduct > div > div > span:is(:nth-of-type(5), :nth-of-type(10))::before { content: "Up to "; }
+.ts-quotedark #pnlAdvancedPricingOptionsProduct > div > div > span:nth-of-type(5)::after { content: "%"; }
 .ts-quotedark :is(#rvDiscountPercentageProduct, #rvDiscountPercentage_nonegativeProduct, #rvDiscountAmountProduct, #rvDiscountAmount_nonegativeProduct) { grid-row: 4; margin-top: 12px; color: #ff9da1 !important; font-size: 12px; }
 .ts-quotedark #pnlAdvancedPricingOptionsProduct .cbPrintEmailOptions { grid-column: 1 / 3; margin: 24px -13px 0; }
 .ts-quotedark ul.ui-autocomplete { background: #202022; border: 1px solid var(--q-soft); border-radius: 8px; box-shadow: 0 12px 30px rgba(0,0,0,.6); color: #fff; }
