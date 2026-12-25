@@ -85,7 +85,7 @@ class ProductSummaryQuickAdd {
 	#markSelectionImportant() {
 		let editor = this.#editor;
 		let selection = document.getSelection();
-		if(!editor || selection.isCollapsed || !editor.contains(selection.anchorNode) || !editor.contains(selection.focusNode) || selection.toString().trim() === "") return false;
+		if(!editor || selection.isCollapsed || !editor.contains(selection.anchorNode) || !editor.contains(selection.focusNode)) return false;
 		//the browser's own editing commands, as the other toolbar buttons use, so Ctrl+Z undoes it
 		document.execCommand("styleWithCSS", false, false); //<b>, like the B button
 		if(!document.queryCommandState("bold")) document.execCommand("bold");
