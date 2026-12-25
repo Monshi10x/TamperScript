@@ -1,7 +1,8 @@
 /**
  * Dark style: .ts-darkmenu + .ts-lightboxmenu in Styles_Sales.css restyle the standard fields in place.
- * Saved menu states restore most fields by DOM path, so keep the fields' order and nesting. Anything new goes after the form
- * (the preview) or uses a tag the paths don't count (header, button).
+ * Saved menu states restore most fields by DOM path. show() still builds the fields in their original order and nesting (c1 to c4, then
+ * the sub menus), records those paths (MenuStateSerializer.keepPaths), and only then moves the fields into the cards on screen
+ * (layOutCards). So change the look in layOutCards, and add new fields last in their box in the original build.
  */
 class LightboxMenu extends LHSMenuWindow {
     /** spray colours as drawn; Custom Colour and unpainted boxes use the drawing's plain grey */
@@ -84,7 +85,7 @@ class LightboxMenu extends LHSMenuWindow {
             if(payload.artworkState.artworkTimeMins !== undefined) this._lightboxArtwork.artworkTime = payload.artworkState.artworkTimeMins;
             if(payload.artworkState.artworkCreateInNewItem !== undefined) this._lightboxArtwork.artworkCreateInNewItem = !!payload.artworkState.artworkCreateInNewItem;
         }
-        this._showChangedAdvanced?.();
+        this._syncCards?.({openIfChanged: true});
     }
 
     show() {
@@ -100,12 +101,6 @@ class LightboxMenu extends LHSMenuWindow {
         lightboxContentContainer.className = "lb-form";
         page.insertAdjacentHTML("beforeend", '<header class="ld-pageheader"><div class="ld-breadcrumb">Quick Price / Lightbox</div><h1>Lightbox</h1></header>');
         page.appendChild(lightboxContentContainer);
-
-        const styleAsCard = (container, heading, icon) => {
-            container.removeAttribute("style");
-            container.className = "lb-card";
-            MenuCard.addHeading(container, heading, icon);
-        };
 
         var distanceToOutsideBox = 0;
         var ledWidth = 66;
@@ -133,29 +128,25 @@ class LightboxMenu extends LHSMenuWindow {
         let totalQuantity = new TotalQuantity(lightboxContentContainer, null, lightboxUpdate);
 
         var c1 = document.createElement('div');
-        styleAsCard(c1, "Quantity and manufacture", "manufacture");
-        var fieldMakeInhouse = createCheckbox_Infield("Make Inhouse", true, "width:96%", lightboxUpdate, c1);
+        var fieldMakeInhouse = createCheckbox_Infield("Make inhouse", true, "width:96%", lightboxUpdate, c1);
 
-        var fieldMakeInhouse_OutsourceOption_Cost = createInput_Infield('Supplier Cost', null, "display:none;margin-right:500px;margin-left:50px;", lightboxUpdate, c1);
+        var fieldMakeInhouse_OutsourceOption_Cost = createInput_Infield('Supplier cost', null, "display:none;margin-right:500px;margin-left:50px;", lightboxUpdate, c1);
 
-        var fieldMakeInhouse_OutsourceOption_Markup = createInput_Infield('Supplier Markup', null, "display:none;margin-right:500px;margin-left:50px;", lightboxUpdate, c1);
-        //shown first (by CSS), but last in the card: the other fields restore by their place. Its old, now empty, container stays for the same reason
+        var fieldMakeInhouse_OutsourceOption_Markup = createInput_Infield('Supplier markup', null, "display:none;margin-right:500px;margin-left:50px;", lightboxUpdate, c1);
+        //last in the box, and its old, now empty, container stays: the other fields restore by their place
         const oldQtyPath = "div:nth-of-type(1) > div:nth-of-type(1) > input:nth-of-type(1)";
-        totalQuantity.l_qty[0].classList.add("lb-first");
         c1.appendChild(totalQuantity.l_qty[0]);
-        totalQuantity.container.removeAttribute("style");
         lightboxContentContainer.appendChild(c1);
 
         var c2 = document.createElement('div');
-        styleAsCard(c2, "Box dimensions", "box");
 
-        var fieldBoxWidth = createInput_Infield("Box Width", null, "width:47%", lightboxUpdate, c2, true, 100, {postfix: "mm"});
+        var fieldBoxWidth = createInput_Infield("Box width", null, "width:47%", lightboxUpdate, c2, true, 100, {postfix: "mm"});
         fieldBoxWidth.id = "LightboxBuilder_BoxWidth";
 
-        var fieldBoxHeight = createInput_Infield("Box Height", null, "width:47%", lightboxUpdate, c2, true, 100, {postfix: "mm"});
+        var fieldBoxHeight = createInput_Infield("Box height", null, "width:47%", lightboxUpdate, c2, true, 100, {postfix: "mm"});
         fieldBoxHeight.id = "LightboxBuilder_BoxHeight";
 
-        var fieldBoxDepth = createDropdown_Infield('Box Depth', 0, "margin-right:500px;width:47%;",
+        var fieldBoxDepth = createDropdown_Infield('Box depth', 0, "margin-right:500px;width:47%;",
             [createOptGroup("Single-sided", [createDropdownOption("150 (SS Acrylic)", "150"),
             createDropdownOption("150 (SS Flexface)", "150")]),
             createOptGroup("Double-sided", [createDropdownOption("300 (DS Acrylic)", "300"),
@@ -165,7 +156,7 @@ class LightboxMenu extends LHSMenuWindow {
         //the box depth says it. Kept, out of sight, because the fields after it restore by their place
         fieldIsDoubleSided[0].style.display = "none";
 
-        var fieldIsDoubleSidedReinforcementRequired = createCheckbox_Infield('Requires Central Reinforcing Frame', null, "display:none;margin-left:50px;margin-right:500px;width:47%",
+        var fieldIsDoubleSidedReinforcementRequired = createCheckbox_Infield('Requires central reinforcing frame', null, "display:none;margin-left:50px;margin-right:500px;width:47%",
             function() {
                 if(fieldIsDoubleSidedReinforcementRequired[1].checked) {
                     fieldIsDoubleSidedReinforcementMaterial[0].disabled = false;
@@ -182,20 +173,19 @@ class LightboxMenu extends LHSMenuWindow {
             moOptions[mo] = document.createElement("option");
             moOptions[mo].text = RHSList[2][mo + 1];
         }
-        var fieldIsDoubleSidedReinforcementMaterial = createDropdown_Infield("Aluminium RHS Material", 12, "display:none;margin-left:50px;margin-right:1000px;width:47%", moOptions, lightboxUpdate, c2);
+        var fieldIsDoubleSidedReinforcementMaterial = createDropdown_Infield("Aluminium RHS material", 12, "display:none;margin-left:50px;margin-right:1000px;width:47%", moOptions, lightboxUpdate, c2);
 
         //after the older fields, so saved menu states still find those
         const fieldIsSplit = createCheckbox_Infield("Split into pieces", true, "margin-right:500px;width:47%", lightboxUpdate, c2);
-        fieldIsSplit[0].classList.add("lb-rowstart");
-        const fieldSplitDirection = createDropdown_Infield("Split Along", 0, "display:none;width:47%",
+        const fieldSplitDirection = createDropdown_Infield("Split along", 0, "display:none;width:47%",
             [createDropdownOption("Longer side", "Longer side"), createDropdownOption("Width", "Width"), createDropdownOption("Height", "Height")], lightboxUpdate, c2);
         //boxes up to LightboxSplit.ALLOWANCE over it stay whole
-        const fieldMaxPiece = createInput_Infield("Max Piece Length", 2400, "display:none;width:47%", lightboxUpdate, c2, true, 100, {postfix: "mm"});
-        const fieldPieceSizes = createInput_Infield("Piece Sizes (edit to suit)", null, "display:none;width:96%", lightboxUpdate, c2, false, null);
-        fieldPieceSizes[0].classList.add("lb-wide");
-        const splitNote = document.createElement("small");
-        splitNote.className = "lb-note";
-        c2.appendChild(splitNote);
+        const fieldMaxPiece = createInput_Infield("Max piece length", 2400, "display:none;width:47%", lightboxUpdate, c2, true, 100, {postfix: "mm"});
+        const fieldPieceSizes = createInput_Infield("Piece sizes (mm)", null, "display:none;width:96%", lightboxUpdate, c2, false, null);
+        const splitBox = document.createElement("div");
+        splitBox.className = "lb-split";
+        splitBox.innerHTML = '<div class="lb-splithead"><span class="lb-splitcount" aria-live="polite"></span></div><div class="lb-row lb-two"></div><div class="lb-piecebar" aria-hidden="true"></div><small class="lb-note" role="status"></small>';
+        const [splitCount, splitRow, pieceBar, splitNote] = [".lb-splitcount", ".lb-row", ".lb-piecebar", ".lb-note"].map(selector => splitBox.querySelector(selector));
         /** the box's pieces, or null when it's in one */
         let split = null, splitProblem = null, suggestedFor = "";
         /** LED centres along the split, and how many are in each piece */
@@ -204,7 +194,6 @@ class LightboxMenu extends LHSMenuWindow {
         lightboxContentContainer.appendChild(c2);
 
         var c3 = document.createElement('div');
-        styleAsCard(c3, "Face and finish", "paint");
 
         var fieldFaceTypeOptions = [createDropdownOption("Acrylic (Printed Translucent with Laminate)", "4.5mm Opal Acrylic with Printed Translucent Vinyl and Laminate"),
         createDropdownOption("Acrylic (Blank)", "Acrylic (Blank)"),
@@ -213,7 +202,7 @@ class LightboxMenu extends LHSMenuWindow {
         createDropdownOption("ACM Intracut Type [NOT READY]", "ACM Intracut Type"),
         createDropdownOption("Flexface Banner", "Flexface Banner"),
         createDropdownOption("none (Flexface type)", "none (Flexface type)")];
-        var fieldFaceType = createDropdown_Infield("Face Type", 0, "margin-right:500px;width:96%", fieldFaceTypeOptions,
+        var fieldFaceType = createDropdown_Infield("Face type", 0, "margin-right:500px;width:96%", fieldFaceTypeOptions,
             function() {
                 if(fieldFaceType[1].value == "ACM Push-through Type" || fieldFaceType[1].value == "ACM Intracut Type") {
                     fieldFaceType_FaceVinylRequired[0].disabled = false;
@@ -232,58 +221,49 @@ class LightboxMenu extends LHSMenuWindow {
             }, c3
         );
 
-        fieldFaceType[0].classList.add("lb-wide");
+        var fieldFaceType_FaceVinylRequired = createCheckbox_Infield('Face requires vinyl', null, "display:none;margin-left:50px;margin-right:500px;width:47%", lightboxUpdate, c3);
 
-        var fieldFaceType_FaceVinylRequired = createCheckbox_Infield('Face Requires Vinyl', null, "display:none;margin-left:50px;margin-right:500px;width:47%", lightboxUpdate, c3);
-
-        var fieldFaceType_LetterVinylRequired = createCheckbox_Infield('Letters Require Vinyl', null, "display:none;margin-left:50px;margin-right:500px;width:47%", lightboxUpdate, c3);
+        var fieldFaceType_LetterVinylRequired = createCheckbox_Infield('Letters require vinyl', null, "display:none;margin-left:50px;margin-right:500px;width:47%", lightboxUpdate, c3);
 
         var emptyContainerForRouterBuilder = document.createElement('div');
         emptyContainerForRouterBuilder.style = "width:100%;display:block;float:left";
         c3.appendChild(emptyContainerForRouterBuilder);
 
 
-        var fieldSprayType = createDropdown_Infield("Spray Type", 0, "width:30%",
+        var fieldSprayType = createDropdown_Infield("Spray type", 0, "width:30%",
             [createDropdownOption("Powdercoat", "Powdercoat"),
             createDropdownOption("2pac", "2pac"),
             createDropdownOption("No Painting", "No Painting")], lightboxUpdate, c3);
 
-        var fieldSprayFinish = createDropdown_Infield("Spray Finish", 0, "width:30%",
+        var fieldSprayFinish = createDropdown_Infield("Spray finish", 0, "width:30%",
             [createDropdownOption("Gloss", "Gloss"),
             createDropdownOption("Satin", "Satin"),
             createDropdownOption("Matte", "Matte")], lightboxUpdate, c3);
 
-        var fieldSprayColour = createDropdown_Infield_Icons_Search("Spray Colour", 0, "width:30%", 100, true,
+        var fieldSprayColour = createDropdown_Infield_Icons_Search("Spray colour", 0, "width:30%", 100, true,
             LightboxMenu.#SPRAY_COLOURS,
             lightboxUpdate, c3);
 
-        var fieldLightboxShape = createDropdown_Infield("Lightbox Shape", 0, "width:47%",
+        var fieldLightboxShape = createDropdown_Infield("Lightbox shape", 0, "width:47%",
             [createDropdownOption("Rectangle or Square", "Rectangle or Square"),
             createDropdownOption("Circular *Not Supported", "Circular *Not Supported")], lightboxUpdate, c3);
 
-        var fieldMountingType = createDropdown_Infield("Mounting Type", 0, "width:47%",
+        var fieldMountingType = createDropdown_Infield("Mounting type", 0, "width:47%",
             [createDropdownOption("Back Mounted", "Back Mounted"),
             createDropdownOption("Bottom Mounted", "Bottom Mounted"),
             createDropdownOption("Side Mounted", "Side Mounted"),
             createDropdownOption("Top Mounted", "Top Mounted")], lightboxUpdate, c3);
 
-        const showChangedFinish = MenuCard.addAdvancedToggle(c3, {
-            fields: [fieldLightboxShape[0], fieldMountingType[0]],
-            isChanged: () => fieldLightboxShape[1].selectedIndex !== 0 || fieldMountingType[1].selectedIndex !== 0
-        });
-
         lightboxContentContainer.appendChild(c3);
 
         var c4 = document.createElement('div');
-        styleAsCard(c4, "Illumination", "light");
         var fieldIsIlluminated = createCheckbox_Infield('Is Illuminated', true, "width:96%", lightboxUpdate, c4);
-        MenuCard.addIncludeSwitch(c4, fieldIsIlluminated);
 
-        var fieldLEDWatt = createDropdown_Infield("LED Brightness", 0, "width:47%",
+        var fieldLEDWatt = createDropdown_Infield("LED brightness", 0, "width:47%",
             [createDropdownOption("1.08w (Standard Brightness)", "1.08"),
             createDropdownOption("1.50w (Premium Brightness)", "1.50")], lightboxUpdate, c4);
 
-        var fieldLEDColour = createDropdown_Infield_Icons_Search("LED Colour",
+        var fieldLEDColour = createDropdown_Infield_Icons_Search("LED colour",
             1,
             "width:47%",
             30,
@@ -298,9 +278,9 @@ class LightboxMenu extends LHSMenuWindow {
             lightboxUpdate,
             c4);
 
-        var fieldLoading = createInput_Infield('Transformer Loading', 80, "width:47%", lightboxUpdate, c4, true, 1, {postfix: "%"});
+        var fieldLoading = createInput_Infield('Transformer loading', 80, "width:47%", lightboxUpdate, c4, true, 1, {postfix: "%"});
 
-        var fieldAmpAllowance = createInput_Infield('Amperage Allowance', 0, "width:47%", lightboxUpdate, c4, true, 1, {postfix: "A"});
+        var fieldAmpAllowance = createInput_Infield('Amperage allowance', 0, "width:47%", lightboxUpdate, c4, true, 1, {postfix: "A"});
 
         var fieldVoltage = createDropdown_Infield("Voltage", 1, "width:47%",
             [createDropdownOption("12", "12"),
@@ -309,15 +289,9 @@ class LightboxMenu extends LHSMenuWindow {
         var fieldDimmable = createCheckbox_Infield('Dimmable', null, "width:47%", lightboxUpdate, c4);
 
         //last in the card: the fields before it restore by their place
-        const fieldLEDCode = createInput_Infield("LED Code (for the drawings)", LightboxMenu.#DEFAULT_LED.code, "width:96%", lightboxUpdate, c4, false, null);
+        const fieldLEDCode = createInput_Infield("LED code (for the drawings)", LightboxMenu.#DEFAULT_LED.code, "width:96%", lightboxUpdate, c4, false, null);
         fieldLEDCode[1].maxLength = 40;
-        fieldLEDCode[0].classList.add("lb-wide");
         let suggestedLEDCode = LightboxMenu.#DEFAULT_LED.code;
-        const showChangedIllumination = MenuCard.addAdvancedToggle(c4, {
-            fields: [fieldLoading[0], fieldAmpAllowance[0], fieldDimmable[0]],
-            isChanged: () => parseFloat(fieldLoading[1].value) !== 80 || zeroIfNaNNullBlank(fieldAmpAllowance[1].value) !== 0 || fieldDimmable[1].checked
-        });
-        MenuCard.setCollapsed(c4, true);
 
         /** the default LED's code goes with its brightness, colour and voltage. One typed in is left alone */
         function updateLEDCode() {
@@ -355,18 +329,151 @@ class LightboxMenu extends LHSMenuWindow {
 
         let artwork = new Artwork(lightboxContentContainer, null, lightboxUpdate);
         this._lightboxArtwork = artwork;
-        [[production, "Welding production", "welding"], [install, "Installation", "install"], [artwork, "Artwork", "artwork"]].forEach(([subMenu, title, icon]) => {
-            subMenu.container.container.classList.add("lb-submenu");
-            MenuCard.styleSubMenu(subMenu, title, icon);
-        });
-        [production, artwork].forEach(subMenu => subMenu.container.container.classList.add("lb-thirds"));
         production.removeModifiers();
-        install.limitInstallRates([{value: InstallLookup["1P $135"], text: "1 person, $135/h"}, {value: InstallLookup["2P $270"], text: "2 people, $270/h"}]);
-        const showChanged = [showChangedFinish, showChangedIllumination, ...[production, install, artwork].map(subMenu => MenuCard.addAdvancedToggle(subMenu.container.container, {...subMenu.advanced, onShow: () => subMenu.Maximize()}))];
-        this._showChangedAdvanced = () => showChanged.forEach(show => show());
-        production.container.container.classList.add("lb-production");
-        install.container.container.classList.add("lb-install");
-        artwork.container.container.classList.add("lb-artwork");
+        const installRates = [
+            {value: InstallLookup["1P $135"], text: "1 person, $135/h", people: 1, price: "$135/h"},
+            {value: InstallLookup["2P $270"], text: "2 people, $270/h", people: 2, price: "$270/h"}
+        ];
+        const hasInstallRates = install.limitInstallRates(installRates);
+
+        MenuStateSerializer.keepPaths(this.container);
+        const syncCards = layOutCards();
+        this._syncCards = (options) => syncCards.forEach(sync => sync(options));
+
+        /** Moves the fields into the cards on screen. @returns {((options?: {openIfChanged?: boolean}) => void)[]} the cards' summaries and Advanced buttons */
+        function layOutCards() {
+            const row = (className, ...elements) => {
+                const div = document.createElement("div");
+                div.className = "lb-row " + className;
+                div.append(...elements);
+                return div;
+            };
+            const card = (title, icon, options, ...elements) => {
+                const div = document.createElement("div");
+                div.append(...elements);
+                MenuCard.addHeading(div, title, icon, options);
+                return div;
+            };
+            const relabel = (field, text) => {field.querySelector("p").textContent = text;};
+            relabel(totalQuantity.l_qty[0], "Total quantity");
+
+            //out of sight, but still saved with the menu
+            const spare = document.createElement("div");
+            spare.hidden = true;
+            spare.append(fieldIsDoubleSided[0], fieldIsIlluminated[0]);
+
+            splitBox.querySelector(".lb-splithead").prepend(fieldIsSplit[0]);
+            fieldPieceSizes[0].classList.add("mc-span2");
+            splitRow.append(fieldSplitDirection[0], fieldMaxPiece[0], fieldPieceSizes[0]);
+            fieldIsDoubleSidedReinforcementRequired[0].classList.add("mc-span2");
+            const boxCard = card("Box configuration", "box", {canCollapse: false},
+                row("lb-quantity", totalQuantity.l_qty[0], fieldMakeInhouse[0]),
+                row("lb-two", fieldMakeInhouse_OutsourceOption_Cost[0], fieldMakeInhouse_OutsourceOption_Markup[0]),
+                document.createElement("hr"),
+                row("", fieldBoxWidth[0], fieldBoxHeight[0], fieldBoxDepth[0]),
+                row("", fieldIsDoubleSidedReinforcementRequired[0], fieldIsDoubleSidedReinforcementMaterial[0]),
+                splitBox);
+
+            const faceCard = card("Face and finish", "paint", {canCollapse: false},
+                row("lb-one", fieldFaceType[0]),
+                row("lb-two", fieldFaceType_FaceVinylRequired[0], fieldFaceType_LetterVinylRequired[0]),
+                emptyContainerForRouterBuilder,
+                row("", fieldSprayType[0], fieldSprayFinish[0], fieldSprayColour[0]));
+
+            const lightCard = card("Illumination", "light", {}, row("lb-two", fieldLEDWatt[0], fieldLEDColour[0]));
+            MenuCard.addIncludeSwitch(lightCard, fieldIsIlluminated);
+            MenuCard.setCollapsed(lightCard, true);
+            fieldLEDCode[0].classList.add("mc-span2");
+
+            const weldCard = MenuCard.fromSubMenu(production, "Welding production", "welding");
+            weldCard.querySelector(".mc-body").append(MenuCard.timeRow(production.timeFields, "Welding"));
+
+            const installCard = MenuCard.fromSubMenu(install, "Installation", "install");
+            const {rate, timeBox, quickLookup, quickLookupBox, outsourceCost, outsourceMarkup} = install.layoutFields;
+            const times = MenuCard.timeRow(install.timeFields, "Installation");
+            const crew = hasInstallRates ? crewButtons(rate) : null;
+            if(crew) times.prepend(crew.buttons);
+            times.classList.toggle("lb-crewtimes", !!crew);
+            //these boxes' own headings (heading, arrow, content) aren't needed: the card's is enough
+            [timeBox, quickLookupBox].forEach(([box, content]) => {
+                box.replaceChildren(content);
+                [box, content].forEach(element => element.removeAttribute("style"));
+            });
+            timeBox[1].replaceChildren(...[rate[0], crew?.note, times, quickLookupBox[0]].filter(Boolean));
+            quickLookupBox[1].className = "lb-row lb-two";
+            //holds the tick box's place: the size list is rebuilt whenever the type changes, and is saved by its place
+            const placeHolder = document.createElement("div");
+            placeHolder.style.display = "none";
+            quickLookup[0].before(placeHolder);
+            installCard.querySelector(".mc-body").append(timeBox[0], row("lb-two", outsourceCost[0], outsourceMarkup[0]));
+
+            const artCard = MenuCard.fromSubMenu(artwork, "Artwork", "artwork");
+            artCard.querySelector(".mc-body").append(MenuCard.timeRow(artwork.timeFields, "Artwork"));
+
+            [...production.advanced.fields, ...install.advanced.fields].filter(field => field.querySelector("p").textContent === "Total or Each").forEach(field => relabel(field, "Total or each"));
+            relabel(install.advanced.fields[2], "Is outsourced");
+            relabel(artwork.advanced.fields[0], "Create in new product");
+
+            const cards = [boxCard, faceCard, lightCard, weldCard, installCard, artCard];
+            cards.forEach(div => div.classList.add("lb-card"));
+            lightboxContentContainer.replaceChildren(spare, ...cards);
+
+            const timeOf = (subMenu) => MenuCard.timeSummary(...subMenu.timeFields.map(([, input]) => input.value));
+            return [
+                MenuCard.addAdvanced(faceCard, {
+                    fields: [fieldLightboxShape[0], fieldMountingType[0]], isInHeading: true,
+                    isChanged: () => fieldLightboxShape[1].selectedIndex !== 0 || fieldMountingType[1].selectedIndex !== 0
+                }),
+                MenuCard.addAdvanced(lightCard, {
+                    fields: [fieldLoading[0], fieldAmpAllowance[0], fieldVoltage[0], fieldDimmable[0], fieldLEDCode[0]], columns: 3,
+                    isChanged: () => parseFloat(fieldLoading[1].value) !== 80 || zeroIfNaNNullBlank(fieldAmpAllowance[1].value) !== 0 || fieldVoltage[1].value !== LightboxMenu.#DEFAULT_LED.voltage
+                        || fieldDimmable[1].checked || fieldLEDCode[1].value.trim() !== suggestedLEDCode
+                }),
+                MenuCard.addAdvanced(weldCard, production.advanced),
+                MenuCard.addAdvanced(installCard, {...install.advanced, beside: [quickLookup[0]]}),
+                MenuCard.addAdvanced(artCard, artwork.advanced),
+                MenuCard.addSummary(lightCard, () => [{text: fieldIsDoubleSided[1].checked ? "Double-sided" : "Single-sided"}, {text: fieldLEDColour[1].value}, {text: fieldVoltage[1].value + "V" + (fieldDimmable[1].checked ? " dimmable" : "")}]),
+                MenuCard.addSummary(weldCard, () => [timeOf(production)]),
+                MenuCard.addSummary(installCard, () => install.isOutsourced ? [{text: "Outsourced"}] : [timeOf(install), {text: crewText()}]),
+                MenuCard.addSummary(artCard, () => [timeOf(artwork)]),
+                ...(crew ? [crew.sync] : [])
+            ];
+        }
+
+        function crewText() {
+            const people = installRates.find(({value}) => value === install.installRate)?.people;
+            return people ? plural(people, "person").replace("persons", "people") : install.installRate;
+        }
+
+        /** A button per install rate in place of the dropdown, which stays the field that's read and saved. A lightbox saved at another rate keeps it, and a note says which */
+        function crewButtons([container, dropdown]) {
+            container.classList.add("mc-source");
+            const buttons = document.createElement("div"), note = document.createElement("small");
+            buttons.className = "lb-crew";
+            buttons.setAttribute("role", "group");
+            buttons.setAttribute("aria-label", "Installers and hourly rate");
+            note.className = "lb-note";
+            installRates.forEach(({value, text, people, price}) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "lb-crewbtn";
+                button.dataset.rate = value;
+                button.title = text;
+                button.setAttribute("aria-label", text);
+                button.innerHTML = "<span>" + MenuCard.iconHtml("person").repeat(people) + "</span><strong>" + price + "</strong>";
+                button.addEventListener("click", () => dropdownSetSelectedValue(dropdown, value));
+                buttons.append(button);
+            });
+            const sync = () => {
+                [...buttons.children].forEach(button => button.setAttribute("aria-pressed", String(button.dataset.rate === dropdown.value)));
+                const isOther = !installRates.some(({value}) => value === dropdown.value);
+                note.hidden = !isOther;
+                note.textContent = isOther ? "Saved at another rate: " + dropdown.value : "";
+            };
+            $(dropdown).on("change", sync);
+            sync();
+            return {buttons, note, sync};
+        }
 
         const previewCard = document.createElement("div");
         previewCard.className = "ld-results lb-preview";
@@ -374,14 +481,15 @@ class LightboxMenu extends LHSMenuWindow {
             <div class="ld-boxpreview"></div>
             <div class="ld-previewdetails">
                 <div class="ld-previewrow"><span>Box size</span><strong data-out="size"></strong></div>
-                <div class="ld-previewrow"><span>Pieces</span><strong data-out="pieces"></strong></div>
                 <div class="ld-previewrow"><span>Faces</span><strong data-out="faces"></strong></div>
-                <div class="ld-previewrow"><span>Finish</span><strong data-out="finish"></strong></div>
+                <div class="ld-previewrow"><span>Finish</span><strong><i class="ld-finishswatch"></i><span data-out="finish"></span></strong></div>
+                <div class="ld-previewrow"><span>Manufacturing pieces</span><strong data-out="pieces"></strong></div>
+                <div class="ld-previewrow"><span>Face area (per box)</span><strong data-out="area"></strong></div>
                 <div class="ld-previewrow ld-divider"><span>Total LEDs</span><strong data-out="leds"></strong></div>
                 <div class="ld-previewrow"><span>Total amps</span><strong data-out="amps"></strong></div>
                 <div class="ld-previewrow"><span>Best transformer</span><strong data-out="transformer"></strong></div>
             </div>
-            <div class="ld-legend"><span><i class="ld-legendlit"></i><span data-out="legendFace"></span></span><span><i class="ld-legendframe"></i>Box</span></div>`;
+            <div class="ld-legend"><span><i class="ld-legendlit"></i><span data-out="legendFace"></span></span><span><i class="ld-legendframe"></i>Box</span><span data-out="join"><i class="ld-legendjoin"></i>Piece join</span></div>`;
         page.appendChild(previewCard);
         const boxPreview = new LEDBoxPreview(previewCard.querySelector(".ld-boxpreview"));
 
@@ -394,14 +502,14 @@ class LightboxMenu extends LHSMenuWindow {
         const createProductButton = document.createElement("button");
         createProductButton.type = "button";
         createProductButton.className = "ld-action ld-primary";
-        createProductButton.innerHTML = '<span aria-hidden="true">＋</span>Create New Lightbox Product';
+        createProductButton.innerHTML = MenuCard.iconHtml("plus") + "Create new Lightbox product";
         createProductButton.addEventListener("click", () => runCreate());
         this.footer.appendChild(createProductButton);
 
         const dragButton = document.createElement("button");
         dragButton.type = "button";
         dragButton.className = "ld-action ld-drag";
-        dragButton.innerHTML = '<span aria-hidden="true">⠿</span>Drag onto product to populate';
+        dragButton.innerHTML = MenuCard.iconHtml("grip") + "Drag onto product to populate";
         dragButton.addEventListener("click", () => {
             if(sizeIsEntered()) Toast.notify("Drag this button onto a product to add the lightbox parts to it.", 4000, {position: "top-right"});
         });
@@ -425,11 +533,12 @@ class LightboxMenu extends LHSMenuWindow {
         function updateSplit() {
             const width = parseFloat(fieldBoxWidth[1].value), height = parseFloat(fieldBoxHeight[1].value), most = parseFloat(fieldMaxPiece[1].value);
             const isInhouse = fieldMakeInhouse[1].checked, isSplit = fieldIsSplit[1].checked && isInhouse, direction = fieldSplitDirection[1].value;
-            fieldIsSplit[0].style.display = isInhouse ? "block" : "none";
+            splitBox.hidden = !isInhouse;
             [fieldSplitDirection, fieldMaxPiece, fieldPieceSizes].forEach(([container]) => {container.style.display = isSplit ? "block" : "none";});
             split = splitProblem = null;
             splitNote.textContent = "";
-            splitNote.hidden = !isSplit;
+            splitCount.textContent = isSplit ? "" : "1 piece";
+            pieceBar.replaceChildren();
             if(!isSplit || !(width > 0 && height > 0)) return;
 
             const isAlongWidth = direction === "Width" || (direction !== "Height" && width >= height), length = isAlongWidth ? width : height;
@@ -442,15 +551,22 @@ class LightboxMenu extends LHSMenuWindow {
             const sizes = LightboxSplit.parse(fieldPieceSizes[1].value);
             splitProblem ??= LightboxSplit.problem(sizes, length);
             splitNote.classList.toggle("lb-problem", !!splitProblem);
+            fieldPieceSizes[0].querySelector("p").textContent = "Piece sizes (mm), " + (isAlongWidth ? "left to right" : "bottom to top");
             if(splitProblem) {
+                splitCount.textContent = "Check sizes";
                 splitNote.textContent = splitProblem;
                 return;
             }
             if(sizes.length > 1) split = new LightboxSplit({isAlongWidth, sizes});
             const longest = Math.max(...sizes);
             const isOver = longest > most * LightboxSplit.ALLOWANCE + 0.5;
-            splitNote.textContent = (split ? sizes.length + " pieces, " + (isAlongWidth ? "left to right" : "bottom to top") + ", " + split.joins.length + (split.joins.length === 1 ? " join" : " joins") : longest > most && !isOver ? "One piece: close enough to " + most + " mm" : "One piece")
-                + (isOver ? ". The longest is over " + most + " mm" : "");
+            splitCount.textContent = plural(sizes.length, "piece");
+            pieceBar.append(...sizes.map(size => {
+                const piece = document.createElement("i");
+                piece.style.flexGrow = size;
+                return piece;
+            }));
+            splitNote.textContent = isOver ? "The longest is over " + most + " mm" : !split && longest > most ? "One piece: close enough to " + most + " mm" : "";
         }
 
         function plural(count, word) {return count + " " + word + (count === 1 ? "" : "s");}
@@ -574,14 +690,18 @@ class LightboxMenu extends LHSMenuWindow {
 
             boxPreview.setBox(isValid ? {width, height, depth, sides, light, frameDepth, frameCover, bodyColour, bodyFinish: fieldSprayFinish[1].value, finishText, faceLabel, hasFace, wiring, boxQty: totalQuantity.qty, ledName: "LED Module - " + fieldLEDColour[1].value + " " + fieldLEDWatt[1].value + "W " + fieldVoltage[1].value + "V", ledCode: fieldLEDCode[1].value.trim(), ...construction} : null);
 
-            setOutput("size", isValid ? width + " x " + height + " x " + (depth * sides + frameDepth - frameCover) + " mm" : "—");
-            setOutput("pieces", split ? split.sizes.join(" + ") + " mm" : "");
-            previewCard.querySelector('[data-out="pieces"]').parentElement.hidden = !split;
+            setOutput("size", isValid ? [width, height, depth * sides + frameDepth - frameCover].join(" × ") + " mm" : "—");
+            const pieces = split ? LightboxSplit.tally(split.sizes) : [];
+            setOutput("pieces", splitProblem ? "Check sizes" : !isValid ? "—" : !split ? "1 piece" : (pieces.length === 1 ? pieces[0].count + " × " + pieces[0].length : split.sizes.join(" + ")) + " mm");
+            previewCard.querySelector('[data-out="pieces"]').parentElement.hidden = !fieldMakeInhouse[1].checked;
+            setOutput("area", isValid ? (width * height * sides / 1e6).toFixed(2) + " m²" : "—");
+            previewCard.querySelector('[data-out="join"]').hidden = !split;
             setOutput("faces", (sides === 2 ? "Double-sided" : "Single-sided") + (hasFace ? "" : ", no face"));
             setOutput("finish", finishText);
             setOutput("legendFace", faceLabel);
             previewCard.querySelector(".ld-legendlit").style.background = light.stops.length === 1 ? light.stops[0] : "linear-gradient(to right," + light.stops.join(",") + ")";
-            previewCard.querySelector(".ld-legendframe").style.background = bodyColour || "";
+            previewCard.querySelectorAll(".ld-legendframe, .ld-finishswatch").forEach(swatch => {swatch.style.background = bodyColour || "";});
+            previewCard.querySelector(".ld-finishswatch").hidden = !bodyColour;
 
             //LEDs only apply to an illuminated box made in-house
             const showLEDs = isIlluminated && fieldMakeInhouse[1].checked;
@@ -688,6 +808,7 @@ class LightboxMenu extends LHSMenuWindow {
             if(!allowedFaceTypes.includes(fieldFaceType[1].selectedIndex)) fieldFaceType[1].selectedIndex = allowedFaceTypes[0];
 
             updatePreview(transformer, totalQuantity.qty * (transformer?.i_totalComputedQuantity ?? 0));
+            thisClass._syncCards();
         }
 
         //********************************************//

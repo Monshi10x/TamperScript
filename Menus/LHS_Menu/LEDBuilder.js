@@ -37,7 +37,7 @@ class LEDBoxPreview {
     constructor(parentContainer) {
         parentContainer.insertAdjacentHTML("beforeend", `
             <div class="ld-previewheading">
-                <div><h2>Box preview</h2><span class="ld-previewhint">Drag to rotate</span></div>
+                <div><h2>Box preview</h2><span class="ld-previewhint">${MenuCard.iconHtml("move")}Drag to rotate</span></div>
                 <div class="ld-viewbuttons">
                     <button class="ld-smallbtn" type="button" data-view="front" aria-pressed="true">Front</button>
                     <button class="ld-smallbtn" type="button" data-view="rear" aria-pressed="false">Rear</button>
@@ -231,7 +231,7 @@ class LEDBoxPreview {
         //where the box's pieces join: round the body, and dashed over the face, which isn't cut there
         (split?.joins ?? []).forEach(at => {
             const onFace = (z) => split.isAlongWidth ? [project(at, -h / 2, z), project(at, h / 2, z)] : [project(-w / 2, at, z), project(w / 2, at, z)];
-            this.#line(...onFace(cosYaw >= 0 ? total / 2 : -total / 2), {stroke: hasFace && (cosYaw >= 0 || sides === 2) ? light.ink : "#ced8e3", width: 1, dash: [5, 4]});
+            this.#line(...onFace(cosYaw >= 0 ? total / 2 : -total / 2), {stroke: !(hasFace && (cosYaw >= 0 || sides === 2)) ? "#8ebaff" : light.ink === "#ffffff" ? light.ink : "#3f74b5", width: 1.4, dash: [5, 4]});
             const sideX = sinYaw >= 0 ? w / 2 : -w / 2, edge = (z) => split.isAlongWidth ? project(at, h / 2, z) : project(sideX, at, z);
             this.#line(edge(-total / 2), edge(total / 2), {stroke: body.line, width: 1.4});
         });
@@ -281,9 +281,9 @@ class LEDBoxPreview {
 }
 
 /**
- * Card headings of the dark menus (LED and Lightbox): icon, title, an optional Included / Excluded switch and a collapse arrow.
- * Styled by .mc-* under .ts-darkmenu in Styles_Sales.css. Collapsing and excluding are CSS classes only, so they never touch the
- * inline display that hides individual fields. The switch is a button that clicks the card's own (hidden) tick box, so saved menu
+ * Cards of the dark menus (LED and Lightbox): a heading with an icon, title, summary line, optional Included / Excluded switch and
+ * collapse arrow, over a body that can have an Advanced panel. Styled by .mc-* under .ts-darkmenu in Styles_Sales.css. Collapsing uses
+ * the body's hidden attribute, so it never touches the inline display that hides individual fields. The switch is a button that clicks the card's own (hidden) tick box, so saved menu
  * states, which hold the tick box, don't change.
  *
  * ICONS: Lucide (https://lucide.dev), ISC License, Copyright (c) 2026 Lucide Icons and Contributors. Permission to use, copy, modify,
@@ -303,6 +303,12 @@ class MenuCard {
         power: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
         welding: '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>',
         install: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>',
+        arrow: '<path d="m6 9 6 6 6-6"/>',
+        sliders: '<path d="M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"/>',
+        move: '<path d="M12 2v20M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M5 9l-3 3 3 3M9 5l3-3 3 3"/>',
+        person: '<circle cx="12" cy="5" r="1"/><path d="m9 20 3-6 3 6M6 8l6 2 6-2M12 10v4"/>',
+        plus: '<path d="M5 12h14M12 5v14"/>',
+        grip: '<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>',
         artwork: '<path d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z"/><path d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18"/><path d="m2.3 2.3 7.286 7.286"/><circle cx="11" cy="11" r="2"/>'
     };
 
@@ -310,109 +316,213 @@ class MenuCard {
         return '<svg class="mc-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + MenuCard.ICONS[icon] + "</svg>";
     }
 
-    /** Adds the heading to a plain card. It's a <header>, not a div, so the fields' saved DOM paths don't move. */
-    static addHeading(card, title, icon) {
+    /** Adds the heading to a card and puts everything already in it in the card's body. The summary beside the title is empty until addSummary */
+    static addHeading(card, title, icon, {canCollapse = true} = {}) {
         card.classList.add("mc-card");
+        const body = document.createElement("div");
+        body.className = "mc-body";
+        body.append(...card.childNodes);
         const head = document.createElement("header");
         head.className = "mc-head";
-        head.innerHTML = MenuCard.iconHtml(icon) + "<h3></h3>";
+        head.innerHTML = MenuCard.iconHtml(icon) + '<div class="mc-name"><h3></h3><span class="mc-summary" aria-live="polite" hidden></span></div>';
         head.querySelector("h3").textContent = title;
+        card.append(head, body);
+        if(!canCollapse) return;
         const arrow = document.createElement("button");
         arrow.type = "button";
         arrow.className = "mc-iconbtn mc-arrow";
         arrow.setAttribute("aria-label", "Collapse or expand " + title);
-        arrow.addEventListener("click", () => MenuCard.setCollapsed(card, !card.classList.contains("mc-collapsed")));
+        arrow.innerHTML = MenuCard.iconHtml("arrow");
+        arrow.addEventListener("click", () => {
+            const switchButton = head.querySelector(".mc-switch");
+            //opening a card that isn't included includes it
+            if(card.classList.contains("mc-excluded")) switchButton.click();
+            else MenuCard.setCollapsed(card, !card.classList.contains("mc-collapsed"));
+        });
         head.appendChild(arrow);
-        card.prepend(head);
         MenuCard.setCollapsed(card, false);
     }
 
     static setCollapsed(card, isCollapsed) {
         card.classList.toggle("mc-collapsed", isCollapsed);
-        card.querySelector(".mc-arrow").setAttribute("aria-expanded", String(!isCollapsed));
+        card.querySelector(".mc-arrow")?.setAttribute("aria-expanded", String(!isCollapsed));
+        MenuCard.#reveal(card.querySelector(".mc-body"), !isCollapsed);
+    }
+
+    /** panel -> the animation it's in the middle of */
+    static #revealing = new WeakMap();
+
+    /** Opens or closes a panel with a short slide. A panel that isn't on screen, or a user who prefers no motion, gets no animation */
+    static #reveal(panel, isOpen) {
+        const running = MenuCard.#revealing.get(panel);
+        if(running ? running.isOpen === isOpen : panel.hidden === !isOpen) return;
+        const shape = () => {
+            const {height, paddingTop, paddingBottom, marginTop, opacity} = getComputedStyle(panel);
+            return {height, paddingTop, paddingBottom, marginTop, opacity};
+        };
+        const closed = {height: "0px", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", opacity: 0.35};
+        const start = panel.hidden ? closed : shape();
+        running?.animation.cancel();
+        MenuCard.#revealing.delete(panel);
+        panel.hidden = false;
+        if(!panel.offsetParent || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            panel.hidden = !isOpen;
+            return;
+        }
+        const animation = panel.animate([{...start, overflow: "hidden"}, {...(isOpen ? shape() : closed), overflow: "hidden"}], {duration: isOpen ? 170 : 125, easing: isOpen ? "cubic-bezier(.16,1,.3,1)" : "cubic-bezier(.4,0,.2,1)", fill: "forwards"});
+        MenuCard.#revealing.set(panel, {animation, isOpen});
+        animation.onfinish = () => {
+            panel.hidden = !isOpen;
+            animation.cancel();
+            MenuCard.#revealing.delete(panel);
+        };
     }
 
     /**
      * Included / Excluded switch for a card that has a tick box for it. Excluding also closes the card.
      * @param {HTMLElement} card
      * @param {[HTMLElement, HTMLInputElement]} checkboxField the createCheckbox_Infield result (hidden while the card is in a dark menu)
-     * @param {{onInclude?: () => void}} options onInclude = opens the card again
      */
-    static addIncludeSwitch(card, checkboxField, {onInclude = () => MenuCard.setCollapsed(card, false)} = {}) {
+    static addIncludeSwitch(card, checkboxField) {
         const [container, checkbox] = checkboxField;
         container.classList.add("mc-source");
-        const heading = card.querySelector(".mc-head > h3");
         const switchButton = document.createElement("button");
         switchButton.type = "button";
         switchButton.className = "mc-switch";
         switchButton.setAttribute("role", "switch");
-        switchButton.setAttribute("aria-label", "Include " + heading.textContent);
+        switchButton.setAttribute("aria-label", "Include " + card.querySelector(".mc-head h3").textContent);
         switchButton.innerHTML = "<span></span><i></i>";
         switchButton.addEventListener("click", () => checkbox.click());
-        heading.after(switchButton);
+        card.querySelector(".mc-name").after(switchButton);
 
         const sync = () => {
-            const isIncluded = checkbox.checked;
-            const wasExcluded = card.classList.contains("mc-excluded");
+            const isIncluded = checkbox.checked, wasExcluded = card.classList.contains("mc-excluded");
             switchButton.setAttribute("aria-checked", String(isIncluded));
             switchButton.querySelector("span").textContent = isIncluded ? "Included" : "Excluded";
             card.classList.toggle("mc-excluded", !isIncluded);
-            if(isIncluded && wasExcluded) onInclude();
+            if(!isIncluded || wasExcluded) MenuCard.setCollapsed(card, !isIncluded);
         };
         checkbox.addEventListener("change", sync);
         sync();
     }
 
     /**
-     * Advanced switch beside Included: the card's less used fields only show while it's on. They still count when hidden, so a dot on it says when any isn't at its default.
-     * @param {HTMLElement} card
-     * @param {{fields: HTMLElement[], groups?: HTMLElement[], isChanged: () => boolean, onShow?: () => void}} options
-     *   groups = boxes that hide too, unless something inside is ticked. onShow = opens the card
-     * @returns {() => void} call after restoring a saved menu: shows the fields if any was changed
+     * The line under the card's title that says what's in it, so a collapsed card can still be read.
+     * @param {() => {text: string, isMissing?: boolean}[]} getParts isMissing = shown in red
+     * @returns {() => void} call when something outside the card changes it
      */
-    static addAdvancedToggle(card, {fields, groups = [], isChanged, onShow = () => MenuCard.setCollapsed(card, false)}) {
-        fields.forEach(field => field.classList.add("mc-advfield"));
-        groups.forEach(group => group.classList.add("mc-advgroup"));
+    static addSummary(card, getParts) {
+        const summary = card.querySelector(".mc-summary");
+        summary.hidden = false;
+        let shown = null;
+        const sync = () => {
+            const parts = card.classList.contains("mc-excluded") ? [{text: "Not included"}] : getParts();
+            const key = JSON.stringify(parts);
+            if(key === shown) return;
+            shown = key;
+            summary.replaceChildren(...parts.flatMap(({text, isMissing}, i) => {
+                const span = document.createElement("span");
+                span.textContent = text;
+                span.classList.toggle("mc-missing", !!isMissing);
+                return i ? [" · ", span] : [span];
+            }));
+        };
+        //jQuery's, because the fields' arrows and the restore only fire jQuery events
+        $(card).on("change keyup input", sync);
+        sync();
+        return sync;
+    }
+
+    /** "1 D 2 h 30 m" for addSummary, or a red "Time not entered" */
+    static timeSummary(mins, hours, days) {
+        const text = [[days, "D"], [hours, "h"], [mins, "m"]].filter(([value]) => parseFloat(value) > 0).map(([value, unit]) => parseFloat(value) + " " + unit).join(" ");
+        return text ? {text} : {text: "Time not entered", isMissing: true};
+    }
+
+    /**
+     * Advanced button: opens a panel in the card with its less used fields. They still count when hidden, so a dot on it says when any isn't at its default.
+     * @param {HTMLElement} card
+     * @param {{fields: HTMLElement[], isChanged: () => boolean, columns?: number, beside?: HTMLElement[], isInHeading?: boolean}} options
+     *   fields are moved into the panel. beside = fields that share the button's row. isInHeading = the button goes in the card's heading instead
+     * @returns {(options?: {openIfChanged?: boolean}) => void} call after restoring a saved menu (openIfChanged), or when something outside the card changes it
+     */
+    static addAdvanced(card, {fields, isChanged, columns = 2, beside = [], isInHeading = false}) {
+        const panel = document.createElement("div");
+        panel.className = "mc-advpanel";
+        panel.style.setProperty("--mc-columns", columns);
+        panel.hidden = true;
+        panel.append(...fields);
         const button = document.createElement("button");
         button.type = "button";
-        button.className = "mc-switch mc-advtoggle";
-        button.setAttribute("role", "switch");
-        button.innerHTML = "<span>Advanced</span><i></i>";
+        button.className = "mc-advbtn";
+        button.innerHTML = MenuCard.iconHtml("sliders") + "<span>Advanced</span>";
         const sync = () => {
             const isOn = card.classList.contains("mc-advanced"), isHidingChanges = !isOn && isChanged();
-            button.setAttribute("aria-checked", String(isOn));
+            button.setAttribute("aria-expanded", String(isOn));
             button.classList.toggle("mc-changed", isHidingChanges);
-            button.title = isHidingChanges ? "Some advanced settings have been changed" : "Show the advanced settings";
+            button.title = isHidingChanges ? "Some advanced settings have been changed" : isOn ? "Hide the advanced settings" : "Show the advanced settings";
         };
         const setOn = (isOn) => {
             card.classList.toggle("mc-advanced", isOn);
+            MenuCard.#reveal(panel, isOn);
             sync();
         };
-        button.addEventListener("click", () => {
-            const isOn = !card.classList.contains("mc-advanced");
-            setOn(isOn);
-            if(isOn) onShow();
-        });
-        card.addEventListener("change", sync);
-        (card.querySelector(".mc-head > .mc-switch") ?? card.querySelector(".mc-head > h3")).after(button);
+        button.addEventListener("click", () => setOn(!card.classList.contains("mc-advanced")));
+        $(card).on("change keyup input", sync);
+
+        const body = card.querySelector(".mc-body");
+        if(isInHeading) card.querySelector(".mc-name").after(button);
+        else {
+            const row = document.createElement("div");
+            row.className = "mc-advrow";
+            row.append(...beside, button);
+            body.append(row);
+        }
+        body.append(panel);
         sync();
-        return () => setOn(isChanged());
+        return ({openIfChanged = false} = {}) => openIfChanged ? setOn(isChanged()) : sync();
     }
 
-    /** Restyles a Production / Install / Artwork section (SubMenu). Its minimise button is kept; its pop-out button is taken off. */
-    static styleSubMenu(subMenu, title, icon) {
-        const card = subMenu.container.container, head = subMenu.container.headingContainer;
-        card.classList.add("mc-card");
-        head.classList.add("mc-head");
-        head.insertAdjacentHTML("afterbegin", MenuCard.iconHtml(icon));
-        //the shown heading only: headerName also names the created part
-        subMenu.header.textContent = title;
-        head.querySelectorAll("button").forEach(button => {
-            if(button.id !== "minimizeBtn") return button.remove();
-            button.classList.add("mc-iconbtn", "mc-arrow");
-            button.title = "Collapse or expand";
+    /** Opens whatever hides a field: its card, and the Advanced panel if it's in there */
+    static show(field) {
+        const card = field.closest(".mc-card");
+        MenuCard.setCollapsed(card, false);
+        if(field.closest(".mc-advpanel")?.hidden) card.querySelector(".mc-advbtn").click();
+    }
+
+    /**
+     * Minutes / hours / days boxes in a row, each with its unit inside instead of a label above.
+     * @param {[HTMLElement, HTMLInputElement][]} fields createInput_Infield results, in that order
+     */
+    static timeRow(fields, what) {
+        const row = document.createElement("div");
+        row.className = "mc-times";
+        fields.forEach(([container, input], i) => {
+            container.classList.add("mc-time");
+            container.dataset.unit = ["m", "h", "D"][i];
+            container.title = [what + " minutes", what + " hours", what + " days (8 hours each)"][i];
+            input.setAttribute("aria-label", container.title);
+            input.placeholder = "0";
+            row.append(container);
         });
-        MenuCard.addIncludeSwitch(card, subMenu.requiredField, {onInclude: () => subMenu.Maximize()});
+        return row;
+    }
+
+    /**
+     * Rebuilds a Production / Install / Artwork section (SubMenu) as a card with an empty body to put its fields in. The fields nobody moves stay in its own, now hidden, box,
+     * so they're still saved. Call MenuStateSerializer.keepPaths first. The heading only changes on screen: headerName also names the created part.
+     */
+    static fromSubMenu(subMenu, title, icon) {
+        const card = subMenu.container.container, spare = subMenu.contentContainer;
+        subMenu.container.headingContainer.remove();
+        spare.remove();
+        card.removeAttribute("style");
+        MenuCard.addHeading(card, title, icon);
+        spare.removeAttribute("style");
+        spare.hidden = true;
+        card.prepend(spare);
+        MenuCard.addIncludeSwitch(card, subMenu.requiredField);
+        return card;
     }
 }
 
@@ -428,6 +538,8 @@ class LEDMenu extends LHSMenuWindow {
     #preview = null;
     #pendingState = null;
     #isCreating = false;
+    /** the cards' summary and Advanced dot. {openIfChanged: true} after a restore */
+    #syncCards = () => { };
 
     constructor(width, height, ID, windowTitle) {
         super(width, height, ID, windowTitle);
@@ -480,6 +592,7 @@ class LEDMenu extends LHSMenuWindow {
         }
         this.#pendingState = null;
         this.#update();
+        this.#syncCards({openIfChanged: true});
     }
 
     show() {
@@ -506,25 +619,23 @@ class LEDMenu extends LHSMenuWindow {
                                 ${LEDMenu.#selectHtml("numberOfSides", "Number of sides", [["1", "1"], ["2", "2"]])}
                             </div>
                         </div>
-                        <div class="ld-section" data-title="LED specification" data-icon="light">
-                            <div class="ld-ledrow">
-                                ${LEDMenu.#selectHtml("ledWatt", "LED brightness", [["1.08", "1.08 W (Standard brightness)"], ["1.50", "1.50 W (Premium brightness)"]])}
+                        <div class="ld-section" data-title="LEDs" data-icon="light">
+                            <div class="ld-row">
+                                ${LEDMenu.#selectHtml("ledWatt", "LED brightness", [["1.08", "1.08 W (Standard)"], ["1.50", "1.50 W (Premium)"]])}
                                 <div class="ld-colourrow">
                                     ${LEDMenu.#selectHtml("ledColour", "LED colour", Object.keys(LEDBoxPreview.LIGHT).map(name => [name, name]), "6500K")}
                                     <span class="ld-swatch"></span>
                                 </div>
-                                <div class="ld-field"><label class="ld-fieldlabel" for="ts-led-ledCode">LED code (for the drawings)</label><span class="ld-num ld-textfield">
-                                    <input id="ts-led-ledCode" type="text" data-field="ledCode" data-serialization-skip="true" maxlength="40" autocomplete="off">
-                                </span></div>
                             </div>
-                        </div>
-                        <div class="ld-section" data-title="LED power supply" data-icon="power">
-                            <div class="ld-row">
+                            <div class="ld-advfields">
                                 ${LEDMenu.#numberHtml("loading", "Transformer loading", "%", {min: 1, max: 100, value: 80})}
                                 ${LEDMenu.#numberHtml("ampAllowance", "Amperage allowance", "A", {min: 0, value: 0})}
                                 ${LEDMenu.#selectHtml("voltage", "Voltage", [["12", "12 V"], ["24", "24 V"]])}
+                                <label class="ld-check"><input type="checkbox" data-field="dimmable" data-serialization-skip="true">Dimmable</label>
+                                <div class="ld-field mc-span2"><label class="ld-fieldlabel" for="ts-led-ledCode">LED code (for the drawings)</label><span class="ld-num ld-textfield">
+                                    <input id="ts-led-ledCode" type="text" data-field="ledCode" data-serialization-skip="true" maxlength="40" autocomplete="off">
+                                </span></div>
                             </div>
-                            <label class="ld-check"><input type="checkbox" data-field="dimmable" data-serialization-skip="true">Dimmable</label>
                         </div>
                     </div>
                     <div class="ld-results">
@@ -542,10 +653,21 @@ class LEDMenu extends LHSMenuWindow {
                 </div>
             </div>`;
         this.#page = page;
-        page.querySelectorAll(".ld-section").forEach(section => MenuCard.addHeading(section, section.dataset.title, section.dataset.icon));
-
-        this.#fields = {};
-        page.querySelectorAll("[data-field]").forEach(field => {this.#fields[field.dataset.field] = field;});
+        const f = this.#fields = {};
+        page.querySelectorAll("[data-field]").forEach(field => {f[field.dataset.field] = field;});
+        const [boxCard, ledCard] = page.querySelectorAll(".ld-section");
+        [boxCard, ledCard].forEach(card => MenuCard.addHeading(card, card.dataset.title, card.dataset.icon, {canCollapse: false}));
+        const advancedFields = ledCard.querySelector(".ld-advfields");
+        const syncAdvanced = MenuCard.addAdvanced(ledCard, {
+            fields: [...advancedFields.children], columns: 3, isInHeading: true,
+            isChanged: () => parseFloat(f.loading.value) !== 80 || parseFloat(f.ampAllowance.value) !== 0 || f.voltage.value !== "12" || f.dimmable.checked || f.ledCode.value.trim() !== ""
+        });
+        advancedFields.remove();
+        const syncSummary = MenuCard.addSummary(ledCard, () => [{text: f.numberOfSides.value === "2" ? "Double-sided" : "Single-sided"}, {text: f.ledColour.value}, {text: f.voltage.value + "V" + (f.dimmable.checked ? " dimmable" : "")}]);
+        this.#syncCards = (options) => {
+            syncAdvanced(options);
+            syncSummary();
+        };
         page.addEventListener("input", () => this.#update());
         page.addEventListener("change", () => this.#update());
         page.addEventListener("click", (e) => {
@@ -558,8 +680,8 @@ class LEDMenu extends LHSMenuWindow {
         const footer = this.footer;
         footer.classList.add("ld-actions");
         footer.innerHTML = `
-            <button type="button" class="ld-action ld-primary"><span aria-hidden="true">＋</span>Create New Product</button>
-            <button type="button" class="ld-action ld-drag"><span aria-hidden="true">⠿</span>Drag onto product to populate</button>`;
+            <button type="button" class="ld-action ld-primary">${MenuCard.iconHtml("plus")}Create new product</button>
+            <button type="button" class="ld-action ld-drag">${MenuCard.iconHtml("grip")}Drag onto product to populate</button>`;
         footer.querySelector(".ld-primary").addEventListener("click", () => this.#createProduct());
 
         const dragButton = footer.querySelector(".ld-drag");
@@ -604,8 +726,8 @@ class LEDMenu extends LHSMenuWindow {
     #fieldsAreValid() {
         const invalidField = Object.values(this.#fields).find(field => !field.checkValidity());
         if(!invalidField) return true;
-        //a field in a collapsed card can't show its message
-        MenuCard.setCollapsed(invalidField.closest(".mc-card"), false);
+        //a hidden field can't show its message
+        MenuCard.show(invalidField);
         invalidField.reportValidity();
         return false;
     }
@@ -638,6 +760,7 @@ class LEDMenu extends LHSMenuWindow {
 
     #update() {
         const f = this.#fields;
+        this.#syncCards();
         const light = LEDBoxPreview.LIGHT[f.ledColour.value] || LEDBoxPreview.LIGHT["6500K"];
         const css = light.stops.length === 1 ? light.stops[0] : "linear-gradient(to right," + light.stops.join(",") + ")";
         this.#page.querySelector(".ld-swatch").style.background = css;

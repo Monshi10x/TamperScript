@@ -250,11 +250,27 @@ class MenuStateSerializer {
             });
       }
 
+      /** element -> the path it's saved under, for menus that rearrange their fields after building them */
+      static #keptPaths = new WeakMap();
+      static #rootsWithKeptPaths = new WeakSet();
+
+      /** Call before moving a menu's fields about: they (and anything added inside their boxes later) go on being saved, and restored from older states, under the paths they have now */
+      static keepPaths(rootElement) {
+            const paths = [...rootElement.querySelectorAll("div, input, select, textarea")].map(element => [element, MenuStateSerializer.getElementPath(element, rootElement)]);
+            paths.forEach(([element, path]) => MenuStateSerializer.#keptPaths.set(element, path));
+            MenuStateSerializer.#rootsWithKeptPaths.add(rootElement);
+      }
+
       static getElementPath(element, rootElement) {
             if(!element || !rootElement || !rootElement.contains(element)) return null;
             const steps = [];
             let current = element;
             while(current && current !== rootElement) {
+                  const keptPath = MenuStateSerializer.#keptPaths.get(current);
+                  if(keptPath) {
+                        steps.push(keptPath);
+                        break;
+                  }
                   const parent = current.parentElement;
                   if(!parent) break;
                   const siblings = parent.children;
@@ -275,10 +291,14 @@ class MenuStateSerializer {
 
       static applyUiState(rootElement, state = []) {
             if(!rootElement || !Array.isArray(state)) return;
+            const hasKeptPaths = MenuStateSerializer.#rootsWithKeptPaths.has(rootElement);
             for(let i = 0; i < state.length; i++) {
                   const item = state[i];
                   let field = null;
-                  if(item.domPath) {
+                  if(item.domPath && hasKeptPaths) {
+                        //looked up each time: restoring a field can rebuild others
+                        field = [...rootElement.querySelectorAll("input, select, textarea")].find(candidate => MenuStateSerializer.getElementPath(candidate, rootElement) === item.domPath) ?? null;
+                  } else if(item.domPath) {
                         try {
                               field = rootElement.querySelector(item.domPath);
                         } catch(e) {
@@ -287,7 +307,9 @@ class MenuStateSerializer {
                   }
                   if(!field && item.key) {
                         const selector = `[id="${CSS.escape(item.key)}"],[name="${CSS.escape(item.key)}"],[data-serialization-key="${CSS.escape(item.key)}"]`;
-                        field = rootElement.querySelector(selector);
+                        const matches = rootElement.querySelectorAll(selector);
+                        //many fields share a name, so without its path only a name of its own will do
+                        if(!hasKeptPaths || matches.length === 1) field = matches[0] ?? null;
                   }
                   if(!field) continue;
                   if(field.type === "checkbox" || field.type === "radio") {

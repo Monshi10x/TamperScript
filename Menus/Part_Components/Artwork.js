@@ -11,10 +11,10 @@ class Artwork extends SubMenu {
 
 		this.#canvasCtx = canvasCtx;
 
-		this.#artworkTimeMins = createInput_Infield("Mins", null, "width:29%;display:block;min-width:50px;", () => {this.Update();}, this.contentContainer, false, 10);
+		this.#artworkTimeMins = createInput_Infield("Mins", null, "width:29%;display:block;min-width:50px;", () => {this.Update();}, this.contentContainer, false, 10, {min: 0});
 		this.#artworkTimeMins[1].id = "artworkTimeField";
-		this.#artworkTimeHours = createInput_Infield("Hours", null, "width:29%;display:block;min-width:50px;", () => {this.Update();}, this.contentContainer, false, 1);
-		this.#artworkTimeDays = createInput_Infield("Days (8h)", null, "width:29%;display:block;min-width:50px;", () => {this.Update();}, this.contentContainer, false, 1);
+		this.#artworkTimeHours = createInput_Infield("Hours", null, "width:29%;display:block;min-width:50px;", () => {this.Update();}, this.contentContainer, false, 1, {min: 0});
+		this.#artworkTimeDays = createInput_Infield("Days (8h)", null, "width:29%;display:block;min-width:50px;", () => {this.Update();}, this.contentContainer, false, 1, {min: 0});
 
 		this.#artworkCreateInNewItem = createCheckbox_Infield("Create in New Product", false, "margin-left:40%;width:50%;float:right", () => {this.Update();}, this.contentContainer);
 
@@ -29,7 +29,10 @@ class Artwork extends SubMenu {
 	}
 
 
-	/** for MenuCard.addAdvancedToggle */
+	/** for MenuCard.timeRow */
+	get timeFields() {return [this.#artworkTimeMins, this.#artworkTimeHours, this.#artworkTimeDays];}
+
+	/** for MenuCard.addAdvanced */
 	get advanced() {
 		return {fields: [this.#artworkCreateInNewItem[0]], isChanged: () => this.artworkCreateInNewItem};
 	}

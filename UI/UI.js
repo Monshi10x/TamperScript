@@ -343,7 +343,7 @@ function createInput_Infield(text, defaultValue, overrideCssStyles, optionalCall
         });
         downArrow.onclick = function() {
             var currentVal = (input.value == '' ? 0 : parseFloat(input.value));
-            input.value = roundNumber(currentVal - increments, 12);
+            input.value = Math.max(options.min ?? -Infinity, roundNumber(currentVal - increments, 12));
             $(input).keyup();
         };
 

@@ -56,9 +56,9 @@ class Production extends SubMenu {
 			createDropdownOption("Total", "Total"),
 			createDropdownOption("Each", "Each")], () => {this.Update();}, this.contentContainer);
 
-		this.#productionTimeMins = createInput_Infield("Mins", null, "width:29%;display:block;min-width:50px;", () => {this.Update();}, this.contentContainer, false, 10);
-		this.#productionTimeHours = createInput_Infield("Hours", null, "width:29%;display:block;min-width:50px;", () => {this.Update();}, this.contentContainer, false, 1);
-		this.#productionTimeDays = createInput_Infield("Days (8h)", null, "width:29%;display:block;min-width:50px;", () => {this.Update();}, this.contentContainer, false, 1);
+		this.#productionTimeMins = createInput_Infield("Mins", null, "width:29%;display:block;min-width:50px;", () => {this.Update();}, this.contentContainer, false, 10, {min: 0});
+		this.#productionTimeHours = createInput_Infield("Hours", null, "width:29%;display:block;min-width:50px;", () => {this.Update();}, this.contentContainer, false, 1, {min: 0});
+		this.#productionTimeDays = createInput_Infield("Days (8h)", null, "width:29%;display:block;min-width:50px;", () => {this.Update();}, this.contentContainer, false, 1, {min: 0});
 
 		this.#toggleAdditionalFields = createButton("", "width:95px;height:40px;margin:5px calc((100% - 95px)/2)", () => {
 			let modalToggleTokens = new ModalToggleTokens("Show", this.#otherItemFields, (arg1_newOptionPairs) => {
@@ -138,7 +138,10 @@ class Production extends SubMenu {
 		this.updateOtherItemFields();
 	}
 
-	/** for MenuCard.addAdvancedToggle */
+	/** for MenuCard.timeRow */
+	get timeFields() {return [this.#productionTimeMins, this.#productionTimeHours, this.#productionTimeDays];}
+
+	/** for MenuCard.addAdvanced */
 	get advanced() {
 		return {fields: [this.#qty[0], this.#productionTimeTotalEach[0]], isChanged: () => parseFloat(this.qty) !== 1 || this.productionTotalEach !== "Each"};
 	}

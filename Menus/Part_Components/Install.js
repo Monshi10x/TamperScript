@@ -58,9 +58,9 @@ class Install extends SubMenu {
 		}
 
 		///Install Times
-		this.#install_InstallMinutes = createInput_Infield("Install Minutes", 0, "width:25%;display:block;margin-left:40px;", () => {/*this.Update();*/}, this.#timeContainer[1], false, 10);
-		this.#install_InstallHours = createInput_Infield("Install Hours", 0, "width:25%;display:block", () => {/*this.Update();*/}, this.#timeContainer[1], false, 1);
-		this.#install_InstallDays = createInput_Infield("Install Days (8h)", 0, "width:25%;display:block", () => {/*this.Update();*/}, this.#timeContainer[1], false, 1);
+		this.#install_InstallMinutes = createInput_Infield("Install Minutes", 0, "width:25%;display:block;margin-left:40px;", () => {/*this.Update();*/}, this.#timeContainer[1], false, 10, {min: 0});
+		this.#install_InstallHours = createInput_Infield("Install Hours", 0, "width:25%;display:block", () => {/*this.Update();*/}, this.#timeContainer[1], false, 1, {min: 0});
+		this.#install_InstallDays = createInput_Infield("Install Days (8h)", 0, "width:25%;display:block", () => {/*this.Update();*/}, this.#timeContainer[1], false, 1, {min: 0});
 
 
 		///Quick Lookup
@@ -111,12 +111,23 @@ class Install extends SubMenu {
 
 	}
 
-	/** for MenuCard.addAdvancedToggle */
+	/** for MenuCard.timeRow */
+	get timeFields() {return [this.#install_InstallMinutes, this.#install_InstallHours, this.#install_InstallDays];}
+
+	/** the other fields a menu may lay out itself. The boxes ([container, content]) hide and show with what's in them */
+	get layoutFields() {
+		return {
+			rate: this.#install_InstallRate, timeBox: this.#timeContainer, quickLookup: this.#quickLookup, quickLookupBox: this.#quickLookupContainer,
+			outsourceCost: this.#outsourceCost, outsourceMarkup: this.#outsourceMarkup
+		};
+	}
+
+	get isOutsourced() {return this.#isOutsourced[1].checked;}
+
+	/** for MenuCard.addAdvanced */
 	get advanced() {
 		return {
-			fields: [this.#qtyContainer[0], this.#isOutsourced[0]],
-			//an outsourced install's cost and markup stay in view
-			groups: [this.#outsourcedContainer[0]],
+			fields: [this.#qty[0], this.#installTimeTotalEach[0], this.#isOutsourced[0]],
 			isChanged: () => parseFloat(this.qty) !== 1 || this.installTotalEach !== "Each" || this.#isOutsourced[1].checked
 		};
 	}
@@ -124,17 +135,22 @@ class Install extends SubMenu {
 	/**
 	 * Offers only these install rates, the first one chosen. The others are hidden, not removed, so an older saved menu keeps the rate it was quoted at.
 	 * @param {{value: string, text: string}[]} rates value = Corebridge's name for the rate
+	 * @returns {boolean} false if Corebridge hasn't got them all: every rate is offered then
 	 */
 	limitInstallRates(rates) {
 		const dropdown = this.#install_InstallRate[1], options = [...dropdown.options];
 		const missing = rates.filter(({value}) => !options.some(option => option.value === value));
-		if(missing.length) return console.warn("Install rates not in Corebridge: " + missing.map(({value}) => value).join(", "));
+		if(missing.length) {
+			console.warn("Install rates not in Corebridge: " + missing.map(({value}) => value).join(", "));
+			return false;
+		}
 		options.forEach(option => {
 			const rate = rates.find(({value}) => value === option.value);
 			option.hidden = !rate;
 			if(rate) option.text = rate.text;
 		});
 		dropdownSetSelectedValue(dropdown, rates[0].value);
+		return true;
 	}
 
 	get installTotalEach() {return this.#installTimeTotalEach[1].value;}
@@ -291,6 +307,7 @@ class Install extends SubMenu {
 		setFieldHidden(!isOutsourced, this.#outsourceCost[0], this.#outsourceCost[0]);
 		//an outsourced install is only a quantity, a cost and a markup
 		setFieldHidden(isOutsourced, this.#timeContainer[0]);
+		setFieldHidden(isOutsourced, this.#quickLookup[0]);
 		setFieldHidden(!quickLookup, this.#quickItem[0], this.#quickItem[0]);
 		setFieldHidden(!quickLookup, this.#quickInstall_sub[0], this.#quickInstall_sub[0]);
 	}
