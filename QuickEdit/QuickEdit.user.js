@@ -83,19 +83,23 @@
 		observer.observe(document, {childList: true, subtree: true});
 
 		//registered first, so it runs before Corebridge sets the page up
-		document.addEventListener("DOMContentLoaded", () => {
+		document.addEventListener("DOMContentLoaded", event => {
 			observer.disconnect();
 			let isFilled = settingsFilled === 1
 				&& document.getElementById("hdnOrderId")?.value === orderId
 				&& document.getElementById("hfLocationId")?.value === locationId;
-			if(!isFilled) {
-				console.warn("[Quick Edit] The quote's id couldn't be filled in - opening the normal page");
-				window.stop();
-				location.replace(normalAddress);
-				return;
-			}
-			showLabel();
+			if(isFilled) showLabel();
+			else openNormalPage(event, normalAddress);
 		});
+	}
+
+	/** Without its id, this page would behave like a new quote. So Corebridge's code is never started, and nothing is left on it to click. */
+	function openNormalPage(event, normalAddress) {
+		console.warn("[Quick Edit] The quote's id couldn't be filled in - opening the normal page");
+		event.stopImmediatePropagation();
+		window.addEventListener("load", loadEvent => loadEvent.stopImmediatePropagation(), {capture: true});
+		document.body.innerHTML = "<p style='margin:80px;font:16px Arial, sans-serif;color:white;'>Opening the quote the normal way\u2026</p>";
+		location.replace(normalAddress);
 	}
 
 	function showLabel() {
