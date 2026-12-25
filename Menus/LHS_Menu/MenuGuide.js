@@ -4,7 +4,7 @@
  * Moving them is safe for saving only after MenuStateSerializer.keepPaths. Styles: .mg-* in Styles_Sales.css.
  *
  * A step: {title, hint, icon (MenuCard.ICONS), fields: HTMLElement[],
- *   switchButton: the card's Included switch, whose fields hide while it's off,
+ *   switchButton: a MenuCard switch, whose fields hide while it's off, offFields: HTMLElement[] shown instead while it's off,
  *   isShown: () => boolean, problem: () => string | null (stops Next, not Skip), review: () => {name, text, isMissing}[] listed under the fields}
  */
 class MenuGuide {
@@ -45,7 +45,7 @@ class MenuGuide {
                 <div class="mg-progress" aria-hidden="true"></div>
                 <div class="mg-step">
                     <header class="mg-heading"><span class="mg-icon"></span><div><h2></h2><p></p></div><span class="mg-switch"></span></header>
-                    <div class="mg-fields ${this.#fieldsClass}"><div class="mc-body"></div></div>
+                    <div class="mg-fields ${this.#fieldsClass}"><div class="mc-body"></div><div class="mc-body"></div></div>
                     <div class="mg-review"></div>
                     <p class="mg-problem" role="alert"></p>
                 </div>
@@ -104,11 +104,12 @@ class MenuGuide {
     #showStep(step) {
         this.#returnFields();
         this.#step = step;
-        const {title, hint = "", icon, fields = [], switchButton} = step;
+        const {title, hint = "", icon, fields = [], offFields = [], switchButton} = step, [onBody, offBody] = this.#find("fields").children;
         this.#find("icon").innerHTML = MenuCard.iconHtml(icon);
         this.#overlay.querySelector("h2").textContent = title;
         this.#overlay.querySelector(".mg-heading p").textContent = hint;
-        fields.forEach(field => this.#borrow(field, this.#find("fields").firstElementChild));
+        fields.forEach(field => this.#borrow(field, onBody));
+        offFields.forEach(field => this.#borrow(field, offBody));
         if(switchButton) this.#borrow(switchButton, this.#find("switch"));
         this.#find("review").replaceChildren(...(step.review?.() ?? []).map(({name, text, isMissing}) => {
             const row = document.createElement("div"), value = document.createElement("strong");
@@ -138,7 +139,10 @@ class MenuGuide {
         this.#find("back").hidden = at === 0;
         this.#find("skip").hidden = isLast;
         this.#find("next").textContent = isLast ? "Done" : "Next";
-        this.#find("fields").hidden = this.#step.switchButton?.getAttribute("aria-checked") === "false";
+        const isOff = this.#step.switchButton?.getAttribute("aria-checked") === "false", [onBody, offBody] = this.#find("fields").children;
+        onBody.hidden = isOff;
+        offBody.hidden = !isOff;
+        this.#find("fields").hidden = isOff && !this.#step.offFields;
         if(!this.#step.problem?.()) this.#find("problem").textContent = "";
     }
 

@@ -277,6 +277,8 @@ class LightboxMenu extends LHSMenuWindow {
         //last in the card: the fields before it restore by their place
         const fieldLEDCode = createInput_Infield("LED code (for the drawings)", LightboxMenu.#DEFAULT_LED.code, "width:96%", lightboxUpdate, c4, false, null);
         fieldLEDCode[1].maxLength = 40;
+        //only for an unlit box: a lit one always has its panel
+        const fieldHasBack = createCheckbox_Infield("Include ACM back panel", true, "display:none;width:96%", lightboxUpdate, c4);
         let suggestedLEDCode = LightboxMenu.#DEFAULT_LED.code;
 
         /** the default LED's code goes with its brightness, colour and voltage. One typed in is left alone */
@@ -302,6 +304,8 @@ class LightboxMenu extends LHSMenuWindow {
             if(oldQty) $(totalQuantity.l_qty[1]).val(oldQty.value).change();
             //and before v10.770 every box was in one piece
             if(!uiState.some(({domPath}) => domPath === pathOf(fieldIsSplit[1]))) setCheckboxChecked(false, fieldIsSplit[1]);
+            //before v10.792 there was no choice: nearly all of them left it out of an unlit box
+            if(!fieldIsIlluminated[1].checked && !uiState.some(({domPath}) => domPath === pathOf(fieldHasBack[1]))) setCheckboxChecked(false, fieldHasBack[1]);
         };
 
         lightboxContentContainer.appendChild(c4);
@@ -357,7 +361,11 @@ class LightboxMenu extends LHSMenuWindow {
             spare.hidden = true;
             spare.append(fieldIsDoubleSided[0], fieldIsIlluminated[0], fieldFaceType_FaceVinylRequired[0], fieldFaceType_LetterVinylRequired[0]);
 
-            splitBox.querySelector(".lb-splithead").prepend(fieldIsSplit[0]);
+            spare.append(fieldIsSplit[0]);
+            const splitSwitch = MenuCard.yesNoSwitch(fieldIsSplit, "Split into pieces"), splitHead = splitBox.querySelector(".lb-splithead");
+            splitHead.prepend("Split into pieces");
+            splitHead.append(splitSwitch.button);
+            const backRow = row("lb-one", fieldHasBack[0]);
             fieldPieceSizes[0].classList.add("mc-span2");
             splitRow.append(fieldSplitDirection[0], fieldMaxPiece[0], fieldPieceSizes[0]);
             fieldIsDoubleSidedReinforcementRequired[0].classList.add("mc-span2");
@@ -367,7 +375,7 @@ class LightboxMenu extends LHSMenuWindow {
                 row("lb-quantity", totalQuantity.l_qty[0], fieldMakeInhouse[0]),
                 row("lb-two", fieldMakeInhouse_OutsourceOption_Cost[0], fieldMakeInhouse_OutsourceOption_Markup[0]),
                 document.createElement("hr"),
-                sizeRow, frameRow, splitBox);
+                sizeRow, frameRow, backRow, splitBox);
 
             const faceCard = card("Face and finish", "paint", {},
                 faceRow, faceReminder, emptyContainerForRouterBuilder, finishRow);
@@ -422,10 +430,10 @@ class LightboxMenu extends LHSMenuWindow {
             const timeProblem = (subMenu) => subMenu.required && !subMenu.isOutsourced && timeOf(subMenu).isMissing ? "Enter a time, switch it to Excluded, or skip this step." : null;
             guideSteps.push(
                 {title: "How big is the box?", hint: "Measured to the outside of the finished box.", icon: "box", fields: [sizeRow, frameRow], problem: () => hasBoxSize() ? null : "Enter the width and height, or skip this step."},
-                {title: "Split into pieces?", hint: "Long boxes are made in pieces and joined on site.", icon: "move", fields: [splitBox], isShown: isLongBox, problem: () => splitProblem},
+                {title: "Split into pieces", hint: "Long boxes are made in pieces and joined on site.", icon: "move", fields: [splitBox], switchButton: splitSwitch.button, isShown: isLongBox, problem: () => splitProblem},
                 {title: "What face does it have?", icon: "face", fields: [faceRow, faceReminder]},
                 {title: "How is it finished?", icon: "paint", fields: [finishRow]},
-                {title: "Is it illuminated?", hint: "Without LEDs the box still gets its ACM back.", icon: "light", fields: [lightRow], switchButton: switchOf(lightCard)},
+                {title: "Illumination", icon: "light", fields: [lightRow], offFields: [backRow], switchButton: switchOf(lightCard)},
                 {title: "Welding time", hint: "For one box.", icon: "welding", fields: [weldTimes], switchButton: switchOf(weldCard), problem: () => timeProblem(production)},
                 {title: "Installation", hint: "Who's going, and for how long.", icon: "install", fields: [timeBox[0], outsourceRow], switchButton: switchOf(installCard), problem: () => timeProblem(install)},
                 {title: "Artwork time", icon: "artwork", fields: [artTimes], switchButton: switchOf(artCard), problem: () => timeProblem(artwork)},
@@ -435,6 +443,7 @@ class LightboxMenu extends LHSMenuWindow {
                 ]}
             );
             return [
+                splitSwitch.sync,
                 MenuCard.addAdvanced(faceCard, {
                     fields: [fieldLightboxShape[0], fieldMountingType[0]], isInHeading: true,
                     isChanged: () => fieldLightboxShape[1].selectedIndex !== 0 || fieldMountingType[1].selectedIndex !== 0
@@ -599,6 +608,8 @@ class LightboxMenu extends LHSMenuWindow {
             splitNote.textContent = isOver ? "The longest is over " + most + " mm" : !split && longest > most ? "One piece: close enough to " + most + " mm" : "";
         }
 
+        function hasBackPanel() {return fieldIsIlluminated[1].checked || fieldHasBack[1].checked;}
+
         function hasBoxSize() {return parseFloat(fieldBoxWidth[1].value) > 0 && parseFloat(fieldBoxHeight[1].value) > 0;}
 
         /** too long for one piece at the usual longest piece, whatever is in the split fields */
@@ -675,7 +686,7 @@ class LightboxMenu extends LHSMenuWindow {
                 coating: getCoating(width, height, sides, frameDepth, extrusion),
                 gussets: extrusion === "banner" ? getGussets(width, height) : null,
                 faceThickness: extrusion === "banner" ? 0.6 : fieldFaceType[1].value.startsWith("ACM") ? 3 : 4.5, isFaceACM: fieldFaceType[1].value.startsWith("ACM"),
-                isLit: fieldIsIlluminated[1].checked, hasPanel: true, rows: Math.max(0, zeroIfNaN(numberRows)), columns: Math.max(0, zeroIfNaN(numberColumns)),
+                isLit: fieldIsIlluminated[1].checked, hasPanel: hasBackPanel(), rows: Math.max(0, zeroIfNaN(numberRows)), columns: Math.max(0, zeroIfNaN(numberColumns)),
                 supports: hasFrame ? null : members(supportSpacing),
                 frameMembers: hasFrame ? members(supportSpacing_ReinforcedFrame) : null,
                 split, ...ledPieces(),
@@ -829,6 +840,8 @@ class LightboxMenu extends LHSMenuWindow {
                 }
                 fieldIsDoubleSidedReinforcementRequired[1].checked = false;
             }
+
+            fieldHasBack[0].style.display = fieldMakeInhouse[1].checked && !fieldIsIlluminated[1].checked ? "block" : "none";
 
             //only the face types that suit the box; the chosen one is kept unless it no longer applies
             const acrylicTypeSelected = (fieldBoxDepth[1].selectedIndex == 0 || fieldBoxDepth[1].selectedIndex == 2);
@@ -1131,8 +1144,8 @@ class LightboxMenu extends LHSMenuWindow {
                 }
 
                 //-------------ACM BACK----------------------//
-                //with or without LEDs, one for each piece
-                {
+                //one for each piece
+                if(hasBackPanel()) {
                     const panels = split ? LightboxSplit.tally(split.sizes).map(({length, count}) => ({count, width: split.isAlongWidth ? length : boxWidth, height: split.isAlongWidth ? boxHeight : length})) : [{count: 1, width: boxWidth, height: boxHeight}];
                     for(const panel of panels) {
                         await q_AddPart_DimensionWH(productIndex, partIndex, true, ACMLookup["2mm White Gloss"], panel.count * (boxIsDoubleSided ? 2 : 1), panel.width, panel.height, isIlluminated ? "[LED] ACM Panel" : "[BOX] ACM Back Panel",

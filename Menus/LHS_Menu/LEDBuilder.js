@@ -408,6 +408,25 @@ class MenuCard {
         sync();
     }
 
+    /** A Yes / No switch that works a tick box, which it replaces on screen. @returns {{button: HTMLButtonElement, sync: () => void}} */
+    static yesNoSwitch([container, checkbox], label) {
+        container.classList.add("mc-source");
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "mc-switch";
+        button.setAttribute("role", "switch");
+        button.setAttribute("aria-label", label);
+        button.innerHTML = "<span></span><i></i>";
+        button.addEventListener("click", () => checkbox.click());
+        const sync = () => {
+            button.setAttribute("aria-checked", String(checkbox.checked));
+            button.querySelector("span").textContent = checkbox.checked ? "Yes" : "No";
+        };
+        $(checkbox).on("change", sync);
+        sync();
+        return {button, sync};
+    }
+
     /**
      * The line under the card's title that says what's in it, so a collapsed card can still be read.
      * @param {() => {text: string, isMissing?: boolean}[]} getParts isMissing = shown in red
