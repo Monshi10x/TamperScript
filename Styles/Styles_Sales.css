@@ -1485,8 +1485,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
       background: var(--q-control) !important; border: 1px solid var(--q-soft) !important; border-radius: 7px !important; box-shadow: var(--q-shadow) !important; color: #fff !important; font-family: var(--q-font); text-shadow: none; text-decoration: none; cursor: pointer; transition: background .15s, border-color .15s; }
 .ts-quotedark :is(#MainContent, .standardModal) :is(button:not([class*="trumbowyg-"]), a.btnAddProduct, a.hyperlinkBtn, .buttonStyle, .inputBtn, a.btnAddShippingPostage, a.lbSavePart, .ord-prod-action a, a.btnSwitchPart):hover { background: var(--q-hover) !important; border-color: var(--q-border) !important; }
 .ts-quotedark :is(#MainContent, .standardModal) :is(button:not([class*="trumbowyg-"]), a.btnAddProduct, a.hyperlinkBtn, .buttonStyle, a.lbSavePart, .ord-prod-action a):active { transform: translateY(1px); }
-.ts-quotedark :is(#MainContent, .standardModal) :is(a.lbSavePart:not(.add-product-part-modifier), a.hyperlinkBtn.defaultbutton, #hlManualSaveOrder, #lnkAddPart, #hlAddProduct) { background: var(--q-primary) !important; border-color: var(--q-primaryedge) !important; }
-.ts-quotedark :is(#MainContent, .standardModal) :is(a.lbSavePart:not(.add-product-part-modifier), a.hyperlinkBtn.defaultbutton, #hlManualSaveOrder, #lnkAddPart, #hlAddProduct):hover { background: #326bd5 !important; }
+.ts-quotedark :is(#MainContent, .standardModal) :is(a.lbSavePart:not(.add-product-part-modifier), a.hyperlinkBtn.defaultbutton, #hlManualSaveOrder, #hlAddProduct) { background: var(--q-primary) !important; border-color: var(--q-primaryedge) !important; }
+.ts-quotedark :is(#MainContent, .standardModal) :is(a.lbSavePart:not(.add-product-part-modifier), a.hyperlinkBtn.defaultbutton, #hlManualSaveOrder, #hlAddProduct):hover { background: #326bd5 !important; }
 .ts-quotedark :is(#MainContent, .standardModal) :is(a.btnAddProduct, a.lbSavePart) > span { color: inherit !important; }
 
 /* an icon in front of a control's text */
