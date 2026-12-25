@@ -3,6 +3,7 @@ class ProductSummaryQuickAdd {
 	static #LINES = ["Includes Install", "Install Not Included, or Separately", "Includes Artwork & Proofing", "Supply Only", "Includes Freight & Handling"];
 
 	#element = null;
+	#panels = document.getElementsByClassName("summaryQuickAdd"); //live
 	#caret = null; //where the typing cursor last was in the editor, because clicking into the size boxes moves it
 
 	constructor() {
@@ -17,11 +18,11 @@ class ProductSummaryQuickAdd {
 
 	/** Called every tick. When its window closes, Corebridge swaps it for a copy, with a copy of this panel in it whose buttons do nothing: that has to go. */
 	tick() {
-		if(this.#element?.isConnected) return;
 		let editorBox = this.#modal?.querySelector("#txtProductSummary")?.closest("#modalProductSummary > div");
 		if(!editorBox) return;
 		if(!this.#element) this.#create();
-		this.#modal.querySelectorAll(".summaryQuickAdd").forEach(copy => copy.remove());
+		if(this.#panels.length === 1 && editorBox.nextElementSibling === this.#element) return;
+		[...this.#panels].forEach(panel => panel.remove());
 		editorBox.after(this.#element);
 	}
 
