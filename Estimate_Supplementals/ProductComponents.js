@@ -347,6 +347,7 @@ function partInfoTick() {
 				createAddBreakBtn(productFooter, "addBreakBtn", product + 1, productElement);
 			}
 			createAddMissingBtn(productFooter, "addMissingBtn", product + 1, productElement);
+			new ProductAddRing(productFooter); //stands in for all of these but @ and ?
 		}
 
 		//******************************//
@@ -1219,6 +1220,170 @@ class ProductReorder {
 		let scrollTo = window.scrollY + product.getBoundingClientRect().top - top;
 		if(scrollTo < 0 && ProductReorder.isDragging && this.#body.classList.contains("productsReordering")) this.#body.style.paddingTop = -scrollTo + "px";
 		window.scrollTo(window.scrollX, Math.max(0, scrollTo));
+	}
+}
+
+/**
+ * One round Add button for a product's parts. A click adds a blank part, and holding it for 0.5s opens a ring of the usual ones, like the Add button
+ * of the SVG viewer's drawing tools (ModalSVG.js). The real controls are still in the footer, hidden by Styles_Sales.css: this only presses them, so
+ * how a part is added stays in one place. A choice with several kinds lists them beside it, and keeps the last one used on this product.
+ */
+class ProductAddRing {
+	static #HOLD_MS = 500;
+	static #RADIUS = 84;
+	static #openRing = null;
+	/** clockwise from the top right */
+	static #CHOICES = [
+		{label: "Install", control: ".addInstallBtn", icon: "install"},
+		{label: "Vinyl", control: ".addKitEaBtn", icon: '<path d="M12.8 2.2a2 2 0 0 0-1.6 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 0-1.8z"/><path d="M2 12a1 1 0 0 0 .6.9l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 .6-.9M2 17a1 1 0 0 0 .6.9l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 .6-.9"/>'},
+		{label: "Production", control: ".addProductionBtn", icon: "manufacture"},
+		{label: "Router", control: ".addRouterBtn", icon: '<path d="M8 2h8v9H8zM10 11v4l2 6 2-6v-4M8 6h8M3 21h5M16 21h5"/>'},
+		{label: "Painting", control: ".addPaintingBtn", icon: "paint"},
+		{label: "Artwork", control: ".addArtworkBtn", icon: "artwork"}
+	];
+
+	#footer;
+	#button;
+	#menu = null;
+	#timer = 0;
+
+	constructor(footer) {
+		this.#footer = footer;
+		let holder = document.createElement("div");
+		holder.className = "addRing";
+		this.#button = document.createElement("button");
+		this.#button.type = "button";
+		this.#button.className = "addRingBtn";
+		this.#button.title = "Click: add a blank part. Hold: artwork, install, production...";
+		this.#button.innerHTML = '<span class="addRingFill"></span><b>+</b><span>Add</span>';
+		holder.appendChild(this.#button);
+		footer.appendChild(holder);
+
+		this.#button.addEventListener("pointerdown", event => this.#press(event));
+		this.#button.addEventListener("pointerup", () => {
+			if(!this.#timer) return;
+			this.#cancelHold();
+			this.#addBlankPart();
+		});
+		this.#button.addEventListener("pointerleave", () => this.#cancelHold());
+		this.#button.addEventListener("pointercancel", () => this.#cancelHold());
+		this.#button.addEventListener("contextmenu", event => event.preventDefault()); //a long touch
+		this.#button.addEventListener("click", event => {if(event.detail === 0) this.#open();}); //the keyboard, which can't hold
+	}
+
+	#press(event) {
+		if(event.button !== 0) return;
+		event.preventDefault();
+		if(this.#menu) return this.#close();
+		this.#button.classList.add("addRingHolding");
+		this.#timer = setTimeout(() => {
+			this.#cancelHold();
+			this.#open();
+		}, ProductAddRing.#HOLD_MS);
+	}
+
+	#cancelHold() {
+		clearTimeout(this.#timer);
+		this.#timer = 0;
+		this.#button.classList.remove("addRingHolding");
+	}
+
+	#addBlankPart() {
+		let addPart = this.#footer.querySelector(".lbAdd a");
+		if(addPart) addPart.click();
+		else this.#open();
+	}
+
+	#open() {
+		ProductAddRing.#openRing?.#close();
+		ProductAddRing.#openRing = this;
+		let menu = document.createElement("div");
+		menu.className = "addRingMenu";
+		ProductAddRing.#CHOICES.forEach((choice, index) => {
+			let control = this.#footer.querySelector(choice.control);
+			if(control) menu.appendChild(this.#createItem(choice, control, (-60 + index * 60) * Math.PI / 180, index));
+		});
+		this.#button.after(menu);
+		this.#button.classList.add("addRingOpen");
+		this.#menu = menu;
+		requestAnimationFrame(() => requestAnimationFrame(() => menu.classList.add("open")));
+
+		//press, hold, slide onto one and let go. Or let go in the middle, and click one
+		window.addEventListener("pointerup", this.#onRelease, {once: true});
+		document.addEventListener("pointerdown", this.#onPressElsewhere, true);
+		document.addEventListener("keydown", this.#onKey, true);
+	}
+
+	#close() {
+		if(!this.#menu) return;
+		this.#menu.remove();
+		this.#menu = null;
+		this.#button.classList.remove("addRingOpen");
+		if(ProductAddRing.#openRing === this) ProductAddRing.#openRing = null;
+		window.removeEventListener("pointerup", this.#onRelease);
+		document.removeEventListener("pointerdown", this.#onPressElsewhere, true);
+		document.removeEventListener("keydown", this.#onKey, true);
+	}
+
+	#onRelease = event => {
+		let target = document.elementFromPoint(event.clientX, event.clientY)?.closest(".addRingMenu button");
+		if(target && this.#menu?.contains(target)) target.click();
+	};
+	#onPressElsewhere = event => {
+		if(!this.#menu.contains(event.target) && !this.#button.contains(event.target)) this.#close();
+	};
+	#onKey = event => {
+		if(event.key !== "Escape") return;
+		event.stopPropagation();
+		this.#close();
+	};
+
+	/** @param {HTMLElement} control the hidden button, or the dropdown that has its + button after it */
+	#createItem(choice, control, angle, index) {
+		let isDropdown = control.tagName === "SELECT";
+		let press = value => {
+			this.#close();
+			if(isDropdown) control.value = value;
+			(isDropdown ? control.nextElementSibling : control).click();
+		};
+
+		let item = document.createElement("div");
+		item.className = "addRingItem";
+		item.style.setProperty("--x", Math.round(Math.cos(angle) * ProductAddRing.#RADIUS) + "px");
+		item.style.setProperty("--y", Math.round(Math.sin(angle) * ProductAddRing.#RADIUS) + "px");
+		item.style.setProperty("--d", index * 35 + "ms");
+
+		let button = document.createElement("button");
+		button.type = "button";
+		button.className = "addRingChoice";
+		button.innerHTML = MenuCard.ICONS[choice.icon] ? MenuCard.iconHtml(choice.icon) : MenuCard.iconHtml("plus").replace(MenuCard.ICONS.plus, choice.icon);
+		let label = document.createElement("span");
+		label.textContent = choice.label;
+		button.appendChild(label);
+		button.addEventListener("click", () => press(control.value));
+		item.appendChild(button);
+		if(!isDropdown) return item;
+
+		let kinds = document.createElement("div");
+		kinds.className = "addRingKinds" + (Math.cos(angle) < 0 ? " addRingKindsLeft" : "");
+		[...control.options].forEach(option => {
+			let kind = document.createElement("button");
+			kind.type = "button";
+			kind.textContent = option.text;
+			kind.classList.toggle("addRingChosen", option.value === control.value); //what the round button adds
+			kind.addEventListener("click", () => press(option.value));
+			kinds.appendChild(kind);
+		});
+		item.appendChild(kinds);
+		item.addEventListener("pointerenter", () => this.#keepOnScreen(kinds));
+		return item;
+	}
+
+	#keepOnScreen(kinds) {
+		kinds.style.marginTop = "";
+		let box = kinds.getBoundingClientRect(), gap = 8;
+		if(box.top < gap) kinds.style.marginTop = (gap - box.top) + "px";
+		else if(box.bottom > window.innerHeight - gap) kinds.style.marginTop = (window.innerHeight - gap - box.bottom) + "px";
 	}
 }
 
