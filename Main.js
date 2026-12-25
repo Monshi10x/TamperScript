@@ -67,6 +67,7 @@ var saveReminder;
   const myCss = GM_getResourceText("IMPORTED_CSS");
   GM_addStyle(myCss);
   document.documentElement.classList.add("ts-quotedark"); //turns on the "Dark quote page" section of Styles_Sales.css
+  keepDarkStylesForNextLoad(myCss);
 
   createCopyPartModal();
   createCostAnalysisSummaryContainer();
@@ -103,6 +104,22 @@ function leaveUnfilledQuickEditPage() {
   page.onbeforeunload = null;
   location.replace(location.pathname + location.search.replace(quickIds[0], "&OrderId=" + quickIds[1]) + location.hash);
   return true;
+}
+
+/**
+ * Saves the dark quote page's styling in the browser, so the Quick Edit extension (QuickEdit/extension/darkStart.js) can put it on before the
+ * next page is drawn. Without that, Corebridge's light look shows until this script starts.
+ */
+function keepDarkStylesForNextLoad(css) {
+  const STYLES_KEY = "quoteDarkStyles"; //also in darkStart.js
+  document.getElementById("quoteDarkEarlyStyles")?.remove(); //the real ones are on now
+  let start = css.indexOf("/* ===== Dark quote page");
+  try {
+    if(start < 0) localStorage.removeItem(STYLES_KEY);
+    else if(localStorage.getItem(STYLES_KEY) !== css.slice(start)) localStorage.setItem(STYLES_KEY, css.slice(start));
+  } catch(error) {
+    console.warn("[TamperScript] The dark styling wasn't saved, so the next page will start light", error);
+  }
 }
 
 async function init() {

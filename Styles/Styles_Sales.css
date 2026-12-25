@@ -1441,7 +1441,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 }
 
 /* ----- the page ----- */
-.ts-quotedark body { background: var(--q-page) !important; }
+.ts-quotedark, .ts-quotedark body { background: var(--q-page) !important; }
 .ts-quotedark #MainContent { background: var(--q-page) !important; color: var(--q-ink); font-family: var(--q-font); color-scheme: dark; }
 .ts-quotedark ::-webkit-scrollbar-track { background: transparent; }
 .ts-quotedark ::-webkit-scrollbar-thumb { background-color: #4a4a4f; }

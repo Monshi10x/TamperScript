@@ -1,8 +1,8 @@
 {
 	"manifest_version": 3,
 	"name": "Corebridge Quick Edit",
-	"version": "1.2",
-	"description": "Opens the edit page without waiting for the server to read the whole quote first. Estimates only.",
+	"version": "1.3",
+	"description": "Opens the edit page without waiting for the server to read the whole quote first (estimates only), and keeps the quote pages dark while they load.",
 	"minimum_chrome_version": "111",
 	"content_scripts": [
 		{
@@ -10,9 +10,23 @@
 				"https://sar10686.corebridge.net/SalesModule/Orders/Order.aspx*",
 				"https://sar10686.corebridge.net/SalesModule/Estimates/EditEstimate.aspx*"
 			],
-			"js": ["quickEdit.js"],
+			"js": [
+				"quickEdit.js"
+			],
 			"run_at": "document_start",
 			"world": "MAIN"
+		},
+		{
+			"matches": [
+				"https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*",
+				"https://sar10686.corebridge.net/SalesModule/Estimates/EditEstimate*",
+				"https://sar10686.corebridge.net/SalesModule/Estimates/CreateEstimate*",
+				"https://sar10686.corebridge.net/SalesModule/Orders/EditOrder*"
+			],
+			"js": [
+				"darkStart.js"
+			],
+			"run_at": "document_start"
 		}
 	]
 }
