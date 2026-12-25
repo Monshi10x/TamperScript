@@ -1437,7 +1437,6 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
       --qi-layers: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.8 2.2a2 2 0 0 0-1.6 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 0-1.8z'/%3E%3Cpath d='M2 12a1 1 0 0 0 .6.9l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 .6-.9'/%3E%3Cpath d='M2 17a1 1 0 0 0 .6.9l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 .6-.9'/%3E%3C/svg%3E");
       --qi-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
       --qi-link: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17H7A5 5 0 0 1 7 7h2'/%3E%3Cpath d='M15 7h2a5 5 0 1 1 0 10h-2'/%3E%3Cpath d='M8 12h8'/%3E%3C/svg%3E");
-      --qi-tag: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z'/%3E%3Ccircle cx='7.5' cy='7.5' r='.5'/%3E%3C/svg%3E");
       --qi-save: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'/%3E%3Cpath d='M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7'/%3E%3Cpath d='M7 3v4a1 1 0 0 0 1 1h7'/%3E%3C/svg%3E");
 }
 
@@ -1451,6 +1450,9 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 
 .ts-quotedark #Header { background: var(--q-chrome) !important; color-scheme: dark; border-bottom: 1px solid var(--q-edge); }
 .ts-quotedark #Header, .ts-quotedark #Header span, .ts-quotedark #Header a { color: #e6e6ea; }
+.ts-quotedark #Header .companyLogo { background: #fff; border-radius: 6px; }
+.ts-quotedark #Header :is(.ModChooser, .btnSignOutB) { background: transparent !important; border-color: var(--q-edge) !important; color: #e6e6ea !important; }
+.ts-quotedark #Header :is(.ModChooser, .btnSignOutB):hover { background: var(--q-hover) !important; }
 
 /* ----- fields, links and buttons everywhere on the page and in Corebridge's pop-ups ----- */
 .ts-quotedark :is(#MainContent, .standardModal) a:link, .ts-quotedark :is(#MainContent, .standardModal) a:visited { color: var(--q-link); }
@@ -1476,7 +1478,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark :is(#MainContent, .standardModal) :is(a.btnAddProduct, a.lbSavePart) > span { color: inherit !important; }
 
 /* an icon in front of a control's text */
-.ts-quotedark :is(.ord-prod-title, .ord-prod-action a, .partsTitle, .moveProductBtn, .addOpenAllBtn, .addCloseAllBtn, .showProductParts, .addArtworkBtn, .ord-prod-header a.btnAddProduct, .btnPricingOptions, .cbdisc-btn, .ord-icon.info, .ord-icon.summary-filled, .ord-prod-footer .lbAdd, .classProductTotals tr:first-child > td:first-child, .ord-prod-part-header .txtPartDescription + a, #hlManualSaveOrder)::before {
+.ts-quotedark :is(.ord-prod-title, .ord-prod-action a, .partsTitle, .moveProductBtn, .addOpenAllBtn, .addCloseAllBtn, .showProductParts, .addArtworkBtn, .ord-prod-header a.btnAddProduct, .btnPricingOptions, .ord-icon.info, .ord-icon.summary-filled, .ord-prod-footer .lbAdd, .classProductTotals tr:first-child > td:first-child, .ord-prod-part-header .txtPartDescription + a, #hlManualSaveOrder)::before {
       content: ""; display: inline-block; flex: none; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--qi) center / contain no-repeat; mask: var(--qi) center / contain no-repeat; }
 
 /* ----- left column ----- */
@@ -1490,7 +1492,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .orderEntryStepLabel { color: #fff; font-weight: 650; }
 .ts-quotedark .orderEntryStepSubLabel { color: var(--q-label); }
 .ts-quotedark #divLeftColumn > .ord-box { box-sizing: border-box; width: 221px !important; background: var(--q-card) !important; border: 1px solid var(--q-edge) !important; border-radius: 10px; box-shadow: var(--q-cardshadow); overflow: hidden; }
-.ts-quotedark #divLeftColumn .ord-box.ord-title { box-sizing: border-box; background: none !important; border-bottom: 1px solid var(--q-edge); color: #fff; font-family: var(--q-font); font-size: 13px; font-weight: 650; letter-spacing: -.1px; }
+.ts-quotedark #divLeftColumn .ord-box.ord-title { box-sizing: border-box; background: none !important; border-bottom: 1px solid var(--q-edge); color: #fff; font-family: var(--q-font); font-size: 13px; font-weight: 650; letter-spacing: -.35px; white-space: nowrap; }
 .ts-quotedark #divLeftColumn .ord-box.ord-body { color: var(--q-label) !important; background: none; border: 0 !important; font-family: var(--q-font) !important; font-size: 12.5px !important; font-variant-numeric: tabular-nums; }
 .ts-quotedark #divLeftColumn .ord-body .row { color: var(--q-label) !important; border-color: var(--q-edge); }
 .ts-quotedark #divLeftColumn .ord-body .row > div + div { color: #fff; font-weight: 600; }
@@ -1503,7 +1505,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #hlManualSaveOrder { --qi: var(--qi-save); box-sizing: border-box; display: flex !important; align-items: center; justify-content: center; gap: 8px; width: 221px !important; height: 38px; margin: 0 0 0 -15px !important; padding: 0 !important; font-size: 13px; font-weight: 650; }
 .ts-quotedark #divLeftColumn .ord-body > button { box-sizing: border-box; width: 97px !important; height: 32px !important; min-height: 32px !important; margin: 4px 3px !important; font-weight: 600; }
 .ts-quotedark #divLeftColumn .ord-body > button ~ div { box-sizing: border-box; display: flex; align-items: center; width: auto !important; min-height: 32px !important; margin: 2px 3px !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
-.ts-quotedark #divLeftColumn .ord-body > button ~ div > input { float: none !important; width: 16px !important; height: 16px !important; margin: 0 8px 0 0 !important; background: var(--q-field) !important; }
+.ts-quotedark #divLeftColumn .ord-body > button ~ div > input { display: grid !important; flex: none; float: none !important; width: 16px !important; height: 16px !important; margin: 0 8px 0 0 !important; background: var(--q-field) !important; }
 .ts-quotedark #divLeftColumn .ord-body > button ~ div > p { float: none !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; color: #fff !important; }
 
 /* ----- a product: name card, settings card, parts, then Add part beside the summary -----
@@ -1514,11 +1516,12 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-model-item { position: relative; box-sizing: border-box; margin: 0 0 22px !important; font-size: 13px; }
 .ts-quotedark .ord-prod-model-item > .ord-prod-model-content { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; }
 .ts-quotedark .ord-prod-model-item :is(.ord-prod-header, .ord-prod-body, .ord-prod-footer) { box-sizing: border-box; float: none; width: 100%; margin: 0; }
+.ts-quotedark .ord-prod-model-item :is(.ord-prod-model-content, .ord-prod-header, .product-description-wrapper) { overflow: visible !important; }
 .ts-quotedark .ord-prod-header br { display: none; }
 
 /* name card */
 .ts-quotedark .product-description-wrapper { box-sizing: border-box; float: none !important; height: 88px; background: var(--q-card); border: 1px solid var(--q-edge); border-radius: 11px; box-shadow: var(--q-cardshadow); }
-.ts-quotedark .ord-prod-model-item > .ord-prod-header-tab { display: flow-root; float: none; width: 100%; height: 0; margin: 0; padding: 0; border: 0; }
+.ts-quotedark .ord-prod-model-item > .ord-prod-header-tab { position: static !important; display: flow-root; float: none; width: 100%; height: 0; margin: 0; padding: 0; border: 0; }
 .ts-quotedark .ord-prod-model-item .ord-prod-header-tab .ord-prod-title { --qi: var(--qi-grip); position: absolute; z-index: 1; top: 32px; left: 10px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: auto; height: 42px; margin: 0; padding: 0; float: none;
       background: none !important; border: 0 !important; color: #fff; font: 650 17px/1.15 var(--q-font); letter-spacing: -.4px; cursor: grab; }
 .ts-quotedark .ord-prod-title:active { cursor: grabbing; }
@@ -1557,15 +1560,15 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span { float: none !important; margin: 0 !important; }
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) { position: absolute; top: 105px; left: 13px; font-size: 11.5px; color: var(--q-label); }
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) > span:first-child { display: block; height: 14px; margin-bottom: 3px; line-height: 14px; }
-.ts-quotedark .ord-prod-header .partsTitle { --qi: var(--qi-layers); order: 0; display: flex; align-items: center; gap: 8px; margin-right: auto !important; color: #fff; font-size: 14px; font-weight: 650; }
+.ts-quotedark .ord-prod-header .partsTitle { --qi: var(--qi-layers); display: flex; align-items: center; gap: 8px; margin-right: auto !important; color: #fff; font-size: 14px; font-weight: 650; }
 .ts-quotedark .partsTitle > small { color: var(--q-muted); font-size: 11.5px; font-weight: 400; font-variant-numeric: tabular-nums; }
-.ts-quotedark .ord-prod-header > div:nth-child(2) > :is(span, div, button) { order: 1; }
+.ts-quotedark .ord-prod-header > div:nth-child(2) > :is(span, button) { order: 1; }
 .ts-quotedark #MainContent .ord-prod-header > div:nth-child(2) :is(a.btnAddProduct, .addOpenAllBtn, .addCloseAllBtn, .showProductParts) { box-sizing: border-box; display: flex !important; align-items: center; justify-content: center; gap: 6px; float: none !important; width: auto !important; height: 31px !important; min-height: 31px !important; margin: 0 !important; padding: 0 9px !important; font-size: 11.5px !important; font-weight: 550; line-height: 1; white-space: nowrap; }
 .ts-quotedark .ord-prod-header a.btnAddProduct { --qi: var(--qi-group); }
 .ts-quotedark .ord-prod-header a[id^="hlPopViewNotesMngrModal_"] { --qi: var(--qi-notes); }
-.ts-quotedark .ord-prod-header .addOpenAllBtn { --qi: var(--qi-open); order: 2; }
-.ts-quotedark .ord-prod-header .addCloseAllBtn { --qi: var(--qi-close); order: 2; }
-.ts-quotedark #MainContent .ord-prod-header .showProductParts { --qi: var(--qi-up); order: 3; width: 31px !important; padding: 0 !important; font-size: 0 !important; }
+.ts-quotedark .ord-prod-header > div:nth-child(2) > .addOpenAllBtn { --qi: var(--qi-open); order: 2; }
+.ts-quotedark .ord-prod-header > div:nth-child(2) > .addCloseAllBtn { --qi: var(--qi-close); order: 2; }
+.ts-quotedark #MainContent .ord-prod-header > div:nth-child(2) > button.showProductParts { --qi: var(--qi-up); order: 3; width: 31px !important; padding: 0 !important; font-size: 0 !important; }
 .ts-quotedark .showProductParts::before { transition: transform .15s ease; }
 .ts-quotedark [data-parts-hidden] .showProductParts::before { transform: rotate(180deg); }
 .ts-quotedark .partsColumns { order: 9; flex: 0 0 100%; box-sizing: border-box; display: flex; gap: 7px; padding: 5px 5px 0; color: var(--q-muted); font-size: 11px; font-weight: 500; }
@@ -1669,14 +1672,13 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .classProductTotals tr > td:nth-child(3), .ts-quotedark .classProductTotals tr:nth-child(3) > td:nth-child(2) { flex: none; order: 3; color: #f5f5f6; font-weight: 600; font-variant-numeric: tabular-nums; }
 .ts-quotedark .classProductTotals tr > td:nth-child(4), .ts-quotedark .classProductTotals tr:nth-child(3) > td:nth-child(3) { order: 2; font-size: 11.5px; font-weight: 500; }
 .ts-quotedark .classProductTotals tr:first-child { flex-wrap: wrap; }
-.ts-quotedark .classProductTotals tr:first-child > td:first-child { --qi: var(--qi-calc); display: flex; align-items: center; gap: 8px; flex: 0 0 100%; height: 34px; margin-bottom: 5px; color: #fff; font-size: 14px; font-weight: 650 !important; }
+.ts-quotedark .classProductTotals tr:first-child > td:first-child { --qi: var(--qi-calc); display: flex; align-items: center; gap: 8px; flex: 0 0 100%; height: 34px; margin-bottom: 5px; color: #fff; font-size: 13.5px; font-weight: 650 !important; letter-spacing: -.2px; }
 .ts-quotedark .classProductTotals tr:nth-child(2) > td:first-child { position: absolute; top: 14px; right: 13px; display: block; }
 .ts-quotedark .classProductTotals tr:nth-child(2) > td:first-child > div { display: flex; align-items: center; gap: 6px; padding: 0 !important; }
 .ts-quotedark .classProductTotals tr:nth-child(2) > td:first-child > div > div:first-child { width: auto !important; min-height: 0; }
 .ts-quotedark [id^="divPricingOptionsButtonWrapper_"] { display: flex; gap: 6px; }
-.ts-quotedark #MainContent :is(.btnPricingOptions, .cbdisc-btn) { box-sizing: border-box; display: flex !important; align-items: center; gap: 5px; float: none !important; height: 32px; margin: 0 !important; padding: 0 9px !important; font-size: 11.5px !important; font-weight: 550; line-height: 1; white-space: nowrap; }
+.ts-quotedark #MainContent :is(.btnPricingOptions, .cbdisc-btn) { box-sizing: border-box; display: flex !important; align-items: center; gap: 5px; float: none !important; height: 32px; margin: 0 !important; padding: 0 8px !important; font-size: 11.5px !important; letter-spacing: -.1px; font-weight: 550; line-height: 1; white-space: nowrap; }
 .ts-quotedark .btnPricingOptions { --qi: var(--qi-sliders); } .ts-quotedark .btnPricingOptions > span { display: none; }
-.ts-quotedark .cbdisc-btn { --qi: var(--qi-tag); }
 .ts-quotedark #MainContent .cbdisc-btn { background: #3a1d20 !important; border-color: #8f474d !important; }
 .ts-quotedark #MainContent .cbdisc-btn:hover { background: #c62f38 !important; border-color: #f08a90 !important; }
 .ts-quotedark .classProductTotals tr:nth-child(4) { display: grid; grid-template-columns: minmax(0,1fr) auto; align-content: center; gap: 1px 10px; min-height: 58px; margin: 7px 0 6px; padding: 0 11px; background: var(--q-inset); border: 1px solid #39393d; border-radius: 8px; box-shadow: inset 0 1px 3px rgba(0,0,0,.4); }
