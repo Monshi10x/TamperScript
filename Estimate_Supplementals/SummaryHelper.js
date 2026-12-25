@@ -75,8 +75,8 @@ class ProductSummaryQuickAdd {
 		return {box, input};
 	}
 
-	/** Puts a line in at the cursor, or at the end if the editor hasn't been clicked in. */
-	#add(html) {
+	/** Puts a line of its own in at the cursor, or at the end if the editor hasn't been clicked in. Nothing else in the text changes. */
+	#add(line) {
 		let editor = this.#editor;
 		if(!editor) return;
 		let range = this.#caret && editor.contains(this.#caret.startContainer) ? this.#caret : null;
@@ -84,19 +84,21 @@ class ProductSummaryQuickAdd {
 			range = document.createRange();
 			range.selectNodeContents(editor);
 			range.collapse(false);
-			//a last line without a break would run into the new one
-			let last = editor.lastChild;
-			if(last && editor.textContent.trim() !== "" && !/^(BR|DIV|P|UL|OL)$/.test(last.nodeName)) html = "<br>" + html;
 		}
 		range.deleteContents();
 		const MARKER = "\u0001";
 		range.insertNode(document.createTextNode(MARKER));
 
-		//one blank line at most
-		let text = editor.innerHTML.replace(MARKER, () => html + "<br>" + MARKER)
-			.replace(/(?:<br>){2,}/g, "<br>")
-			.replace(/(?:<div><br><\/div>){2,}/g, "<div><br></div>");
-		editor.innerHTML = text;
+		let [before, after] = editor.innerHTML.split(MARKER);
+		let isBlock = line.startsWith("<div"); //takes a line of its own without breaks
+		let isAtLineStart = before === "" || /(?:<br>|<\/?(?:div|p|ul|ol|li)\b[^>]*>)$/.test(before);
+		let isAtLineEnd = after === "" || /^(?:<br>|<\/?(?:div|p|ul|ol|li)\b)/.test(after);
+		if(!isAtLineStart && !isBlock) line = "<br>" + line;
+		if(isBlock) after = after.replace(/^<br>/, "");
+		else if(after === "") line += "<br>"; //ready to type the next line
+		else if(!isAtLineEnd) after = "<br>" + after;
+
+		editor.innerHTML = before + line + MARKER + after;
 		this.#putCaretAtMarker(editor, MARKER);
 
 		$(editor).keyup();
