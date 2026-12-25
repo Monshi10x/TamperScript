@@ -290,8 +290,8 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 | Name box | The display name. You can rename it here: select all, type, then Tab. A name starting with **`?`** turns the row **red** (review) and **`@`** turns it **yellow** (heading), live. |
 | **Copy** | COPY modal. Left: this product's parts (multi-select, the clicked part pre-ticked). Right: target products, **with the current product pre-ticked**, plus **NEW PRODUCT**. **COPY** gives a "Done." toast. **Untick the current product** unless you want a duplicate there too. |
 | **Update** | Re-pulls the catalogue part. **Trap:** it resets the display name to the catalogue name (e.g. "No Cost Part") and drops `?`/`@` colours. Don't use it just to "save" a rename. |
-| **Clone Part** | Adds an identical part at the bottom of the same product. |
-| **Edit Part** | Qty, Part Text, Part Notes, modifiers, Save Part (see 3.3). |
+| **Clone Part** (two-squares icon since v10.785) | Adds an identical part at the bottom of the same product. |
+| **Edit Part** (pencil icon since v10.785) | Qty, Part Text, Part Notes, modifiers, Save Part (see 3.3). |
 | **×** | Removes the part. |
 | **Switch Part** (in details) | Swap to a different catalogue part, keeping the slot. |
 | **Override Price** (in details) | OVERRIDE PART PRICES: Retail Each, Retail All, Cost All, Margin, Income Account, Save. Use for a supplier quote or an agreed price. This is **the way to raise a product's price by a set amount** (see "Raising product prices" below). |
