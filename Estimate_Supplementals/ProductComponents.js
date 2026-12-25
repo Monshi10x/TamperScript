@@ -347,7 +347,7 @@ function partInfoTick() {
 				createAddBreakBtn(productFooter, "addBreakBtn", product + 1, productElement);
 			}
 			createAddMissingBtn(productFooter, "addMissingBtn", product + 1, productElement);
-			new ProductAddRing(productFooter); //stands in for all of these but @ and ?
+			new ProductAddRing(productFooter); //stands in for all of these
 		}
 
 		//******************************//
@@ -1230,16 +1230,19 @@ class ProductReorder {
  */
 class ProductAddRing {
 	static #HOLD_MS = 500;
-	static #RADIUS = 84;
+	static #RADIUS = 98;
 	static #openRing = null;
-	/** clockwise from the top right */
+	/** clockwise from the top. The ones with several kinds are on the right as far as they fit, where there's room to list them */
 	static #CHOICES = [
+		{label: "Any part", control: ".lbAdd a", icon: '<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.5-4.5M11 8v6M8 11h6"/>', tip: "Choose from the full parts list (the same as a quick click on Add)"},
 		{label: "Install", control: ".addInstallBtn", icon: "install"},
 		{label: "Vinyl", control: ".addKitEaBtn", icon: '<path d="M12.8 2.2a2 2 0 0 0-1.6 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 0-1.8z"/><path d="M2 12a1 1 0 0 0 .6.9l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 .6-.9M2 17a1 1 0 0 0 .6.9l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 .6-.9"/>'},
 		{label: "Production", control: ".addProductionBtn", icon: "manufacture"},
 		{label: "Router", control: ".addRouterBtn", icon: '<path d="M8 2h8v9H8zM10 11v4l2 6 2-6v-4M8 6h8M3 21h5M16 21h5"/>'},
 		{label: "Painting", control: ".addPaintingBtn", icon: "paint"},
-		{label: "Artwork", control: ".addArtworkBtn", icon: "artwork"}
+		{label: "Artwork", control: ".addArtworkBtn", icon: "artwork"},
+		{label: "Heading", control: ".addBreakBtn", symbol: "@", tip: "@ part: a yellow heading"},
+		{label: "To check", control: ".addMissingBtn", symbol: "?", tip: "? part: a red reminder to check something"}
 	];
 
 	#footer;
@@ -1254,7 +1257,7 @@ class ProductAddRing {
 		this.#button = document.createElement("button");
 		this.#button.type = "button";
 		this.#button.className = "addRingBtn";
-		this.#button.title = "Click: choose any part. Hold: artwork, install, vinyl, production, router, painting";
+		this.#button.title = "Click: choose any part. Hold: the usual parts, @ and ?";
 		this.#button.innerHTML = '<span class="addRingFill"></span><b>+</b><span>Add</span>';
 		holder.appendChild(this.#button);
 		footer.appendChild(holder);
@@ -1301,7 +1304,7 @@ class ProductAddRing {
 		menu.className = "addRingMenu";
 		ProductAddRing.#CHOICES.forEach((choice, index) => {
 			let control = this.#footer.querySelector(choice.control);
-			if(control) menu.appendChild(this.#createItem(choice, control, (-60 + index * 60) * Math.PI / 180, index));
+			if(control) menu.appendChild(this.#createItem(choice, control, (-90 + index * 360 / ProductAddRing.#CHOICES.length) * Math.PI / 180, index));
 		});
 		this.#button.after(menu);
 		this.#button.classList.add("addRingOpen");
@@ -1356,7 +1359,11 @@ class ProductAddRing {
 		let button = document.createElement("button");
 		button.type = "button";
 		button.className = "addRingChoice";
-		button.innerHTML = MenuCard.ICONS[choice.icon] ? MenuCard.iconHtml(choice.icon) : MenuCard.iconHtml("plus").replace(MenuCard.ICONS.plus, choice.icon);
+		if(choice.tip) button.title = choice.tip;
+		if(choice.symbol) {
+			button.innerHTML = "<b>" + choice.symbol + "</b>";
+			button.dataset.symbol = choice.symbol;
+		} else button.innerHTML = MenuCard.ICONS[choice.icon] ? MenuCard.iconHtml(choice.icon) : MenuCard.iconHtml("plus").replace(MenuCard.ICONS.plus, choice.icon);
 		let label = document.createElement("span");
 		label.textContent = choice.label;
 		button.appendChild(label);
