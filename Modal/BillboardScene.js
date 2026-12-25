@@ -171,8 +171,14 @@ class BillboardScene {
             } catch(error) {
                   return this.#fail("The 3D scene couldn't load. Check the internet connection and open it again.", error);
             }
-            if(this.#isClosed) return;
             const THREE = this.#THREE;
+            try {
+                  this.#person = await BillboardPerson.mesh(THREE);
+            } catch(error) {
+                  console.warn("[TamperScript] the person beside the billboard couldn't be loaded", error);
+                  this.#person = new THREE.Group();
+            }
+            if(this.#isClosed) return;
             try {
                   this.#renderer = new THREE.WebGLRenderer({canvas: this.#canvas, antialias: true});
             } catch(error) {
@@ -196,7 +202,6 @@ class BillboardScene {
             this.#built = new THREE.Group();
             this.#measures = new THREE.Group();
             this.#ground = this.#makeGround();
-            this.#person = new THREE.Mesh(BillboardShapes.person(THREE), new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.8, envMapIntensity: 0.5}));
             this.#person.castShadow = this.#person.receiveShadow = true;
             this.#trees = this.#makeTrees();
             this.#scene.add(this.#ground, this.#trees, this.#person, this.#built, this.#measures);

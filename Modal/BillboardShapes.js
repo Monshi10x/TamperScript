@@ -1,5 +1,5 @@
 /**
- * The shapes BillboardScene draws that aren't tube or sheet: screws, bevelled caps, a person for scale and low-poly trees.
+ * The shapes BillboardScene draws that aren't tube or sheet: screws, bevelled caps and low-poly trees.
  * Each is one geometry with its colours in it, so any number of them is one draw. 1 unit = 1 mm.
  */
 class BillboardShapes {
@@ -91,46 +91,6 @@ class BillboardShapes {
       }
 
       // ----- surroundings -----
-
-      /** someone from the workshop, 1750 mm tall in a hard hat, facing +z with their feet at y = 0 */
-      static person(THREE) {
-            const skin = "#b98563", shirt = "#f26a1b", band = "#e6ecd2", trousers = "#1f2b45", boots = "#4a3526", hat = "#f3f4f4", v = (x, y, z) => new THREE.Vector3(x, y, z), up = v(0, 1, 0);
-            /** a tapered limb between two places */
-            const limb = (from, to, fromRadius, toRadius, colour) => {
-                  const way = to.clone().sub(from), geometry = new THREE.CylinderGeometry(toRadius, fromRadius, way.length(), 12);
-                  geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, way.clone().normalize()));
-                  return {geometry: geometry.translate(...from.clone().add(to).multiplyScalar(0.5).toArray()), colour};
-            };
-            const ball = (at, radius, colour, [x, y, z] = [1, 1, 1]) => ({geometry: new THREE.SphereGeometry(radius, 14, 10).scale(x, y, z).translate(...at), colour});
-            const body = (profile, colour, thin = 0.62) => ({geometry: new THREE.LatheGeometry(profile.map(([radius, y]) => new THREE.Vector2(radius, y)), 18).scale(1, 1, thin), colour});
-            return BillboardShapes.#merge(THREE, [
-                  ...[-1, 1].flatMap(side => [
-                        ball([side * 100, 45, 62], 60, boots, [0.85, 0.85, 2]),
-                        limb(v(side * 98, 30, 0), v(side * 98, 180, 0), 54, 56, boots),
-                        limb(v(side * 98, 150, 0), v(side * 94, 480, 8), 62, 66, trousers),
-                        ball([side * 94, 480, 8], 66, trousers),
-                        limb(v(side * 94, 480, 8), v(side * 84, 880, 0), 66, 88, trousers),
-                        ball([side * 192, 1385, 0], 66, shirt),
-                        limb(v(side * 192, 1385, 0), v(side * 240, 1200, -8), 60, 52, shirt),
-                        limb(v(side * 238, 1206, -8), v(side * 254, 1105, 0), 42, 38, skin),
-                        ball([side * 254, 1105, 0], 38, skin),
-                        limb(v(side * 254, 1105, 0), v(side * 258, 885, 60), 38, 28, skin),
-                        ball([side * 258, 840, 72], 42, skin, [0.65, 1.25, 0.9])
-                  ]),
-                  body([[0, 800], [120, 806], [172, 860], [166, 940], [160, 985]], trousers, 0.68),
-                  body([[163, 965], [160, 1060], [176, 1200], [196, 1330], [186, 1410], [120, 1462], [60, 1480], [0, 1482]], shirt),
-                  //the reflective bands on a hi-vis shirt
-                  body([[169, 1085], [174, 1135]], band, 0.64),
-                  body([[185, 1215], [192, 1265]], band, 0.64),
-                  limb(v(0, 1450, 0), v(0, 1560, 12), 56, 52, skin),
-                  ball([0, 1615, 18], 92, skin, [0.84, 1.18, 1]),
-                  ball([0, 1606, 112], 15, "#a87552", [0.8, 1.4, 1]),
-                  ...[-1, 1].map(side => ball([side * 30, 1628, 101], 9, "#22201e")),
-                  {geometry: new THREE.BoxGeometry(44, 6, 8).translate(0, 1566, 100), colour: "#7d4c39"},
-                  {geometry: new THREE.SphereGeometry(112, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.92, 0.88, 1.12).translate(0, 1652, 12), colour: hat},
-                  {geometry: new THREE.CylinderGeometry(122, 126, 10, 24).scale(0.92, 1, 1.22).translate(0, 1652, 24), colour: hat}
-            ]);
-      }
 
       /** a low-poly gum tree about 5.5 m tall: a trunk and rough clumps of leaves, lighter towards the top. which = a different one for each number */
       static tree(THREE, which = 0) {
