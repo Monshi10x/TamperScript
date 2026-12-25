@@ -313,10 +313,13 @@ function partInfoTick() {
 				createClosePartsBtn(productHeader, "addCloseAllBtn", product + 1, productElement);
 			}
 			if(!productElement.querySelector(".moveProductBtn")) {
-				createMoveProductBtn(productHeader, "moveProductBtn", koProduct.LineItemOrder() - 1, productElement);
+				//beside Clone and Delete
+				createMoveProductBtn(productElement.querySelector(".ord-prod-action") || productHeader, "moveProductBtn", koProduct.LineItemOrder() - 1, productElement);
 			}
 			createCloseProductPartsBtn(productHeader, "showProductParts", koProduct.LineItemOrder() - 1, productElement);
+			createPartsHeading(productHeader);
 		}
+		setTextIfChanged(productElement.querySelector(".partsTitle > small"), koParts.length + (koParts.length === 1 ? " part" : " parts"));
 
 		if(!productElement.querySelector(".addMissingBtn")) {
 			if(!productElement.querySelector(".addArtworkBtn")) {
@@ -426,11 +429,11 @@ function partInfoTick() {
 				}
 			}
 			if(koPartDescription.includes("@")) {
-				setStyleIfChanged(partHeader, "backgroundColor", COLOUR.Yellow);
+				setPartFlag(p1, "heading");
 			} else if(koPartDescription.includes("?")) {
-				setStyleIfChanged(partHeader, "backgroundColor", COLOUR.Red);
+				setPartFlag(p1, "review");
 			} else {
-				setStyleIfChanged(partHeader, "backgroundColor", "#eee");
+				setPartFlag(p1, null);
 			}
 
 			let partDescriptionDisabled = false;
@@ -513,14 +516,16 @@ function partInfoTick() {
 
 			let partPriceLabel = p1.querySelector(".partPrice");
 			if(!partPriceLabel) {
-				let label = createLabel("$" + partPrice, "color:blue;font-weight:bold;width:80px;height:30px;font-size:14px;float:right;", partHeader);
+				let label = createLabel(formatPartPrice(partPrice), "color:blue;font-weight:bold;width:80px;height:30px;font-size:14px;float:right;", partHeader);
 				label.className = "partPrice";
+				label.classList.toggle("zeroPrice", !partPrice);
 
 				if(!isSerializationPart) {
 					partDescriptionField.style.cssText += "width:330px;"; //leaves room for the Update and SVG buttons and the price
 				}
 			} else {
-				setTextIfChanged(partPriceLabel, "$" + partPrice);
+				setTextIfChanged(partPriceLabel, formatPartPrice(partPrice));
+				if(partPriceLabel.classList.contains("zeroPrice") !== !partPrice) partPriceLabel.classList.toggle("zeroPrice", !partPrice);
 			}
 
 			if(partHasInstall && partPrice == 0) {
@@ -603,9 +608,10 @@ function partInfoTick() {
 		}
 
 		var profit = koProductPricePostDiscount - productTotalCost;
-		setProductTotalsRow(classProductTotalsTable, 5, "Total Cost:", "$" + roundNumber(productTotalCost, 2), COLOUR.Blue);
-		setProductTotalsRow(classProductTotalsTable, 6, "Total Profit:", "$" + roundNumber(profit, 2), profit > 0 ? COLOUR.Blue : COLOUR.Red);
-		setProductTotalsRow(classProductTotalsTable, 7, "Price/Sqm:", "$" + roundNumber(koProductPricePostDiscount / firstPartSqm, 2), COLOUR.Blue);
+		let pricePerSqm = koProductPricePostDiscount / firstPartSqm;
+		setProductTotalsRow(classProductTotalsTable, 5, "Total Cost:", formatPartPrice(productTotalCost), COLOUR.Blue);
+		setProductTotalsRow(classProductTotalsTable, 6, "Total Profit:", formatPartPrice(profit), profit > 0 ? COLOUR.Blue : COLOUR.Red);
+		setProductTotalsRow(classProductTotalsTable, 7, "Price/Sqm:", Number.isFinite(pricePerSqm) ? formatPartPrice(pricePerSqm) : "\u2014", COLOUR.Blue);
 		if(containsAnyInstall) {
 			orderMinimum_Profit_InstallJob += profit;
 		}
@@ -717,6 +723,34 @@ function partInfoTick() {
 		}, partInstance);
 		//btn.innerHTML = "&#9650";
 		btn.className = classN;
+		btn.title = "Show or hide this product's parts";
+	}
+
+	/** "Parts" with a count, and the column headings. Added last, because Corebridge's own controls here are found by their position. */
+	function createPartsHeading(productHeader) {
+		let title = document.createElement("div");
+		title.className = "partsTitle";
+		title.append("Parts", document.createElement("small"));
+		let columns = document.createElement("div");
+		columns.className = "partsColumns";
+		columns.setAttribute("aria-hidden", "true");
+		["Part", "Description", "Price", "Actions"].forEach(text => {
+			let heading = document.createElement("span");
+			heading.textContent = text;
+			columns.appendChild(heading);
+		});
+		productHeader.append(title, columns);
+	}
+
+	/** "@" parts are headings (yellow) and "?" parts need checking (red): Styles_Sales.css colours them. */
+	function setPartFlag(partElement, flag) {
+		if((partElement.dataset.partFlag ?? null) === flag) return;
+		if(flag) partElement.dataset.partFlag = flag;
+		else delete partElement.dataset.partFlag;
+	}
+
+	function formatPartPrice(price) {
+		return Number.isFinite(price) ? (price < 0 ? "-$" : "$") + Math.abs(price).toFixed(2) : "$" + price;
 	}
 
 	function createText(partInstance, classN, innerN) {
