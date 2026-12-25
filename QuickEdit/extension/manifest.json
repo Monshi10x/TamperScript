@@ -1,0 +1,18 @@
+{
+	"manifest_version": 3,
+	"name": "Corebridge Quick Edit (test)",
+	"version": "0.2",
+	"description": "Opens the edit page without waiting for the server to read the whole quote first. Trial: QT-22168 only.",
+	"minimum_chrome_version": "111",
+	"content_scripts": [
+		{
+			"matches": [
+				"https://sar10686.corebridge.net/SalesModule/Orders/Order.aspx*",
+				"https://sar10686.corebridge.net/SalesModule/Estimates/EditEstimate.aspx*"
+			],
+			"js": ["quickEdit.js"],
+			"run_at": "document_start",
+			"world": "MAIN"
+		}
+	]
+}
