@@ -1469,10 +1469,10 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark :is(#MainContent, .standardModal) input[type="checkbox"]:checked { background: var(--q-primary) !important; border-color: var(--q-primaryedge); }
 .ts-quotedark :is(#MainContent, .standardModal) input[type="checkbox"]:checked::after { content: ""; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
 
-.ts-quotedark :is(#MainContent, .standardModal) :is(button, a.btnAddProduct, a.hyperlinkBtn, .buttonStyle, .inputBtn, a.btnAddShippingPostage, a.lbSavePart, .ord-prod-action a, a.btnSwitchPart) {
+.ts-quotedark :is(#MainContent, .standardModal) :is(button:not([class*="trumbowyg-"]), a.btnAddProduct, a.hyperlinkBtn, .buttonStyle, .inputBtn, a.btnAddShippingPostage, a.lbSavePart, .ord-prod-action a, a.btnSwitchPart) {
       background: var(--q-control) !important; border: 1px solid var(--q-soft) !important; border-radius: 7px !important; box-shadow: var(--q-shadow) !important; color: #fff !important; font-family: var(--q-font); text-shadow: none; text-decoration: none; cursor: pointer; transition: background .15s, border-color .15s; }
-.ts-quotedark :is(#MainContent, .standardModal) :is(button, a.btnAddProduct, a.hyperlinkBtn, .buttonStyle, .inputBtn, a.btnAddShippingPostage, a.lbSavePart, .ord-prod-action a, a.btnSwitchPart):hover { background: var(--q-hover) !important; border-color: var(--q-border) !important; }
-.ts-quotedark :is(#MainContent, .standardModal) :is(button, a.btnAddProduct, a.hyperlinkBtn, .buttonStyle, a.lbSavePart, .ord-prod-action a):active { transform: translateY(1px); }
+.ts-quotedark :is(#MainContent, .standardModal) :is(button:not([class*="trumbowyg-"]), a.btnAddProduct, a.hyperlinkBtn, .buttonStyle, .inputBtn, a.btnAddShippingPostage, a.lbSavePart, .ord-prod-action a, a.btnSwitchPart):hover { background: var(--q-hover) !important; border-color: var(--q-border) !important; }
+.ts-quotedark :is(#MainContent, .standardModal) :is(button:not([class*="trumbowyg-"]), a.btnAddProduct, a.hyperlinkBtn, .buttonStyle, a.lbSavePart, .ord-prod-action a):active { transform: translateY(1px); }
 .ts-quotedark :is(#MainContent, .standardModal) :is(a.lbSavePart:not(.add-product-part-modifier), a.hyperlinkBtn.defaultbutton, #hlManualSaveOrder, #lnkAddPart, .lbAdd a.btnAddProduct, #hlAddProduct) { background: var(--q-primary) !important; border-color: var(--q-primaryedge) !important; }
 .ts-quotedark :is(#MainContent, .standardModal) :is(a.lbSavePart:not(.add-product-part-modifier), a.hyperlinkBtn.defaultbutton, #hlManualSaveOrder, #lnkAddPart, .lbAdd a.btnAddProduct, #hlAddProduct):hover { background: #326bd5 !important; }
 .ts-quotedark :is(#MainContent, .standardModal) :is(a.btnAddProduct, a.lbSavePart) > span { color: inherit !important; }
@@ -1496,6 +1496,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #divLeftColumn .ord-box.ord-title { box-sizing: border-box; background: none !important; border-bottom: 1px solid var(--q-edge); color: #fff; font-family: var(--q-font); font-size: 13px; font-weight: 650; letter-spacing: -.35px; white-space: nowrap; }
 .ts-quotedark #divLeftColumn .ord-box.ord-body { color: var(--q-label) !important; background: none; border: 0 !important; font-family: var(--q-font) !important; font-size: 12.5px !important; font-variant-numeric: tabular-nums; }
 .ts-quotedark #divLeftColumn .ord-body .row { display: flex; flex-wrap: wrap; justify-content: space-between; box-sizing: border-box; width: 100%; padding-left: 4px; padding-right: 4px; color: var(--q-label) !important; border-color: var(--q-edge); }
+.ts-quotedark #divLeftColumn .ord-body .row::before, .ts-quotedark #divLeftColumn .ord-body .row::after { display: none; }
 .ts-quotedark #divLeftColumn #orderSummaryBody .row { padding-left: 9px; padding-right: 9px; }
 .ts-quotedark #divLeftColumn .ord-body .row > div { width: auto !important; margin: 0; padding: 0; }
 .ts-quotedark #divLeftColumn .ord-body .row > div + div { color: #fff; font-weight: 600; }
@@ -1722,13 +1723,27 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .standardModal :is(.simplemodal-close, .simplemodal-close-group-products):hover { background-color: #c62f38; }
 .ts-quotedark .standardModal .modalSectionBg { background: var(--q-card); border-radius: 9px; }
 .ts-quotedark .standardModal :is(th, .tblPriceOverrideHeader, .theadOrders), .ts-quotedark #tblPartSearch th { background: #242427 !important; border-color: var(--q-edge); color: #fff; }
-.ts-quotedark .standardModal td { border-color: var(--q-edge); }
+.ts-quotedark .standardModal td { border-color: var(--q-edge) !important; }
 .ts-quotedark .standardModal :is(tr.odd, tr.even, tr.odd td, tr.even td) { background-color: transparent; }
 .ts-quotedark .standardModal tbody tr:hover > td { background-color: #29292c; }
-.ts-quotedark .standardModal :is(.ui-widget-content, .ui-tabs-panel) { background: var(--q-card); border-color: var(--q-edge); color: var(--q-ink); }
+.ts-quotedark .standardModal :is(.ui-widget-content, .ui-tabs-panel) { background: var(--q-card) !important; border-color: var(--q-edge) !important; color: var(--q-ink); }
 .ts-quotedark .standardModal .ui-state-default { background: #242427; border-color: var(--q-edge); }
 .ts-quotedark .standardModal .ui-tabs-nav li.ui-tabs-selected { background: var(--q-primary); border-color: var(--q-primaryedge); }
 .ts-quotedark .standardModal .ui-tabs-nav li a, .ts-quotedark .standardModal .ui-tabs-nav li.ui-tabs-selected a { border-top-color: transparent; color: #fff; }
+.ts-quotedark .standardModal .ui-tabs-nav li span { color: #fff !important; }
+.ts-quotedark .standardModal :is(#lblProductSetupFeeOverrideHeader, #newSubtotalData) { color: var(--q-link) !important; }
+.ts-quotedark .standardModal input[type="text"] { background-color: var(--q-field) !important; }
+/* drawings of sheets stay on white, and so does the text editor: customers get that text on white paper */
+.ts-quotedark #modalLayoutManager .ui-tabs-panel { background: #f2f2f4 !important; color: #222; }
+.ts-quotedark .trumbowyg-box, .ts-quotedark .trumbowyg-box .trumbowyg-editor { background: #fff; color: #222; color-scheme: light; }
+.ts-quotedark .trumbowyg-box .trumbowyg-editor a { color: #336699; }
+/* our buttons beside Corebridge's product summary window (SummaryHelper.js) */
+.ts-quotedark .summaryHelperPanel { box-sizing: border-box; padding: 10px 8px; background: var(--q-chrome) !important; border: 1px solid #39393d; border-left: 0; border-radius: 0 13px 13px 0; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
+.ts-quotedark .summaryHelperPanel > button { min-height: 36px !important; margin: 6px 8px !important; background: var(--q-control) !important; border: 1px solid var(--q-soft) !important; border-radius: 7px; box-shadow: var(--q-shadow) !important; color: #fff !important; font: 600 13px/1.2 var(--q-font); }
+.ts-quotedark .summaryHelperPanel > button:hover { background: var(--q-primary) !important; border-color: var(--q-primaryedge) !important; }
+.ts-quotedark .summaryHelperPanel > div { background: var(--q-field) !important; border: 1px solid var(--q-border) !important; border-radius: 7px; box-shadow: var(--q-shadow) !important; overflow: hidden; }
+.ts-quotedark .summaryHelperPanel > div > p { color: var(--q-label) !important; }
+.ts-quotedark .summaryHelperPanel > div > input { color: #fff; }
 .ts-quotedark ul.ui-autocomplete { background: #202022; border: 1px solid var(--q-soft); border-radius: 8px; box-shadow: 0 12px 30px rgba(0,0,0,.6); color: #fff; }
 .ts-quotedark ul.ui-autocomplete a { color: #fff; }
 .ts-quotedark ul.ui-autocomplete :is(.ui-state-hover, .ui-state-focus, a:hover) { background: var(--q-primary); border-color: var(--q-primaryedge); color: #fff; }

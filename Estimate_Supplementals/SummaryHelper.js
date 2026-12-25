@@ -2,6 +2,7 @@ var container;
 var productModalSummary;
 function createSummaryHelper() {
     container = document.createElement('div');
+    container.className = "summaryHelperPanel";
 
     var width = 400;
     var height = 400;
