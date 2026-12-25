@@ -1518,14 +1518,14 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #stepsInfosHeader { color: #fff; font-family: var(--q-font); }
 .ts-quotedark #orderProductBody { border: 0 !important; }
 .ts-quotedark #createProducts { overflow: visible !important; }
-.ts-quotedark .ord-prod-model-item { position: relative; box-sizing: border-box; margin: 0 0 28px !important; background: var(--q-card); border: 1px solid #55555c; border-radius: 13px; box-shadow: var(--q-cardshadow); font-size: 13px; }
+.ts-quotedark .ord-prod-model-item { position: relative; box-sizing: border-box; margin: 0 0 28px !important; background: var(--q-card); border: 1px solid #62636b; border-radius: 13px; box-shadow: var(--q-cardshadow); font-size: 13px; }
 .ts-quotedark .ord-prod-model-item > .ord-prod-model-content { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; }
 .ts-quotedark .ord-prod-model-item :is(.ord-prod-header, .ord-prod-body, .ord-prod-footer) { box-sizing: border-box; float: none; width: 100%; margin: 0; }
 .ts-quotedark .ord-prod-model-item :is(.ord-prod-model-content, .ord-prod-header, .product-description-wrapper) { overflow: visible !important; }
 .ts-quotedark .ord-prod-header br { display: none; }
 
 /* name strip */
-.ts-quotedark .product-description-wrapper { box-sizing: border-box; float: none !important; height: 86px; background: #26282e; border-bottom: 1px solid #45464d; border-radius: 12px 12px 0 0; }
+.ts-quotedark .product-description-wrapper { box-sizing: border-box; float: none !important; height: 86px; background: #2a2e37; border-bottom: 1px solid #4a4d57; border-radius: 12px 12px 0 0; }
 .ts-quotedark .ord-prod-model-item > .ord-prod-header-tab { position: static !important; overflow: visible !important; display: flow-root; float: none; width: 100%; height: 0; margin: 0; padding: 0; border: 0; }
 .ts-quotedark .ord-prod-model-item .ord-prod-header-tab .ord-prod-title { --qi: var(--qi-grip); position: absolute; z-index: 1; top: 32px; left: 10px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: auto; height: 42px; margin: 0; padding: 0; float: none;
       background: none !important; border: 0 !important; color: #fff; font: 650 17px/1.15 var(--q-font); letter-spacing: -.4px; cursor: grab; }
@@ -1582,7 +1582,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-model-item .ord-prod-body { min-height: 8px; margin: 0 !important; padding: 0 0 12px !important; background: none; border: 0; }
 
 /* part rows */
-.ts-quotedark .ord-prod-model-item .ord-prod-body .ord-prod-part { box-sizing: border-box; float: none; width: 100% !important; margin: 0 !important; background: none; border: 0; border-top: 1px solid rgba(255,255,255,.075); overflow: hidden; }
+/* two ids, not !important: partInfoTick's red border on an install without a price is inline, and has to win */
+.ts-quotedark #createProducts #orderProductBody .ord-prod-model-item .ord-prod-body .ord-prod-part { box-sizing: border-box; float: none; width: 100% !important; margin: 0 !important; background: none; border: 0; border-top: 1px solid rgba(255,255,255,.075); overflow: hidden; }
 .ts-quotedark .ord-prod-model-item .ord-prod-part.dragOver { border: 3px solid var(--q-primaryedge) !important; }
 .ts-quotedark .ord-prod-model-item .ord-prod-body .ord-prod-part .ord-prod-part-header { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; float: none; width: 100%; height: auto; min-height: 41px; padding: 4px 13px 4px 10px; background: none !important; border: 0; border-left: 3px solid transparent; }
 .ts-quotedark .ord-prod-part-header:hover { background: #28282b !important; }
