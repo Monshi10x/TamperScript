@@ -206,7 +206,7 @@ What you see:
   - Parts named "(ex Freight)" or "need to incl. freight inwards" need a **Freight From Supplier (ea)** part added.
 - **Edit Part** opens Part Qty, **Part Text** (text that prints on the quote for that part), **Part Notes** (internal), the list of **Modifiers** (each with its own fields and X Delete), **+ Add Modifier** and **Save Part**. This is the place to fix install minutes, EWP days and so on. If CoreBridge shows **Keep Same / Update to Latest**, the global product changed since the part was added. Ask the human before updating.
 - **Product Summary (the customer-facing description).** The small **summary icon** right after each **Product Name** field opens the **PRODUCT SUMMARY** modal. **This text prints on the quote under the product name. It's what the customer reads.** See 3.3a.
-- Left column: Order Summary (subtotal, discount, shipping, tax, total), **Save to Draft**, plus Tampermonkey panels: **Cost Analysis Summary (pre GST)** (costs, profit, markup, time), **Toggle Parts** (Load all / Open / Close / Toggle Parts Visible), **Install Analysis Summary**, **Re-Order Products**.
+- Left column: Order Summary (subtotal, discount, shipping, tax, total), **Save to Draft**, plus Tampermonkey panels: **Cost Analysis Summary (pre GST)** (costs, profit, markup, time), **Toggle Parts** (Open / Close / Toggle Parts Visible, which hides the parts but keeps each product's totals), **Install Analysis Summary**, **Re-Order Products**.
 - A **"Save reminder: Would you like to save this estimate/order now?"** toast appears top right after a while. **Yes, save** is fine on your own estimate.
 
 Build products with the Tampermonkey tools (Section 4). Then click **Next Step**, or click "Step 3" in the left column.
@@ -276,7 +276,7 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 | **Delete** | Deletes the product. Shows an **in-page** CONFIRM box naming the product ("Are you sure you want to Delete Product …?") with **Yes / No**, not a browser dialog, so it's safe for automation (tested 2 Dec 2026, QT-22193). | Only on Testing quotes, or when the human asks. Check the product name in the confirm box before clicking Yes. |
 | **Group Selected Parts** | Appears once part checkboxes are ticked. Groups them (e.g. Part 3.A / 3.B vinyl + laminate). Grouped parts show **Ungroup Part** and a link icon ("height, width and depth are linked to any part within the group"). | Change a size once and it flows to the whole group. |
 | **Manage Product Notes** | PRODUCT NOTES modal: tabs **Sales / Design / Production / Customer / Vendor**, Show Deleted, then ADD PRODUCT NOTES with recipient ticks and **Add Note**. | Internal notes per product. Not the customer description (that's Product Summary). Avoid adding to real jobs unless asked. |
-| **Open / Close / ▲** | Expand or collapse the product's parts. | **Load all / Open / Close** in the left Toggle Parts panel does the same for every product. |
+| **Open / Close / ▲** | Expand or collapse the product's parts. | **Open / Close** in the left Toggle Parts panel does the same for every product. |
 | **Move** | MOVE PRODUCT TO…: a position spinner, **Move First**, **Move Last**, a Products list, Cancel / Ok. Move First/Last act at once. | **Re-Order Products** (left column) opens a drag list with Apply, which is better for several moves. |
 | **Product Category** | Dropdown (see 3.7). | |
 
@@ -288,8 +288,8 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 | **(i)** | Hover to see the part image and info. |
 | Checkbox | Select parts for **Group Selected Parts** or Copy. |
 | Name box | The display name. You can rename it here: select all, type, then Tab. A name starting with **`?`** turns the row **red** (review) and **`@`** turns it **yellow** (heading), live. |
-| **Copy** | COPY modal. Left: this product's parts (multi-select, the clicked part pre-ticked). Right: target products, **with the current product pre-ticked**, plus **NEW PRODUCT**. **COPY** gives a "Done." toast. **Untick the current product** unless you want a duplicate there too. |
-| **Update** | Re-pulls the catalogue part. **Trap:** it resets the display name to the catalogue name (e.g. "No Cost Part") and drops `?`/`@` colours. Don't use it just to "save" a rename. |
+| **Copy** (page with an arrow, beside Clone, since v10.789) | COPY modal. Left: this product's parts (multi-select, the clicked part pre-ticked). Right: target products, **with the current product pre-ticked**, plus **NEW PRODUCT**. **COPY** gives a "Done." toast. **Untick the current product** unless you want a duplicate there too. |
+| **Update** (two circling arrows, right beside the name, since v10.789) | Re-pulls the catalogue part. **Trap:** it resets the display name to the catalogue name (e.g. "No Cost Part") and drops `?`/`@` colours. Don't use it just to "save" a rename. |
 | **Clone Part** (two-squares icon since v10.785) | Adds an identical part at the bottom of the same product. |
 | **Edit Part** (pencil icon since v10.785) | Qty, Part Text, Part Notes, modifiers, Save Part (see 3.3). |
 | **×** | Removes the part. |
@@ -324,7 +324,7 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 
 **Raising product prices by a percentage (tested 2 Dec 2026, QT-22193)**
 Use this only when the salesperson explicitly asks for a price increase.
-1. Click **Load all** in the left Toggle Parts panel first and wait until it shows "Loaded N parts". **Gotcha:** if a product's parts haven't loaded yet, saving a part override recalculates that product's Parts Total from **only the loaded part**. In testing, a $283.69 product showed as $59.74 until the parts were loaded. (The Order Summary's New Subtotal stayed correct.)
+1. Wait until the "Loading parts" bar at the top right has finished ("All parts loaded", then it disappears). Parts load by themselves since v10.784, and the old **Load all** button is gone (v10.789). If the bar turns amber, click it to try again. **Gotcha:** if a product's parts haven't loaded yet, saving a part override recalculates that product's Parts Total from **only the loaded part**. In testing, a $283.69 product showed as $59.74 until the parts were loaded. (The Order Summary's New Subtotal stayed correct.)
 2. Work out each product's increase: product retail × % (e.g. 2.5%), rounded to the cent. Check that the increases add up to subtotal × %.
 3. On one part per product (a labour part such as Production, or Artwork), open **Override Price** and set **Retail All = current retail + increase**. Tab out, check the Totals row, then **Save**.
    - The modal shows the part's **pre-discount** price. On a product with a $ discount, the part list shows discounted values (e.g. $44.26 in the list, $45.00 in the modal). Add the increase to the modal value. An amount discount stays the same.
@@ -339,7 +339,7 @@ Use this only when the salesperson explicitly asks for a price increase.
   - Product discounts and Multi-Quantity options were **not** in the pasted copy. Re-apply them.
 - **+ Add Quick Product**, **+ Add Product**, **Add Spidey**, **Add Scissor**, **Next Step**, **Previous Step**.
 
-**Left column**: Step links, Order Summary, **Save Estimate Progress**, Cost Analysis Summary, Toggle Parts (Load all / Open / Close / Toggle Parts Visible), Install Analysis Summary, **Re-Order Products**.
+**Left column**: Step links, Order Summary, **Save Estimate Progress**, Cost Analysis Summary, Toggle Parts (Open / Close / Toggle Parts Visible), Install Analysis Summary, **Re-Order Products**.
 
 **Step 3 extras**: **+ Advanced Pricing Options** here is an **Order Discount** (Percentage or Amount, max = subtotal) with **Click to Apply Discount**. It discounts the whole quote, not one product.
 
@@ -967,7 +967,7 @@ Gaps to fix by hand:
 36. The tick **"Display discount amount on Estimate/Invoice"** is the whole quote's **Show Product Discount** print option, not a per-product setting.
 37. **Install and production: use (ea) / Each, not total**, so time scales with Product Quantity. Use total only for one-off time (section 5 intro).
 38. **Product Setup Fee override can't add a fee.** Its Total is read-only, the sum of the setup fees the parts already have (usually none). To raise a product price, use part **Override Price** (3.9, "Raising product prices").
-39. **Click Load all before overriding part prices.** Overriding a part in a product whose parts haven't loaded makes the product total show only that part.
+39. **Wait for the "Loading parts" bar to finish before overriding part prices.** Overriding a part in a product whose parts haven't loaded makes the product total show only that part.
 
 ---
 
