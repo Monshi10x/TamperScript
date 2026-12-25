@@ -1574,7 +1574,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-header .product-description-wrapper > span:first-child > .ord-icon.summary-filled { --qi: var(--qi-menu); flex: none; box-sizing: border-box; display: grid; place-items: center; float: none; width: 42px; height: 42px; margin: 0; padding: 0; background: var(--q-control); border: 1px solid #6d6d75; border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; cursor: pointer; }
 .ts-quotedark .ord-prod-header .ord-icon.summary-filled::before { width: 20px; height: 20px; }
 .ts-quotedark .ord-prod-header .ord-icon.summary-filled:hover { background: var(--q-hover); border-color: #86a4d8; }
-.ts-quotedark .product-description-wrapper > span:nth-child(2) > input + span { position: absolute; z-index: 1; bottom: 13px; right: calc((100% - 29px) * .4709 + 156px); float: none !important; margin: 0 !important; line-height: 34px; white-space: nowrap; font-size: 12.5px; }
+.ts-quotedark .product-description-wrapper > span:nth-child(2) > input + span { position: absolute; z-index: 1; bottom: 13px; left: 13px; float: none !important; margin: 0 !important; line-height: 34px; white-space: nowrap; font-size: 12.5px; }
 .ts-quotedark .product-description-wrapper label { cursor: pointer; }
 /* tick boxes drawn as the menus' switch: Is Vended (still Corebridge's own) and ours in the left column */
 .ts-quotedark #MainContent :is(.product-description-wrapper input[type="checkbox"], .switchRow input) { position: relative; width: 33px; height: 19px; margin-right: 7px; vertical-align: -5px; background: #36363a !important; border: 1px solid #73737a; border-radius: 12px; box-shadow: inset 0 1px 2px rgba(0,0,0,.4); transition: background .14s ease, border-color .14s ease; }
@@ -1586,7 +1586,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* parts */
 .ts-quotedark .ord-prod-header > div:nth-child(2) { box-sizing: border-box; display: flex; align-items: center; gap: 5px; float: none !important; width: calc(100% - 490px) !important; height: 52px; margin: 0 !important; padding: 0 0 0 13px !important; } /* 490px: the buttons on the right, which are Corebridge's in another place */
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span { float: none !important; margin: 0 !important; }
-.ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) { position: absolute; z-index: 1; bottom: 13px; left: 95px; right: calc((100% - 29px) * .4709 + 264px); }
+.ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) { position: absolute; z-index: 1; bottom: 55px; left: 95px; width: 192px; }
 /* the bottom of a product: category, Is Vended and Quick Product, each from a different place in Corebridge's markup */
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) > span:first-child { display: none; }
 .ts-quotedark .ord-prod-header .partsTitle { --qi: var(--qi-layers); display: flex; align-items: center; gap: 7px; margin-right: 11px !important; white-space: nowrap; color: #fff; font-size: 14px; font-weight: 650; }
@@ -1674,13 +1674,13 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #MainContent a.lbSavePart { box-sizing: border-box; height: 34px; padding: 0 13px; line-height: 32px; font-size: 13px; font-weight: 650; }
 
 /* add part (left) and the product summary (right) */
-.ts-quotedark .ord-prod-model-item .ord-prod-footer { position: relative; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.78fr); grid-template-rows: minmax(64px,1fr) 34px; gap: 8px 8px; padding: 13px 0 13px 13px; border-top: 1px solid #45464d; }
+.ts-quotedark .ord-prod-model-item .ord-prod-footer { position: relative; display: grid; grid-template-columns: 274px minmax(0,1fr); grid-template-rows: minmax(60px,1fr) 34px 34px; gap: 8px 13px; padding: 13px 0 13px 13px; border-top: 1px solid #45464d; }
 .ts-quotedark .ord-prod-footer > :is(div, button) { position: relative; box-sizing: border-box; float: none !important; width: auto !important; min-width: 0; margin: 0 !important; padding: 0 !important; }
 .ts-quotedark #MainContent .ord-prod-footer > button { height: 34px !important; min-height: 34px !important; font-size: 12px !important; font-weight: 600; }
 /* the usual parts' own controls, pressed by the Add ring (ProductAddRing in ProductComponents.js) */
 .ts-quotedark #MainContent .ord-prod-footer > :is(.lbAdd, .addArtworkBtn), .ts-quotedark #MainContent .ord-prod-footer > .addArtworkBtn ~ div:not(.addRing, .classProductTotals) { display: none !important; }
 .ts-quotedark #MainContent :is(.ord-prod-footer, .addRing, .addRingMenu, .addRingItem, .addRingKinds, .addRingBtn) { overflow: visible !important; } /* Corebridge clips every div in a product */
-.ts-quotedark .ord-prod-footer > .addRing { grid-area: 1 / 1 / 2 / 3; justify-self: center; align-self: center; width: 60px !important; height: 60px; margin-right: 18px !important; }
+.ts-quotedark .ord-prod-footer > .addRing { grid-area: 1 / 1; justify-self: center; align-self: center; width: 60px !important; height: 60px; }
 .ts-quotedark #MainContent .addRing > .addRingBtn { position: relative; z-index: 32; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 60px; height: 60px; margin: 0; padding: 0 0 3px; border-radius: 50% !important; font-size: 11.5px; font-weight: 650; line-height: 1.1; touch-action: none; user-select: none; }
 .ts-quotedark .addRingBtn > b { font-size: 22px; font-weight: 400; line-height: 19px; }
 /* fills round while it's held: --p and cdHoldFill are the SVG viewer's */
@@ -1708,10 +1708,10 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #MainContent .ord-prod-footer > .addBreakBtn { color: #f7d67d !important; } .ts-quotedark #MainContent .ord-prod-footer > .addMissingBtn { color: #ffa0a4 !important; }
 /* Create Quick Product: Corebridge has it in the product's tab */
 .ts-quotedark .ord-prod-action > .lbUsePdp { display: contents; }
-.ts-quotedark #MainContent .ord-prod-action > .lbUsePdp > a.create-quick-prod { --qi: var(--qi-plus); position: absolute; right: calc((100% - 29px) * .4709 + 26px); bottom: 13px; width: 118px !important; font-size: 0 !important; }
+.ts-quotedark #MainContent .ord-prod-action > .lbUsePdp > a.create-quick-prod { --qi: var(--qi-plus); position: absolute; left: 169px; bottom: 13px; width: 118px !important; font-size: 0 !important; }
 .ts-quotedark .create-quick-prod::after { content: "Quick Product"; font-size: 12px; }
 
-.ts-quotedark .ord-prod-footer > .classProductTotals { grid-area: 1 / 3 / -1 / 4; margin: -13px 0 !important; padding: 13px 13px 13px 16px !important; border-left: 1px solid var(--q-edge); }
+.ts-quotedark .ord-prod-footer > .classProductTotals { grid-area: 1 / 2 / -1 / 3; margin: -13px 0 !important; padding: 13px 13px 13px 16px !important; border-left: 1px solid var(--q-edge); }
 .ts-quotedark .classProductTotals table { display: block; width: 100%; }
 .ts-quotedark .classProductTotals tbody { width: 100%; }
 .ts-quotedark .classProductTotals tr { display: flex; align-items: center; gap: 9px; min-height: 25px; color: var(--q-label) !important; font-size: 12px; font-weight: 400 !important; }
@@ -1732,16 +1732,18 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .btnPricingOptions { --qi: var(--qi-sliders); } .ts-quotedark .btnPricingOptions > span { display: none; }
 /* not needed any more (user, 25 Dec 2026). Only hidden, because the separate discount script adds it back: its panel at the bottom right still works */
 .ts-quotedark #MainContent .cbdisc-btn { display: none !important; }
-.ts-quotedark .classProductTotals tr:nth-child(4) { display: grid; grid-template-columns: minmax(0,1fr) auto; align-content: center; gap: 1px 10px; min-height: 52px; margin: 5px 0 4px; padding: 0 11px; background: #0d2142; border: 1px solid #3f95ff; border-radius: 8px; box-shadow: 0 0 13px rgba(45,140,255,.38), inset 0 0 16px rgba(45,140,255,.16); }
+.ts-quotedark .classProductTotals tr:nth-child(4) { display: grid; grid-template-columns: minmax(0,1fr) auto; align-content: center; gap: 1px 10px; margin: 41px 0 0; padding: 0 13px; background: #0d2142; border: 1px solid #3f95ff; border-radius: 8px; box-shadow: 0 0 13px rgba(45,140,255,.38), inset 0 0 16px rgba(45,140,255,.16); }
 .ts-quotedark .classProductTotals tr:nth-child(4) > td:nth-last-child(3) { grid-area: 1 / 1; color: #fff; font-weight: 550; }
 .ts-quotedark .classProductTotals tr:nth-child(4) > td:last-child { grid-area: 2 / 1; color: #b4cdf0; font-size: 11px; font-weight: 400; }
 .ts-quotedark .classProductTotals tr:nth-child(4) > td:nth-last-child(2) { grid-area: 1 / 2 / 3 / 3; align-self: center; color: #fff; font-size: 22px; font-weight: 650; letter-spacing: -.45px; line-height: 1.2; }
 .ts-quotedark .classProductTotals tr:nth-child(6) > td:nth-child(3) { color: #98dba6; }
 .ts-quotedark .classProductTotals tr:nth-child(6)[style*="red"] > td:nth-child(3) { color: #ff8d92; }
 .ts-quotedark .classProductTotals tr:nth-child(n+7) { display: none; }
-/* cost and profit side by side */
-.ts-quotedark .classProductTotals tbody { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 25px; }
-.ts-quotedark .classProductTotals tr:nth-child(-n+4) { grid-column: 1 / 3; }
+/* two columns: what adds up to the price and the cost, then the price and the profit. Short, because this sets the height of the Add part side too */
+.ts-quotedark .classProductTotals tbody { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 0 25px; }
+.ts-quotedark .classProductTotals tr:nth-child(-n+3) { grid-column: 1; }
+.ts-quotedark .classProductTotals tr:nth-child(4) { grid-area: 1 / 2 / 4 / 3; }
+.ts-quotedark .classProductTotals tr:nth-child(n+5) { grid-row: 4; margin-top: 7px; }
 .ts-quotedark .classProductTotals tr:nth-child(5) { position: relative; }
 .ts-quotedark .classProductTotals tr:nth-child(5)::after { content: ""; position: absolute; top: 5px; bottom: 5px; right: -13px; width: 1px; background: rgba(255,255,255,.12); }
 .ts-quotedark #MainContent a.classProductDiscount { --qi: var(--qi-pencil); display: inline-flex; align-items: center; gap: 5px; box-sizing: border-box; height: 26px; padding: 0 9px; background: var(--q-control); border: 1px solid var(--q-soft); border-radius: 6px; box-shadow: var(--q-shadow); color: #fff; font-size: 11.5px; text-transform: capitalize; text-decoration: none; cursor: pointer; }
@@ -1764,9 +1766,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .productDragCard .product-description-wrapper input[type="text"] { background: var(--q-well); border: 1px solid #4b4b51; box-shadow: var(--q-sunk); color: #fff; font-family: var(--q-font); }
 /* parts hidden: only the totals */
 .ts-quotedark [data-parts-hidden] .ord-prod-body { padding: 0 !important; min-height: 0 !important; }
-.ts-quotedark #MainContent [data-parts-hidden] .ord-prod-action > .lbUsePdp > a.create-quick-prod { right: auto; left: 13px; }
-.ts-quotedark [data-parts-hidden] .product-description-wrapper > span:nth-child(2) > input + span { right: auto; left: 145px; }
-.ts-quotedark [data-parts-hidden] .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) { right: auto; left: 253px; width: 170px; }
+.ts-quotedark [data-parts-hidden] .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) { left: 13px; width: 274px; }
 .ts-quotedark #MainContent #orderProductBody [data-parts-hidden] .ord-prod-footer > :not(.classProductTotals) { display: none !important; }
 
 /* ----- below the products ----- */
