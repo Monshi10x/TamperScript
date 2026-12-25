@@ -452,7 +452,7 @@ function partInfoTick() {
 			var partHasLoaded = (koPartName != "") || (koPartName == null) || (isNaN(koPartName));
 
 			if(!p1.querySelector(".copyPartBtn")) {
-				createCopyPartBtn(partHeader, "copyPartBtn", p1);
+				createCopyPartBtn(p1.querySelector(".partCloneBtn")?.parentElement || partHeader, "copyPartBtn", p1);
 				labelPartIconButtons(partHeader);
 			}
 
@@ -494,6 +494,7 @@ function partInfoTick() {
 						modalSVG.removeOnHide = true;
 					}, partHeader);
 					btn.classList.add('seeSVGButton');
+					btn.title = "See this part's SVG";
 					//toggled by the single module-level 'quoteReview' listener (see registerSvgPreviewPart)
 					registerSvgPreviewPart(partHeader, svgSource);
 				}
@@ -511,7 +512,7 @@ function partInfoTick() {
 				label.className = "partPrice";
 
 				if(!isSerializationPart) {
-					partDescriptionField.style.cssText += "width:300px;"; //rows with an SVG button wrap from about 330px
+					partDescriptionField.style.cssText += "width:330px;"; //leaves room for the Update and SVG buttons and the price
 				}
 			} else {
 				setTextIfChanged(partPriceLabel, "$" + partPrice);
@@ -706,19 +707,8 @@ function partInfoTick() {
 	function createCloseProductPartsBtn(partInstance, classN, productIndex, productInstance) {
 		let btn = createButton("▲", "height:27px;min-height:27px;width:25px;padding:0px;margin:0px 5px;font-size:11px;", async function() {
 			toggle(btn.innerHTML == "▲", () => {btn.innerHTML = "▼";}, () => {btn.innerHTML = "▲";});
-
-			let elements = productInstance.querySelectorAll(".ord-prod-part");
-			let elementFooters = productInstance.querySelectorAll(".ord-prod-footer");
-			for(let i = 0; i < elements.length; i++) {
-				if(btn.innerHTML == "▲") {
-					$(elements[i]).show();
-					$(elementFooters[i]).show();
-				} else {
-					$(elements[i]).hide();
-					$(elementFooters[i]).hide();
-				}
-
-			}
+			//Styles_Sales.css hides the parts and the add buttons, and leaves the product's totals and prices showing
+			productInstance.toggleAttribute("data-parts-hidden", btn.innerHTML != "▲");
 		}, partInstance);
 		//btn.innerHTML = "&#9650";
 		btn.className = classN;
@@ -740,6 +730,8 @@ function partInfoTick() {
 			$(inputElement).off("change");
 		}, partInstance);
 		btn.className = classN;
+		btn.title = "Update: put back the part's catalogue name";
+		inputElement.parentElement.after(btn); //right beside the name
 	}
 
 	//Corebridge's own buttons, shown as icons by Styles_Sales.css
@@ -755,6 +747,7 @@ function partInfoTick() {
 			toggleCopyPartModal(partInstance);
 		}, partHead);
 		btn.className = classN;
+		btn.title = "Copy to other products";
 	}
 
 	function createPartCombinedPrice(partHead, classN, partInstance) {

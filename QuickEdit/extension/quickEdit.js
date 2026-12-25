@@ -6,6 +6,12 @@
   Asked for without a quote id, the same page takes 0.5s. So this asks for it that way, and puts the id in as the page arrives, before any
   of Corebridge's code has run.
 
+  The address stays as it is (OrderId empty, quickOrderId set), so refreshing the page is just as quick. If the extension is off, Main.js
+  notices the unfilled page and goes to the normal address.
+
+  It also asks for the quote's products and prices (Corebridge's first request) while the page is still arriving, and hands Corebridge the
+  reply when it asks. The address of that request is learnt from the last edit page, and only used if it turns out to match exactly.
+
   Tested 25 Dec 2026: on QT-22168 the save requests were the same as the normal page's in all 98,782 values, apart from a random id Corebridge
   makes on every load and our own quote timer. On 19 recent estimates the page itself was the same once filled in. If the id can't be put
   in, the normal page is opened instead. Estimates only: orders open the normal way.
@@ -19,8 +25,10 @@
 (function() {
 	"use strict";
 
-	const ORDER_ID_PARAMETER = "tamperOrderId";
-	const LOCATION_ID_PARAMETER = "tamperLocationId";
+	const ORDER_ID_PARAMETER = "quickOrderId";
+	const LOCATION_ID_PARAMETER = "quickLocationId";
+	const PRODUCTS_REQUEST_PATH = "/OrderEntryCustomer/GetInitialOneTimeFormFields";
+	const PRODUCTS_REQUEST_KEY = "quickEditProductsRequest";
 
 	//setTimeout: Corebridge sets the Edit address in its own "page is ready" code, which runs after this listener
 	if(/\/Orders\/Order\.aspx$/i.test(location.pathname)) document.addEventListener("DOMContentLoaded", () => setTimeout(pointEditButtonAtQuickPage, 0));
@@ -41,7 +49,7 @@
 	}
 
 	function quickIds(orderId, locationId) {
-		return ORDER_ID_PARAMETER + "=" + orderId + "&" + LOCATION_ID_PARAMETER + "=" + locationId;
+		return "OrderId=&" + ORDER_ID_PARAMETER + "=" + orderId + "&" + LOCATION_ID_PARAMETER + "=" + locationId;
 	}
 
 	/** On the edit page, before any of it has arrived. */
@@ -49,13 +57,11 @@
 		let address = new URL(location.href);
 		let orderId = address.searchParams.get(ORDER_ID_PARAMETER);
 		let locationId = address.searchParams.get(LOCATION_ID_PARAMETER);
-		//the normal page's address, exactly: Corebridge reads it, and reloading the page then opens the normal one
 		let normalAddress = address.pathname + address.search.replace("&" + quickIds(orderId, locationId) + "&", "&OrderId=" + orderId + "&") + address.hash;
 		if(!/^[1-9]\d*$/.test(orderId) || !/^[1-9]\d*$/.test(locationId) || !address.search.startsWith("?Edit=1&" + quickIds(orderId, locationId) + "&")) {
 			location.replace(address.pathname + "?Edit=1&OrderId=" + encodeURIComponent(orderId));
 			return;
 		}
-		history.replaceState(null, "", normalAddress);
 		//should never happen, but a page that has started without its id must not be left open
 		if(document.readyState !== "loading" || document.scripts.length > 0) {
 			window.onbeforeunload = null;
@@ -63,11 +69,12 @@
 			return;
 		}
 
+		let products = requestProductsEarly(orderId, address.searchParams);
 		let settingsFilled = 0;
 		let fill = element => {
 			if(element.id === "hdnOrderId") element.value = orderId;
 			else if(element.id === "hfLocationId") element.value = locationId;
-			else if(element.id === "aspnetForm") element.setAttribute("action", "./EditEstimate.aspx" + location.search);
+			else if(element.id === "aspnetForm") element.setAttribute("action", normalAddress.replace(address.pathname, "./EditEstimate.aspx"));
 			else if(element.tagName === "SCRIPT" && !element.src) {
 				//the browser waits for this observer before it runs a script that has just arrived
 				let blankId = /\bOrderId\s*:\s*0\s*,/g;
@@ -85,8 +92,12 @@
 			let isFilled = settingsFilled === 1
 				&& document.getElementById("hdnOrderId")?.value === orderId
 				&& document.getElementById("hfLocationId")?.value === locationId;
-			if(isFilled) showLabel();
-			else openNormalPage(event, normalAddress);
+			if(!isFilled) {
+				openNormalPage(event, normalAddress);
+				return;
+			}
+			showLabel();
+			watchProductsRequest(products);
 		});
 	}
 
@@ -100,11 +111,65 @@
 		location.replace(normalAddress);
 	}
 
+	/** @returns {{url: string, reply: Promise<string>}|null} null the first time, when there's no address to go on */
+	function requestProductsEarly(orderId, parameters) {
+		try {
+			let template = localStorage.getItem(PRODUCTS_REQUEST_KEY);
+			if(!template) return null;
+			let values = {OrderId: orderId, Acctid: parameters.get("acctid") ?? "", Acctname: parameters.get("acctname") ?? ""};
+			//encoded the way Corebridge's jQuery does it
+			let url = template.replace(/([?&])(OrderId|Acctid|Acctname)=[^&]*/g, (match, start, name) => start + name + "=" + encodeURIComponent(values[name]).replace(/%20/g, "+"));
+			let reply = fetchText(url);
+			reply.catch(() => { }); //dealt with if Corebridge asks for it
+			return {url, reply};
+		} catch(error) {
+			return null;
+		}
+	}
+
+	async function fetchText(url) {
+		let response = await fetch(url, {headers: {"accept": "application/json, text/javascript, */*; q=0.01", "x-requested-with": "XMLHttpRequest"}, credentials: "same-origin"});
+		if(!response.ok) throw Object.assign(new Error("HTTP " + response.status), {status: response.status});
+		return await response.text();
+	}
+
+	/**
+	 * Gives Corebridge the early reply for its first request, if it's exactly the one we sent, and remembers the address for next time.
+	 * Everything after that, including any error message, is Corebridge's own code.
+	 */
+	function watchProductsRequest(products) {
+		if(typeof window.jQuery?.ajaxTransport !== "function") return;
+		let isSeen = false;
+		window.jQuery.ajaxTransport("+*", options => {
+			if(isSeen || String(options.type).toUpperCase() !== "GET" || !String(options.url).includes(PRODUCTS_REQUEST_PATH + "?")) return;
+			isSeen = true;
+			try {
+				localStorage.setItem(PRODUCTS_REQUEST_KEY, options.url);
+			} catch(error) {
+				console.warn("[Quick Edit] The products request wasn't remembered", error);
+			}
+			if(!products || products.url !== options.url) return; //jQuery sends it normally
+
+			let isAborted = false;
+			return {
+				send: (headers, complete) => {
+					let finish = (status, statusText, text) => setTimeout(() => {if(!isAborted) complete(status, statusText, {text}, "Content-Type: application/json");}, 0);
+					products.reply.catch(() => fetchText(products.url)).then(text => finish(200, "success", text), error => finish(error.status || 500, "error", ""));
+				},
+				abort: () => {isAborted = true;}
+			};
+		});
+	}
+
+	/** In Corebridge's header, beside our version badge (UI/VersionBadge.js), and the same shape. */
 	function showLabel() {
 		let label = document.createElement("div");
+		label.id = "quickEditLabel";
 		label.textContent = "Quick Edit";
-		label.title = "This page was opened with Quick Edit. Reload it to open it the normal way.";
-		label.style.cssText = "position:fixed;left:170px;bottom:10px;z-index:2003;padding:4px 10px;border-radius:10px;background:#245bc2;color:white;font:600 12px/1.4 Arial, sans-serif;";
-		document.body.appendChild(label);
+		label.title = "This page was opened with the Quick Edit extension, without waiting for the server to read the whole quote first.";
+		label.style.cssText = "font-size:12px;line-height:20px;padding:0px 10px;border-radius:10px;color:white;font-weight:bold;white-space:nowrap;cursor:default;font-family:Arial, sans-serif;background:#245bc2;";
+		let header = document.getElementById("LogInfoDiv");
+		label.style.cssText += header ? "float:right;margin:12px 12px 0px 0px;" : "position:fixed;top:12px;right:320px;z-index:2003;";
+		(header || document.body).appendChild(label);
 	}
 })();

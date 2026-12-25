@@ -46,6 +46,7 @@ var saveReminder;
 (function() {
   "use strict";
 
+  if(leaveUnfilledQuickEditPage()) return;
   installCorebridgeScrollToViewGuardFromMain();
 
   let head = document.head || document.documentElement;
@@ -68,8 +69,8 @@ var saveReminder;
 
   createCopyPartModal();
   createCostAnalysisSummaryContainer();
-  let quoteLoadAccelerator = new QuoteLoadAccelerator();
-  createTogglePartsContainer({onLoadAll: options => quoteLoadAccelerator.loadAll(options)});
+  new QuoteLoadAccelerator();
+  createTogglePartsContainer();
   createSummaryHelper();
   installSummary = new InstallSummary();
   saveReminder = new SaveReminder();
@@ -88,6 +89,20 @@ var saveReminder;
     tickSecond();
   }, 1000);
 })();
+
+/**
+ * The Quick Edit extension (QuickEdit/extension) opens the edit page without the quote's id and fills it in. If the extension is off on this
+ * PC, such an address opens as a blank estimate, so go to the quote's normal address instead.
+ * @returns {boolean} true if the page is being left
+ */
+function leaveUnfilledQuickEditPage() {
+  let quickIds = location.search.match(/&OrderId=&quickOrderId=(\d+)&quickLocationId=\d+/);
+  let page = getCorebridgePageWindow();
+  if(!quickIds || String(page.OrderProperties?.OrderId) === quickIds[1]) return false;
+  page.onbeforeunload = null;
+  location.replace(location.pathname + location.search.replace(quickIds[0], "&OrderId=" + quickIds[1]) + location.hash);
+  return true;
+}
 
 async function init() {
   document.getElementById("ctl00_RibbonsTabs").style = "position:fixed;";
