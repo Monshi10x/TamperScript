@@ -1678,7 +1678,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-footer > :is(div, button) { position: relative; box-sizing: border-box; float: none !important; width: auto !important; min-width: 0; margin: 0 !important; padding: 0 !important; }
 .ts-quotedark #MainContent .ord-prod-footer > button { height: 34px !important; min-height: 34px !important; font-size: 12px !important; font-weight: 600; }
 /* the usual parts' own controls, pressed by the Add ring (ProductAddRing in ProductComponents.js) */
-.ts-quotedark #MainContent .ord-prod-footer > :is(.lbAdd, .addArtworkBtn), .ts-quotedark #MainContent .ord-prod-footer > .addArtworkBtn ~ div:not(.addRing) { display: none !important; }
+.ts-quotedark #MainContent .ord-prod-footer > :is(.lbAdd, .addArtworkBtn), .ts-quotedark #MainContent .ord-prod-footer > .addArtworkBtn ~ div:not(.addRing, .classProductTotals) { display: none !important; }
 .ts-quotedark .ord-prod-footer > .addRing { grid-area: 1 / 1 / 2 / 3; justify-self: center; align-self: center; width: 60px !important; height: 60px; margin-right: 18px !important; }
 .ts-quotedark #MainContent .addRing > .addRingBtn { position: relative; z-index: 32; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 60px; height: 60px; margin: 0; padding: 0 0 3px; border-radius: 50% !important; font-size: 11.5px; font-weight: 650; line-height: 1.1; touch-action: none; user-select: none; }
 .ts-quotedark .addRingBtn > b { font-size: 22px; font-weight: 400; line-height: 19px; }
