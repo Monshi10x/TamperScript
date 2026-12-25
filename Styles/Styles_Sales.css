@@ -1721,6 +1721,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark [data-product-collapsed] .productCollapseBtn::before { transform: rotate(180deg); }
 .ts-quotedark .productStripPrice { display: none; position: absolute; top: 10px; right: 157px; width: 118px; color: #fff; font-size: 17px; font-weight: 650; line-height: 42px; text-align: right; letter-spacing: -.3px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ts-quotedark [data-product-collapsed] .productStripPrice { display: block; }
+.ts-quotedark #MainContent #orderProductBody .ord-prod-model-item[data-product-collapsed] { height: 66px; }
 .ts-quotedark [data-product-collapsed] .product-description-wrapper { border-bottom: 0; border-radius: 12px; }
 .ts-quotedark [data-product-collapsed] .product-description-wrapper > span:first-child { right: 288px; }
 .ts-quotedark #MainContent #orderProductBody .ord-prod-model-item[data-product-collapsed] :is(.ord-prod-action, .ord-prod-header > div:nth-child(2), .ord-prod-body, .ord-prod-footer), .ts-quotedark [data-product-collapsed] .product-description-wrapper > span:nth-child(2) > input + span > label { display: none !important; }
