@@ -216,7 +216,7 @@ Build products with the Tampermonkey tools (Section 4). Then click **Next Step**
 - Tampermonkey tools write it for you (e.g. the Billboard tool writes "Post and Panel / Billboard Sign", Sign / Frame / Leg(s) bullet lists, then "Includes Artwork and Proofing", "Includes Install"). The Compare tool writes "Additional price to convert the following: … THIS OPTION WILL COST $159.6+gst" **with no cost price**.
 - A **helper panel** opens on the left with the modal:
   - **Qty (opt) / Width / Height + ** inserts a size line at the top, e.g. `x2 @ 600mmW x 400mmH`.
-  - **Quick add** buttons inside the window put a line in at the cursor, or at the end . **Important** (red bold) is the **!** button in the editor's toolbar since v10.802, and the size boxes are gone: **Includes Install**, **Install Not Included, or Separately**, **Includes Artwork & Proofing**, **Supply Only**, **Includes Freight & Handling**, **Important**.
+  - **Quick add** buttons inside the window put a line in at the cursor, or at the end: **Includes Install**, **Install Not Included, or Separately**, **Includes Artwork & Proofing**, **Supply Only**, **Includes Freight & Handling**. **Important** (red bold) is the **!** button in the editor's toolbar since v10.802. The size boxes are gone.
 - **Gotcha:** tool text can run lines together ("Includes Artwork and ProofingIncludes Install" printed on one line). Add a `<br>` between them in source view.
 
 **HTML test (Product 11 of QT-22170, checked on Print Estimate):**
