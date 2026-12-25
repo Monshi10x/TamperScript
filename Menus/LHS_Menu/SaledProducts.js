@@ -19,14 +19,16 @@ class SaledProductsMenu extends LHSMenuWindow {
 
 /**
  * SA-LED catalogue: search, add as a costed custom part, and check prices.
- * - Catalogue data: External Files/SaledProducts.json (a snapshot, ~840 KB). It's fetched from GitHub main when the menu is first
- *   opened, not a @resource: Tampermonkey hands every resource to the script on every page load.
+ * - Catalogue data: External Files/SaledProducts.json (a snapshot, ~840 KB). It's fetched from GitHub when the menu is first opened
+ *   (the branch checked out on this computer, then main), not a @resource: Tampermonkey hands every resource to the script on every
+ *   page load.
  * - Live prices: SA-LED's public WooCommerce Store API, one small request per product.
  * All prices are ex GST.
  */
 class SaledProducts {
       static API_URL = "https://sa-led.com/wp-json/wc/store/v1/products/";
-      static CATALOGUE_URL = "https://raw.githubusercontent.com/Monshi10x/TamperScript/refs/heads/main/External%20Files/SaledProducts.json";
+      static CATALOGUE_BASE_URL = "https://raw.githubusercontent.com/Monshi10x/TamperScript/refs/heads/";
+      static CATALOGUE_FILE = "/External%20Files/SaledProducts.json";
       static MARKUP_KEY = "saled_markup";
       static BASIS_KEY = "saled_basis";
       static NOTE_SKU = "SA-LED SKU: ";
@@ -49,13 +51,30 @@ class SaledProducts {
 
       async loadCatalogue() {
             this.parent.innerHTML = '<div class="sled"><div class="sledStatus">Loading the SA-LED catalogue…</div></div>';
-            try {
-                  const response = await this.request(SaledProducts.CATALOGUE_URL);
-                  this.setCatalogue(JSON.parse(response.responseText));
-            } catch(error) {
-                  console.warn("[SaledProducts] catalogue not loaded", error);
-                  this.showFilePicker("Couldn't load the catalogue from GitHub (" + error.message + "). Try again, or choose SaledProducts.json from your computer.");
+            const failures = [];
+            for(const branch of this.getCatalogueBranches()) {
+                  try {
+                        const url = SaledProducts.CATALOGUE_BASE_URL + branch.split("/").map(encodeURIComponent).join("/") + SaledProducts.CATALOGUE_FILE;
+                        const response = await this.request(url);
+                        this.setCatalogue(JSON.parse(response.responseText));
+                        console.log("[SaledProducts] catalogue loaded from " + branch);
+                        return;
+                  } catch(error) {
+                        console.warn("[SaledProducts] no catalogue from " + branch, error);
+                        failures.push(branch + ": " + error.message);
+                  }
             }
+            this.showFilePicker("Couldn't load the catalogue from GitHub (" + failures.join(", ") + "). Try again, or choose SaledProducts.json from your computer.");
+      }
+
+      /** The branch checked out on this computer (local installs only, same source as VersionBadge), then main. */
+      getCatalogueBranches() {
+            let head = "";
+            try {
+                  head = GM_getResourceText("Local_GitHead") || "";
+            } catch(error) { /*the published header has no Local_* resources*/}
+            const current = head.trim().match(/^ref:\s*refs\/heads\/(.+)$/)?.[1];
+            return [...new Set([current, "main"].filter(Boolean))];
       }
 
       setCatalogue(catalogue) {
