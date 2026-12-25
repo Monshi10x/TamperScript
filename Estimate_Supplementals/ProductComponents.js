@@ -246,7 +246,7 @@ function partInfoTick() {
 	GLOBAL_KO_ORDER = products[0] ? ko.contextFor(products[0]).$parent : null;
 	//ko.contextFor(products[0]).$parent.TaxJarDocCode = "{quoteSeconds_Stored: 0}";
 	for(var product = 0; product < products.length; product++) {
-		var koProduct = ko.contextFor(products[product]).$data;
+		let koProduct = ko.contextFor(products[product]).$data;
 		var koParts = koProduct.Parts();
 		let koProductPricePreDiscount = koProduct.PartTotals();
 		let koProductPricePostDiscount = koProduct.TotalPrice();
@@ -317,9 +317,11 @@ function partInfoTick() {
 			}
 			createCloseProductPartsBtn(productHeader, "showProductParts", koProduct.LineItemOrder() - 1, productElement);
 			createPartsHeading(productHeader);
+			productElement.addEventListener("change", () => markTickedParts(productElement, koProduct)); //straight away, not at the next tick
 			createProductCollapseBtn(productElement);
 			labelProductFields(productElement);
 		}
+		markTickedParts(productElement, koProduct); //grouping parts unticks them
 		setTextIfChanged(productElement.querySelector(".productStripPrice"), formatPartPrice(koProductPricePostDiscount));
 		setTextIfChanged(productElement.querySelector(".partsTitle > small"), koParts.length + (koParts.length === 1 ? " part" : " parts"));
 
@@ -768,20 +770,17 @@ function partInfoTick() {
 		if(category) category.title = "Product category";
 	}
 
-	/** "Parts" with a count, and the column headings. Added last, because Corebridge's own controls here are found by their position. */
+	/** Styles_Sales.css shows Corebridge's Group Selected Parts button only while a part is ticked. */
+	function markTickedParts(productElement, koProduct) {
+		productElement.toggleAttribute("data-parts-ticked", koProduct.Parts().some(part => part.PartGroupSelected?.()));
+	}
+
+	/** "Parts" with a count. Added last, because Corebridge's own controls here are found by their position. */
 	function createPartsHeading(productHeader) {
 		let title = document.createElement("div");
 		title.className = "partsTitle";
 		title.append("Parts", document.createElement("small"));
-		let columns = document.createElement("div");
-		columns.className = "partsColumns";
-		columns.setAttribute("aria-hidden", "true");
-		["Part", "Description", "Price", "Actions"].forEach(text => {
-			let heading = document.createElement("span");
-			heading.textContent = text;
-			columns.appendChild(heading);
-		});
-		productHeader.append(title, columns);
+		productHeader.append(title);
 	}
 
 	/** "@" parts are headings (yellow) and "?" parts need checking (red): Styles_Sales.css colours them. */

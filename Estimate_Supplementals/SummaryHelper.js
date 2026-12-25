@@ -15,12 +15,13 @@ class ProductSummaryQuickAdd {
 	get #modal() {return document.getElementById("modalProductSummary");}
 	get #editor() {return this.#modal?.querySelector(".trumbowyg-editor");}
 
-	/** Called every tick: Corebridge's window is on the page from the start, so this is normally in it long before it's opened. */
+	/** Called every tick. When its window closes, Corebridge swaps it for a copy, with a copy of this panel in it whose buttons do nothing: that has to go. */
 	tick() {
 		if(this.#element?.isConnected) return;
 		let editorBox = this.#modal?.querySelector("#txtProductSummary")?.closest("#modalProductSummary > div");
 		if(!editorBox) return;
 		if(!this.#element) this.#create();
+		this.#modal.querySelectorAll(".summaryQuickAdd").forEach(copy => copy.remove());
 		editorBox.after(this.#element);
 	}
 
