@@ -227,7 +227,6 @@ async function restoreSerializedMenuState(partText) {
 function partInfoTick() {
 	products = document.querySelectorAll('div[class^="ord-prod-model-item"]');
 
-	var firstPartSqm = null;
 	var order_totalInstallPrice = 0;
 	var order_totalInstallCost = 0;
 	var orderMinimum_Profit = 0;
@@ -318,7 +317,10 @@ function partInfoTick() {
 			}
 			createCloseProductPartsBtn(productHeader, "showProductParts", koProduct.LineItemOrder() - 1, productElement);
 			createPartsHeading(productHeader);
+			createProductCollapseBtn(productElement);
+			labelProductFields(productElement);
 		}
+		setTextIfChanged(productElement.querySelector(".productStripPrice"), formatPartPrice(koProductPricePostDiscount));
 		setTextIfChanged(productElement.querySelector(".partsTitle > small"), koParts.length + (koParts.length === 1 ? " part" : " parts"));
 
 		if(!productElement.querySelector(".addMissingBtn")) {
@@ -585,7 +587,6 @@ function partInfoTick() {
 				partSqm = null;
 			}
 
-			if(part == 0) {firstPartSqm = partSqm;};
 
 			if(nextPartNameNumber != partNameNumber) {
 				groupCounter = part + 1;
@@ -608,10 +609,8 @@ function partInfoTick() {
 		}
 
 		var profit = koProductPricePostDiscount - productTotalCost;
-		let pricePerSqm = koProductPricePostDiscount / firstPartSqm;
 		setProductTotalsRow(classProductTotalsTable, 5, "Total Cost:", formatPartPrice(productTotalCost), COLOUR.Blue);
 		setProductTotalsRow(classProductTotalsTable, 6, "Total Profit:", formatPartPrice(profit), profit > 0 ? COLOUR.Blue : COLOUR.Red);
-		setProductTotalsRow(classProductTotalsTable, 7, "Price/Sqm:", Number.isFinite(pricePerSqm) ? formatPartPrice(pricePerSqm) : "\u2014", COLOUR.Blue);
 		if(containsAnyInstall) {
 			orderMinimum_Profit_InstallJob += profit;
 		}
@@ -620,7 +619,6 @@ function partInfoTick() {
 		profit = 0;
 		productTotalPrice = 0;
 		productTotalCost = 0;
-		firstPartSqm = 0;
 	}
 
 	//******************************//
@@ -724,6 +722,38 @@ function partInfoTick() {
 		//btn.innerHTML = "&#9650";
 		btn.className = classN;
 		btn.title = "Show or hide this product's parts";
+	}
+
+	/** Folds the whole product up to its name strip (Styles_Sales.css), which then shows its price. Only for looks: nothing in the quote changes. */
+	function createProductCollapseBtn(productElement) {
+		let strip = productElement.querySelector(".product-description-wrapper");
+		if(!strip) return;
+		let price = document.createElement("span");
+		price.className = "productStripPrice";
+		price.title = "Product retail price";
+		let btn = createButton("Collapse", "", () => {
+			let isCollapsed = productElement.toggleAttribute("data-product-collapsed");
+			btn.setAttribute("aria-expanded", String(!isCollapsed));
+			btn.title = isCollapsed ? "Open this product" : "Collapse this product";
+		});
+		btn.type = "button";
+		btn.className = "productCollapseBtn";
+		btn.title = "Collapse this product";
+		btn.setAttribute("aria-expanded", "true");
+		strip.append(price, btn);
+	}
+
+	/** Hover tips instead of labels. */
+	function labelProductFields(productElement) {
+		let name = productElement.querySelector("input[id^='productDescription_']");
+		if(name) {
+			name.title = "Product name";
+			name.placeholder = "Product name";
+		}
+		let quantity = productElement.querySelector(".classProductQuantity");
+		if(quantity) quantity.title = "Product quantity";
+		let category = productElement.querySelector(".ddOrderProductCategory");
+		if(category) category.title = "Product category";
 	}
 
 	/** "Parts" with a count, and the column headings. Added last, because Corebridge's own controls here are found by their position. */

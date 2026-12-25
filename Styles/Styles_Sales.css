@@ -1411,10 +1411,13 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
    !important beats Corebridge's two-id selectors and the inline styles from Corebridge and createButton (including createButton's hover colours).
    Speed: a quote can hold 100,000 elements, so no :has() and no bare "*" in here. Icons: Lucide (ISC licence, see MenuCard in LEDBuilder.js). */
 .ts-quotedark {
-      --q-page: #0c0c0d; --q-chrome: #171719; --q-card: #1b1b1d; --q-row: #202022; --q-inset: #121213; --q-field: #343437; --q-control: #2c2c2f; --q-hover: #3b3b3e;
+      --q-page: #0c0c0d; --q-chrome: #171719; --q-card: #1b1b1d; --q-row: #202022; --q-inset: #0a0a0b; --q-product: #131315; --q-well: #09090a; --q-field: #343437; --q-control: #2c2c2f; --q-hover: #3b3b3e;
       --q-ink: #fafafd; --q-muted: #b5b5b9; --q-label: #d0d0d3; --q-edge: rgba(255,255,255,.11); --q-border: #808086; --q-soft: #5b5b61; --q-link: #a9c9ff;
       --q-primary: #245bc2; --q-primaryedge: #5d92f6;
       --q-shadow: inset 0 1px 2px rgba(255,255,255,.16), 0 2px 4px rgba(0,0,0,.22);
+      /* typed-in fields and dropdowns are sunk in and darker, buttons are raised and lighter: the user wants to tell them apart at a glance */
+      --q-sunk: inset 0 2px 5px rgba(0,0,0,.9), inset 0 0 0 1px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.09);
+      --q-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2334d86b' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.6l3.3 3.3L13 4.6'/%3E%3C/svg%3E");
       --q-cardshadow: inset 0 1px 2px rgba(255,255,255,.14), 0 2px 4px rgba(0,0,0,.25), 0 6px 16px rgba(0,0,0,.18);
       --q-font: Manrope, Inter, "Segoe UI", Arial, sans-serif;
       --q-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
@@ -1437,6 +1440,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
       --qi-layers: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12.8 2.2a2 2 0 0 0-1.6 0L2.6 6.1a1 1 0 0 0 0 1.8l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 0-1.8z'/%3E%3Cpath d='M2 12a1 1 0 0 0 .6.9l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 .6-.9'/%3E%3Cpath d='M2 17a1 1 0 0 0 .6.9l8.6 3.9a2 2 0 0 0 1.6 0l8.6-3.9a1 1 0 0 0 .6-.9'/%3E%3C/svg%3E");
       --qi-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
       --qi-link: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17H7A5 5 0 0 1 7 7h2'/%3E%3Cpath d='M15 7h2a5 5 0 1 1 0 10h-2'/%3E%3Cpath d='M8 12h8'/%3E%3C/svg%3E");
+      --qi-pencil: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21.2 6.8a1 1 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8L2 21.4a.5.5 0 0 0 .6.6L7 20.7a2 2 0 0 0 .8-.5z'/%3E%3Cpath d='m15 5 4 4'/%3E%3C/svg%3E");
       --qi-save: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'/%3E%3Cpath d='M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7'/%3E%3Cpath d='M7 3v4a1 1 0 0 0 1 1h7'/%3E%3C/svg%3E");
 }
 
@@ -1457,17 +1461,16 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* ----- fields, links and buttons everywhere on the page and in Corebridge's pop-ups ----- */
 .ts-quotedark :is(#MainContent, .standardModal) a:link, .ts-quotedark :is(#MainContent, .standardModal) a:visited { color: var(--q-link); }
 .ts-quotedark :is(#MainContent, .standardModal) :is(input[type="text"], input[type="number"], input[type="password"], input[type="email"], input[type="tel"], input:not([type]), textarea, select) {
-      background-color: var(--q-field); border: 1px solid var(--q-soft); border-radius: 6px; color: #fff; font-family: var(--q-font); }
+      background-color: var(--q-well); border: 1px solid #4b4b51; border-radius: 6px; box-shadow: var(--q-sunk); color: #fff; font-family: var(--q-font); }
 .ts-quotedark :is(#MainContent, .standardModal) :is(input[type="text"], input[type="number"], textarea, select):hover { border-color: #a9a9b0; }
 .ts-quotedark :is(#MainContent, .standardModal) :is(input, textarea)::placeholder { color: #a9a9b0; opacity: 1; }
 .ts-quotedark :is(#MainContent, .standardModal) :is(input, select, textarea, button, a):focus-visible { outline: 2px solid #91c9ff; outline-offset: 1px; }
-.ts-quotedark :is(#MainContent, .standardModal) select { appearance: none; -webkit-appearance: none; padding-right: 26px; background: var(--q-field) var(--q-chevron) no-repeat right 9px center !important; cursor: pointer; }
-.ts-quotedark :is(#MainContent, .standardModal) select[multiple] { background: var(--q-field) !important; padding-right: 4px; }
+.ts-quotedark :is(#MainContent, .standardModal) select { appearance: none; -webkit-appearance: none; padding-right: 26px; background: var(--q-well) var(--q-chevron) no-repeat right 9px center !important; cursor: pointer; }
+.ts-quotedark :is(#MainContent, .standardModal) select[multiple] { background: var(--q-well) !important; padding-right: 4px; }
 .ts-quotedark :is(#MainContent, .standardModal) :is(option, optgroup) { background: #343437; color: #fff; }
-.ts-quotedark :is(#MainContent, .standardModal) input[type="checkbox"] { appearance: none; -webkit-appearance: none; display: inline-grid; place-items: center; box-sizing: border-box; width: 16px; height: 16px; margin: 0 5px 0 0; padding: 0; vertical-align: -3px;
-      background: var(--q-field); border: 1px solid var(--q-border); border-radius: 4px; box-shadow: var(--q-shadow); cursor: pointer; }
-.ts-quotedark :is(#MainContent, .standardModal) input[type="checkbox"]:checked { background: var(--q-primary) !important; border-color: var(--q-primaryedge); }
-.ts-quotedark :is(#MainContent, .standardModal) input[type="checkbox"]:checked::after { content: ""; width: 4px; height: 8px; border: solid #fff; border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
+.ts-quotedark :is(#MainContent, .standardModal) input[type="checkbox"] { appearance: none; -webkit-appearance: none; display: inline-block; box-sizing: border-box; width: 17px; height: 17px; margin: 0 5px 0 0; padding: 0; vertical-align: -3px;
+      background: var(--q-well); border: 1px solid #77777e; border-radius: 4px; box-shadow: inset 0 1px 3px rgba(0,0,0,.8); cursor: pointer; }
+.ts-quotedark :is(#MainContent, .standardModal) input[type="checkbox"]:checked { background: #0f2417 var(--q-tick) center / 13px 13px no-repeat !important; border-color: #34d86b; }
 
 .ts-quotedark :is(#MainContent, .standardModal) :is(button:not([class*="trumbowyg-"]), a.btnAddProduct, a.hyperlinkBtn, .buttonStyle, .inputBtn, a.btnAddShippingPostage, a.lbSavePart, .ord-prod-action a, a.btnSwitchPart) {
       background: var(--q-control) !important; border: 1px solid var(--q-soft) !important; border-radius: 7px !important; box-shadow: var(--q-shadow) !important; color: #fff !important; font-family: var(--q-font); text-shadow: none; text-decoration: none; cursor: pointer; transition: background .15s, border-color .15s; }
@@ -1478,7 +1481,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark :is(#MainContent, .standardModal) :is(a.btnAddProduct, a.lbSavePart) > span { color: inherit !important; }
 
 /* an icon in front of a control's text */
-.ts-quotedark :is(.ord-prod-title, .ord-prod-action a, .partsTitle, .moveProductBtn, .addOpenAllBtn, .addCloseAllBtn, .showProductParts, .addArtworkBtn, .ord-prod-header a.btnAddProduct, .btnPricingOptions, .ord-icon.info, .ord-icon.summary-filled, .ord-prod-footer .lbAdd, .classProductTotals tr:first-child > td:first-child, .ord-prod-part-header .txtPartDescription + a, #hlManualSaveOrder)::before {
+.ts-quotedark :is(.ord-prod-title, .ord-prod-action a, .partsTitle, .moveProductBtn, .addOpenAllBtn, .addCloseAllBtn, .showProductParts, .addArtworkBtn, .ord-prod-header a.btnAddProduct, .btnPricingOptions, .classProductDiscount, .productCollapseBtn, .ord-icon.info, .ord-icon.summary-filled, .ord-prod-footer .lbAdd, .classProductTotals tr:first-child > td:first-child, .ord-prod-part-header .txtPartDescription + a, #hlManualSaveOrder)::before {
       content: ""; display: inline-block; flex: none; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--qi) center / contain no-repeat; mask: var(--qi) center / contain no-repeat; }
 
 /* ----- left column ----- */
@@ -1509,7 +1512,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #hlManualSaveOrder { --qi: var(--qi-save); box-sizing: border-box; display: flex !important; align-items: center; justify-content: center; gap: 8px; width: 221px !important; height: 38px; margin: 0 0 0 -15px !important; padding: 0 !important; font-size: 13px; font-weight: 650; }
 .ts-quotedark #divLeftColumn .ord-body > button { box-sizing: border-box; width: 97px !important; height: 32px !important; min-height: 32px !important; margin: 4px 3px !important; font-weight: 600; }
 .ts-quotedark #divLeftColumn .ord-body > button ~ div { box-sizing: border-box; display: flex; align-items: center; width: auto !important; min-height: 32px !important; margin: 2px 3px !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
-.ts-quotedark #divLeftColumn .ord-body > button ~ div > input { display: grid !important; flex: none; float: none !important; width: 16px !important; height: 16px !important; margin: 0 8px 0 0 !important; background: var(--q-field) !important; }
+.ts-quotedark #divLeftColumn .ord-body > button ~ div > input { display: block !important; flex: none; float: none !important; width: 17px !important; height: 17px !important; margin: 0 8px 0 0 !important; }
+.ts-quotedark #divLeftColumn .ord-body > button ~ div > input:not(:checked) { background: var(--q-well) !important; }
 .ts-quotedark #divLeftColumn .ord-body > button ~ div > p { float: none !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; color: #fff !important; }
 
 /* ----- a product: ONE container, so it's plain what belongs to it. Inside, only thin lines between the parts of it (the user found cards inside cards hard to read):
@@ -1518,31 +1522,32 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #stepsInfosHeader { color: #fff; font-family: var(--q-font); }
 .ts-quotedark #orderProductBody { border: 0 !important; }
 .ts-quotedark #createProducts { overflow: visible !important; }
-.ts-quotedark .ord-prod-model-item { position: relative; box-sizing: border-box; margin: 0 0 28px !important; background: var(--q-card); border: 1px solid #62636b; border-radius: 13px; box-shadow: var(--q-cardshadow); font-size: 13px; }
+.ts-quotedark .ord-prod-model-item { position: relative; box-sizing: border-box; margin: 0 0 28px !important; background: var(--q-product); border: 1px solid #55565e; border-radius: 13px; box-shadow: var(--q-cardshadow); font-size: 13px; }
 .ts-quotedark .ord-prod-model-item > .ord-prod-model-content { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; }
 .ts-quotedark .ord-prod-model-item :is(.ord-prod-header, .ord-prod-body, .ord-prod-footer) { box-sizing: border-box; float: none; width: 100%; margin: 0; }
 .ts-quotedark .ord-prod-model-item :is(.ord-prod-model-content, .ord-prod-header, .product-description-wrapper) { overflow: visible !important; }
 .ts-quotedark .ord-prod-header br { display: none; }
 
 /* name strip */
-.ts-quotedark .product-description-wrapper { box-sizing: border-box; float: none !important; height: 86px; background: #2a2e37; border-bottom: 1px solid #4a4d57; border-radius: 12px 12px 0 0; }
+.ts-quotedark .product-description-wrapper { box-sizing: border-box; float: none !important; height: 64px; background: #1f232c; border-bottom: 1px solid #3d414c; border-radius: 12px 12px 0 0; }
 .ts-quotedark .ord-prod-model-item > .ord-prod-header-tab { position: static !important; overflow: visible !important; display: flow-root; float: none; width: 100%; height: 0; margin: 0; padding: 0; border: 0; }
-.ts-quotedark .ord-prod-model-item .ord-prod-header-tab .ord-prod-title { --qi: var(--qi-grip); position: absolute; z-index: 1; top: 32px; left: 10px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: auto; height: 42px; margin: 0; padding: 0; float: none;
-      background: none !important; border: 0 !important; color: #fff; font: 650 17px/1.15 var(--q-font); letter-spacing: -.4px; cursor: grab; }
+.ts-quotedark .ord-prod-model-item .ord-prod-header-tab .ord-prod-title { --qi: var(--qi-grip); position: absolute; z-index: 1; top: 10px; left: 10px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: auto; height: 42px; margin: 0; padding: 0; float: none;
+      background: none !important; border: 0 !important; color: #fff; font: 650 0/1 var(--q-font); cursor: grab; } /* font-size 0: only the number shows, not the word Product */
 .ts-quotedark .ord-prod-title:active { cursor: grabbing; }
 .ts-quotedark .ord-prod-title::before { width: 18px; height: 22px; color: #b9b9c1; }
 .ts-quotedark .ord-prod-title > img { display: none; }
-.ts-quotedark .ord-prod-title > .ord-prod-number { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 38px; height: 36px; padding: 0 7px; background: #242b38; border: 1px solid #435779; border-radius: 8px; box-shadow: var(--q-shadow); color: #fff; font-size: 20px; line-height: 1; font-variant-numeric: tabular-nums; }
-.ts-quotedark .product-description-wrapper > span:first-child { position: absolute; top: 12px; left: 158px; right: 146px; float: none !important; }
-.ts-quotedark .product-description-wrapper > span:nth-child(2) { position: absolute; top: 12px; right: 14px; width: 116px; float: none !important; }
-.ts-quotedark .product-description-wrapper > span > span:first-child, .ts-quotedark .product-description-wrapper > span:nth-child(2) > span > span { float: none !important; margin: 0 0 5px !important; font-size: 12px; line-height: 15px; font-weight: 600 !important; color: #f0f0f3; }
-.ts-quotedark .product-description-wrapper > span:first-child > span:first-child, .ts-quotedark .product-description-wrapper > span:nth-child(2) > span > span:first-child { display: block; }
-.ts-quotedark .ord-prod-header .product-description-wrapper input[type="text"] { box-sizing: border-box; float: none !important; display: block; width: 100% !important; height: 42px; margin: 0 !important; padding: 0 12px; background: var(--q-field); border: 1px solid var(--q-border); border-radius: 7px; box-shadow: var(--q-shadow); font-size: 14.5px; font-weight: 600; }
-.ts-quotedark .ord-prod-header .product-description-wrapper input.classProductQuantity { text-align: center; font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ts-quotedark .ord-prod-title > .ord-prod-number { display: inline-grid; place-items: center; box-sizing: border-box; min-width: 46px; height: 42px; padding: 0 7px; background: #26334b; border: 1px solid #4d6a9c; border-radius: 8px; box-shadow: var(--q-shadow); color: #fff; font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; }
+.ts-quotedark .product-description-wrapper > span:first-child { position: absolute; top: 10px; left: 90px; right: 157px; display: flex; gap: 7px; float: none !important; }
+.ts-quotedark .product-description-wrapper > span:nth-child(2) { position: absolute; top: 10px; right: 55px; width: 94px; float: none !important; }
+.ts-quotedark .product-description-wrapper > span:nth-child(2)::after { content: "x"; position: absolute; top: 0; right: 11px; color: var(--q-muted); font-size: 13px; line-height: 42px; pointer-events: none; }
+/* no labels: the fields have hover tips (labelProductFields in ProductComponents.js) */
+.ts-quotedark .product-description-wrapper > span:first-child > span:first-child, .ts-quotedark .product-description-wrapper > span:nth-child(2) > span > span:first-child { display: none !important; }
+.ts-quotedark .ord-prod-header .product-description-wrapper input[type="text"] { box-sizing: border-box; float: none !important; display: block; width: 100% !important; height: 42px; margin: 0 !important; padding: 0 12px; border-radius: 7px; font-size: 14.5px; font-weight: 600; }
+.ts-quotedark .ord-prod-header .product-description-wrapper input.classProductQuantity { padding: 0 24px 0 10px; text-align: center; font-size: 17px; font-weight: 650; font-variant-numeric: tabular-nums; }
 .ts-quotedark .rfvProductDescription { position: absolute; top: 0; right: 0; }
 
 /* settings row */
-.ts-quotedark .ord-prod-header-tab .ord-prod-action { box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; gap: 6px; float: none; width: 100%; height: 58px; margin: 86px 0 0; padding: 0 133px 0 13px; border-bottom: 1px solid var(--q-edge); }
+.ts-quotedark .ord-prod-header-tab .ord-prod-action { box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; gap: 6px; float: none; width: 100%; height: 52px; margin: 64px 0 0; padding: 0 13px; border-bottom: 1px solid var(--q-edge); }
 .ts-quotedark .ord-prod-action > span { float: none; margin: 0; }
 .ts-quotedark .ord-prod-action > .lbClipboard { order: 2; } .ts-quotedark .ord-prod-action > .lbClone { order: 3; } .ts-quotedark .ord-prod-action > .lbDelete { order: 4; }
 .ts-quotedark #MainContent .ord-prod-action a, .ts-quotedark #MainContent .ord-prod-action > .moveProductBtn { position: relative; z-index: 1; box-sizing: border-box; display: flex !important; align-items: center; justify-content: center; gap: 6px; float: none !important; width: auto !important; height: 34px !important; min-height: 34px !important; margin: 0 !important; padding: 0 10px !important; font-size: 12px !important; font-weight: 550; line-height: 1; white-space: nowrap; }
@@ -1554,17 +1559,23 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .delete-prod { --qi: var(--qi-trash); }
 .ts-quotedark #MainContent .ord-prod-action a.delete-prod { background: #2b1c20 !important; border-color: #72464b !important; color: #ffa8ab !important; }
 .ts-quotedark #MainContent .ord-prod-action a.delete-prod:hover { background: #c62f38 !important; border-color: #f08a90 !important; color: #fff !important; }
-.ts-quotedark .ord-prod-header .product-description-wrapper > span:first-child > .ord-icon.summary-filled { --qi: var(--qi-menu); position: absolute; z-index: 1; top: 86px; right: -133px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 7px; float: none; width: 114px; height: 34px; margin: 0; padding: 0; background: #303033; border: 1px solid #6d6d75; border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; font-size: 12px; font-weight: 550; cursor: pointer; }
-.ts-quotedark .ord-icon.summary-filled::after { content: "Description"; }
+.ts-quotedark .ord-prod-header .product-description-wrapper > span:first-child > .ord-icon.summary-filled { --qi: var(--qi-menu); flex: none; box-sizing: border-box; display: grid; place-items: center; float: none; width: 42px; height: 42px; margin: 0; padding: 0; background: var(--q-control); border: 1px solid #6d6d75; border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; cursor: pointer; }
+.ts-quotedark .ord-prod-header .ord-icon.summary-filled::before { width: 20px; height: 20px; }
 .ts-quotedark .ord-prod-header .ord-icon.summary-filled:hover { background: var(--q-hover); border-color: #86a4d8; }
-.ts-quotedark .product-description-wrapper > span:nth-child(2) > span + input + span { position: absolute; top: 86px; right: 633px; float: none !important; margin: 0 !important; line-height: 34px; white-space: nowrap; font-size: 12.5px; }
-.ts-quotedark .ord-prod-header .ddOrderProductCategory { box-sizing: border-box; width: 150px !important; height: 31px; font-size: 12px; }
+.ts-quotedark .product-description-wrapper > span:nth-child(2) > input + span { position: absolute; top: 63px; left: -540px; float: none !important; margin: 0 !important; line-height: 34px; white-space: nowrap; font-size: 12.5px; }
+.ts-quotedark .product-description-wrapper label { cursor: pointer; }
+/* Is Vended: still Corebridge's tick box, drawn as the menus' switch */
+.ts-quotedark #MainContent .product-description-wrapper input[type="checkbox"] { position: relative; width: 33px; height: 19px; margin-right: 7px; vertical-align: -5px; background: #36363a !important; border: 1px solid #73737a; border-radius: 12px; box-shadow: inset 0 1px 2px rgba(0,0,0,.4); transition: background .14s ease, border-color .14s ease; }
+.ts-quotedark #MainContent .product-description-wrapper input[type="checkbox"]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #d5d5db; box-shadow: 0 1px 3px rgba(0,0,0,.4); transition: transform .15s ease; }
+.ts-quotedark #MainContent .product-description-wrapper input[type="checkbox"]:checked { background: #235bbb !important; border-color: #72a2fa; }
+.ts-quotedark #MainContent .product-description-wrapper input[type="checkbox"]:checked::before { transform: translateX(14px); background: #fff; }
+.ts-quotedark .ord-prod-header .ddOrderProductCategory { box-sizing: border-box; width: 175px !important; height: 34px; margin: 0; font-size: 12px; }
 
 /* parts */
-.ts-quotedark .ord-prod-header > div:nth-child(2) { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; float: none !important; width: 100%; margin: 58px 0 0 !important; padding: 11px 13px 6px !important; }
+.ts-quotedark .ord-prod-header > div:nth-child(2) { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; float: none !important; width: 100%; margin: 52px 0 0 !important; padding: 11px 13px 6px !important; }
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span { float: none !important; margin: 0 !important; }
-.ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) { position: absolute; top: 91px; left: 13px; font-size: 11.5px; color: var(--q-label); }
-.ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) > span:first-child { display: block; height: 14px; margin-bottom: 3px; line-height: 14px; }
+.ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) { position: absolute; top: 73px; left: 13px; }
+.ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) > span:first-child { display: none; }
 .ts-quotedark .ord-prod-header .partsTitle { --qi: var(--qi-layers); display: flex; align-items: center; gap: 8px; margin-right: auto !important; color: #fff; font-size: 14px; font-weight: 650; }
 .ts-quotedark .partsTitle > small { color: var(--q-muted); font-size: 11.5px; font-weight: 400; font-variant-numeric: tabular-nums; }
 .ts-quotedark .ord-prod-header > div:nth-child(2) > :is(span, button) { order: 1; }
@@ -1589,8 +1600,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-part-header:hover { background: #28282b !important; }
 .ts-quotedark .ord-prod-model-item .ord-prod-body .ord-prod-part[data-part-flag="review"] .ord-prod-part-header { background: #3a1a1e !important; border-left-color: #f96e78; }
 .ts-quotedark .ord-prod-model-item .ord-prod-body .ord-prod-part[data-part-flag="heading"] .ord-prod-part-header { background: #3a3116 !important; border-left-color: #f1c658; }
-.ts-quotedark .ord-prod-part[data-part-flag="review"] .txtPartDescription { background: #45242a !important; border-color: #a0525c !important; }
-.ts-quotedark .ord-prod-part[data-part-flag="heading"] .txtPartDescription { background: #463b1d !important; border-color: #9c8442 !important; color: #fff1c4 !important; }
+.ts-quotedark .ord-prod-part[data-part-flag="review"] .txtPartDescription { background: #250f13 !important; border-color: #a0525c !important; }
+.ts-quotedark .ord-prod-part[data-part-flag="heading"] .txtPartDescription { background: #241d0a !important; border-color: #9c8442 !important; color: #fff1c4 !important; }
 .ts-quotedark .ord-prod-part-header > :is(span, div, button, label) { float: none !important; margin: 0 !important; padding: 0 !important; flex: none; }
 .ts-quotedark .ord-prod-part-header > .draggable-handle-part { order: 1; width: 11px; height: 26px; background: currentColor !important; color: #9b9ba4; -webkit-mask: var(--qi-grip) center / 17px 20px no-repeat; mask: var(--qi-grip) center / 17px 20px no-repeat; cursor: grab; }
 .ts-quotedark .ord-prod-part-header > span:nth-child(5) { order: 2; width: 16px; }
@@ -1604,7 +1615,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-part-header .ord-icon.info { --qi: var(--qi-info); display: grid; place-items: center; float: none; width: 17px; height: 22px; margin: 0 !important; background: none; color: #bcbcc3; }
 .ts-quotedark .ord-prod-part-header .ord-icon.info:hover { color: #fff; }
 .ts-quotedark .ord-prod-part-header > span:nth-child(6) { order: 6; display: flex; align-items: center; gap: 6px; flex: 1 1 0; width: auto !important; max-width: none !important; min-width: 0; }
-.ts-quotedark #MainContent .ord-prod-part-header .txtPartDescription { box-sizing: border-box; flex: 1 1 0; float: none; width: auto !important; min-width: 0; height: 31px; margin: 0; padding: 0 9px; background: #2a2a2d; border: 1px solid var(--q-soft) !important; border-radius: 7px; box-shadow: inset 0 1px 1px rgba(255,255,255,.07); font-size: 12.5px; }
+.ts-quotedark #MainContent .ord-prod-part-header .txtPartDescription { box-sizing: border-box; flex: 1 1 0; float: none; width: auto !important; min-width: 0; height: 31px; margin: 0; padding: 0 9px; background: var(--q-well); border: 1px solid #46464c !important; border-radius: 7px; box-shadow: var(--q-sunk); font-size: 12.5px; }
 .ts-quotedark #MainContent .ord-prod-part-header .txtPartDescription:hover { border-color: #a9a9b0 !important; }
 .ts-quotedark #MainContent .ord-prod-part-header .txtPartDescription:disabled { background: none; border-color: transparent !important; box-shadow: none; color: #9cc4ff !important; opacity: 1; }
 .ts-quotedark #MainContent .ord-prod-part-header .txtPartDescription + a { --qi: var(--qi-link); flex: none; align-items: center; gap: 4px; height: 26px; box-sizing: border-box; padding: 0 7px; line-height: 24px; font-size: 11px; white-space: nowrap; background: #222b39; border: 1px solid #405674; border-radius: 6px; color: #cbe0ff; cursor: pointer; }
@@ -1659,7 +1670,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-footer > .addArtworkBtn + div + div + div + div + div { grid-area: 4 / 2; }
 .ts-quotedark .ord-prod-footer > .addArtworkBtn ~ div { display: grid !important; grid-template-columns: minmax(0,1fr) 32px; gap: 4px; }
 .ts-quotedark .ord-prod-footer > .addArtworkBtn + div, .ts-quotedark .ord-prod-footer > .addArtworkBtn + div + div + div, .ts-quotedark .ord-prod-footer > .addArtworkBtn + div + div + div + div + div { margin-right: 18px !important; }
-.ts-quotedark #MainContent .ord-prod-footer > div > select { box-sizing: border-box; float: none !important; width: 100% !important; height: 34px !important; min-height: 34px !important; margin: 0 !important; padding: 0 24px 0 9px !important; border: 1px solid var(--q-border) !important; border-radius: 7px; box-shadow: var(--q-shadow) !important; color: #fff !important; font-size: 12px !important; text-overflow: ellipsis; }
+.ts-quotedark #MainContent .ord-prod-footer > div > select { box-sizing: border-box; float: none !important; width: 100% !important; height: 34px !important; min-height: 34px !important; margin: 0 !important; padding: 0 24px 0 9px !important; border: 1px solid #4b4b51 !important; border-radius: 7px; box-shadow: var(--q-sunk) !important; color: #fff !important; font-size: 12px !important; text-overflow: ellipsis; }
 .ts-quotedark #MainContent .ord-prod-footer > div > select + button { box-sizing: border-box; float: none !important; width: 32px !important; height: 34px !important; min-height: 34px !important; margin: 0 !important; padding: 0 !important; font-size: 17px !important; font-weight: 500; line-height: 1; }
 .ts-quotedark #MainContent .ord-prod-footer > .addBreakBtn, .ts-quotedark #MainContent .ord-prod-footer > .addMissingBtn { grid-area: 6 / 1; width: 34px !important; font-size: 16px !important; font-weight: 650; }
 .ts-quotedark #MainContent .ord-prod-footer > .addMissingBtn { margin-left: 40px !important; }
@@ -1669,7 +1680,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #MainContent .ord-prod-action > .lbUsePdp > a.create-quick-prod { --qi: var(--qi-plus); position: absolute; right: calc((100% - 29px) * .4709 + 26px); bottom: 13px; }
 
 .ts-quotedark .ord-prod-footer > .classProductTotals { grid-area: 1 / 3 / -1 / 4; margin: -13px 0 !important; padding: 13px 13px 13px 16px !important; border-left: 1px solid var(--q-edge); }
-.ts-quotedark .classProductTotals :is(table, tbody) { display: block; width: 100%; }
+.ts-quotedark .classProductTotals table { display: block; width: 100%; }
+.ts-quotedark .classProductTotals tbody { width: 100%; }
 .ts-quotedark .classProductTotals tr { display: flex; align-items: center; gap: 9px; min-height: 28px; color: var(--q-label) !important; font-size: 12px; font-weight: 400 !important; }
 .ts-quotedark .classProductTotals td { width: auto !important; padding: 0 !important; border: 0 !important; text-align: left !important; }
 .ts-quotedark .classProductTotals tr > td { flex: none; }
@@ -1684,17 +1696,34 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .classProductTotals tr:nth-child(2) > td:first-child > div { display: flex; align-items: center; gap: 6px; padding: 0 !important; }
 .ts-quotedark .classProductTotals tr:nth-child(2) > td:first-child > div > div:first-child { width: auto !important; min-height: 0; }
 .ts-quotedark [id^="divPricingOptionsButtonWrapper_"] { display: flex; gap: 6px; }
-.ts-quotedark #MainContent :is(.btnPricingOptions, .cbdisc-btn) { box-sizing: border-box; display: flex !important; align-items: center; gap: 5px; float: none !important; height: 32px; margin: 0 !important; padding: 0 8px !important; font-size: 11.5px !important; letter-spacing: -.1px; font-weight: 550; line-height: 1; white-space: nowrap; }
+.ts-quotedark #MainContent .btnPricingOptions { box-sizing: border-box; display: flex !important; align-items: center; gap: 5px; float: none !important; height: 32px; margin: 0 !important; padding: 0 8px !important; font-size: 11.5px !important; letter-spacing: -.1px; font-weight: 550; line-height: 1; white-space: nowrap; }
 .ts-quotedark .btnPricingOptions { --qi: var(--qi-sliders); } .ts-quotedark .btnPricingOptions > span { display: none; }
-.ts-quotedark #MainContent .cbdisc-btn { background: #3a1d20 !important; border-color: #8f474d !important; }
-.ts-quotedark #MainContent .cbdisc-btn:hover { background: #c62f38 !important; border-color: #f08a90 !important; }
-.ts-quotedark .classProductTotals tr:nth-child(4) { display: grid; grid-template-columns: minmax(0,1fr) auto; align-content: center; gap: 1px 10px; min-height: 58px; margin: 7px 0 6px; padding: 0 11px; background: var(--q-inset); border: 1px solid #39393d; border-radius: 8px; box-shadow: inset 0 1px 3px rgba(0,0,0,.4); }
+/* not needed any more (user, 25 Dec 2026). Only hidden, because the separate discount script adds it back: its panel at the bottom right still works */
+.ts-quotedark #MainContent .cbdisc-btn { display: none !important; }
+.ts-quotedark .classProductTotals tr:nth-child(4) { display: grid; grid-template-columns: minmax(0,1fr) auto; align-content: center; gap: 1px 10px; min-height: 58px; margin: 7px 0 6px; padding: 0 11px; background: #1d1d20; border: 1px solid #3f3f45; border-radius: 8px; }
 .ts-quotedark .classProductTotals tr:nth-child(4) > td:nth-last-child(3) { grid-area: 1 / 1; color: #fff; font-weight: 550; }
 .ts-quotedark .classProductTotals tr:nth-child(4) > td:last-child { grid-area: 2 / 1; color: #bfc0c6; font-size: 11px; font-weight: 400; }
 .ts-quotedark .classProductTotals tr:nth-child(4) > td:nth-last-child(2) { grid-area: 1 / 2 / 3 / 3; align-self: center; color: #fff; font-size: 22px; font-weight: 650; letter-spacing: -.45px; line-height: 1.2; }
 .ts-quotedark .classProductTotals tr:nth-child(6) > td:nth-child(3) { color: #98dba6; }
 .ts-quotedark .classProductTotals tr:nth-child(6)[style*="red"] > td:nth-child(3) { color: #ff8d92; }
-.ts-quotedark .classProductTotals tr:nth-child(7) { margin-top: 5px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,.08); }
+.ts-quotedark .classProductTotals tr:nth-child(n+7) { display: none; }
+/* cost and profit side by side */
+.ts-quotedark .classProductTotals tbody { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 25px; }
+.ts-quotedark .classProductTotals tr:nth-child(-n+4) { grid-column: 1 / 3; }
+.ts-quotedark .classProductTotals tr:nth-child(5) { position: relative; }
+.ts-quotedark .classProductTotals tr:nth-child(5)::after { content: ""; position: absolute; top: 5px; bottom: 5px; right: -13px; width: 1px; background: rgba(255,255,255,.12); }
+.ts-quotedark #MainContent a.classProductDiscount { --qi: var(--qi-pencil); display: inline-flex; align-items: center; gap: 5px; box-sizing: border-box; height: 26px; padding: 0 9px; background: var(--q-control); border: 1px solid var(--q-soft); border-radius: 6px; box-shadow: var(--q-shadow); color: #fff; font-size: 11.5px; text-transform: capitalize; text-decoration: none; cursor: pointer; }
+.ts-quotedark #MainContent a.classProductDiscount:hover { background: var(--q-hover); border-color: var(--q-border); }
+.ts-quotedark a.classProductDiscount::before { width: 12px !important; height: 12px !important; }
+/* the whole product folded away: only its name strip, with the price in it */
+.ts-quotedark #MainContent .product-description-wrapper > .productCollapseBtn { --qi: var(--qi-up); position: absolute; top: 14px; right: 13px; display: grid !important; place-items: center; box-sizing: border-box; float: none !important; width: 34px !important; height: 34px !important; min-height: 34px !important; margin: 0 !important; padding: 0 !important; font-size: 0 !important; }
+.ts-quotedark .productCollapseBtn::before { width: 18px; height: 18px; transition: transform .15s ease; }
+.ts-quotedark [data-product-collapsed] .productCollapseBtn::before { transform: rotate(180deg); }
+.ts-quotedark .productStripPrice { display: none; position: absolute; top: 10px; right: 157px; width: 118px; color: #fff; font-size: 17px; font-weight: 650; line-height: 42px; text-align: right; letter-spacing: -.3px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ts-quotedark [data-product-collapsed] .productStripPrice { display: block; }
+.ts-quotedark [data-product-collapsed] .product-description-wrapper { border-bottom: 0; border-radius: 12px; }
+.ts-quotedark [data-product-collapsed] .product-description-wrapper > span:first-child { right: 288px; }
+.ts-quotedark #MainContent #orderProductBody .ord-prod-model-item[data-product-collapsed] :is(.ord-prod-action, .ord-prod-header > div:nth-child(2), .ord-prod-body, .ord-prod-footer), .ts-quotedark [data-product-collapsed] .product-description-wrapper > span:nth-child(2) > input + span > label { display: none !important; }
 /* parts hidden: only the totals */
 .ts-quotedark [data-parts-hidden] .ord-prod-header > div:nth-child(2) { padding-bottom: 11px !important; }
 .ts-quotedark [data-parts-hidden] .ord-prod-body { padding: 0 !important; min-height: 0 !important; }
@@ -1704,7 +1733,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* ----- below the products ----- */
 .ts-quotedark #MainContent #orderProductFooter > :is(a.btnAddProduct, button, div) { margin: 3px 4px !important; }
 .ts-quotedark #MainContent #orderProductFooter > a.btnAddProduct { box-sizing: border-box; height: 36px; padding: 0 12px; line-height: 34px; font-weight: 600; }
-.ts-quotedark #MainContent #orderProductFooter > div > select { box-sizing: border-box; height: 36px !important; margin: 0 3px 0 0 !important; padding: 0 24px 0 9px !important; border: 1px solid var(--q-border) !important; border-radius: 7px; box-shadow: var(--q-shadow) !important; color: #fff !important; }
+.ts-quotedark #MainContent #orderProductFooter > div > select { box-sizing: border-box; height: 36px !important; margin: 0 3px 0 0 !important; padding: 0 24px 0 9px !important; border: 1px solid #4b4b51 !important; border-radius: 7px; box-shadow: var(--q-sunk) !important; color: #fff !important; }
 .ts-quotedark #MainContent #orderProductFooter > div > button { height: 36px !important; margin: 0 !important; }
 .ts-quotedark #orderProductFooter > hr { height: 1px; border: 0 !important; background: rgba(255,255,255,.11) !important; }
 
@@ -1736,7 +1765,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .standardModal .ui-tabs-nav li a, .ts-quotedark .standardModal .ui-tabs-nav li.ui-tabs-selected a { border-top-color: transparent; color: #fff; }
 .ts-quotedark .standardModal .ui-tabs-nav li span { color: #fff !important; }
 .ts-quotedark .standardModal :is(#lblProductSetupFeeOverrideHeader, #newSubtotalData) { color: var(--q-link) !important; }
-.ts-quotedark .standardModal input[type="text"] { background-color: var(--q-field) !important; }
+.ts-quotedark .standardModal input[type="text"] { background-color: var(--q-well) !important; }
 /* drawings of sheets stay on white, and so does the text editor: customers get that text on white paper */
 .ts-quotedark #modalLayoutManager .ui-tabs-panel { background: #f2f2f4 !important; color: #222; }
 .ts-quotedark .trumbowyg-box, .ts-quotedark .trumbowyg-box .trumbowyg-editor { background: #fff; color: #222; color-scheme: light; }
@@ -1745,7 +1774,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .summaryHelperPanel { box-sizing: border-box; padding: 10px 8px; background: var(--q-chrome) !important; border: 1px solid #39393d; border-left: 0; border-radius: 0 13px 13px 0; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
 .ts-quotedark .summaryHelperPanel > button { min-height: 36px !important; margin: 6px 8px !important; background: var(--q-control) !important; border: 1px solid var(--q-soft) !important; border-radius: 7px; box-shadow: var(--q-shadow) !important; color: #fff !important; font: 600 13px/1.2 var(--q-font); }
 .ts-quotedark .summaryHelperPanel > button:hover { background: var(--q-primary) !important; border-color: var(--q-primaryedge) !important; }
-.ts-quotedark .summaryHelperPanel > div { background: var(--q-field) !important; border: 1px solid var(--q-border) !important; border-radius: 7px; box-shadow: var(--q-shadow) !important; overflow: hidden; }
+.ts-quotedark .summaryHelperPanel > div { background: var(--q-well) !important; border: 1px solid #4b4b51 !important; border-radius: 7px; box-shadow: var(--q-sunk) !important; overflow: hidden; }
 .ts-quotedark .summaryHelperPanel > div > p { color: var(--q-label) !important; }
 .ts-quotedark .summaryHelperPanel > div > input { color: #fff; }
 .ts-quotedark ul.ui-autocomplete { background: #202022; border: 1px solid var(--q-soft); border-radius: 8px; box-shadow: 0 12px 30px rgba(0,0,0,.6); color: #fff; }
