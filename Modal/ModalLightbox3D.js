@@ -126,6 +126,8 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.shouldHideOnEnterKeyPress = false;//Enter in a field would close it
             this.modalOpaqueBackground.style.zIndex = "1004";
             this.#spec = {extrusion: "plain", frameDepth: 0, frameWidth: 0, bodyColour: null, hasFace: true, faceThickness: 4.5, isFaceACM: false, isLit: true, rows: 0, columns: 0, supports: null, frameMembers: null, gussets: null, bodyFinish: "Gloss", wiring: null, split: null, ...spec};
+            //an unlit lightbox still has its ACM back
+            this.#spec.hasPanel ??= this.#spec.isLit;
             //on the inner wall behind the 70 mm leg, its track towards the front; drawn with the flexface sailtrack's profile
             this.#profileCache.bannerSailtrack = this.#profile("flexSailtrack").map(outline => outline.map(([d, u]) => [d + 36, 45.1 - u]));
             this.#build = ModalLightbox3D.#BUILDS[this.#spec.extrusion] ?? this.#plainBuild();
@@ -525,12 +527,12 @@ class ModalLightbox3D extends ModalJoinHelper {
             const parts = this.addInspectorSection("Parts");
             parts.classList.add("cd-checks");
             const hasPart = {
-                  face: spec.hasFace, capping: true, screws: !!build.screwDepth, sailtrack: !!build.sailtrack, box: true, leds: spec.isLit && spec.rows * spec.columns > 0, panel: spec.isLit, rivets: spec.isLit,
+                  face: spec.hasFace, capping: true, screws: !!build.screwDepth, sailtrack: !!build.sailtrack, box: true, leds: spec.isLit && spec.rows * spec.columns > 0, panel: spec.hasPanel, rivets: spec.hasPanel,
                   silicone: spec.isLit && spec.rows * spec.columns > 0, cables: !!this.#wiring, groups: !!this.#wiring, transformers: this.#wiring?.transformers.length > 0,
                   supports: this.#hasSupports, frame: spec.frameDepth > 0, gussets: this.#hasGussets, joiners: !!spec.split
             };
             const labels = {
-                  face: spec.extrusion === "flexface" || spec.extrusion === "banner" ? "Banner" : "Face", capping: "Capping", screws: "Capping screws", sailtrack: "Sailtrack", box: "Extrusion", leds: "LEDs", silicone: "Silicone", panel: "LED panel", rivets: "Panel rivets", cables: "LED cables", groups: "LED groups", transformers: "Transformers",
+                  face: spec.extrusion === "flexface" || spec.extrusion === "banner" ? "Banner" : "Face", capping: "Capping", screws: "Capping screws", sailtrack: "Sailtrack", box: "Extrusion", leds: "LEDs", silicone: "Silicone", panel: this.#panelName, rivets: "Panel rivets", cables: "LED cables", groups: "LED groups", transformers: "Transformers",
                   supports: "Supports", frame: "Reinforcing frame", gussets: "Gussets", joiners: "Joiners"
             };
             Object.keys(labels).filter(part => hasPart[part]).forEach(part => {
@@ -595,6 +597,8 @@ class ModalLightbox3D extends ModalJoinHelper {
       /** the thickness of capping outside the extrusion's wall */
       get #inset() {return this.#build.inset ?? 0;}
 
+      get #panelName() {return this.#spec.isLit ? "LED panel" : "Back panel";}
+
       #constructionLines() {
             const spec = this.#spec, build = this.#build, f = (value) => roundNumber(value, 1), perSide = spec.sides === 2 ? " per side" : "";
             const lines = [["Extrusion", this.#build.name + (spec.sides === 2 ? " x 2 sides" : "")], ["Overall depth", f(this.#totalDepth) + " mm"]];
@@ -608,12 +612,12 @@ class ModalLightbox3D extends ModalJoinHelper {
             }
             if(spec.hasFace) lines.push(build.sailtrack ? ["Face", "Banner in sailtrack"] : ["Face", f(spec.width - 10) + " x " + f(spec.height - 10) + " x " + spec.faceThickness + " mm"]);
             if(spec.isLit) lines.push(["LEDs", spec.columns + " x " + spec.rows + " = " + spec.columns * spec.rows + perSide]);
-            if(spec.isLit) {
+            if(spec.hasPanel) {
                   const sizes = LightboxSplit.tally(this.#panelRects().map(({x1, x2, y1, y2}) => (spec.split && !spec.split.isAlongWidth ? y2 - y1 : x2 - x1))), [{x1, x2, y1, y2}] = this.#panelRects();
                   const text = sizes.map(({length, count}) => (count > 1 ? count + " x " : "") + (spec.split && !spec.split.isAlongWidth ? f(x2 - x1) + " x " + length : length + " x " + f(y2 - y1))).join(", ");
-                  lines.push(["LED panel", "2 mm ACM, gloss white in, matte white out, " + text + " mm" + perSide + " (2 mm under the opening)"]);
+                  lines.push([this.#panelName, "2 mm ACM, gloss white in, matte white out, " + text + " mm" + perSide + " (2 mm under the opening)"]);
                   const rivets = this.#rivetPlaces(0), onSupports = rivets.filter(({isOnSupport}) => isOnSupport).length;
-                  lines.push(["Rivets", rivets.length + perSide + (onSupports && onSupports < rivets.length ? ", " + onSupports + " of them into the supports" : onSupports ? ", into the supports" : "") + ", clear of the LEDs and wires"]);
+                  lines.push(["Rivets", rivets.length + perSide + (onSupports && onSupports < rivets.length ? ", " + onSupports + " of them into the supports" : onSupports ? ", into the supports" : "") + (spec.isLit ? ", clear of the LEDs and wires" : "")]);
             }
             if(spec.isLit && spec.rows * spec.columns > 0) lines.push(["Silicone", "A " + ModalLightbox3D.#BEAD.diameter + " mm bead along the top of every LED, about " + Math.ceil(this.#siliconeMl) + " ml a box"]);
             if(spec.split) {
@@ -882,11 +886,11 @@ class ModalLightbox3D extends ModalJoinHelper {
 
       /** the 3D views in the PDF, the cover's first. hidden = parts left out; look = where from; corner = close up on the profile */
       #pictures() {
-            const {split, sides, isLit} = this.#spec, view = {explode: 0, cut: 0, separate: 0, peel: true, lit: true, faceOpacity: 0.5, measures: true, coating: false, hidden: ["groups"]}, noFace = ["groups", "face"];
+            const {split, sides, hasPanel} = this.#spec, view = {explode: 0, cut: 0, separate: 0, peel: true, lit: true, faceOpacity: 0.5, measures: true, coating: false, hidden: ["groups"]}, noFace = ["groups", "face"];
             return [
                   {title: "Finished, face not shown", note: "The finished box with its face left off.", view: {...view, hidden: noFace}, look: [0.6, 0.3, 1], width: 2100, height: 1600},
                   {title: "Exploded view", note: "Every part pulled apart in the order it goes together." + (sides === 2 ? " Both sides are the same." : "") + (split ? " The face and capping run across the joins, so they aren't split." : ""), view: {...view, explode: 100, separate: split ? 100 : 0, faceOpacity: 0.3}, look: [1.2, 0.4, 0.8]},
-                  {title: "Corner profile", note: "The box cut through near its right-hand end. Orange is where it's cut." + (isLit ? " The LED panel sits " + (sides === 2 ? "in from the front, between the inner walls." : "in the lip at the back.") : ""), view: {...view, cut: 35, peel: false, measures: false}, corner: true},
+                  {title: "Corner profile", note: "The box cut through near its right-hand end. Orange is where it's cut." + (hasPanel ? " The " + this.#panelName.replace("Back", "back") + " sits " + (sides === 2 ? "in from the front, between the inner walls." : "in the lip at the back.") : ""), view: {...view, cut: 35, peel: false, measures: false}, corner: true},
                   ...(split ? [{title: "In pieces", note: "How the pieces go together on site. Each join has two blocks in every extrusion that meets there.", view: {...view, separate: 100, hidden: noFace}, look: [0.6, 0.3, 1]}] : []),
                   ...(this.#spec.coating ? [{title: this.#spec.coating.litresPerSqm ? "2pac painting" : "Powdercoating", isCoating: true, note: "", view: {...view, explode: 40, coating: true, measures: false, hidden: Object.keys(this.#checks).filter(part => !["box", "capping", "frame"].includes(part))}, look: [0.75, 0.45, 0.9], width: 2200, height: 1500}] : [])
             ];
@@ -1011,22 +1015,22 @@ class ModalLightbox3D extends ModalJoinHelper {
 
       /** everything LightboxDrawings needs, in mm from the middle of the box */
       #workshopData(images) {
-            const spec = this.#spec, build = this.#build, {sides, split, width, height, wiring, light, isLit, isPanelOnly} = spec, plan = this.#wiring;
+            const spec = this.#spec, build = this.#build, {sides, split, width, height, wiring, light, isLit, hasPanel, isPanelOnly} = spec, plan = this.#wiring;
             const f = (value, places = 1) => roundNumber(value, places), {columns, rows} = this.#ledCentres, led = ModalLightbox3D.#LED, bead = ModalLightbox3D.#BEAD, rivet = ModalLightbox3D.#RIVET;
             const count = isLit ? spec.columns * spec.rows * sides : 0, hasBox = !isPanelOnly && spec.extrusion !== "plain", parts = [], sheets = [];
             //an ACM face has its lettering cut out too, so its outline alone would be no use to the router
             const smaller = ModalLightbox3D.#FACE_SMALLER, face = hasBox && spec.hasFace && !build.sailtrack && !spec.isFaceACM ? {width: width - 2 * smaller, height: height - 2 * smaller, qty: sides, thickness: spec.faceThickness, smaller, boxWidth: width, boxHeight: height} : null;
             const place = (list) => list.flatMap(x => rows.map(y => [x, y])), isIn = ({x1, x2, y1, y2}) => ([x, y]) => x > x1 && x < x2 && y > y1 && y < y2;
 
-            const panels = !isLit ? [] : Array.from({length: sides}, (_, side) => this.#panelRects().map((rect, i, all) => ({
+            const panels = !hasPanel ? [] : Array.from({length: sides}, (_, side) => this.#panelRects().map((rect, i, all) => ({
                   name: (sides === 2 ? side ? "Rear" : "Front" : "Panel") + (all.length > 1 ? " " + (i + 1) : ""), side, rect, isMirrored: side === 1, leds: place(columns).filter(isIn(rect)),
                   rivets: this.#rivetPlaces(side).map(({x, y}) => [x, y]).filter(isIn(rect)), holes: (plan?.holes ?? []).filter(hole => hole.side === side).map(({x, y}) => [x, y]).filter(isIn(rect)),
                   slots: this.#panelSlots().filter(slot => slot.x2 > rect.x1 && slot.x1 < rect.x2 && slot.y2 > rect.y1 && slot.y1 < rect.y2)
             }))).flat();
 
-            if(isLit) LightboxSplit.tally(panels.map(({rect}) => split && !split.isAlongWidth ? rect.y2 - rect.y1 : rect.x2 - rect.x1)).forEach(({length, count: qty}) => {
+            if(hasPanel) LightboxSplit.tally(panels.map(({rect}) => split && !split.isAlongWidth ? rect.y2 - rect.y1 : rect.x2 - rect.x1)).forEach(({length, count: qty}) => {
                   const [{rect}] = panels, isDown = split && !split.isAlongWidth;
-                  sheets.push({item: "LED panel", material: "ACM 2 mm, white gloss", qty, width: isDown ? rect.x2 - rect.x1 : length, height: isDown ? length : rect.y2 - rect.y1, note: "2 mm under its opening. Routed from the cut file" + (panels.some(({slots}) => slots.length) ? ", with slots for the gussets" : "")});
+                  sheets.push({item: this.#panelName, material: "ACM 2 mm, white gloss", qty, width: isDown ? rect.x2 - rect.x1 : length, height: isDown ? length : rect.y2 - rect.y1, note: "2 mm under its opening. Routed from the cut file" + (panels.some(({slots}) => slots.length) ? ", with slots for the gussets" : "")});
             });
             if(hasBox && spec.hasFace) sheets.push(build.sailtrack ? {item: "Banner", material: "Lightbox banner", qty: sides, width: width + 65, height: height + 65, note: "Allows for the sailtrack edges, as quoted"} : {item: "Face", material: spec.faceThickness + " mm " + (spec.isFaceACM ? "ACM" : "acrylic"), qty: sides, width: width - 2 * smaller, height: height - 2 * smaller, note: smaller + " mm smaller than the box on every side" + (face ? ". Routed from the cut file" : "")});
             if(hasBox && this.#hasGussets) sheets.push({item: "Gusset", material: "Aluminium 3 mm", qty: spec.gussets.perBox, width: 72, height: 103, note: "Welded to the wall and the foot of the extrusion"});
@@ -1044,7 +1048,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                   add("Silicone, clear or white", tubes + (tubes === 1 ? " cartridge" : " cartridges"), "About " + Math.ceil(ml) + " ml: a " + bead.diameter + " mm bead along the top of all " + count + " LEDs, in " + bead.cartridgeMl + " ml cartridges");
             }
             const rivets = panels.length ? Array.from({length: sides}, (_, side) => this.#rivetPlaces(side)).flat() : [], onSupports = rivets.filter(({isOnSupport}) => isOnSupport).length;
-            if(rivets.length) add("Rivets, 3.2 mm", rivets.length, "LED panel: " + [[rivets.length - onSupports, "into the extrusion's back leg"], [onSupports, "into the 25x25 supports"]].filter(([qty]) => qty).map(([qty, text]) => qty + " " + text).join(", ") + ". " + rivet.hole + " mm holes");
+            if(rivets.length) add("Rivets, 3.2 mm", rivets.length, this.#panelName + ": " + [[rivets.length - onSupports, "into the extrusion's back leg"], [onSupports, "into the 25x25 supports"]].filter(([qty]) => qty).map(([qty, text]) => qty + " " + text).join(", ") + ". " + rivet.hole + " mm holes");
             if(hasBox) {
                   if(build.screwDepth) add("Capping screws", 2 * (this.#screwCentres(width).length + this.#screwCentres(height).length) * sides, "Through the side of the capping, " + ModalLightbox3D.#SCREW.fromEnd + " mm in from each end, then " + ModalLightbox3D.#SCREW.spacing + " mm apart at most");
                   if(split) add("Joiner screws", split.screwCount(sides), LightboxSplit.SCREWS_PER_HALF + " through each half of every joiner block, " + 2 * LightboxSplit.SCREWS_PER_HALF + " a block");
@@ -1061,12 +1065,12 @@ class ModalLightbox3D extends ModalJoinHelper {
             ];
             const cuts = hasBox ? this.#cutList() : [], weld = hasBox ? this.#weldPieces() : [];
             return {
-                  size, boxes, date: new Date().toLocaleDateString("en-AU"), summary, cuts, sheets, parts, weld, panels, face, plan, coating: this.#coatingData(), ledCode: count ? spec.ledCode ?? "" : "",
+                  size, boxes, date: new Date().toLocaleDateString("en-AU"), summary, cuts, sheets, parts, weld, panels, panelName: this.#panelName, face, plan, coating: this.#coatingData(), ledCode: count ? spec.ledCode ?? "" : "",
                   supports: sides === 1 && this.#hasSupports ? this.#supportMembers(this.#supportCentres).map(({vertical, at, from, to}) => ({vertical, at, from, to, size: ModalLightbox3D.#SUPPORT.size})) : [], columns, rows, led, rivet, bead: {...bead, mlEach: this.#siliconeMl / Math.max(1, count)},
                   pitch: {x: pitchOf(columns, width - 60), y: pitchOf(rows, height - 60)}, lightColour: light.stops[0], transformerColours: ModalLightbox3D.#TRANSFORMER_COLOURS, transformerName: wiring?.transformerName ?? "",
                   contents: [
                         ...(cuts.length ? ["Cut list"] : []), "Parts and materials", ...(weld.length ? ["Welding schedule"] : []), ...images.slice(1).map(({title}) => title),
-                        ...(panels.length ? ["LED panels", "Router drawings, each with its cut file on the next page (the page is the panel's real size)"] : []), ...(face ? ["Acrylic face, with its cut file"] : []),
+                        ...(panels.length ? [this.#panelName + "s", "Router drawings, each with its cut file on the next page (the page is the panel's real size)"] : []), ...(face ? ["Acrylic face, with its cut file"] : []),
                         ...(plan ? ["LED wiring, with every joint keyed J1, J2...", "Cable cut list", "A close-up of every joint's Wagos"] : [])
                   ]
             };
@@ -1238,10 +1242,10 @@ class ModalLightbox3D extends ModalJoinHelper {
             const restsOn = this.#hasSupports ? build.support.depth + ModalLightbox3D.#SUPPORT.size : build.leg?.depth;
             const panelTop = isDouble ? restsOn + ModalLightbox3D.#PANEL_MM : build.lip;
             const panelZ = isDouble ? apart * 0.55 : -apart;
-            if(spec.isLit && isShown("panel")) {
+            if(spec.hasPanel && isShown("panel")) {
                   this.#addPanel(group, panelTop - ModalLightbox3D.#PANEL_MM + panelZ);
             }
-            if(spec.isLit && isShown("rivets")) {
+            if(spec.hasPanel && isShown("rivets")) {
                   //in from behind on a single-sided box, from the front on a double-sided one
                   this.#addRivets(group, {side, z: isDouble ? panelTop + panelZ + apart * 0.12 : panelTop - ModalLightbox3D.#PANEL_MM + panelZ - apart * 0.15, isFromFront: isDouble});
             }
@@ -1676,7 +1680,8 @@ class ModalLightbox3D extends ModalJoinHelper {
 
       /** centres of the LED columns and rows: from half a depth in, evenly spread; a single one sits in the middle (as in the drawing) */
       get #ledCentres() {
-            const {width, height, depth, rows, columns} = this.#spec;
+            const {width, height, depth, rows, columns, isLit} = this.#spec;
+            if(!isLit) return {columns: [], rows: []};
             const spread = (count, size, inset) => Array.from({length: count}, (_, i) => count === 1 ? 0 : inset + i * (size - 2 * inset) / (count - 1) - size / 2);
             const {columnCentres, rowCentres} = this.#spec;//a split box's, spaced piece by piece
             return {columns: columnCentres ?? spread(columns, width, (depth + ModalLightbox3D.#LED.width) / 2), rows: rowCentres ?? spread(rows, height, depth / 2)};

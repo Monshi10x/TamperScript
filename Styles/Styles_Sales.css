@@ -1064,6 +1064,38 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-svgfile .ts-viewbtn:hover .ts-cube { transform: rotate(-12deg) scale(1.06); }
 @media (prefers-reduced-motion: reduce) { .ts-svgfile .ts-viewbtn:hover .ts-lensglint { animation: none; opacity: .6; transform: translateX(12px); } .ts-svgfile .ts-cube { transition: none; } }
 
+/* ===== Step-by-step helper over a dark menu (MenuGuide.js) ===== */
+.ts-darkmenu .mg-overlay { position: absolute; inset: 0; z-index: 90; overflow: auto; padding: clamp(16px, 9vh, 96px) 16px 24px; background: rgba(9,9,11,.5); backdrop-filter: blur(7px); cursor: default; scrollbar-width: thin; scrollbar-color: #505054 transparent; animation: mgFade .2s ease-out; }
+@keyframes mgFade { from { opacity: 0; } }
+.ts-darkmenu .mg-dialog { width: min(540px, 100%); margin: 0 auto; padding: 18px 20px 20px; background: var(--ld-card); border: 1px solid #45454a; border-radius: 14px; box-shadow: 0 24px 70px rgba(0,0,0,.6), inset 0 1px 1px rgba(255,255,255,.07); }
+.ts-darkmenu .mg-top { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; color: var(--ld-muted); }
+.ts-darkmenu .mg-cancel { margin: 0 -8px 0 0; padding: 5px 8px; min-width: 0; min-height: 0; background: none; border: 0; border-radius: 6px; box-shadow: none; color: #d4d4d7; font: inherit; font-size: 12px; cursor: pointer; }
+.ts-darkmenu .mg-cancel:hover { background: var(--ld-hover); color: #fff; }
+.ts-darkmenu .mg-progress { display: flex; gap: 4px; height: 3px; margin-top: 8px; }
+.ts-darkmenu .mg-progress > i { flex: 1 1 0; background: #3a3a3f; border-radius: 2px; transition: background .2s ease; }
+.ts-darkmenu .mg-progress > i.mg-done { background: #5d92f6; }
+.ts-darkmenu .mg-step { min-height: 158px; padding: 24px 0 22px; }
+.ts-darkmenu .mg-heading { display: flex; align-items: center; gap: 13px; }
+.ts-darkmenu .mg-heading > div { flex: 1 1 0; min-width: 0; }
+.ts-darkmenu .mg-heading h2 { font-size: 19px; letter-spacing: -.4px; }
+.ts-darkmenu .mg-heading p { margin: 3px 0 0; padding: 0; color: var(--ld-muted); font-size: 12px; line-height: 1.4; }
+.ts-darkmenu .mg-heading p:empty, .ts-darkmenu .mg-review:empty, .ts-darkmenu .mg-problem:empty { display: none; }
+.ts-darkmenu .mg-icon { display: grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; border-radius: 10px; background: #253c60; color: #b9d3ff; }
+.ts-darkmenu .mg-icon .mc-icon { width: 19px; height: 19px; }
+.ts-darkmenu .mg-fields { display: block; margin-top: 20px; }
+.ts-darkmenu .mg-fields > .mc-body { margin-top: 0; }
+.ts-darkmenu .mg-review { display: grid; margin-top: 18px; border-top: 1px solid var(--ld-edge); font-size: 12px; color: var(--ld-muted); }
+.ts-darkmenu .mg-review > div { display: flex; justify-content: space-between; gap: 16px; padding: 7px 1px; border-bottom: 1px solid rgba(255,255,255,.06); }
+.ts-darkmenu .mg-review strong { color: #fff; font-weight: 600; text-align: right; }
+.ts-darkmenu .mg-review strong.mg-missing { color: #f00; font-weight: 700; }
+.ts-darkmenu .mg-problem { margin: 12px 0 0; padding: 0; color: #ffb6ae; font-size: 12px; }
+.ts-darkmenu .mg-buttons { display: flex; gap: 8px; }
+.ts-darkmenu .mg-buttons .ld-action { flex: 0 0 auto; min-width: 88px; }
+.ts-darkmenu .mg-buttons .mg-skip { margin-left: auto; }
+.ts-darkmenu .mg-buttons .mg-skip[hidden] + .mg-next { margin-left: auto; }
+.ts-darkmenu .mg-buttons .mg-next { min-width: 116px; }
+@media (prefers-reduced-motion: reduce) { .ts-darkmenu .mg-overlay { animation: none; } }
+
 /* ===== Dark LHS menus (LEDBuilder.js, LightboxBuilder.js): all scoped to .ts-darkmenu =====
    !important only where it has to beat LHSMenuWindow's inline styles. */
 .ts-darkmenu {
@@ -1104,8 +1136,12 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-darkmenu .mc-name { flex: 1 1 0; min-width: 0; display: grid; gap: 1px; }
 .ts-darkmenu .mc-name > h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; font-size: 14px; line-height: 1.3; font-weight: 650; letter-spacing: -.13px; }
 .ts-darkmenu .mc-summary { font-size: 11.5px; line-height: 1.3; color: #b2b2b9; }
-.ts-darkmenu .mc-missing { color: #f00; font-weight: 700; animation: mcMissing 1.1s ease-in-out infinite alternate; }
-@keyframes mcMissing { from { opacity: 1; } to { opacity: .5; } }
+.ts-darkmenu .mc-missing { color: #f00; font-weight: 700; }
+/* rings spreading out from a red dot, like a drop in water */
+.ts-darkmenu .mc-ripple { position: relative; display: inline-block; width: 9px; height: 9px; margin: 0 11px 0 7px; border-radius: 50%; background: #f00; }
+.ts-darkmenu .mc-ripple::before, .ts-darkmenu .mc-ripple::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: rgba(255,0,0,.35); box-shadow: 0 0 0 1px #f00; pointer-events: none; animation: mcRipple 1.6s cubic-bezier(.1,.5,.4,1) infinite; }
+.ts-darkmenu .mc-ripple::after { animation-delay: .8s; }
+@keyframes mcRipple { from { transform: scale(1); opacity: 1; } to { transform: scale(4.4); opacity: 0; } }
 .ts-darkmenu .mc-iconbtn { display: grid; place-items: center; flex-shrink: 0; width: 27px; height: 27px; min-width: 0; margin: 0; padding: 0; background: #2c2c2f; border: 1px solid #5b5b61; border-radius: 6px; box-shadow: var(--ld-shadow); color: #e8e8ec; cursor: pointer; }
 .ts-darkmenu .mc-iconbtn:hover { background: var(--ld-hover); }
 .ts-darkmenu .mc-arrow > .mc-icon { width: 14px; height: 14px; transform: rotate(180deg); transition: transform .15s ease; }
@@ -1129,7 +1165,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-darkmenu .mc-advbtn.mc-changed > span::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: #f5b942; }
 .ts-darkmenu .mc-advpanel { display: grid; grid-template-columns: repeat(var(--mc-columns, 2), minmax(0,1fr)); gap: 9px 8px; align-items: end; padding: 10px; background: #141416; border: 1px solid #333338; border-radius: 8px; min-width: 0; }
 .ts-darkmenu .mc-span2 { grid-column: span 2; }
-@media (prefers-reduced-motion: reduce) { .ts-darkmenu .mc-head *, .ts-darkmenu .mc-head *::before { transition: none !important; } .ts-darkmenu .mc-missing { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ts-darkmenu .mc-head *, .ts-darkmenu .mc-head *::before { transition: none !important; } .ts-darkmenu .mc-ripple::before, .ts-darkmenu .mc-ripple::after { animation: none; } .ts-darkmenu .mc-ripple::before { transform: scale(1.8); opacity: .6; } }
 .ts-darkmenu .ld-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px 8px; align-items: end; min-width: 0; }
 .ts-darkmenu .ld-field { min-width: 0; }
 .ts-darkmenu label.ld-fieldlabel { display: block; float: none; width: auto; margin: 0 0 5px; padding: 0; text-align: left; font: inherit; font-size: 11.5px; font-weight: 500; color: var(--ld-label); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }
@@ -1148,10 +1184,11 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* the arrows only show on the field being used */
 .ts-darkmenu .ld-stepper { position: absolute; top: 4px; bottom: 4px; right: 2px; width: 19px; border-left: 1px solid #6a6a70; display: grid; grid-template-rows: 1fr 1fr; padding-left: 2px; opacity: 0; }
 .ts-darkmenu .ld-num:hover .ld-stepper, .ts-darkmenu .ld-num:focus-within .ld-stepper { opacity: 1; }
-.ts-darkmenu .ld-stepper button { background: transparent; border: 0; margin: 0; padding: 0; display: grid; place-items: center; color: #eee; min-width: 0; min-height: 0; border-radius: 3px; cursor: pointer; }
-.ts-darkmenu .ld-stepper button:hover { background: #5b5b61; }
-.ts-darkmenu .ld-stepper button::after { content: ""; width: 8px; height: 5px; background: currentColor; clip-path: polygon(0 100%,50% 0,100% 100%,100% 72%,50% 36%,0 72%); }
-.ts-darkmenu .ld-stepper button[data-step="-1"]::after { transform: rotate(180deg); }
+/* !important: Corebridge styles every button on its page */
+.ts-darkmenu .ld-stepper button { position: relative; display: block; width: 100% !important; height: 100% !important; min-width: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: transparent !important; border: 0 !important; box-shadow: none !important; color: transparent; font-size: 0; line-height: 0; border-radius: 3px; cursor: pointer; }
+.ts-darkmenu .ld-stepper button:hover { background: #5b5b61 !important; }
+.ts-darkmenu .ld-stepper button::after { content: ""; position: absolute; inset: 0; margin: auto; width: 6px; height: 6px; border: solid #e1e1e4; border-width: 0 1.5px 1.5px 0; transform: translateY(1px) rotate(225deg); }
+.ts-darkmenu .ld-stepper button[data-step="-1"]::after { transform: translateY(-1px) rotate(45deg); }
 .ts-darkmenu .ld-select select { padding: 0 24px; text-align-last: center; text-overflow: ellipsis; cursor: pointer; }
 .ts-darkmenu .ld-select select option { color: #fff; background: #343437; text-align: left; }
 .ts-darkmenu .ld-select::after { content: ""; position: absolute; top: 50%; right: 11px; transform: translateY(-50%); width: 10px; height: 6px; background: #f2f2f5; clip-path: polygon(0 0,50% 67%,100% 0,100% 33%,50% 100%,0 33%); pointer-events: none; }
@@ -1236,6 +1273,9 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-lightboxmenu .lb-reminder { display: flex; align-items: center; gap: 9px; padding: 9px 11px; background: rgba(255,214,10,.1); border: 1px solid #a88a12; border-radius: 8px; color: #ffd60a; font-size: 12px; font-weight: 600; line-height: 1.4; }
 .ts-lightboxmenu .lb-reminder .mc-icon { width: 20px; height: 20px; }
 .ts-lightboxmenu .lb-split { display: grid; gap: 9px; padding: 10px; background: #151516; border: 1px solid #353538; border-radius: 8px; min-width: 0; }
+.ts-lightboxmenu .lb-lookup { display: grid; gap: 9px; padding: 4px 10px; background: #151516; border: 1px solid #353538; border-radius: 8px; min-width: 0; }
+.ts-lightboxmenu .lb-lookup .lb-row { padding-bottom: 10px; }
+.ts-lightboxmenu .lb-pageheader { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
 .ts-lightboxmenu .lb-splithead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ts-lightboxmenu .lb-splitcount { font-size: 11px; color: #d1d1d5; white-space: nowrap; }
 .ts-lightboxmenu .lb-piecebar { display: flex; gap: 5px; height: 4px; }

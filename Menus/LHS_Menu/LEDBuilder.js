@@ -304,6 +304,7 @@ class MenuCard {
         welding: '<path d="M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4"/>',
         install: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>',
         warning: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01"/>',
+        face: '<rect width="20" height="12" x="2" y="6" rx="2"/><path d="M6 10h12M6 14h7"/>',
         arrow: '<path d="m6 9 6 6 6-6"/>',
         sliders: '<path d="M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"/>',
         move: '<path d="M12 2v20M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M5 9l-3 3 3 3M9 5l3-3 3 3"/>',
@@ -425,6 +426,7 @@ class MenuCard {
                 const span = document.createElement("span");
                 span.textContent = text;
                 span.classList.toggle("mc-missing", !!isMissing);
+                if(isMissing) span.insertAdjacentHTML("afterbegin", '<i class="mc-ripple" aria-hidden="true"></i>');
                 return i ? [" · ", span] : [span];
             }));
         };

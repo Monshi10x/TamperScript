@@ -312,8 +312,8 @@ class LightboxDrawings {
 
       /** the panel as it's made up: LEDs, silicone, rivet holes and the sizes to check them by */
       #panelPage(names, panel) {
-            const {rect, leds, rivets, holes, slots, isMirrored} = panel, {width, margin} = LightboxDrawings.#PAGE, {led, bead, rivet} = this.#data;
-            this.#addPage("LED panel", names.join(", ") + "  (make " + names.length + ")");
+            const {rect, leds, rivets, holes, slots, isMirrored} = panel, {width, margin} = LightboxDrawings.#PAGE, {led, bead, rivet, panelName} = this.#data;
+            this.#addPage(panelName, names.join(", ") + "  (make " + names.length + ")");
             const frame = this.#frame({x: margin + 28, y: 34, w: width - 2 * margin - 36, h: 160}, rect, isMirrored);
             this.#outline(frame, panel, {fill: "#f7f8fa", colour: "#222222", width: 0.35});
             leds.forEach(place => this.#led(frame, place));
@@ -322,8 +322,15 @@ class LightboxDrawings {
             this.#wagoMarks(frame, panel, 0.12);
             this.#panelMeasures(frame, panel);
 
+            const top = 222, fit = "The panel is 2 mm smaller than its opening, 1 mm at each edge, to allow for the welds moving";
+            if(!leds.length) {
+                  //an unlit box's back
+                  [this.#count(rivets.length, "rivet hole") + " (blue), " + rivet.hole + " mm, drilled right through", ...(slots.length ? [this.#count(slots.length, "slot") + " for the gussets"] : []), fit, "Gloss white side in, matte white side out"
+                        + (isMirrored ? ". Seen from the rear of the box" : "")].forEach((text, i) => this.#text(text, margin, top + i * 6, {size: 10}));
+                  return;
+            }
             //what each LED needs, bigger than life
-            const top = 222, scale = 1.1, x = margin + 8, w = led.width * scale, h = led.height * scale;
+            const scale = 1.1, x = margin + 8, w = led.width * scale, h = led.height * scale;
             this.#text("Each LED", margin, top - 7, {size: 11, bold: true});
             this.#rectangle(x - 5, top - 1, w + 10, h + 14, {fill: "#f7f8fa", colour: "#c9ccd1", width: 0.15});
             this.#ledAt(x, top + 6, scale);
@@ -340,7 +347,7 @@ class LightboxDrawings {
                   this.#count(rivets.length, "rivet hole") + " (blue), " + rivet.hole + " mm, drilled right through. They're clear of the LEDs and the wires, so fit the LEDs to the pen lines",
                   ...(this.#jointsOn(panel).length ? ["Wagos are drawn on by the router too: W5 is a 5-way, W1 an inline"] : []),
                   ...(slots.length ? [this.#count(slots.length, "slot") + " for the gussets"] : []), ...(holes.length ? [this.#count(holes.length, "hole") + " (red), 14 mm, for the cables to the other side"] : []),
-                  "The panel is 2 mm smaller than its opening, 1 mm at each edge, to allow for the welds moving",
+                  fit,
                   ...(isMirrored ? ["Seen from the rear of the box, the side its LEDs are on"] : [])
             ];
             let line = top + 1;
@@ -372,15 +379,15 @@ class LightboxDrawings {
             const key = [
                   [LightboxDrawings.#CUT, "Cut", "Outside of the panel" + (slots.length ? ", " + this.#count(slots.length, "slot") + " for gussets" : "") + (holes.length ? ", " + this.#count(holes.length, "cable hole") : "")],
                   [LightboxDrawings.#DRILL, "Drill", this.#count(rivets.length, "rivet hole") + ", " + rivet.hole + " mm"],
-                  [LightboxDrawings.#PEN, "Pen", this.#count(leds.length, "line") + ", " + led.width + " mm: the middle of each LED" + (joints.length ? ". " + this.#count(joints.length * 2, "Wago") + ": W5 = 5-way, W1 = inline" : "") + (this.#groupsOn(panel).length ? ". " + this.#count(this.#groupsOn(panel).length, "LED group border") : "")
-                        + (this.#data.ledCode ? this.#codeSpot(panel) ? ". LED code " + this.#data.ledCode : ". No room for the LED code" : "")]
+                  ...(!leds.length ? [] : [[LightboxDrawings.#PEN, "Pen", this.#count(leds.length, "line") + ", " + led.width + " mm: the middle of each LED" + (joints.length ? ". " + this.#count(joints.length * 2, "Wago") + ": W5 = 5-way, W1 = inline" : "") + (this.#groupsOn(panel).length ? ". " + this.#count(this.#groupsOn(panel).length, "LED group border") : "")
+                        + (this.#data.ledCode ? this.#codeSpot(panel) ? ". LED code " + this.#data.ledCode : ". No room for the LED code" : "")]])
             ];
             key.forEach(([colour, name, text], i) => {
                   this.#line([margin, 240 + i * 7], [margin + 14, 240 + i * 7], {colour, width: 0.6});
                   this.#text(name, margin + 18, 241.2 + i * 7, {size: 10, bold: true});
                   this.#text(text, margin + 32, 241.2 + i * 7, {size: 10});
             });
-            this.#text("2 mm ACM, gloss white face up (the LED side)." + (isMirrored ? " Seen from the rear of the box." : ""), 210, 241.2, {size: 10});
+            this.#text("2 mm ACM, gloss white face up (the " + (leds.length ? "LED side" : "inside") + ")." + (isMirrored ? " Seen from the rear of the box." : ""), 210, 241.2, {size: 10});
             this.#text(this.#cutFileNote(rect), 210, 248.2, {size: 10, bold: true});
       }
 

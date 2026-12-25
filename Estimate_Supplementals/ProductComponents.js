@@ -200,7 +200,12 @@ async function restoreSerializedMenuState(partText) {
 		return;
 	}
 
-	openMenu(target.menuKey);
+	LHSMenuWindow.isRestoring = true;
+	try {
+		openMenu(target.menuKey);
+	} finally {
+		LHSMenuWindow.isRestoring = false;
+	}
 
 	for(let attempt = 0; attempt < 10; attempt++) {
 		await sleep(150);

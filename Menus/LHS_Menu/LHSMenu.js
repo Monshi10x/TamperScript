@@ -1,4 +1,6 @@
 class LHSMenuWindow {
+    /** true while a menu is opened to restore a saved one into it, so it needn't offer help filling it in */
+    static isRestoring = false;
 
     #container;
     #footer;

@@ -89,6 +89,7 @@ class LightboxMenu extends LHSMenuWindow {
     }
 
     show() {
+        this._guide?.close();
         super.show();
         var thisClass = this;
 
@@ -99,7 +100,7 @@ class LightboxMenu extends LHSMenuWindow {
 
         var lightboxContentContainer = document.createElement('div');
         lightboxContentContainer.className = "lb-form";
-        page.insertAdjacentHTML("beforeend", '<header class="ld-pageheader"><div class="ld-breadcrumb">Quick Price / Lightbox</div><h1>Lightbox</h1></header>');
+        page.insertAdjacentHTML("beforeend", '<header class="ld-pageheader lb-pageheader"><div><div class="ld-breadcrumb">Quick Price / Lightbox</div><h1>Lightbox</h1></div><button type="button" class="ld-smallbtn">Step-by-step</button></header>');
         page.appendChild(lightboxContentContainer);
 
         var distanceToOutsideBox = 0;
@@ -329,6 +330,8 @@ class LightboxMenu extends LHSMenuWindow {
         faceReminder.className = "lb-reminder";
         faceReminder.setAttribute("role", "status");
         faceReminder.innerHTML = MenuCard.iconHtml("warning") + "<span></span>";
+        /** the step-by-step helper's steps, filled in by layOutCards */
+        const guideSteps = [];
         const syncCards = layOutCards();
         this._syncCards = (options) => syncCards.forEach(sync => sync(options));
 
@@ -358,27 +361,25 @@ class LightboxMenu extends LHSMenuWindow {
             fieldPieceSizes[0].classList.add("mc-span2");
             splitRow.append(fieldSplitDirection[0], fieldMaxPiece[0], fieldPieceSizes[0]);
             fieldIsDoubleSidedReinforcementRequired[0].classList.add("mc-span2");
+            const sizeRow = row("", fieldBoxWidth[0], fieldBoxHeight[0], fieldBoxDepth[0]), frameRow = row("", fieldIsDoubleSidedReinforcementRequired[0], fieldIsDoubleSidedReinforcementMaterial[0]);
+            const faceRow = row("lb-one", fieldFaceType[0]), finishRow = row("", fieldSprayType[0], fieldSprayFinish[0], fieldSprayColour[0]), lightRow = row("lb-two", fieldLEDWatt[0], fieldLEDColour[0]);
             const boxCard = card("Box configuration", "box", {canCollapse: false},
                 row("lb-quantity", totalQuantity.l_qty[0], fieldMakeInhouse[0]),
                 row("lb-two", fieldMakeInhouse_OutsourceOption_Cost[0], fieldMakeInhouse_OutsourceOption_Markup[0]),
                 document.createElement("hr"),
-                row("", fieldBoxWidth[0], fieldBoxHeight[0], fieldBoxDepth[0]),
-                row("", fieldIsDoubleSidedReinforcementRequired[0], fieldIsDoubleSidedReinforcementMaterial[0]),
-                splitBox);
+                sizeRow, frameRow, splitBox);
 
             const faceCard = card("Face and finish", "paint", {},
-                row("lb-one", fieldFaceType[0]),
-                faceReminder,
-                emptyContainerForRouterBuilder,
-                row("", fieldSprayType[0], fieldSprayFinish[0], fieldSprayColour[0]));
+                faceRow, faceReminder, emptyContainerForRouterBuilder, finishRow);
 
-            const lightCard = card("Illumination", "light", {}, row("lb-two", fieldLEDWatt[0], fieldLEDColour[0]));
+            const lightCard = card("Illumination", "light", {}, lightRow);
             MenuCard.addIncludeSwitch(lightCard, fieldIsIlluminated);
             MenuCard.setCollapsed(lightCard, true);
             fieldLEDCode[0].classList.add("mc-span2");
 
             const weldCard = MenuCard.fromSubMenu(production, "Welding production", "welding");
-            weldCard.querySelector(".mc-body").append(MenuCard.timeRow(production.timeFields, "Welding"));
+            const weldTimes = MenuCard.timeRow(production.timeFields, "Welding");
+            weldCard.querySelector(".mc-body").append(weldTimes);
 
             const installCard = MenuCard.fromSubMenu(install, "Installation", "install");
             const {rate, timeBox, quickLookup, quickLookupBox, outsourceCost, outsourceMarkup} = install.layoutFields;
@@ -391,16 +392,22 @@ class LightboxMenu extends LHSMenuWindow {
                 box.replaceChildren(content);
                 [box, content].forEach(element => element.removeAttribute("style"));
             });
-            timeBox[1].replaceChildren(...[rate[0], crew?.note, times, quickLookupBox[0]].filter(Boolean));
+            //the tick and what it fills in, in a box of their own
+            const lookup = document.createElement("div");
+            lookup.className = "lb-lookup";
+            timeBox[1].replaceChildren(...[rate[0], crew?.note, times, lookup].filter(Boolean));
             quickLookupBox[1].className = "lb-row lb-two";
             //holds the tick box's place: the size list is rebuilt whenever the type changes, and is saved by its place
             const placeHolder = document.createElement("div");
             placeHolder.style.display = "none";
             quickLookup[0].before(placeHolder);
-            installCard.querySelector(".mc-body").append(timeBox[0], row("lb-two", outsourceCost[0], outsourceMarkup[0]));
+            lookup.append(quickLookup[0], quickLookupBox[0]);
+            const outsourceRow = row("lb-two", outsourceCost[0], outsourceMarkup[0]);
+            installCard.querySelector(".mc-body").append(timeBox[0], outsourceRow);
 
             const artCard = MenuCard.fromSubMenu(artwork, "Artwork", "artwork");
-            artCard.querySelector(".mc-body").append(MenuCard.timeRow(artwork.timeFields, "Artwork"));
+            const artTimes = MenuCard.timeRow(artwork.timeFields, "Artwork");
+            artCard.querySelector(".mc-body").append(artTimes);
 
             [...production.advanced.fields, ...install.advanced.fields].filter(field => field.querySelector("p").textContent === "Total or Each").forEach(field => relabel(field, "Total or each"));
             relabel(install.advanced.fields[2], "Is outsourced");
@@ -411,6 +418,22 @@ class LightboxMenu extends LHSMenuWindow {
             lightboxContentContainer.replaceChildren(spare, ...cards);
 
             const timeOf = (subMenu) => MenuCard.timeSummary(...subMenu.timeFields.map(([, input]) => input.value));
+            const switchOf = (div) => div.querySelector(".mc-switch");
+            const timeProblem = (subMenu) => subMenu.required && !subMenu.isOutsourced && timeOf(subMenu).isMissing ? "Enter a time, switch it to Excluded, or skip this step." : null;
+            guideSteps.push(
+                {title: "How big is the box?", hint: "Measured to the outside of the finished box.", icon: "box", fields: [sizeRow, frameRow], problem: () => hasBoxSize() ? null : "Enter the width and height, or skip this step."},
+                {title: "Split into pieces?", hint: "Long boxes are made in pieces and joined on site.", icon: "move", fields: [splitBox], isShown: isLongBox, problem: () => splitProblem},
+                {title: "What face does it have?", icon: "face", fields: [faceRow, faceReminder]},
+                {title: "How is it finished?", icon: "paint", fields: [finishRow]},
+                {title: "Is it illuminated?", hint: "Without LEDs the box still gets its ACM back.", icon: "light", fields: [lightRow], switchButton: switchOf(lightCard)},
+                {title: "Welding time", hint: "For one box.", icon: "welding", fields: [weldTimes], switchButton: switchOf(weldCard), problem: () => timeProblem(production)},
+                {title: "Installation", hint: "Who's going, and for how long.", icon: "install", fields: [timeBox[0], outsourceRow], switchButton: switchOf(installCard), problem: () => timeProblem(install)},
+                {title: "Artwork time", icon: "artwork", fields: [artTimes], switchButton: switchOf(artCard), problem: () => timeProblem(artwork)},
+                {title: "How many boxes?", hint: "Then check it over. You can change anything in the menu.", icon: "quantity", fields: [totalQuantity.l_qty[0]], review: () => [
+                    {name: "Box", text: hasBoxSize() ? fieldBoxWidth[1].value + " × " + fieldBoxHeight[1].value + " mm, " + fieldBoxDepth[1].selectedOptions[0].text : "Size not entered", isMissing: !hasBoxSize()},
+                    ...cards.slice(1).map(div => ({name: div.querySelector("h3").textContent, text: div.querySelector(".mc-summary").textContent, isMissing: !!div.querySelector(".mc-missing")}))
+                ]}
+            );
             return [
                 MenuCard.addAdvanced(faceCard, {
                     fields: [fieldLightboxShape[0], fieldMountingType[0]], isInHeading: true,
@@ -422,7 +445,7 @@ class LightboxMenu extends LHSMenuWindow {
                         || fieldDimmable[1].checked || fieldLEDCode[1].value.trim() !== suggestedLEDCode
                 }),
                 MenuCard.addAdvanced(weldCard, production.advanced),
-                MenuCard.addAdvanced(installCard, {...install.advanced, beside: [quickLookup[0]]}),
+                MenuCard.addAdvanced(installCard, install.advanced),
                 MenuCard.addAdvanced(artCard, artwork.advanced),
                 MenuCard.addSummary(faceCard, () => [faceSummary(), {text: finishText()}]),
                 MenuCard.addSummary(lightCard, () => [{text: fieldIsDoubleSided[1].checked ? "Double-sided" : "Single-sided"}, {text: fieldLEDColour[1].value}, {text: fieldVoltage[1].value + "V" + (fieldDimmable[1].checked ? " dimmable" : "")}]),
@@ -530,7 +553,7 @@ class LightboxMenu extends LHSMenuWindow {
         this.footer.appendChild(dragButton);
 
         function sizeIsEntered() {
-            const hasSize = parseFloat(fieldBoxWidth[1].value) > 0 && parseFloat(fieldBoxHeight[1].value) > 0;
+            const hasSize = hasBoxSize();
             if(hasSize && !splitProblem) return true;
             Toast.warn(hasSize ? "Check the piece sizes: " + splitProblem + "." : "Enter the box width and height first.", 4000, {position: "top-right"});
             return false;
@@ -540,7 +563,7 @@ class LightboxMenu extends LHSMenuWindow {
         function updateSplit() {
             const width = parseFloat(fieldBoxWidth[1].value), height = parseFloat(fieldBoxHeight[1].value), most = parseFloat(fieldMaxPiece[1].value);
             const isInhouse = fieldMakeInhouse[1].checked, isSplit = fieldIsSplit[1].checked && isInhouse, direction = fieldSplitDirection[1].value;
-            splitBox.hidden = !isInhouse;
+            splitBox.hidden = !isInhouse || !hasBoxSize();
             [fieldSplitDirection, fieldMaxPiece, fieldPieceSizes].forEach(([container]) => {container.style.display = isSplit ? "block" : "none";});
             split = splitProblem = null;
             splitNote.textContent = "";
@@ -575,6 +598,11 @@ class LightboxMenu extends LHSMenuWindow {
             }));
             splitNote.textContent = isOver ? "The longest is over " + most + " mm" : !split && longest > most ? "One piece: close enough to " + most + " mm" : "";
         }
+
+        function hasBoxSize() {return parseFloat(fieldBoxWidth[1].value) > 0 && parseFloat(fieldBoxHeight[1].value) > 0;}
+
+        /** too long for one piece at the usual longest piece, whatever is in the split fields */
+        function isLongBox() {return fieldMakeInhouse[1].checked && hasBoxSize() && Math.max(parseFloat(fieldBoxWidth[1].value), parseFloat(fieldBoxHeight[1].value)) > 2400 * LightboxSplit.ALLOWANCE;}
 
         function plural(count, word) {return count + " " + word + (count === 1 ? "" : "s");}
 
@@ -647,7 +675,7 @@ class LightboxMenu extends LHSMenuWindow {
                 coating: getCoating(width, height, sides, frameDepth, extrusion),
                 gussets: extrusion === "banner" ? getGussets(width, height) : null,
                 faceThickness: extrusion === "banner" ? 0.6 : fieldFaceType[1].value.startsWith("ACM") ? 3 : 4.5, isFaceACM: fieldFaceType[1].value.startsWith("ACM"),
-                isLit: fieldIsIlluminated[1].checked, rows: Math.max(0, zeroIfNaN(numberRows)), columns: Math.max(0, zeroIfNaN(numberColumns)),
+                isLit: fieldIsIlluminated[1].checked, hasPanel: true, rows: Math.max(0, zeroIfNaN(numberRows)), columns: Math.max(0, zeroIfNaN(numberColumns)),
                 supports: hasFrame ? null : members(supportSpacing),
                 frameMembers: hasFrame ? members(supportSpacing_ReinforcedFrame) : null,
                 split, ...ledPieces(),
@@ -1102,17 +1130,19 @@ class LightboxMenu extends LHSMenuWindow {
                     }
                 }
 
-                //-------------LED----------------------//
-                if(isIlluminated) {
-                    //ACM, one for each piece
+                //-------------ACM BACK----------------------//
+                //with or without LEDs, one for each piece
+                {
                     const panels = split ? LightboxSplit.tally(split.sizes).map(({length, count}) => ({count, width: split.isAlongWidth ? length : boxWidth, height: split.isAlongWidth ? boxHeight : length})) : [{count: 1, width: boxWidth, height: boxHeight}];
                     for(const panel of panels) {
-                        await q_AddPart_DimensionWH(productIndex, partIndex, true, ACMLookup["2mm White Gloss"], panel.count * (boxIsDoubleSided ? 2 : 1), panel.width, panel.height, "[LED] ACM Panel",
+                        await q_AddPart_DimensionWH(productIndex, partIndex, true, ACMLookup["2mm White Gloss"], panel.count * (boxIsDoubleSided ? 2 : 1), panel.width, panel.height, isIlluminated ? "[LED] ACM Panel" : "[BOX] ACM Back Panel",
                             false);
                         partIndex++;
                     }
+                }
 
-                    //LED
+                //-------------LED----------------------//
+                if(isIlluminated) {
                     const led = findLEDPart(), ledCode = fieldLEDCode[1].value.trim();
                     await AddPart(led.part, productIndex);
                     partIndex++;
@@ -1179,10 +1209,15 @@ class LightboxMenu extends LHSMenuWindow {
 
         lightboxUpdate();
 
+        this._guide = new MenuGuide(this, guideSteps, {fieldsClass: "lb-form", onFieldsReturned: () => this._syncCards()});
+        page.querySelector(".lb-pageheader > button").addEventListener("click", () => this._guide.open());
+        if(!LHSMenuWindow.isRestoring) this._guide.open();
+
         //this.interval = setInterval(() => {this.tick();}, 1000 / 2);
     }
 
     hide() {
+        this._guide?.close();
         super.hide();
         //clearInterval(this.interval);
     }
