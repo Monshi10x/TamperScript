@@ -712,17 +712,26 @@ window.addEventListener("load", (event) => {
     InstallTimesLookup = InstallTimesLookup.InstallTimes;
 });
 
-document.addEventListener("loadedPredefinedParts", (event) => {
-    var productNameElements = document.querySelectorAll("input[id^='productDescription']");
-    let isAdded = false;
-    for(let i = 0; i < productNameElements.length; i++) {
-        if(productNameElements[i].value.includes("OTHER INFORMATION")) isAdded = true;
-    }
-    async function f() {
-        await AddQuickProduct(" OTHER INFORMATION - Standard");
-    }
+/**
+ * True once Corebridge has put all of the quote's products on the page. The saved parts list can be ready well before that,
+ * so anything that looks at which products a quote has must wait for this first.
+ */
+function areQuoteProductsLoaded() {
+    const page = getCorebridgePageWindow();
+    if(page.OrderStep1.DoneInitialization !== true || page.OrderProperties.LockStepButton === true || isSaveInProgress()) return false;
+    return !page.OrderProperties.IsEditMode || page.CurrentOrder.OrderProducts().length > 0;
+}
 
-    if(!isAdded) f();
+//Every quote gets the OTHER INFORMATION product, unless it already has one
+document.addEventListener("loadedPredefinedParts", async () => {
+    try {
+        await waitUntil(areQuoteProductsLoaded, {interval: 100, showToast: false, label: "the quote's products"});
+    } catch(error) {
+        console.warn("[TamperScript] OTHER INFORMATION wasn't checked: " + error.message);
+        return;
+    }
+    const products = getCorebridgePageWindow().CurrentOrder.OrderProducts();
+    if(!products.some(product => (product.Description() || "").includes("OTHER INFORMATION"))) await AddQuickProduct(" OTHER INFORMATION - Standard");
 });
 
 function getPredefinedParts(searchName) {

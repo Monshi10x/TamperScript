@@ -116,6 +116,8 @@ async function loadStartupData() {
   let modifiersRequest = fetchPredefinedModifiersData();
   //handled by the steps below - stops "unhandled rejection" noise while an earlier step is still running
   [quickProductsRequest, partsRequest, modifiersRequest].forEach(request => request.catch(() => { }));
+  //saved lists are ready almost at once, but the menus also need the lookups that Async_Functions.js reads on the page's load event
+  await waitForPageLoad();
 
   await runStartupStep("predefined quick products", () => loadPredefinedQuickProducts({dataPromise: quickProductsRequest}));
   let partsLoaded = await runStartupStep("predefined parts", () => loadPredefinedParts({dataPromise: partsRequest}));
@@ -125,6 +127,12 @@ async function loadStartupData() {
     await runStartupStep("RHS list", () => loadRHSList());
     await runStartupStep("baseplate list", () => loadBaseplateList());
   }
+}
+
+/** Resolves after the page's load event, and so after the load listeners added before this was called. */
+function waitForPageLoad() {
+  if(document.readyState === "complete") return new Promise(resolve => setTimeout(resolve, 0));
+  return new Promise(resolve => window.addEventListener("load", () => setTimeout(resolve, 0), {once: true}));
 }
 
 /** @returns {Promise<boolean>} true if the step succeeded */
