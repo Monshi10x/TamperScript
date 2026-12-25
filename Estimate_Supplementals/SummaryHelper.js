@@ -64,10 +64,10 @@ class ProductSummaryQuickAdd {
 		importantItem.className = "summaryImportantItem";
 		let important = this.#createButton("Important", () => {
 			if(important.closest(".trumbowyg-disable")) return; //the HTML view
-			this.#add("<div style='color: red;'><b>Important</b></div>");
+			if(!this.#markSelectionImportant()) this.#add("<div style='color: red;'><b>Important</b></div>");
 		});
 		important.className = "trumbowyg-important-button";
-		important.title = "Important: adds it in bold red";
+		important.title = "Important: makes the highlighted text bold red, or adds \"Important\" if nothing is highlighted";
 		importantItem.append(important);
 		this.#importantItems = [separator, importantItem];
 	}
@@ -79,6 +79,21 @@ class ProductSummaryQuickAdd {
 		button.addEventListener("mousedown", event => event.preventDefault()); //keeps the cursor in the editor
 		button.addEventListener("click", onClick);
 		return button;
+	}
+
+	/** Makes highlighted text bold red, the same as the Important line. @returns {boolean} false if nothing in the editor is highlighted */
+	#markSelectionImportant() {
+		let editor = this.#editor;
+		let selection = document.getSelection();
+		if(!editor || selection.isCollapsed || !editor.contains(selection.anchorNode) || !editor.contains(selection.focusNode) || selection.toString().trim() === "") return false;
+		//the browser's own editing commands, as the other toolbar buttons use, so Ctrl+Z undoes it
+		document.execCommand("styleWithCSS", false, false); //<b>, like the B button
+		if(!document.queryCommandState("bold")) document.execCommand("bold");
+		document.execCommand("styleWithCSS", false, true); //a style, not <font>
+		document.execCommand("foreColor", false, "red");
+		document.execCommand("styleWithCSS", false, false);
+		$(editor).trigger("keyup");
+		return true;
 	}
 
 	/** Puts a line of its own in at the cursor, or at the end if the editor hasn't been clicked in. Nothing else in the text changes. */
