@@ -1362,8 +1362,8 @@ class ModalLightbox3D extends ModalJoinHelper {
       #rivetTest(side) {
             const led = ModalLightbox3D.#LED, {edge} = ModalLightbox3D.#RIVET, rects = this.#panelRects(), {columns, rows} = this.#ledCentres, {sides} = this.#spec;
             const plan = this.#wiring, slots = this.#panelSlots(), {size} = ModalLightbox3D.#SUPPORT;
-            const wires = (plan?.cables ?? []).filter(cable => cable.side === side).flatMap(cable => {
-                  const path = LEDWiringPlan.wireRoute(cable);
+            //the red and the white each, because they lie to either side of the pair's middle
+            const wires = (plan?.cables ?? []).filter(cable => cable.side === side).flatMap(cable => [0, 1].map(polarity => LEDWiringPlan.wireRoute(cable, polarity))).flatMap(path => {
                   return path.slice(1).map(([bx, by], i) => {
                         const [ax, ay] = path[i];
                         return {ax, ay, dx: bx - ax, dy: by - ay, length: (bx - ax) ** 2 + (by - ay) ** 2, left: Math.min(ax, bx), right: Math.max(ax, bx), low: Math.min(ay, by), high: Math.max(ay, by)};
@@ -1415,8 +1415,9 @@ class ModalLightbox3D extends ModalJoinHelper {
                         }
                         return null;
                   };
-                  (run > 0 ? Array.from({length: gaps + 1}, (_, i) => from + fromEnd + run * i / gaps) : [(from + to) / 2]).forEach(at => {
-                        const spot = nearest(at, spacing / 2);
+                  (run > 0 ? Array.from({length: gaps + 1}, (_, i) => from + fromEnd + run * i / gaps) : [(from + to) / 2]).forEach((at, i, {length}) => {
+                        //the end's own rivet is looked for further along, so the panel's end isn't left loose
+                        const spot = nearest(at, spacing / 2) ?? (i === 0 || i === length - 1 ? nearest(at, spacing - 40) : null);
                         if(spot !== null) spots.push(spot);
                   });
                   //moving them can leave two too far apart: another goes between

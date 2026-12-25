@@ -336,7 +336,8 @@ class LEDWiringPlan {
       get #run() {
             //by the wall when there's no room between the leg and the first row
             const isInside = this.#panelChannel >= 16, width = Math.max(10, Math.min(24, (isInside ? this.#panelChannel : this.#channel) - 6));
-            return {width, y: -(isInside ? this.#clear : this.#edge).y + width / 2 + 1};
+            //2 off the wall, so the lowest wire is 12 mm clear of the rivets through a flexface box's leg
+            return {width, y: -(isInside ? this.#clear : this.#edge).y + width / 2 + (isInside ? 1 : 2)};
       }
 
       #addJoint(joint) {
