@@ -35,13 +35,20 @@ class SaledProducts {
       static NOTE_ID = "SA-LED ID: ";
       static NOTE_COST = "SA-LED cost: ";
       static NOTE_BASIS = "SA-LED basis: ";
-      static MAX_CARDS = 120;
+      static PAGE_SIZE = 24;
+      static PHOTOS_AT_ONCE = 4;
+      /** SA-LED's Cloudflare refuses requests it doesn't trust. After this many refusals with no success, stop asking. */
+      static MAX_REFUSALS = 3;
 
       constructor(parent) {
             this.parent = parent;
             this.draggedProduct = null;
             this.onDrop = null;
             this.isAdding = false;
+            this.shownCount = SaledProducts.PAGE_SIZE;
+            this.photoRun = 0;
+            this.photoRefusals = 0;
+            this.photosWork = false;
 
             this.injectStyles();
             this.loadCatalogue();
@@ -181,7 +188,9 @@ class SaledProducts {
 .sledStatus{font-size:12px;color:#b5b5b9;margin:6px 0 10px;}
 .sledGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;}
 .sledCard{background:#2a2a2d;border:1px solid rgba(255,255,255,.12);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;}
-.sledCard img{width:100%;height:120px;object-fit:contain;background:#fff;}
+.sledPhoto{height:120px;display:flex;align-items:center;justify-content:center;background:#343437;color:#b5b5b9;font-size:12px;}
+.sledPhoto img{width:100%;height:100%;object-fit:contain;background:#fff;}
+.sledMore{display:flex;justify-content:center;padding:14px;}
 .sledBody{padding:9px;display:flex;flex-direction:column;gap:5px;flex:1;}
 .sledName{font-size:12px;font-weight:700;line-height:1.3;}
 .sledMeta{font-size:11px;color:#b5b5b9;}
@@ -226,15 +235,19 @@ class SaledProducts {
             this.ui.basis.addEventListener("change", () => {GM_setValue(SaledProducts.BASIS_KEY, this.ui.basis.value); this.render();});
             this.ui.query.addEventListener("input", () => {
                   clearTimeout(this.searchTimer);
-                  this.searchTimer = setTimeout(() => this.render(), 150);
+                  this.searchTimer = setTimeout(() => this.renderFromTop(), 300);
             });
-            this.ui.category.addEventListener("change", () => this.render());
-            this.ui.stock.addEventListener("change", () => this.render());
+            this.ui.category.addEventListener("change", () => this.renderFromTop());
+            this.ui.stock.addEventListener("change", () => this.renderFromTop());
             this.ui.checkQuote.addEventListener("click", () => this.runCheck(() => this.checkQuoteParts()));
             this.ui.checkStock.addEventListener("click", () => this.runCheck(() => this.checkStockParts()));
 
             //one delegated listener each, rather than several per card
             this.ui.results.addEventListener("click", (event) => {
+                  if(event.target.closest("[data-more]")) {
+                        this.showMore();
+                        return;
+                  }
                   const button = event.target.closest("[data-add]");
                   if(!button) return;
                   const product = this.productsById.get(Number(button.dataset.add));
@@ -266,9 +279,82 @@ class SaledProducts {
 
       render() {
             const found = this.getFilteredProducts();
-            const shown = found.slice(0, SaledProducts.MAX_CARDS);
-            this.setStatus(`${found.length} product${found.length === 1 ? "" : "s"}` + (found.length > shown.length ? `, showing the first ${shown.length}. Search to narrow it down.` : ".") + ` Catalogue prices from ${this.catalogue.fetchedAt}, ex GST. The live price is fetched when you add a part.`);
-            this.ui.results.innerHTML = `<div class="sledGrid">${shown.map((p) => this.cardHtml(p)).join("")}</div>`;
+            const shown = found.slice(0, this.shownCount);
+            this.setStatus(this.getListStatus(found.length, shown.length));
+            this.ui.results.innerHTML = `<div class="sledGrid">${shown.map((p) => this.cardHtml(p)).join("")}</div>${this.moreButtonHtml(found.length)}`;
+            this.loadPhotos();
+      }
+
+      renderFromTop() {
+            this.shownCount = SaledProducts.PAGE_SIZE;
+            this.render();
+      }
+
+      /** Adds the next cards below the current ones, so typed quantities and loaded photos stay. */
+      showMore() {
+            const found = this.getFilteredProducts();
+            const next = found.slice(this.shownCount, this.shownCount + SaledProducts.PAGE_SIZE);
+            this.shownCount += next.length;
+            this.ui.results.querySelector(".sledGrid").insertAdjacentHTML("beforeend", next.map((p) => this.cardHtml(p)).join(""));
+            this.ui.results.querySelector(".sledMore")?.remove();
+            this.ui.results.insertAdjacentHTML("beforeend", this.moreButtonHtml(found.length));
+            this.setStatus(this.getListStatus(found.length, this.shownCount));
+            this.loadPhotos();
+      }
+
+      moreButtonHtml(foundCount) {
+            const left = foundCount - this.shownCount;
+            return left > 0 ? `<div class="sledMore"><button type="button" data-more>Show ${Math.min(left, SaledProducts.PAGE_SIZE)} more</button></div>` : "";
+      }
+
+      getListStatus(foundCount, shownCount) {
+            return `${foundCount} product${foundCount === 1 ? "" : "s"}` + (foundCount > shownCount ? `, showing ${shownCount}.` : ".")
+                  + ` Catalogue prices from ${this.catalogue.fetchedAt}, ex GST. The live price is fetched when you add a part.`
+                  + (this.arePhotosBlocked() ? " SA-LED's website is refusing photos, so they're off until you reload the page." : "");
+      }
+
+      /* --------------------- photos --------------------- */
+
+      arePhotosBlocked() {
+            return !this.photosWork && this.photoRefusals >= SaledProducts.MAX_REFUSALS;
+      }
+
+      /** Loads the waiting photos a few at a time. A newer call (new search) takes over from an older one. */
+      async loadPhotos() {
+            const run = ++this.photoRun;
+            const waiting = [...this.ui.results.querySelectorAll(".sledPhoto[data-src]")];
+            const wasBlocked = this.arePhotosBlocked();
+            const worker = async () => {
+                  while(waiting.length > 0 && run === this.photoRun) {
+                        const box = waiting.shift();
+                        const image = this.arePhotosBlocked() ? null : await this.loadPhoto(box.dataset.src);
+                        box.removeAttribute("data-src");
+                        if(image) box.replaceChildren(image);
+                        else box.textContent = "No photo";
+                  }
+            };
+            await Promise.all(Array.from({length: SaledProducts.PHOTOS_AT_ONCE}, worker));
+            if(run === this.photoRun && !wasBlocked && this.arePhotosBlocked() && this.ui.results.querySelector(".sledGrid")) {
+                  this.setStatus(this.getListStatus(this.getFilteredProducts().length, this.ui.results.querySelectorAll(".sledCard").length));
+            }
+      }
+
+      /** @returns {Promise<HTMLImageElement|null>} null if it couldn't be loaded */
+      loadPhoto(url) {
+            return new Promise((resolve) => {
+                  const image = new Image();
+                  image.draggable = false;
+                  image.alt = "";
+                  image.onload = () => {
+                        this.photosWork = true;
+                        resolve(image);
+                  };
+                  image.onerror = () => {
+                        this.photoRefusals++;
+                        resolve(null);
+                  };
+                  image.src = url;
+            });
       }
 
       cardHtml(p) {
@@ -277,7 +363,7 @@ class SaledProducts {
             const other = !this.hasUnit(p) || !p.price ? "" : isUnit ? `Sold in ${p.packQty} ${this.escape(p.packUnit)} packs at ${this.money(p.price)}` : `${p.packQty} ${this.escape(p.packUnit)} pack = ${this.money(p.unitPrice)} / ${this.escape(p.packUnit)}`;
             const bulk = p.tiers.slice(1).map((t) => `${t.min}+ ${this.money(t.price)}`).join(", ");
             return `<div class="sledCard" data-id="${p.id}" draggable="${p.price ? "true" : "false"}">
-<img loading="lazy" draggable="false" src="${this.escape(p.image)}" alt="">
+<div class="sledPhoto" data-src="${this.escape(p.image)}"></div>
 <div class="sledBody">
 <div class="sledName">${this.escape(p.name)}</div>
 <div class="sledMeta">${this.escape(p.sku)}${p.option ? " · " + this.escape(p.option) : ""}</div>
@@ -422,11 +508,15 @@ ${other ? `<div class="sledMeta">${other}</div>` : ""}${bulk ? `<div class="sled
 
       async compareAndRender(rows) {
             let done = 0;
+            let refusals = 0;
+            let anyLoaded = false;
             await this.runPooled(rows, async (row) => {
                   const product = this.productsById.get(row.id);
                   try {
                         if(!product) throw new Error("not in the catalogue file");
+                        if(!anyLoaded && refusals >= SaledProducts.MAX_REFUSALS) throw new Error("not checked");
                         const live = await this.fetchLive(row.id);
+                        anyLoaded = true;
                         const packs = row.isUnit ? Math.ceil(row.qty / product.packQty) : row.qty;
                         const packPrice = this.getPackPriceForQty(product, packs, live.price);
                         row.now = row.isUnit ? packPrice / product.packQty : packPrice;
@@ -434,6 +524,7 @@ ${other ? `<div class="sledMeta">${other}</div>` : ""}${bulk ? `<div class="sled
                         row.url = product.url;
                   } catch(error) {
                         row.error = error.message;
+                        if(error.message === "HTTP 403") refusals++;
                   }
                   this.setStatus(`Checking live SA-LED prices: ${++done} of ${rows.length}…`);
             });
@@ -443,7 +534,9 @@ ${other ? `<div class="sledMeta">${other}</div>` : ""}${bulk ? `<div class="sled
             const changed = rows.filter((row) => Math.abs(change(row)) > 0.02).length;
             const failed = rows.filter((row) => row.error).length;
             const hasSell = rows.some((row) => Number.isFinite(row.sell));
-            this.setStatus(`${rows.length} parts checked, ${changed} differ by more than 2%` + (failed ? `, ${failed} couldn't be checked` : "") + ". Nothing was changed.");
+            if(!anyLoaded && refusals > 0) {
+                  this.setStatus("SA-LED's website is refusing price checks right now, so nothing was compared. Try again later. Nothing was changed.");
+            } else this.setStatus(`${rows.length} parts checked, ${changed} differ by more than 2%` + (failed ? `, ${failed} couldn't be checked` : "") + ". Nothing was changed.");
             this.ui.results.innerHTML = `<table><thead><tr><th>Part</th><th>SA-LED item</th><th class="num">Your cost</th><th class="num">SA-LED now</th><th class="num">Change</th>${hasSell ? '<th class="num">Sell</th><th class="num">Markup now</th>' : ""}<th>Stock</th></tr></thead><tbody>${rows.map((row) => {
                   const percent = change(row) * 100;
                   const style = percent > 2 ? "sledUp" : percent < -2 ? "sledDown" : "";
