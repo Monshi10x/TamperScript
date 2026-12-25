@@ -731,7 +731,7 @@ function partInfoTick() {
 		let btn = createButton("▲", "height:27px;min-height:27px;width:25px;padding:0px;margin:0px 5px;font-size:11px;", async function() {
 			toggle(btn.innerHTML == "▲", () => {btn.innerHTML = "▼";}, () => {btn.innerHTML = "▲";});
 			//Styles_Sales.css hides the parts and the add buttons, and leaves the product's totals and prices showing
-			productInstance.toggleAttribute("data-parts-hidden", btn.innerHTML != "▲");
+			slideFold(productInstance, "parts", btn.innerHTML != "▲");
 		}, partInstance);
 		//btn.innerHTML = "&#9650";
 		btn.className = classN;
@@ -746,7 +746,8 @@ function partInfoTick() {
 		price.className = "productStripPrice";
 		price.title = "Product retail price";
 		let btn = createButton("Collapse", "", () => {
-			let isCollapsed = productElement.toggleAttribute("data-product-collapsed");
+			let isCollapsed = !productElement.hasAttribute("data-product-collapsed");
+			slideFold(productElement, "product", isCollapsed);
 			btn.setAttribute("aria-expanded", String(!isCollapsed));
 			btn.title = isCollapsed ? "Open this product" : "Collapse this product";
 		});
@@ -1145,82 +1146,156 @@ function partInfoTick() {
 }
 
 /**
- * Drag products into a new order by their number, set up like the design board's cards (JobBoard.js): our own copy of the product follows the
- * mouse and the others slide out of the way. Replaces Corebridge's drag. While dragging, every product shows as just its strip, because an open one
- * can be taller than the screen. Afterwards each is as it was.
+ * Dragging products and parts into a new order, set up like the design board's cards (JobBoard.js): our own copy follows the mouse and the others
+ * slide out of the way. Replaces Corebridge's drags, which redraw what they move. While dragging, everything in the list is folded to one row each,
+ * because an open one can be taller than the screen. Afterwards each is as it was.
  */
-class ProductReorder {
+class ReorderDrag {
 	static isDragging = false;
 
-	#body = document.getElementById("orderProductBody");
+	#list;
+	#page = document.getElementById("orderProductBody");
+	#foldedClass;
+	#onDrop;
 	#isCorebridgeDragOff = false;
 	#submitButtons = []; //Corebridge's, during a drag
 
-	constructor() {
-		if(!this.#body) return;
-		new Sortable(this.#body, {
+	/**
+	 * @param {HTMLElement} list
+	 * @param {{draggable: string, handle: string, foldedClass: string, cardClass: string, onDrop: function(HTMLElement, number, number)}} options
+	 *        foldedClass is on the list during a drag, cardClass is on the copy under the mouse. onDrop gets the element and its old and new place (0-based)
+	 */
+	constructor(list, {draggable, handle, foldedClass, cardClass, onDrop}) {
+		this.#list = list;
+		this.#foldedClass = foldedClass;
+		this.#onDrop = onDrop;
+		new Sortable(list, {
 			animation: 120,
 			swapThreshold: 1,
 			direction: "vertical",
-			draggable: ".ord-prod-model-item",
-			handle: ".draggable-handle-product",
+			draggable, handle,
 			ghostClass: "sortable-ghost",
 			//Draw our own copy, on body so nothing clips it, as on the design board
 			forceFallback: true,
 			fallbackOnBody: true,
-			fallbackClass: "productDragCard",
+			fallbackClass: cardClass,
 			fallbackTolerance: 3,
 			scrollSensitivity: 90,
 			scrollSpeed: 16,
-			onClone: event => this.#start(event.item), //just before Sortable copies the product
+			onClone: event => this.#start(event.item), //just before Sortable makes the copy
 			onEnd: event => this.#end(event)
 		});
 	}
 
-	/** Corebridge sets its own drag up a little after the page loads. Only its handle is taken away: Knockout still expects the rest of it. */
-	tick() {
-		if(this.#isCorebridgeDragOff || !this.#body) return;
-		let body = getCorebridgePageWindow().jQuery(this.#body);
-		if(!body.data("sortable")) return;
-		body.sortable("option", "handle", ".noCorebridgeProductDrag");
+	/** Corebridge sets its own drag up a little after it draws the list. Only its handle is taken away: Knockout still expects the rest of it. */
+	turnOffCorebridgeDrag() {
+		if(this.#isCorebridgeDragOff) return;
+		let list = getCorebridgePageWindow().jQuery(this.#list);
+		if(!list.data("sortable")) return;
+		list.sortable("option", "handle", ".noCorebridgeDrag");
 		this.#isCorebridgeDragOff = true;
 	}
 
-	#start(product) {
-		ProductReorder.isDragging = true;
+	#start(item) {
+		ReorderDrag.isDragging = true;
 		document.activeElement?.blur(); //so a half-typed field is taken in
 		//Corebridge has a hidden submit button in every part. The browser searches the whole form for each one that moves (see createButton in UI.js)
-		this.#submitButtons = [...this.#body.querySelectorAll("input[type='submit']")];
+		this.#submitButtons = [...this.#list.querySelectorAll("input[type='submit']")];
 		this.#submitButtons.forEach(button => {button.type = "button";});
-		this.#keepInPlace(product, () => {
-			this.#body.classList.add("productsReordering");
-			this.#body.style.paddingBottom = window.innerHeight + "px";
+		this.#keepInPlace(item, () => {
+			this.#list.classList.add(this.#foldedClass);
+			this.#page.style.paddingBottom = window.innerHeight + "px";
 		});
 	}
 
 	#end(event) {
 		try {
-			reorderProduct(event.oldDraggableIndex, event.newDraggableIndex);
+			if(event.oldDraggableIndex !== event.newDraggableIndex) this.#onDrop(event.item, event.oldDraggableIndex, event.newDraggableIndex);
 		} finally {
 			this.#keepInPlace(event.item, () => {
-				this.#body.classList.remove("productsReordering");
-				this.#body.style.paddingTop = "";
-				this.#body.style.paddingBottom = "";
+				this.#list.classList.remove(this.#foldedClass);
+				this.#page.style.paddingTop = "";
+				this.#page.style.paddingBottom = "";
 			});
 			this.#submitButtons.forEach(button => {button.type = "submit";});
 			this.#submitButtons = [];
-			ProductReorder.isDragging = false;
+			ReorderDrag.isDragging = false;
 		}
 	}
 
-	/** Runs something that changes the page's height, then scrolls so the product is still under the mouse. */
-	#keepInPlace(product, change) {
-		let top = product.getBoundingClientRect().top;
+	/** Runs something that changes the page's height, then scrolls so the item is still under the mouse. */
+	#keepInPlace(item, change) {
+		let top = item.getBoundingClientRect().top;
 		change();
-		let scrollTo = window.scrollY + product.getBoundingClientRect().top - top;
-		if(scrollTo < 0 && ProductReorder.isDragging && this.#body.classList.contains("productsReordering")) this.#body.style.paddingTop = -scrollTo + "px";
+		let scrollTo = window.scrollY + item.getBoundingClientRect().top - top;
+		if(scrollTo < 0 && this.#list.classList.contains(this.#foldedClass)) this.#page.style.paddingTop = -scrollTo + "px";
 		window.scrollTo(window.scrollX, Math.max(0, scrollTo));
 	}
+}
+
+/** Products are dragged by their number, parts by the dots at the start of their row. */
+class QuoteReorder {
+	#productDrag = null;
+	#partDrags = new Map(); //by the element that holds a product's parts
+
+	tick() {
+		let productList = document.getElementById("orderProductBody");
+		if(!productList) return;
+		if(!this.#productDrag) {
+			this.#productDrag = new ReorderDrag(productList, {
+				draggable: ".ord-prod-model-item", handle: ".draggable-handle-product", foldedClass: "productsReordering", cardClass: "productDragCard",
+				onDrop: (item, oldIndex, newIndex) => reorderProduct(oldIndex, newIndex)
+			});
+		}
+		this.#productDrag.turnOffCorebridgeDrag();
+
+		for(let partList of this.#partDrags.keys()) if(!partList.isConnected) this.#partDrags.delete(partList); //a deleted product
+		productList.querySelectorAll(".ord-prod-model-item > .ord-prod-model-content > .ord-prod-body").forEach(partList => {
+			if(!this.#partDrags.has(partList)) {
+				this.#partDrags.set(partList, new ReorderDrag(partList, {
+					draggable: ".ord-prod-part", handle: ".draggable-handle-part", foldedClass: "partsReordering", cardClass: "partDragCard",
+					onDrop: (item, oldIndex, newIndex) => this.#dropPart(partList, item, oldIndex, newIndex)
+				}));
+			}
+			this.#partDrags.get(partList).turnOffCorebridgeDrag();
+		});
+	}
+
+	#dropPart(partList, item, oldIndex, newIndex) {
+		if(reorderPart(ko.contextFor(partList).$data, oldIndex, newIndex)) return;
+		//not allowed there: put it back where it came from
+		item.remove();
+		partList.insertBefore(item, partList.querySelectorAll(":scope > .ord-prod-part")[oldIndex] ?? null);
+	}
+}
+
+/**
+ * Folds or opens a product, or just its parts, with a short slide like the one Corebridge's part arrows have. The state is on the product straight away
+ * (data-product-collapsed / data-parts-hidden): data-folding keeps what's being folded on show until the slide has finished.
+ * @param {"product"|"parts"} what
+ */
+function slideFold(productElement, what, isFolded) {
+	let isParts = what === "parts";
+	let state = isParts ? "data-parts-hidden" : "data-product-collapsed";
+	let box = isParts ? productElement.querySelector(".ord-prod-body") : productElement;
+	let place = productElement.getBoundingClientRect();
+	let isSeen = place.bottom > 0 && place.top < window.innerHeight && !(isParts && productElement.hasAttribute("data-product-collapsed"));
+	if(!box || !isSeen || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+		productElement.removeAttribute("data-folding");
+		productElement.toggleAttribute(state, isFolded);
+		return;
+	}
+	let from = box.offsetHeight; //part way, if it was still sliding
+	box.getAnimations().forEach(animation => animation.id === "slideFold" && animation.cancel());
+	productElement.setAttribute("data-folding", what);
+	productElement.toggleAttribute(state, isFolded);
+	let to = isParts && isFolded ? 0 : box.offsetHeight;
+
+	let start = {height: from + "px"}, end = {height: to + "px"};
+	if(isParts) Object.assign(isFolded ? end : start, {minHeight: 0, paddingTop: 0, paddingBottom: 0, marginBottom: 0});
+	let slide = box.animate([start, end], {duration: 220, easing: "ease"});
+	slide.id = "slideFold";
+	slide.onfinish = () => productElement.removeAttribute("data-folding");
 }
 
 /**

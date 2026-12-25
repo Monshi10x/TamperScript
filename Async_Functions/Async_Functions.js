@@ -902,6 +902,33 @@ function reorderProduct(currentIndex, newIndex) {
     page.ChangeRowIdentifierByArrayPosition(list, (item, lineItemOrder) => {item.LineItemOrder(lineItemOrder);});
     return true;
 }
+/**
+ * Moves a part to another place in its product, the same way. Corebridge's own checks still run first (it has rules about grouped parts, and says so).
+ * @param {object} product its Knockout model @param {number} currentIndex 0-based @param {number} newIndex 0-based @returns {boolean} true if it moved
+ */
+function reorderPart(product, currentIndex, newIndex) {
+    let page = getCorebridgePageWindow();
+    let parts = product.Parts;
+    let list = parts();
+    let move = {item: list[currentIndex], sourceParent: parts, targetParent: parts, sourceIndex: currentIndex, targetIndex: newIndex, cancelDrop: false};
+    product.PartsBeforeMoveEvent(move); //also pauses Corebridge's own watching of the list
+    if(move.cancelDrop) {
+        parts.PlaySubscription();
+        return false;
+    }
+    parts.valueWillMutate();
+    let part = list.splice(currentIndex, 1)[0];
+    list.splice(newIndex, 0, part);
+    parts.valueHasMutated();
+    //the part numbers and the order they're saved in: the first half of Corebridge's PartsMoveEvent (the rest is for a redrawn part)
+    page.ChangeRowIdentifierByArrayPosition(list, (item, lineItemOrder, major, minor) => {
+        item.LineItemOrder(lineItemOrder);
+        item.LineItemLabelMajor(major);
+        if(page.HasValue(item.LineItemLabelMinor())) item.LineItemLabelMinor(minor);
+    });
+    parts.PlaySubscription();
+    return true;
+}
 async function MoveProduct(currentIndex, newIndex) {
     if(reorderProduct(currentIndex, newIndex)) Toast.notify("Move Successful", 3000, {position: "top-right"});
 }

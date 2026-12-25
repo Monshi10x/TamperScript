@@ -41,7 +41,7 @@ var quoteSeconds_CurrentSession = 0;
 var quoteSeconds_Stored = 0;
 var quoteSeconds_Total = 0;
 var saveReminder;
-var productReorder;
+var quoteReorder;
 
 
 (function() {
@@ -77,7 +77,7 @@ var productReorder;
   createSummaryHelper();
   installSummary = new InstallSummary();
   saveReminder = new SaveReminder();
-  productReorder = new ProductReorder();
+  quoteReorder = new QuoteReorder();
   installProductDiscountFields();
   new VersionBadge();
   initLHSMenu();
@@ -184,8 +184,8 @@ async function runStartupStep(name, stepFunction) {
 }
 
 function tick() {
-  if(ProductReorder.isDragging) return; //a copy of the product is on the page
-  runTickStep("productReorder", () => productReorder.tick());
+  if(ReorderDrag.isDragging) return; //the page and Corebridge's data are in different orders until the drop
+  runTickStep("quoteReorder", () => quoteReorder.tick());
   runTickStep("partInfoTick", partInfoTick);
   runTickStep("costAnalysisSummaryTick", costAnalysisSummaryTick);
   runTickStep("summaryHelperTick", summaryHelperTick);
