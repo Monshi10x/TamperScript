@@ -10,8 +10,19 @@
         downloads as soon as the quote's part list arrives, while Corebridge is still building the page.
   3. Corebridge's open/close slide takes 400ms.
      -> installFasterPartToggle() shortens it.
-  4. The server takes 2-9s to send EditEstimate.aspx (longer for bigger quotes).
+  4. The server takes 2-9s to send EditEstimate.aspx: it reads the whole quote (0.07s a part) to send a page that only has the quote's
+     id in it. A blank estimate takes 0.4s. This is most of the wait, and nothing on the page can shorten it.
      -> OrderHome.js (prefetchEditPage) asks Chrome to download it while the quote's summary page is open. Chrome doesn't always do it.
+  5. The whole page is inside one <form> (100,000 elements). Knockout fires "change" on each dropdown it draws, and jQuery looks up
+     form.onchange every time. A form also exposes its fields by name, so Chrome searches the entire form: 2-5ms each, 60% of the time
+     to draw a part, and a 2.6s freeze as products 5+ were drawn.
+     -> installFastChangeEvents() skips that lookup when nothing is listening.
+  6. Edit Part and Clone Part ask the server whether the part's definition changed before opening (~0.3-0.45s; 0.2s of any request is
+     just the distance to the server).
+     -> PartEditPrefetch asks as the mouse reaches the button, so the answer is usually there by the click.
+  7. Add Part downloads the whole parts list each time.
+     -> CorebridgeRequestAnswers gives it the copy CatalogueCache (Async_Functions.js) already has.
+  Saving a part takes ~0.4s: 0.1s to pack up the quote, and the rest is the server. It has to finish before the price is right.
 
   The server manages about 8 parts a second however many are asked for at once (10 and 24 took the same time), which sets the total.
   Don't swap in Corebridge's bulk endpoint (GetOrderProductPart?productId=) to beat that: it returns Width/Height in mm and drops the
@@ -55,6 +66,229 @@ function installFasterPartToggle(maximumMs = 80) {
 	};
 	fasterToggle.isTamperFaster = true;
 	ordui.ToggleExpand = fasterToggle;
+}
+
+/**
+ * Makes jQuery's trigger("change") skip the walk up the page when nothing up there is listening (see 5. at the top).
+ * The changed field's own handlers, and any handlers further up, run exactly as before.
+ */
+function installFastChangeEvents() {
+	let page = getCorebridgePageWindow();
+	let jQueryEvent = page.jQuery && page.jQuery.event;
+	if(!jQueryEvent || typeof jQueryEvent.trigger !== "function" || jQueryEvent.trigger.isTamperFast) return;
+	if(!String(page.jQuery.fn.jquery).startsWith("1.7.")) {
+		console.warn("[Quote load] Corebridge's jQuery has changed - fast change events not applied.");
+		return;
+	}
+
+	//read this way, form.onchange isn't mistaken for a field named "onchange", so the form isn't searched
+	let readOnChange = Object.getOwnPropertyDescriptor(page.HTMLElement.prototype, "onchange").get;
+	let hasChangeHandler = target => {
+		let events = page.jQuery._data(target, "events");
+		return !!(events && events.change);
+	};
+	let isHeardAbove = element => {
+		for(let parent = element.parentNode; parent; parent = parent.parentNode) {
+			if(hasChangeHandler(parent)) return true;
+			if(parent instanceof page.HTMLElement && readOnChange.call(parent)) return true;
+		}
+		return !!page.document.onchange || !!page.onchange || hasChangeHandler(page);
+	};
+
+	let originalTrigger = jQueryEvent.trigger;
+	let fastTrigger = function(event, data, element) {
+		if(event !== "change" || !(element instanceof page.HTMLElement)) return originalTrigger.apply(this, arguments);
+		let previous = jQueryEvent.special.change;
+		//set both ways, because a handler can trigger "change" on another field
+		jQueryEvent.special.change = {...previous, noBubble: !isHeardAbove(element)};
+		try {
+			return originalTrigger.apply(this, arguments);
+		} finally {
+			if(previous) jQueryEvent.special.change = previous;
+			else delete jQueryEvent.special.change;
+		}
+	};
+	fastTrigger.isTamperFast = true;
+	jQueryEvent.trigger = fastTrigger;
+}
+
+/**
+ * Answers some of Corebridge's own requests with something we already have, instead of going to the server.
+ * Corebridge's code runs as normal: it only gets its reply sooner.
+ */
+class CorebridgeRequestAnswers {
+	#sources = [];
+
+	/** @param {Function} source (url, body) => null to leave the request alone, or a function returning the reply's text (or a promise of it) */
+	add(source) {
+		this.#sources.push(source);
+	}
+
+	install() {
+		let pageJQuery = getCorebridgePageWindow().jQuery;
+		if(!pageJQuery || typeof pageJQuery.ajaxTransport !== "function") return;
+		pageJQuery.ajaxTransport("+*", options => {
+			if(options.async === false || String(options.type).toUpperCase() !== "POST" || typeof options.data !== "string") return;
+			let getAnswer = this.#find(options.url, options.data);
+			if(!getAnswer) return; //jQuery sends it normally
+
+			let isAborted = false;
+			return {
+				send: (headers, complete) => {
+					let finish = (status, statusText, text) => {
+						if(!isAborted) complete(status, statusText, {text}, "Content-Type: application/json");
+					};
+					//setTimeout: a reply that's ready must still arrive after the calling code has finished, like any other
+					Promise.resolve().then(getAnswer)
+						.catch(() => CorebridgeRequestAnswers.send(options.url, options.data))
+						.then(text => setTimeout(() => finish(200, "success", text), 0), error => setTimeout(() => finish(error.status || 500, "error", ""), 0));
+				},
+				abort: () => {isAborted = true;}
+			};
+		});
+	}
+
+	#find(url, body) {
+		for(let source of this.#sources) {
+			try {
+				let getAnswer = source(url, body);
+				if(getAnswer) return getAnswer;
+			} catch(error) {
+				console.warn("[Quote load] Sending a request normally", error);
+			}
+		}
+		return null;
+	}
+
+	/** Sends the same request Corebridge would. @returns {Promise<string>} */
+	static async send(url, body) {
+		let response = await fetch(url, {
+			method: "POST",
+			headers: {"accept": "application/json, text/javascript, */*; q=0.01", "content-type": "application/json; charset=utf-8", "x-requested-with": "XMLHttpRequest"},
+			credentials: "include",
+			body
+		});
+		if(!response.ok) throw Object.assign(new Error("HTTP " + response.status), {status: response.status});
+		return await response.text();
+	}
+}
+
+/** Add Part shows the saved parts list at once. The list is checked as it's shown, so a part added elsewhere appears next time. */
+function answerAddPartFromCatalogue(url, body) {
+	if(body !== PREDEFINED_PARTS_REQUEST_BODY || !String(url).endsWith("/OrderEntryProducts/GetPartSearchEntries")) return null;
+	let text = CatalogueCache.getText("parts");
+	if(!text) return null;
+	CatalogueCache.recheck("parts", {ifOlderThanMs: 60000});
+	return () => text;
+}
+
+/**
+ * Asks Corebridge's "has this part's definition changed?" question as the mouse reaches Edit Part or Clone Part, instead of on the click.
+ * The reply is only used if the click asks exactly the same question (same address and same data) within a few seconds.
+ */
+class PartEditPrefetch {
+	static #BUTTONS = 'a[id^="lbEditPart_"], a.partCloneBtn';
+	static #HOVER_MS = 60; //so sweeping the mouse down the parts doesn't ask about each one
+	static #MAX_AGE_MS = 15000;
+
+	#replies = new Map(); //address + body -> {askedAt, response}
+	#hoveredButton = null;
+	#hoverTimer = null;
+
+	install() {
+		document.addEventListener("pointerover", event => this.#onPointerOver(event), {passive: true});
+		//no hover on a touch screen, or a very quick click: still gains the time the button is held down
+		document.addEventListener("pointerdown", event => {
+			let button = PartEditPrefetch.#findButton(event);
+			if(button && event.button === 0) this.#ask(button);
+		}, {passive: true, capture: true});
+	}
+
+	/** A source for CorebridgeRequestAnswers. */
+	answer(url, body) {
+		let key = url + "\n" + body;
+		let reply = this.#replies.get(key);
+		if(!reply) return null;
+		this.#replies.delete(key);
+		return Date.now() - reply.askedAt < PartEditPrefetch.#MAX_AGE_MS ? () => reply.response : null;
+	}
+
+	static #findButton(event) {
+		return event.target instanceof Element ? event.target.closest(PartEditPrefetch.#BUTTONS) : null;
+	}
+
+	#onPointerOver(event) {
+		let button = PartEditPrefetch.#findButton(event);
+		if(button === this.#hoveredButton) return;
+		this.#hoveredButton = button;
+		clearTimeout(this.#hoverTimer);
+		if(button) this.#hoverTimer = setTimeout(() => this.#ask(button), PartEditPrefetch.#HOVER_MS);
+	}
+
+	#ask(button) {
+		try {
+			let question = PartEditPrefetch.#buildQuestion(button);
+			if(!question) return;
+			let now = Date.now();
+			this.#replies.forEach((reply, key) => {if(now - reply.askedAt >= PartEditPrefetch.#MAX_AGE_MS) this.#replies.delete(key);});
+			let key = question.url + "\n" + question.body;
+			if(this.#replies.has(key)) return;
+			let response = CorebridgeRequestAnswers.send(question.url, question.body);
+			response.catch(() => this.#replies.delete(key)); //the click then asks normally
+			this.#replies.set(key, {askedAt: now, response});
+		} catch(error) {
+			console.warn("[Quote load] Couldn't prepare the part for editing - it will open the normal way", error);
+		}
+	}
+
+	/** Has Corebridge build the question itself, and catches it instead of sending it. Follows EditCheckEventPartWithEditNotification. */
+	static #buildQuestion(button) {
+		let page = getCorebridgePageWindow();
+		let context = button.isConnected ? page.ko.contextFor(button) : null;
+		let part = context && context.$data;
+		let product = part && part.GetParentObject && part.GetParentObject();
+		if(!product || !(part.Id > 0) || !page.OrderProperties.IsEditMode || page.OrderInitialize.OrderInformationAjaxInProcess) return null;
+
+		let isGrouped = part.LineItemLabelMinor() != null;
+		if(!isGrouped && part.HasHandledUnderlyingDefinitionsChanged) return null;
+		let isWholeProduct = isGrouped || (page.OrderProperties.IsEstimate && product.MultiQuantities().length > 0);
+		//while something isn't loaded, Corebridge loads it before asking
+		let notLoaded = page.Enums.LoadType.Notloaded;
+		if((isWholeProduct ? product.Parts() : [part]).some(item => item.DataLoadType() === notLoaded)) return null;
+
+		let question = null;
+		let originalPost = page.Common.PostToUrl;
+		let originalLock = page.OrderStep2.LockNext;
+		let discounts = product.Parts().map(item => ({item, percentage: item.BasePartDiscountPercentage}));
+		try {
+			page.Common.PostToUrl = (url, body) => {question = {url, body};};
+			page.OrderStep2.LockNext = () => { };
+			if(isWholeProduct) page.OrderStep2.EditCheckEventProductProcess(product, isGrouped ? part.Id : 0, () => { }, () => { });
+			else page.OrderStep2.EditCheckProcess(part, () => { }, () => { });
+		} finally {
+			page.Common.PostToUrl = originalPost;
+			page.OrderStep2.LockNext = originalLock;
+			//Corebridge works these out while asking. Put back, so only hovering changes nothing
+			discounts.forEach(({item, percentage}) => {item.BasePartDiscountPercentage = percentage;});
+		}
+		return question;
+	}
+}
+
+/** Updates our prices and buttons as soon as Corebridge has saved, instead of up to 0.8s later at the next tick. */
+function installPromptPriceRefresh() {
+	let pageJQuery = getCorebridgePageWindow().jQuery;
+	if(!pageJQuery) return;
+	let isDue = false;
+	pageJQuery(document).ajaxComplete((event, request, settings) => {
+		//everything that isn't a Get or a Check can change a price
+		if(isDue || !settings || !/\/OrderEntryProducts\/(?!Get|\w*Check\b)/i.test(settings.url)) return;
+		isDue = true;
+		setTimeout(() => {
+			isDue = false;
+			tick();
+		}, 0);
+	});
 }
 
 /**
@@ -305,8 +539,11 @@ class QuoteLoadAccelerator {
 		this.partTimeoutMs = options.partTimeoutMs ?? 30000;
 
 		installHelpTooltipFix();
+		installFastChangeEvents();
 		installFasterPartToggle();
 		installPartRequestSharing({timeoutMs: this.partTimeoutMs});
+		this.#installRequestAnswers();
+		installPromptPriceRefresh();
 		this.#cache.install();
 		if(options.autoStart ?? true) this.#autoStart();
 	}
@@ -327,6 +564,15 @@ class QuoteLoadAccelerator {
 		} finally {
 			if(onProgress) this.#progressListeners.delete(onProgress);
 		}
+	}
+
+	#installRequestAnswers() {
+		let partEditPrefetch = new PartEditPrefetch();
+		partEditPrefetch.install();
+		let answers = new CorebridgeRequestAnswers();
+		answers.add(answerAddPartFromCatalogue);
+		answers.add((url, body) => partEditPrefetch.answer(url, body));
+		answers.install();
 	}
 
 	async #autoStart() {

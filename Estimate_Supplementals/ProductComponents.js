@@ -453,6 +453,7 @@ function partInfoTick() {
 
 			if(!p1.querySelector(".copyPartBtn")) {
 				createCopyPartBtn(partHeader, "copyPartBtn", p1);
+				labelPartIconButtons(partHeader);
 			}
 
 			if(partHasLoaded && !partDescriptionDisabled && !p1.querySelector(".partNameBtn")) {
@@ -739,6 +740,14 @@ function partInfoTick() {
 			$(inputElement).off("change");
 		}, partInstance);
 		btn.className = classN;
+	}
+
+	//Corebridge's own buttons, shown as icons by Styles_Sales.css
+	function labelPartIconButtons(partHead) {
+		let editButton = partHead.querySelector("a[id^='lbEditPart_']");
+		let cloneButton = partHead.querySelector("a.partCloneBtn");
+		if(editButton) editButton.title = "Edit part";
+		if(cloneButton) cloneButton.title = "Clone part";
 	}
 
 	function createCopyPartBtn(partHead, classN, partInstance) {

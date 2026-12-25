@@ -1311,3 +1311,18 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-lightboxmenu .lb-submenu > div:nth-child(2) > button { float: none !important; width: 100% !important; height: 38px !important; min-height: 0 !important; margin: 0 !important; background: var(--ld-field) !important; border: 1px solid var(--ld-control) !important; border-radius: 8px;
       color: #fff !important; box-shadow: var(--ld-shadow) !important; font: 600 12px/1 Manrope, Inter, "Segoe UI", Arial, sans-serif; }
 .ts-lightboxmenu .lb-submenu > div:nth-child(2) > button:hover { background: var(--ld-hover) !important; }
+
+/* ===== Part rows: Corebridge's Edit Part and Clone Part as icon buttons, matching the dark menus and visualisers =====
+   CSS only, so they never flash as text. The words are still there for screen readers; partInfoTick adds the tooltips. */
+.ord-prod-part-header a.btnSwitchPart[id^="lbEditPart_"], .ord-prod-part-header a.btnSwitchPart.partCloneBtn {
+      box-sizing: border-box; position: relative; overflow: hidden; width: 30px !important; height: 30px !important; min-width: 0; padding: 0 !important; margin: 0 3px !important;
+      background: #343437 !important; border: 1px solid #808086 !important; border-radius: 8px !important; color: #fff !important; font-size: 0 !important; line-height: 0; cursor: pointer;
+      box-shadow: inset 0 1px 2px rgba(255,255,255,.16), 0 2px 4px rgba(0,0,0,.22); transition: background .15s, border-color .15s; }
+.ord-prod-part-header a.btnSwitchPart[id^="lbEditPart_"]:hover, .ord-prod-part-header a.btnSwitchPart.partCloneBtn:hover { background: #245bc2 !important; border-color: #5d92f6 !important; }
+.ord-prod-part-header a.btnSwitchPart[id^="lbEditPart_"]:active, .ord-prod-part-header a.btnSwitchPart.partCloneBtn:active { transform: translateY(1px); }
+.ord-prod-part-header a.btnSwitchPart[id^="lbEditPart_"]:focus-visible, .ord-prod-part-header a.btnSwitchPart.partCloneBtn:focus-visible { outline: 2px solid #5d92f6; outline-offset: 2px; }
+.ord-prod-part-header a.btnSwitchPart[id^="lbEditPart_"]::before, .ord-prod-part-header a.btnSwitchPart.partCloneBtn::before {
+      content: ""; position: absolute; inset: 0; margin: auto; width: 17px; height: 17px; background: currentColor;
+      -webkit-mask: var(--part-icon) center / contain no-repeat; mask: var(--part-icon) center / contain no-repeat; }
+.ord-prod-part-header a.btnSwitchPart[id^="lbEditPart_"] { --part-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M4 20l1-4.5L16.5 4a1.8 1.8 0 0 1 2.5 0l1 1a1.8 1.8 0 0 1 0 2.5L8.5 19 4 20z'/%3E%3Cpath d='M14.5 6l3.5 3.5'/%3E%3C/svg%3E"); }
+.ord-prod-part-header a.btnSwitchPart.partCloneBtn { --part-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Crect x='8.5' y='8.5' width='12' height='12' rx='2'/%3E%3Cpath d='M15.5 5.5v-.5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5'/%3E%3Cpath d='M14.5 11.5v6M11.5 14.5h6'/%3E%3C/svg%3E"); }

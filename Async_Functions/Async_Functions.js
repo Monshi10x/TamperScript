@@ -216,6 +216,120 @@ async function withCorebridgeScrollToViewSuppressed(callback) {
     }
 }
 
+/**
+ * Keeps Corebridge's catalogue lists (parts, quick products, modifiers) on this computer, so the menus don't wait for ~1.2 MB on every quote.
+ * The saved copy is used straight away, then checked against Corebridge in the background, and swapped in without a reload if it changed.
+ * Only for catalogue lists. Never store a quote's own parts or prices here: another person may have changed them.
+ */
+class CatalogueCache {
+    static #STORE_NAME = "tamperScriptCatalogue";
+    static #MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; //older copies aren't used at all
+    static #RECHECK_AFTER_MS = 10 * 60 * 1000; //a copy checked more recently than this isn't checked again
+    static #RECHECK_DELAY_MS = 30000; //leaves the server free for the quote's own parts first
+
+    static #entries = new Map(); //list name -> {text, checkedAt, download, onChange, isComplete, activeCheck}
+
+    /**
+     * @param {string} name
+     * @param {Function} download async, returns the list as a JSON-able object
+     * @param {object} [options]
+     * @param {Function} [options.onChange] called with the new list when the background check finds a change
+     * @param {Function} [options.isComplete] return false for a partly failed download: it's used, but not saved
+     * @returns {Promise<object>} a new copy each time, so it's safe to modify
+     */
+    static async get(name, download, options = {}) {
+        let entry = {text: null, checkedAt: 0, download, onChange: options.onChange, isComplete: options.isComplete, activeCheck: null};
+        let saved = await CatalogueCache.#read(name);
+        if(saved) {
+            try {
+                let list = JSON.parse(saved.text);
+                entry.text = saved.text;
+                entry.checkedAt = saved.checkedAt;
+                CatalogueCache.#entries.set(name, entry);
+                setTimeout(() => CatalogueCache.recheck(name), CatalogueCache.#RECHECK_DELAY_MS);
+                return list;
+            } catch(error) {
+                console.warn("[Catalogue] The saved " + name + " list can't be read - downloading it again", error);
+            }
+        }
+        let list = await download();
+        if(!entry.isComplete || entry.isComplete(list)) {
+            entry.text = JSON.stringify(list);
+            entry.checkedAt = Date.now();
+            CatalogueCache.#entries.set(name, entry);
+            CatalogueCache.#write(name, entry);
+        }
+        return list;
+    }
+
+    /** The list as JSON text if it's ready now, otherwise null. */
+    static getText(name) {
+        return CatalogueCache.#entries.get(name)?.text ?? null;
+    }
+
+    /**
+     * Compares the saved copy with Corebridge's, and swaps it if it changed. Never rejects.
+     * @param {object} [options] @param {number} [options.ifOlderThanMs] skips the check if the copy was checked more recently
+     * @returns {Promise<boolean>} true if it had changed
+     */
+    static recheck(name, options = {}) {
+        let entry = CatalogueCache.#entries.get(name);
+        if(!entry) return Promise.resolve(false);
+        if(entry.activeCheck) return entry.activeCheck;
+        if(Date.now() - entry.checkedAt < (options.ifOlderThanMs ?? CatalogueCache.#RECHECK_AFTER_MS)) return Promise.resolve(false);
+        entry.activeCheck = CatalogueCache.#check(name, entry).finally(() => {entry.activeCheck = null;});
+        return entry.activeCheck;
+    }
+
+    static async #check(name, entry) {
+        try {
+            let list = await entry.download();
+            if(entry.isComplete && !entry.isComplete(list)) return false;
+            let text = JSON.stringify(list);
+            let hasChanged = text !== entry.text;
+            entry.text = text;
+            entry.checkedAt = Date.now();
+            CatalogueCache.#write(name, entry);
+            if(hasChanged) {
+                console.log("[Catalogue] The " + name + " list changed in Corebridge - now using the new one");
+                if(entry.onChange) await entry.onChange(list);
+            }
+            return hasChanged;
+        } catch(error) {
+            console.warn("[Catalogue] Couldn't check the " + name + " list - still using the saved copy", error);
+            return false;
+        }
+    }
+
+    static #address(name) {
+        let user = getCorebridgePageWindow().OrderProperties?.UserName || "";
+        return location.origin + "/tamperScriptCatalogue/" + encodeURIComponent(user) + "/" + encodeURIComponent(name);
+    }
+
+    static async #read(name) {
+        try {
+            let response = await (await caches.open(CatalogueCache.#STORE_NAME)).match(CatalogueCache.#address(name));
+            if(!response) return null;
+            let checkedAt = Number(response.headers.get("x-checked-at"));
+            let age = Date.now() - checkedAt;
+            if(!(age >= 0 && age < CatalogueCache.#MAX_AGE_MS)) return null;
+            return {text: await response.text(), checkedAt};
+        } catch(error) {
+            console.warn("[Catalogue] Local storage isn't available - downloading from Corebridge", error);
+            return null;
+        }
+    }
+
+    static async #write(name, entry) {
+        try {
+            let store = await caches.open(CatalogueCache.#STORE_NAME);
+            await store.put(CatalogueCache.#address(name), new Response(entry.text, {headers: {"content-type": "application/json", "x-checked-at": String(entry.checkedAt)}}));
+        } catch(error) {
+            console.warn("[Catalogue] Couldn't save the " + name + " list", error);
+        }
+    }
+}
+
 var predefinedQuickProducts_obj;
 var predefinedQuickProducts_Name_Id = [];
 /** Throws a readable error for a failed startup request (instead of a JSON parse error on an error page). */
@@ -227,13 +341,14 @@ async function readCorebridgeJsonResponse(response, label) {
 /**
  * @param {object} [options]
  * @param {Promise<object>} [options.dataPromise] already-started fetchPredefinedQuickProductsData() (lets init() run the startup requests in parallel)
+ * @param {boolean} [options.isRefresh] true when only swapping in a newer list: doesn't fire the "loaded..." event again
  */
 async function loadPredefinedQuickProducts(options = {}) {
-    predefinedQuickProducts_Name_Id = [];
     var resultStr;
     var resultObj;
     var resultObj_num;
     const data = await (options.dataPromise || fetchPredefinedQuickProductsData());
+    predefinedQuickProducts_Name_Id = [];
     resultStr = data.d;
     resultObj = JSON.parse(resultStr);
     predefinedQuickProducts_obj = resultObj.aaData;
@@ -246,10 +361,16 @@ async function loadPredefinedQuickProducts(options = {}) {
     }
     console.log("%cPREDEFINED QUICK PRODUCTS", 'background: blue; color: white');
     console.log(predefinedQuickProducts_obj);
-    document.dispatchEvent(event_loadedPredefinedQuickProducts);
+    if(!options.isRefresh) document.dispatchEvent(event_loadedPredefinedQuickProducts);
 }
 
-async function fetchPredefinedQuickProductsData() {
+function fetchPredefinedQuickProductsData() {
+    return CatalogueCache.get("quickProducts", downloadPredefinedQuickProductsData, {
+        onChange: data => loadPredefinedQuickProducts({dataPromise: Promise.resolve(data), isRefresh: true})
+    });
+}
+
+async function downloadPredefinedQuickProductsData() {
     const response = await fetch("https://sar10686.corebridge.net/SalesModule/MyProducts/PredefinedProducts.asmx/GetPredefinedProducts", {
         "headers": {
             "accept": "application/json, text/javascript, */*; q=0.01",
@@ -275,11 +396,15 @@ async function fetchPredefinedQuickProductsData() {
 
 var predefinedParts_obj;
 var predefinedParts_Name_Id = [];
-/** @param {object} [options] @param {Promise<object>} [options.dataPromise] already-started fetchPredefinedPartsData() */
+/**
+ * @param {object} [options]
+ * @param {Promise<object>} [options.dataPromise] already-started fetchPredefinedPartsData()
+ * @param {boolean} [options.isRefresh] true when only swapping in a newer list: doesn't fire the "loaded..." event again
+ */
 async function loadPredefinedParts(options = {}) {
-    predefinedParts_Name_Id = [];
     var resultObj_num;
     const data = await (options.dataPromise || fetchPredefinedPartsData());
+    predefinedParts_Name_Id = [];
     predefinedParts_obj = data.PartGridEntries;
     resultObj_num = predefinedParts_obj.length;
     for(var l = 0; l < predefinedParts_obj.length; l++) {
@@ -302,10 +427,24 @@ async function loadPredefinedParts(options = {}) {
     //console.log(predefinedParts_Name_Id);
     console.log("%cPREDEFINED PARTS", 'background: blue; color: white');
     console.log(predefinedParts_obj);
-    document.dispatchEvent(event_loadedPredefinedParts);
+    if(!options.isRefresh) document.dispatchEvent(event_loadedPredefinedParts);
 }
 
-async function fetchPredefinedPartsData() {
+function fetchPredefinedPartsData() {
+    return CatalogueCache.get("parts", downloadPredefinedPartsData, {
+        onChange: async data => {
+            await loadPredefinedParts({dataPromise: Promise.resolve(data), isRefresh: true});
+            await loadRHSList({isRefresh: true});
+            await loadBaseplateList({isRefresh: true});
+            Toast.notify("Corebridge's parts list has changed, and quotes now use the new one. Reload the page if a menu you have open doesn't show it.", 8000, {position: "top-right"});
+        }
+    });
+}
+
+//also what Corebridge's own Add Part window asks for, so CorebridgeRequestAnswers can answer it with the same list
+const PREDEFINED_PARTS_REQUEST_BODY = "{\"partGroupId\":0,\"partCategoryId\":0,\"txSearch\":\"\",\"pageIndex\":1,\"useGetAllParts\":false}";
+
+async function downloadPredefinedPartsData() {
     const response = await fetch("https://sar10686.corebridge.net/Api/OrderEntryProducts/GetPartSearchEntries", {
         "headers": {
             "accept": "application/json, text/javascript, */*; q=0.01",
@@ -321,7 +460,7 @@ async function fetchPredefinedPartsData() {
             "x-requested-with": "XMLHttpRequest"
         },
         "referrer": "https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice.aspx",
-        "body": "{\"partGroupId\":0,\"partCategoryId\":0,\"txSearch\":\"\",\"pageIndex\":1,\"useGetAllParts\":false}",
+        "body": PREDEFINED_PARTS_REQUEST_BODY,
         "method": "POST",
         "mode": "cors",
         "credentials": "include"
@@ -333,9 +472,9 @@ var predefinedModifiers_obj;
 var predefinedModifiers_Name_Id = [];
 /** @param {object} [options] @param {Promise<object>} [options.dataPromise] already-started fetchPredefinedModifiersData() */
 async function loadPredefinedModifiers(options = {}) {
-    predefinedModifiers_Name_Id = [];
     var resultObj_num;
     const data = await (options.dataPromise || fetchPredefinedModifiersData());
+    predefinedModifiers_Name_Id = [];
     predefinedModifiers_obj = data.AvaliableModifiers.Modifiers;
     resultObj_num = predefinedModifiers_obj.length;
     for(var l = 0; l < predefinedModifiers_obj.length; l++) {
@@ -350,7 +489,16 @@ async function loadPredefinedModifiers(options = {}) {
 
 }
 
-async function fetchPredefinedModifiersData() {
+function fetchPredefinedModifiersData() {
+    return CatalogueCache.get("modifiers", downloadPredefinedModifiersData, {
+        onChange: async data => {
+            await loadPredefinedModifiers({dataPromise: Promise.resolve(data)});
+            await CatalogueCache.recheck("modifierDetails", {ifOlderThanMs: 0});
+        }
+    });
+}
+
+async function downloadPredefinedModifiersData() {
     const response = await fetch("https://sar10686.corebridge.net/Api/OrderEntryProducts/GetAdditionalModifierRelatedProperties", {
         "headers": {
             "accept": "application/json, text/javascript, */*; q=0.01",
@@ -375,16 +523,22 @@ async function fetchPredefinedModifiersData() {
 }
 
 var modifiersData = [];
-async function loadModifiersData() {
-    console.log(predefinedModifiers_Name_Id);
-    let promises = [];
-    for(let i = 0; i < predefinedModifiers_Name_Id.length; i++) {
-        promises.push(getModifierData(predefinedModifiers_Name_Id[i].Id));
-        //const data = await response.json(); console.log(data)
-    }
+/** @param {object} [options] @param {object[]} [options.data] @param {boolean} [options.isRefresh] true when only swapping in newer details */
+async function loadModifiersData(options = {}) {
+    let data = options.data || await CatalogueCache.get("modifierDetails", downloadModifiersData, {
+        onChange: newData => loadModifiersData({data: newData, isRefresh: true}),
+        isComplete: newData => newData.length === predefinedModifiers_Name_Id.length
+    });
+    modifiersData = data.map(item => item.Modifier);
 
+    console.log("%cPREDEFINED MODIFIERS -> DATA", 'background: blue; color: white');
+    console.log(modifiersData);
+    if(!options.isRefresh) document.dispatchEvent(event_loadedPredefinedModifiers);
+}
+
+async function downloadModifiersData() {
     //allSettled: one failed modifier request no longer throws away all the others
-    let results = await Promise.allSettled(promises);
+    let results = await Promise.allSettled(predefinedModifiers_Name_Id.map(modifier => getModifierData(modifier.Id)));
     let data = [];
     let failedCount = 0;
     for(let i = 0; i < results.length; i++) {
@@ -392,14 +546,7 @@ async function loadModifiersData() {
         else failedCount++;
     }
     if(failedCount > 0) console.warn("[TamperScript] " + failedCount + " of " + results.length + " modifier requests failed", results.filter(r => r.status === "rejected").map(r => r.reason));
-    console.log(data);
-    for(let i = 0; i < data.length; i++) {
-        modifiersData.push(data[i].Modifier);
-    }
-
-    console.log("%cPREDEFINED MODIFIERS -> DATA", 'background: blue; color: white');
-    console.log(modifiersData);
-    document.dispatchEvent(event_loadedPredefinedModifiers);
+    return data;
 }
 
 async function getModifierData(modifierID) {
@@ -448,7 +595,8 @@ function getModifierDropdown_Name_Price_Cost(modifierName) {
 
 
 var RHSList = [];
-async function loadRHSList() {
+/** @param {object} [options] @param {boolean} [options.isRefresh] true when only swapping in a newer list */
+async function loadRHSList(options = {}) {
     var RHS_Aluminium_Parts = await getPredefinedParts("RHS - Aluminium");
     var RHS_Aluminium = ["Aluminium"];
     for(var a = 0; a < RHS_Aluminium_Parts.length; a++) {
@@ -478,17 +626,15 @@ async function loadRHSList() {
     }
     var BlueSteel = ["Blue Steel"];
     var StainlessSteel = ["Stainless Steel"];
-    RHSList.push(RHS_Steel);
-    RHSList.push(BlueSteel);
-    RHSList.push(RHS_Aluminium);
-    RHSList.push(StainlessSteel);
+    RHSList.splice(0, RHSList.length, RHS_Steel, BlueSteel, RHS_Aluminium, StainlessSteel);
     console.log("%cRHS PARTS", 'background: blue; color: white');
     console.log(RHSList);
-    document.dispatchEvent(event_loadedRHSList);
+    if(!options.isRefresh) document.dispatchEvent(event_loadedRHSList);
 }
 
 var BaseplateList = [];
-async function loadBaseplateList() {
+/** @param {object} [options] @param {boolean} [options.isRefresh] true when only swapping in a newer list */
+async function loadBaseplateList(options = {}) {
     //var Baseplate_Aluminium_Parts=await getPredefinedParts("RHS - Aluminium");
     var Baseplate_Aluminium = ["Aluminium"];
     /*for(var a=0;a<RHS_Aluminium_Parts.length;a++){
@@ -512,13 +658,10 @@ async function loadBaseplateList() {
     }
     var BlueSteel = ["Blue Steel"];
     var StainlessSteel = ["Stainless Steel"];
-    BaseplateList.push(Baseplate_Steel);
-    BaseplateList.push(BlueSteel);
-    BaseplateList.push(Baseplate_Aluminium);
-    BaseplateList.push(StainlessSteel);
+    BaseplateList.splice(0, BaseplateList.length, Baseplate_Steel, BlueSteel, Baseplate_Aluminium, StainlessSteel);
     console.log("%cBASEPLATE PARTS", 'background: blue; color: white');
     console.log(BaseplateList);
-    document.dispatchEvent(event_loadedBaseplateList);
+    if(!options.isRefresh) document.dispatchEvent(event_loadedBaseplateList);
 }
 
 var VinylLookup;

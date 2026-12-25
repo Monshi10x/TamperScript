@@ -58,7 +58,7 @@ Increment `@version` by **0.001** for any functional change, in **both** `LocalI
 - `Estimate_Supplementals/`: per-tick quote decorations.
   - `ProductComponents.js` → `partInfoTick`: buttons, part price labels, SQM info, product totals rows, and the serialized-state "RELOAD MENU"/"SVG" buttons.
   - `CostAnalysisSummary.js`, `InstallSummary.js`, `SummaryHelper.js`, `TogglePartsMenu.js`.
-  - `QuoteLoadAccelerator.js` (preloads all part details in the background with a progress bar in the header, and stops Corebridge rebuilding every help tooltip; read its header comment before changing it) and `SaveReminder.js`.
+  - `QuoteLoadAccelerator.js` (preloads all part details in the background with a progress bar in the header, and stops Corebridge rebuilding every help tooltip; it also makes Edit Part / Clone Part / Add Part open sooner and removes a freeze from jQuery's `trigger("change")`; read its header comment before changing it) and `SaveReminder.js`.
 - `Menus/LHS_Menu/`: `LHSMenu.js` (`LHSMenuWindow` base, the menu bar, `initLHSMenu`, `openMenu`) plus the builder menus (PanelSigns, Menu3D, Billboard, LightboxBuilder, Windows, CapralMenu, MenuPOS, …).
 - `Menus/Part_Components/`: the building blocks the menus compose.
 - `Modal/`: `Modal` base (`show`/`hide`/`callback`/`borrowFields`) plus subclasses. `ModalWidthHeight` is the base of SheetJoins/VinylJoins/StandoffHelper2. `ModalSVG3DViewer` does **not** extend `Modal`.
@@ -129,6 +129,8 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - **Before saving a part**, use `waitForCorebridgeRequestsIdle()`: the idle checks above plus the page's `jQuery.active === 0`. Setting qty/size fires Corebridge repricing requests that `isLoading()` / `isSaveInProgress()` don't see, and while they run Corebridge refuses the save ("waiting for a process to finish to save part"). `savePart` does this, and logs a `[TamperScript savePart]` warning if nothing changed after the save.
 - Look up predefined part/product ids with `getPredefinedIdByName(list, name, kindLabel)`. It shows a clear "not found" Toast instead of throwing a TypeError.
 - The remaining fixed sleeps (trailing `sleep(sleepMS)` after waits, `setPartDescription`'s pre-sleep, and `openPart`'s 100/100/200/200 ms with a double `ModeId(1)`) look like workarounds for Corebridge render races. Only remove them after testing live.
+- **Catalogue lists** (parts, quick products, modifiers) come through `CatalogueCache` (Async_Functions.js): the copy saved on this computer (Cache API) is used at once, then checked against Corebridge 30 s later and swapped in if it changed. So `predefinedParts_obj`, `predefinedParts_Name_Id`, `modifiersData` etc. can be **replaced while the page is open**: read the global each time, don't keep a reference. The `loaded…` events fire once only. Never cache a quote's own parts or prices this way.
+- **Never read `form.onchange` (or any other property a field could be named after) on Corebridge's `<form>` in a loop.** The form holds the whole page (100,000 elements) and Chrome searches it all for a field with that name, 2-5 ms each time.
 - Startup data: `loadStartupData()` (Main.js) starts the three requests in parallel but processes them, and fires their `loaded…` events, in the original order. The `loadedPredefinedParts` handler needs the quick products first.
 - Prefer acting on Knockout view-models / `OrderStep2.*` page functions over simulating clicks.
 
