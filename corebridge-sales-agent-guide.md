@@ -205,7 +205,7 @@ What you see:
   - Names starting with `z` (e.g. `zInstall - Wall Graphics (CC)`) look like old parts kept for history. Don't use them unless the human says to.
   - Parts named "(ex Freight)" or "need to incl. freight inwards" need a **Freight From Supplier (ea)** part added.
 - **Edit Part** opens Part Qty, **Part Text** (text that prints on the quote for that part), **Part Notes** (internal), the list of **Modifiers** (each with its own fields and X Delete), **+ Add Modifier** and **Save Part**. This is the place to fix install minutes, EWP days and so on. If CoreBridge shows **Keep Same / Update to Latest**, the global product changed since the part was added. Ask the human before updating.
-- **Product Summary (the customer-facing description).** The small **summary icon** right after each **Product Name** field opens the **PRODUCT SUMMARY** modal. **This text prints on the quote under the product name. It's what the customer reads.** See 3.3a.
+- **Product Summary (the customer-facing description).** The **Description** button on each product (a small summary icon before v10.796) opens the **PRODUCT SUMMARY** modal. **This text prints on the quote under the product name. It's what the customer reads.** See 3.3a.
 - Left column: Order Summary (subtotal, discount, shipping, tax, total), **Save to Draft**, plus Tampermonkey panels: **Cost Analysis Summary (pre GST)** (costs, profit, markup, time), **Toggle Parts** (Open / Close / Toggle Parts Visible, which hides the parts but keeps each product's totals), **Install Analysis Summary**, **Re-Order Products**.
 - A **"Save reminder: Would you like to save this estimate/order now?"** toast appears top right after a while. **Yes, save** is fine on your own estimate.
 
@@ -267,16 +267,18 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 
 ### 3.9 Step 2 controls: every button, and how to quote faster (tested 27–28 Nov 2026 on QT-22168 / QT-22169)
 
-**Product header (top right of each product)**
+**Product settings row (under each product's name, dark layout since v10.796)**
+The whole Step 2 page is dark and laid out as cards: name and quantity, settings (category, vended, Move, Copy to clipboard, Clone Product, Delete, **Description**), Parts, then **Add part** beside **Product Summary**. The controls and what they do haven't changed, only where they are.
+
 | Button | What it does | Notes |
 |---|---|---|
-| **+📋** (Save product to clipboard) | Copies the whole product (all parts, summary) to the **Product Clipboard**. Toast: "Successfully copied to Product Clipboard". | The clipboard is stored **on the server**, so it works across quotes and customers. It's a snapshot taken when you click, so later edits to the source don't follow. |
-| **Create Quick Product** | Opens CREATE QUICK PRODUCT: **My Products / Global Products** buttons, Product Name (defaults to the product name), Assign Category checkboxes, Manage Categories, **Create**. Click **My Products** first: the category list switches to your own categories (Tristan's: ACM, A-Frame). Toast: "Predefined Products successfully created." It then shows under **+ Add Quick Product → My Products** and adds a full copy (all parts, same price). Tested 28 Nov. | Use **My Products** for personal shortcuts. **Global** adds to everyone's library, so ask first. Don't create quick products on real jobs without asking. |
+| **Copy to clipboard** (was +📋: saves the product to the clipboard) | Copies the whole product (all parts, summary) to the **Product Clipboard**. Toast: "Successfully copied to Product Clipboard". | The clipboard is stored **on the server**, so it works across quotes and customers. It's a snapshot taken when you click, so later edits to the source don't follow. |
+| **Create Quick Product** (bottom of the Add part card) | Opens CREATE QUICK PRODUCT: **My Products / Global Products** buttons, Product Name (defaults to the product name), Assign Category checkboxes, Manage Categories, **Create**. Click **My Products** first: the category list switches to your own categories (Tristan's: ACM, A-Frame). Toast: "Predefined Products successfully created." It then shows under **+ Add Quick Product → My Products** and adds a full copy (all parts, same price). Tested 28 Nov. | Use **My Products** for personal shortcuts. **Global** adds to everyone's library, so ask first. Don't create quick products on real jobs without asking. |
 | **Clone Product** | Adds Product N+1 as a full copy (parts, summary, category). | The fastest way to quote "same sign, different size or location". Rename it, then change sizes. |
 | **Delete** | Deletes the product. Shows an **in-page** CONFIRM box naming the product ("Are you sure you want to Delete Product …?") with **Yes / No**, not a browser dialog, so it's safe for automation (tested 2 Dec 2026, QT-22193). | Only on Testing quotes, or when the human asks. Check the product name in the confirm box before clicking Yes. |
 | **Group Selected Parts** | Appears once part checkboxes are ticked. Groups them (e.g. Part 3.A / 3.B vinyl + laminate). Grouped parts show **Ungroup Part** and a link icon ("height, width and depth are linked to any part within the group"). | Change a size once and it flows to the whole group. |
 | **Manage Product Notes** | PRODUCT NOTES modal: tabs **Sales / Design / Production / Customer / Vendor**, Show Deleted, then ADD PRODUCT NOTES with recipient ticks and **Add Note**. | Internal notes per product. Not the customer description (that's Product Summary). Avoid adding to real jobs unless asked. |
-| **Open / Close / ▲** | Expand or collapse the product's parts. | **Open / Close** in the left Toggle Parts panel does the same for every product. |
+| **Open / Close / arrow** (Parts card) | Expand or collapse the product's parts. The arrow hides them all and leaves the totals. | **Open / Close** in the left Toggle Parts panel does the same for every product. |
 | **Move** | MOVE PRODUCT TO…: a position spinner, **Move First**, **Move Last**, a Products list, Cancel / Ok. Move First/Last act at once. | **Re-Order Products** (left column) opens a drag list with Apply, which is better for several moves. |
 | **Product Category** | Dropdown (see 3.7). | |
 

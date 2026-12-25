@@ -66,7 +66,7 @@ var saveReminder;
 
   const myCss = GM_getResourceText("IMPORTED_CSS");
   GM_addStyle(myCss);
-  document.documentElement.classList.add("ts-quotedark"); //the "Dark quote page" section of Styles_Sales.css: remove this line to go back to Corebridge's own look
+  document.documentElement.classList.add("ts-quotedark"); //turns on the "Dark quote page" section of Styles_Sales.css
 
   createCopyPartModal();
   createCostAnalysisSummaryContainer();

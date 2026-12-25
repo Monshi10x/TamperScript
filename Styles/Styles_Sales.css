@@ -1696,6 +1696,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark [data-parts-hidden] .ord-prod-header > div:nth-child(2) { padding-bottom: 11px !important; }
 .ts-quotedark [data-parts-hidden] .ord-prod-body { padding: 0 !important; min-height: 0 !important; }
 .ts-quotedark [data-parts-hidden] .ord-prod-footer::before { display: none; }
+.ts-quotedark #MainContent [data-parts-hidden] .ord-prod-action > .lbUsePdp > a.create-quick-prod { right: auto; left: 0; }
 .ts-quotedark #MainContent #orderProductBody [data-parts-hidden] .ord-prod-footer > :not(.classProductTotals) { display: none !important; }
 
 /* ----- below the products ----- */
@@ -1753,3 +1754,5 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark :is(#MainContent, .standardModal) .loading { background-color: rgba(12,12,13,.72); }
 .ts-quotedark :is(#MainContent, .standardModal) .locker { background-color: rgba(12,12,13,.5); }
 .ts-quotedark #cbdisc-panel { background: var(--q-chrome) !important; border: 1px solid #8f474d !important; border-radius: 9px !important; color: #fff !important; }
+.ts-quotedark #divToolTip { background-color: #202022 !important; border: 1px solid var(--q-primaryedge) !important; border-radius: 8px !important; box-shadow: 0 8px 24px rgba(0,0,0,.6) !important; color: #e6e6ea !important; font-family: var(--q-font); }
+.ts-quotedark #divToolTip a { color: var(--q-link); }
