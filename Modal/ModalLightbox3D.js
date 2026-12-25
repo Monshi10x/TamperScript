@@ -57,7 +57,8 @@ class ModalLightbox3D extends ModalJoinHelper {
       /** the slot in a double-sided banner box's LED panel round each gusset: its width, and how far in from the extrusion's outside it goes */
       static #SLOT = {width: 6, reach: 77};
       /** scrolling: how much a notch (100) zooms, the same as the SVG viewers, and the least distance it works from, so it never slows to a stop at a surface */
-      static #ZOOM = {perDelta: 0.0017, least: 60};
+      /** least = the shortest distance a step of the wheel counts from, as a share of the whole box's, so zooming in never slows to a stop */
+      static #ZOOM = {perDelta: 0.0017, least: 0.09};
       /** each transformer's groups are tinted in its colour */
       static #TRANSFORMER_COLOURS = ["#3b82f6", "#f59e0b", "#10b981", "#ec4899", "#8b5cf6", "#ef4444", "#14b8a6", "#a3a31a"];
       static #LED = {width: 66, height: 15, depth: 8};
@@ -813,9 +814,9 @@ class ModalLightbox3D extends ModalJoinHelper {
             this.#zoomAt(Math.exp(-delta * ModalLightbox3D.#ZOOM.perDelta), (event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2);
       }
 
-      /** moves the camera along the line under the mouse (x, y from -1 to 1), by a share of the distance to what's there. It goes on through a surface it reaches */
+      /** moves the camera along the line under the mouse (x, y from -1 to 1), by a share of the distance to what's there, and never less than a share of the whole box's: it goes on through a surface at the same pace */
       #zoomAt(factor, x, y) {
-            const THREE = this.#THREE, {least} = ModalLightbox3D.#ZOOM, camera = this.#camera, target = this.#controls.target, now = performance.now();
+            const THREE = this.#THREE, least = ModalLightbox3D.#ZOOM.least * (this.#fitDistance || 1000), camera = this.#camera, target = this.#controls.target, now = performance.now();
             const ray = new THREE.Raycaster();
             camera.updateMatrixWorld();
             ray.setFromCamera(new THREE.Vector2(x, y), camera);
@@ -826,7 +827,7 @@ class ModalLightbox3D extends ModalJoinHelper {
                   const forward = camera.getWorldDirection(new THREE.Vector3());
                   pick = {x, y, distance: hit?.distance ?? this.#distance() / Math.max(0.1, ray.ray.direction.dot(forward))};
             }
-            const move = Math.max(least, pick.distance) * (1 - 1 / factor), turning = Math.max(least, this.#distance() / factor);
+            const move = Math.max(least, pick.distance) * (1 - 1 / factor), turning = Math.max(Math.min(least, 60), this.#distance() / factor);
             this.#zoomPick = {...pick, time: now, distance: pick.distance - move};
             const forward = target.clone().sub(camera.position).normalize();
             camera.position.addScaledVector(ray.ray.direction, move);

@@ -418,7 +418,7 @@ class LightboxMenu extends LHSMenuWindow {
             return [
                 splitSwitch.sync,
                 MenuCard.addAdvanced(faceCard, {
-                    fields: [fieldLightboxShape[0], fieldMountingType[0]], isInHeading: true,
+                    fields: [fieldLightboxShape[0], fieldMountingType[0]],
                     isChanged: () => fieldLightboxShape[1].selectedIndex !== 0 || fieldMountingType[1].selectedIndex !== 0
                 }),
                 MenuCard.addAdvanced(lightCard, {

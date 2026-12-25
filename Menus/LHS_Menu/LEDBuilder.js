@@ -468,11 +468,11 @@ class MenuCard {
     /**
      * Advanced button: opens a panel in the card with its less used fields. They still count when hidden, so a dot on it says when any isn't at its default.
      * @param {HTMLElement} card
-     * @param {{fields: HTMLElement[], isChanged: () => boolean, columns?: number, beside?: HTMLElement[], isInHeading?: boolean}} options
-     *   fields are moved into the panel. beside = fields that share the button's row. isInHeading = the button goes in the card's heading instead
+     * @param {{fields: HTMLElement[], isChanged: () => boolean, columns?: number, beside?: HTMLElement[]}} options
+     *   fields are moved into the panel. beside = fields that share the button's row
      * @returns {(options?: {openIfChanged?: boolean}) => void} call after restoring a saved menu (openIfChanged), or when something outside the card changes it
      */
-    static addAdvanced(card, {fields, isChanged, columns = 2, beside = [], isInHeading = false}) {
+    static addAdvanced(card, {fields, isChanged, columns = 2, beside = []}) {
         const panel = document.createElement("div");
         panel.className = "mc-advpanel";
         panel.style.setProperty("--mc-columns", columns);
@@ -494,22 +494,14 @@ class MenuCard {
             sync();
         };
         button.addEventListener("click", () => {
-            //in the heading of a closed card it opens the card, with the panel showing
-            const isClosed = card.classList.contains("mc-collapsed");
-            if(isClosed) MenuCard.setCollapsed(card, false);
-            setOn(isClosed || !card.classList.contains("mc-advanced"));
+            setOn(!card.classList.contains("mc-advanced"));
         });
         $(card).on("change keyup input", sync);
 
-        const body = card.querySelector(".mc-body");
-        if(isInHeading) card.querySelector(".mc-name").after(button);
-        else {
-            const row = document.createElement("div");
-            row.className = "mc-advrow";
-            row.append(...beside, button);
-            body.append(row);
-        }
-        body.append(panel);
+        const row = document.createElement("div");
+        row.className = "mc-advrow";
+        row.append(...beside, button);
+        card.querySelector(".mc-body").append(row, panel);
         sync();
         return ({openIfChanged = false} = {}) => openIfChanged ? setOn(isChanged()) : sync();
     }
@@ -763,7 +755,7 @@ class LEDMenu extends LHSMenuWindow {
         [boxCard, ledCard].forEach(card => MenuCard.addHeading(card, card.dataset.title, card.dataset.icon, {canCollapse: false}));
         const advancedFields = ledCard.querySelector(".ld-advfields");
         const syncAdvanced = MenuCard.addAdvanced(ledCard, {
-            fields: [...advancedFields.children], columns: 3, isInHeading: true,
+            fields: [...advancedFields.children], columns: 3,
             isChanged: () => parseFloat(f.loading.value) !== 80 || parseFloat(f.ampAllowance.value) !== 0 || f.voltage.value !== "12" || f.dimmable.checked || f.ledCode.value.trim() !== ""
         });
         advancedFields.remove();
