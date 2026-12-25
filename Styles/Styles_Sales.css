@@ -1584,7 +1584,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-header .ddOrderProductCategory { box-sizing: border-box; display: block; width: 100% !important; height: 34px; margin: 0; font-size: 12px; text-overflow: ellipsis; }
 
 /* parts */
-.ts-quotedark .ord-prod-header > div:nth-child(2) { box-sizing: border-box; display: flex; align-items: center; gap: 6px; float: none !important; width: auto; height: 52px; margin: 0 495px 0 0 !important; padding: 0 0 0 13px !important; } /* 495px: the buttons on the right, which are Corebridge's in another place */
+.ts-quotedark .ord-prod-header > div:nth-child(2) { box-sizing: border-box; display: flex; align-items: center; gap: 6px; float: none !important; width: calc(100% - 495px) !important; height: 52px; margin: 0 !important; padding: 0 0 0 13px !important; } /* 495px: the buttons on the right, which are Corebridge's in another place */
 .ts-quotedark .ord-prod-header > div:nth-child(2)::after { content: ""; order: 4; flex: none; width: 1px; height: 24px; margin-left: 3px; background: #4a4a50; }
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span { float: none !important; margin: 0 !important; }
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) { position: absolute; z-index: 1; bottom: 13px; left: 95px; right: calc((100% - 29px) * .4709 + 264px); }
