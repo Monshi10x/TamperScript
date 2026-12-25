@@ -13,10 +13,10 @@
   4. The server takes 2-9s to send EditEstimate.aspx: it reads the whole quote (0.07s a part) to send a page that only has the quote's
      id in it. A blank estimate takes 0.4s. This is most of the wait, and nothing on the page can shorten it.
      -> OrderHome.js (prefetchEditPage) asks Chrome to download it while the quote's summary page is open. Chrome doesn't always do it.
-  5. The whole page is inside one <form> (100,000 elements). Knockout fires "change" on each dropdown it draws, and jQuery looks up
-     form.onchange every time. A form also exposes its fields by name, so Chrome searches the entire form: 2-5ms each, 60% of the time
+  5. The whole page is inside one <form> (100,000 elements). Knockout fires "change" on each dropdown it draws, and jQuery looks reads
+     the form each time (form.onchange). A form also exposes its fields by name, so Chrome searches it all: 2-5ms each, 60% of the time
      to draw a part, and a 2.6s freeze as products 5+ were drawn.
-     -> installFastChangeEvents() skips that lookup when nothing is listening.
+     -> installFastChangeEvents() leaves the form out of it when nothing is listening.
   6. Edit Part and Clone Part ask the server whether the part's definition changed before opening (~0.3-0.45s; 0.2s of any request is
      just the distance to the server).
      -> PartEditPrefetch asks as the mouse reaches the button, so the answer is usually there by the click.
@@ -81,18 +81,25 @@ function installFastChangeEvents() {
 		return;
 	}
 
-	//read this way, form.onchange isn't mistaken for a field named "onchange", so the form isn't searched
+	//Reading ANY property of the form (form.onchange, form.parentNode, jQuery's own marker on it...) searches the whole form for a field with
+	//that name, so the form is only ever read through these two built-in getters, and its jQuery events through jQuery's own store.
 	let readOnChange = Object.getOwnPropertyDescriptor(page.HTMLElement.prototype, "onchange").get;
-	let hasChangeHandler = target => {
-		let events = page.jQuery._data(target, "events");
-		return !!(events && events.change);
+	let readParent = Object.getOwnPropertyDescriptor(page.Node.prototype, "parentNode").get;
+	let formDataIds = new WeakMap(); //form -> its id in jQuery.cache, which never changes
+	let getEvents = target => {
+		if(!(target instanceof page.HTMLFormElement)) return page.jQuery._data(target, "events");
+		if(!formDataIds.has(target)) {
+			page.jQuery._data(target, "tamperScriptSeen", true); //makes sure it has an id
+			formDataIds.set(target, target[page.jQuery.expando]);
+		}
+		return page.jQuery.cache[formDataIds.get(target)]?.events;
 	};
 	let isHeardAbove = element => {
-		for(let parent = element.parentNode; parent; parent = parent.parentNode) {
-			if(hasChangeHandler(parent)) return true;
+		for(let parent = readParent.call(element); parent; parent = readParent.call(parent)) {
+			if(getEvents(parent)?.change) return true;
 			if(parent instanceof page.HTMLElement && readOnChange.call(parent)) return true;
 		}
-		return !!page.document.onchange || !!page.onchange || hasChangeHandler(page);
+		return !!page.document.onchange || !!page.onchange || !!getEvents(page)?.change;
 	};
 
 	let originalTrigger = jQueryEvent.trigger;
