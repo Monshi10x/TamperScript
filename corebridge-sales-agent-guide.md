@@ -206,7 +206,7 @@ What you see:
   - Parts named "(ex Freight)" or "need to incl. freight inwards" need a **Freight From Supplier (ea)** part added.
 - **Edit Part** opens Part Qty, **Part Text** (text that prints on the quote for that part), **Part Notes** (internal), the list of **Modifiers** (each with its own fields and X Delete), **+ Add Modifier** and **Save Part**. This is the place to fix install minutes, EWP days and so on. If CoreBridge shows **Keep Same / Update to Latest**, the global product changed since the part was added. Ask the human before updating.
 - **Product Summary (the customer-facing description).** The **Description** button beside each product's name (three lines, no text) opens the **PRODUCT SUMMARY** modal. **This text prints on the quote under the product name. It's what the customer reads.** See 3.3a.
-- Left column: Order Summary (subtotal, discount, shipping, tax, total), **Save to Draft**, plus Tampermonkey panels: **Cost Analysis Summary (pre GST)** (costs, profit, markup, time), **Products & Parts** (All products Open / Close, All parts Open / Close, and Toggle Parts Visible, which hides the parts but keeps each product's totals), **Install Analysis Summary**, **Re-Order Products**.
+- Left column: Order Summary (subtotal, discount, shipping, tax, total), **Save to Draft**, plus Tampermonkey panels: **Cost Analysis Summary (pre GST)** (costs, profit, markup, time), **Products & Parts** (three switches: All products, All parts, and Parts visible, which hides the parts but keeps each product's totals), **Install Analysis Summary**, **Re-Order Products**.
 - A **"Save reminder: Would you like to save this estimate/order now?"** toast appears top right after a while. **Yes, save** is fine on your own estimate.
 
 Build products with the Tampermonkey tools (Section 4). Then click **Next Step**, or click "Step 3" in the left column.
@@ -268,7 +268,7 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 ### 3.9 Step 2 controls: every button, and how to quote faster (tested 27–28 Nov 2026 on QT-22168 / QT-22169)
 
 **Product settings row (under each product's name, dark layout since v10.796)**
-The whole Step 2 page is dark and laid out as cards: name and quantity, settings (category, vended, Move, Copy to clipboard, Clone Product, Delete, **Description**), Parts, then **Add part** beside **Product Summary**. The controls and what they do haven't changed, only where they are. Since v10.799 the name strip has no labels (number, name, **Description** as a three-line icon, quantity with an x, and an arrow that **collapses the whole product** to that strip with its price), Is Vended is a switch, and Price/Sqm is gone from the summary. Since v10.800 products are **dragged by their number** (they all fold to strips while dragging, then go back to how they were), and the buttons read Product Notes, Move, Clipboard, Clone, Delete.
+The whole Step 2 page is dark and laid out as cards: name and quantity, settings (category, vended, Move, Copy to clipboard, Clone Product, Delete, **Description**), Parts, then **Add part** beside **Product Summary**. The controls and what they do haven't changed, only where they are. Since v10.799 the name strip has no labels (number, name, **Description** as a three-line icon, quantity with an x, and an arrow that **collapses the whole product** to that strip with its price), Is Vended is a switch, and Price/Sqm is gone from the summary. Since v10.800 products are **dragged by their number** (they all fold to strips while dragging, then go back to how they were), and the buttons read Product Notes, Move, Clipboard, Clone, Delete. Since v10.801 Is Vended is at the bottom beside Create Quick Product, and Group Selected Parts only shows while a part is ticked.
 
 | Button | What it does | Notes |
 |---|---|---|
@@ -278,7 +278,7 @@ The whole Step 2 page is dark and laid out as cards: name and quantity, settings
 | **Delete** | Deletes the product. Shows an **in-page** CONFIRM box naming the product ("Are you sure you want to Delete Product …?") with **Yes / No**, not a browser dialog, so it's safe for automation (tested 2 Dec 2026, QT-22193). | Only on Testing quotes, or when the human asks. Check the product name in the confirm box before clicking Yes. |
 | **Group Selected Parts** | Appears once part checkboxes are ticked. Groups them (e.g. Part 3.A / 3.B vinyl + laminate). Grouped parts show **Ungroup Part** and a link icon ("height, width and depth are linked to any part within the group"). | Change a size once and it flows to the whole group. |
 | **Product Notes** (beside Move) | PRODUCT NOTES modal: tabs **Sales / Design / Production / Customer / Vendor**, Show Deleted, then ADD PRODUCT NOTES with recipient ticks and **Add Note**. | Internal notes per product. Not the customer description (that's Product Summary). Avoid adding to real jobs unless asked. |
-| **Open / Close / arrow** (Parts card) | Expand or collapse the product's parts. The arrow hides them all and leaves the totals. | **Open / Close** beside All parts in the left Products & Parts panel does the same for every product. |
+| **Open / Close / arrow** (Parts card) | Expand or collapse the product's parts. The arrow hides them all and leaves the totals. | The **All parts** switch in the left Products & Parts panel does the same for every product. |
 | **Move** | MOVE PRODUCT TO…: a position spinner, **Move First**, **Move Last**, a Products list, Cancel / Ok. Move First/Last act at once. | **Re-Order Products** (left column) opens a drag list with Apply, which is better for several moves. |
 | **Product Category** | Dropdown (see 3.7). | |
 
@@ -341,7 +341,7 @@ Use this only when the salesperson explicitly asks for a price increase.
   - Product discounts and Multi-Quantity options were **not** in the pasted copy. Re-apply them.
 - **+ Add Quick Product**, **+ Add Product**, **Add Spidey**, **Add Scissor**, **Next Step**, **Previous Step**.
 
-**Left column**: Step links, Order Summary, **Save Estimate Progress**, Cost Analysis Summary, Products & Parts (All products, All parts, Toggle Parts Visible), Install Analysis Summary, **Re-Order Products**.
+**Left column**: Step links, Order Summary, **Save Estimate Progress**, Cost Analysis Summary, Products & Parts (All products, All parts, Parts visible), Install Analysis Summary, **Re-Order Products**.
 
 **Step 3 extras**: **+ Advanced Pricing Options** here is an **Order Discount** (Percentage or Amount, max = subtotal) with **Click to Apply Discount**. It discounts the whole quote, not one product.
 

@@ -1789,8 +1789,9 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #modalLayoutManager .ui-tabs-panel { background: #f2f2f4 !important; color: #222; }
 .ts-quotedark .trumbowyg-box, .ts-quotedark .trumbowyg-box .trumbowyg-editor { background: #fff; color: #222; color-scheme: light; }
 .ts-quotedark .trumbowyg-box .trumbowyg-editor a { color: #336699; }
-.ts-quotedark .trumbowyg-box { box-sizing: border-box; border: 1px solid #4b4b51; border-radius: 9px; overflow: hidden; }
+.ts-quotedark .trumbowyg-box { box-sizing: border-box; background: var(--q-well); border: 1px solid #4b4b51; border-radius: 9px; overflow: hidden; }
 .ts-quotedark .trumbowyg-button-pane { box-sizing: border-box; display: flex; align-items: center; gap: 5px; height: 44px; padding: 0 7px; background: #232326; border-bottom: 1px solid #4b4b51; }
+.ts-quotedark .standardModal .trumbowyg-box .trumbowyg-textarea { margin: 0 !important; border: 0; border-radius: 0; box-shadow: none; }
 .ts-quotedark .trumbowyg-button-pane li { flex: none; overflow: visible; }
 .ts-quotedark .trumbowyg-button-pane li.trumbowyg-separator { height: 20px; margin: 0 4px; background: #55555b; }
 .ts-quotedark .trumbowyg-button-pane li button { box-sizing: border-box; display: block; width: 32px; height: 30px; background-color: transparent; border-radius: 7px; cursor: pointer; }
