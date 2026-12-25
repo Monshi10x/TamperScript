@@ -449,6 +449,7 @@ var menu_POS;
 var menu_Travel;
 var menu_OrderedVinyls;
 var menu_Capral;
+var menu_Saled;
 var menu_Console;
 async function initLHSMenu() {
     var container = document.createElement('div');
@@ -488,6 +489,7 @@ async function initLHSMenu() {
     //Ordered Vinyls is disabled: the Spandex shop it read from is no longer active (the class is kept in OrderedVinyls.js)
     //menu_OrderedVinyls = new OrderedVinyls("900px", "calc(100% - 85px)", "OrderedVinyls", "Ordered Vinyls");
     menu_Capral = new CapralMenu("1000px", "calc(100% - 85px)", "CapralMenu", "Capral");
+    menu_Saled = new SaledProductsMenu("1000px", "calc(100% - 85px)", "SaledProductsMenu", "SA-LED Products");
     menu_Console = new ConsoleMenu("500px", "calc(100% - 85px)", "ConsoleMenu", "Console");
 
     addItem(GM_getResourceURL("Icon_Find"), "Find", "finder");
@@ -507,6 +509,7 @@ async function initLHSMenu() {
     MenuMap.registerCoverageWarningIcon(travelItem.querySelector(".lhsMenuTravelWarning"));
     //addItem("https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Roll.svg", "Ord. Vinyls", "OrderedVinyls"); (disabled, see above)
     addItem(GM_getResourceURL("Icon_Capral"), "Capral", "Capral");
+    addItem(GM_getResourceURL("Icon_LED"), "SA-LED", "Saled", {unlockListenEvent: "loadedPredefinedParts"});
     const consoleItem = addItem(GM_getResourceURL("Icon_Find"), "Console", "console", {badgeType: "consoleErrors"});
     registerConsoleErrorBadge(consoleItem.querySelector(".lhsMenuBadge"));
     addItem(GM_getResourceURL("Icon_Admin"), "Admin", "admin");
@@ -605,6 +608,7 @@ function hideAllMenu() {
     menu_Travel.hide();
     menu_OrderedVinyls?.hide();//disabled: never created
     menu_Capral.hide();
+    menu_Saled.hide();
     menu_Console.hide();
 }
 
@@ -665,6 +669,9 @@ function openMenu(menu) {
         //}
         if(menu == "Capral") {
             menu_Capral.show();
+        }
+        if(menu == "Saled") {
+            menu_Saled.show();
         }
         if(menu == "console") {
             menu_Console.show();

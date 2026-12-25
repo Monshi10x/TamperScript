@@ -309,6 +309,13 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - **Shadows** tick (Parts, on by default): `#setShadows` / `#castShadows`. The shadows are only redrawn when the box changes, not as the view turns. The face doesn't cast any, because light comes through it.
 - It draws only when something changes (`#needsDraw`), and `hide()` frees the WebGL view. Headless tests need the graphics card (`--use-angle=d3d11`); software drawing takes minutes.
 
+## SA-LED menu (Menus/LHS_Menu/SaledProducts.js)
+- Searches SA-LED's catalogue, adds a product as a `Custom Item Cost-Markup (Ea)` part (drag onto a part, or Add), and checks prices. All prices ex GST.
+- **Catalogue:** `External Files/SaledProducts.json`, a snapshot (`fetchedAt`) of sa-led.com's public WooCommerce Store API (`/wp-json/wc/store/v1/products`, plus `?type=variation`) and the bulk price tables on `/shop/page/N/` (not in the API). It's fetched from GitHub `main` on the menu's first open, so an updated file only shows once it's on `main`. It isn't a `@resource` because of its size.
+- **Live price:** one `GM_xmlhttpRequest` per product (`API_URL + id`, works for variations too), at most two at a time because the site is slow. Bulk prices are only used while the live base price still equals the snapshot's.
+- The added part's notes hold `SA-LED SKU / ID / cost / basis` lines. **Check SA-LED parts on this quote** reads them back, so keep their wording.
+- **Check CoreBridge part costs** compares the parts in the JSON's `partLinks` (CoreBridge part id -> SA-LED id, `basis` pack or unit) using `getPart_HighDetail`: `B9` = cost, `A4` = sell rate. Both checks are read-only.
+
 ## Travel and fuel (Menus/LHS_Menu/MenuMap.js, the "Travel" menu)
 - **Travel:** `Create()` adds or updates an `Install - IH` part described **`TRAVEL [Automatic]`** on each included product, splitting (km × 2 × mobilisations + packing time) by Split Equally or by $ share. Products excluded by the product list, EWP/artwork, or $0 have it removed.
 - **Fuel** rides on the same per-product share: a **`Fuel - Diesel 1L`** part (id 2475) described **`FUEL [Automatic]`**, plus a calculation note in the part notes. It's added, updated or removed wherever travel is, and removed when "Add Fuel" is off.
