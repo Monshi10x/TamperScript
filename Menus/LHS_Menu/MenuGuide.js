@@ -11,6 +11,8 @@ class MenuGuide {
     /** the boxes for typing in; not the colour lists' */
     static #TYPED = "p + input:not([type=checkbox]), p + p + input";
 
+    static #KEY_EVENTS = ["keydown", "keypress", "keyup"];
+
     #menu;
     #steps;
     #fieldsClass;
@@ -56,13 +58,7 @@ class MenuGuide {
         this.#find("back").addEventListener("click", () => this.#go(-1));
         this.#find("skip").addEventListener("click", () => this.#go(1));
         this.#find("next").addEventListener("click", () => this.#next());
-        overlay.addEventListener("keydown", (e) => {
-            if(e.key === "Escape") this.close();
-            else if(e.key === "Enter" && e.target.matches(MenuGuide.#TYPED)) this.#next();
-            else return;
-            e.preventDefault();
-            e.stopPropagation();
-        });
+        MenuGuide.#KEY_EVENTS.forEach(type => window.addEventListener(type, this.#onKey, true));
         //jQuery's, because the fields' arrows only fire jQuery events
         $(overlay).on("change keyup input click", () => this.#sync());
         this.#setBehindInert(true);
@@ -73,10 +69,40 @@ class MenuGuide {
     /** puts the fields back where they were, with what's been entered */
     close() {
         if(!this.isOpen) return;
+        MenuGuide.#KEY_EVENTS.forEach(type => window.removeEventListener(type, this.#onKey, true));
         this.#returnFields();
         this.#overlay.remove();
         this.#overlay = null;
         this.#setBehindInert(false);
+    }
+
+    /**
+     * Enter is Next and Escape is Cancel, and Corebridge never hears of either: its own Enter moves the quote page to its next step.
+     * On the window, on the way down, so it comes before any of the page's listeners.
+     */
+    #onKey = (e) => {
+        if(e.key !== "Enter" && e.key !== "Escape") return;
+        //another part of the page (or a window over this one) that's being used keeps its keys
+        if(!this.#overlay.contains(e.target) && e.target !== document.body) return;
+        e.stopImmediatePropagation();
+        //an open dropdown list takes the key itself
+        if(e.target.tagName === "SELECT" && CSS.supports("selector(:open)") && e.target.matches(":open")) return;
+        e.preventDefault();
+        if(e.type !== "keydown" || e.repeat) return;
+        if(e.key === "Escape") this.close();
+        else this.#next();
+        if(!this.isOpen) MenuGuide.#swallowKeyUp(e.key);
+    };
+
+    /** letting go of the key that closed the helper is still part of the same press */
+    static #swallowKeyUp(key) {
+        const swallow = (e) => {
+            if(e.key !== key) return;
+            e.stopImmediatePropagation();
+            e.preventDefault();
+            if(e.type === "keyup") MenuGuide.#KEY_EVENTS.forEach(type => window.removeEventListener(type, swallow, true));
+        };
+        MenuGuide.#KEY_EVENTS.forEach(type => window.addEventListener(type, swallow, true));
     }
 
     #find(name) {return this.#overlay.querySelector(".mg-" + name);}
