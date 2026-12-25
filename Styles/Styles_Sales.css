@@ -1144,6 +1144,16 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-darkmenu .mc-ripple::before, .ts-darkmenu .mc-ripple::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: rgba(255,0,0,.35); box-shadow: 0 0 0 1px #f00; pointer-events: none; animation: mcRipple 1.6s cubic-bezier(.1,.5,.4,1) infinite; }
 .ts-darkmenu .mc-ripple::after { animation-delay: .8s; }
 @keyframes mcRipple { from { transform: scale(1); opacity: 1; } to { transform: scale(4.4); opacity: 0; } }
+/* points to a missing time that's scrolled out of view (MissingBeacon) */
+.ts-darkmenu .mc-beacon { position: absolute; z-index: 40; display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 0; margin: 0; padding: 5px 15px 5px 5px; transform: translateX(-50%); background: #1d0b0d; border: 1px solid #f00; border-radius: 30px; box-shadow: 0 6px 22px rgba(0,0,0,.65), 0 0 18px rgba(255,0,0,.35); color: #fff; font: inherit; font-size: 12.5px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.ts-darkmenu .mc-beacon:hover { background: #3a1014; }
+.ts-darkmenu .mc-beacon > b { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #f00; }
+.ts-darkmenu .mc-beacon .mc-icon { width: 21px; height: 21px; stroke-width: 3; animation: mcBeaconArrow .8s ease-in-out infinite alternate; }
+.ts-darkmenu .mc-beacon-up > b { transform: rotate(180deg); }
+.ts-darkmenu .mc-beacon > .mc-ripple { position: absolute; left: 5px; top: 5px; width: 32px; height: 32px; margin: 0; }
+.ts-darkmenu .mc-beacon > .mc-ripple::before, .ts-darkmenu .mc-beacon > .mc-ripple::after { animation-name: mcBeaconRipple; }
+@keyframes mcBeaconRipple { from { transform: scale(1); opacity: 1; } to { transform: scale(2.3); opacity: 0; } }
+@keyframes mcBeaconArrow { from { transform: translateY(-3px); } to { transform: translateY(4px); } }
 .ts-darkmenu .mc-iconbtn { display: grid; place-items: center; flex-shrink: 0; width: 27px; height: 27px; min-width: 0; margin: 0; padding: 0; background: #2c2c2f; border: 1px solid #5b5b61; border-radius: 6px; box-shadow: var(--ld-shadow); color: #e8e8ec; cursor: pointer; }
 .ts-darkmenu .mc-iconbtn:hover { background: var(--ld-hover); }
 .ts-darkmenu .mc-arrow > .mc-icon { width: 14px; height: 14px; transform: rotate(180deg); transition: transform .15s ease; }
@@ -1167,7 +1177,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-darkmenu .mc-advbtn.mc-changed > span::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: #f5b942; }
 .ts-darkmenu .mc-advpanel { display: grid; grid-template-columns: repeat(var(--mc-columns, 2), minmax(0,1fr)); gap: 9px 8px; align-items: end; padding: 10px; background: #141416; border: 1px solid #333338; border-radius: 8px; min-width: 0; }
 .ts-darkmenu .mc-span2 { grid-column: span 2; }
-@media (prefers-reduced-motion: reduce) { .ts-darkmenu .mc-head *, .ts-darkmenu .mc-head *::before { transition: none !important; } .ts-darkmenu .mc-ripple::before, .ts-darkmenu .mc-ripple::after { animation: none; } .ts-darkmenu .mc-ripple::before { transform: scale(1.8); opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .ts-darkmenu .mc-head *, .ts-darkmenu .mc-head *::before { transition: none !important; } .ts-darkmenu .mc-ripple::before, .ts-darkmenu .mc-ripple::after, .ts-darkmenu .mc-beacon .mc-icon { animation: none; } .ts-darkmenu .mc-ripple::before { transform: scale(1.8); opacity: .6; } }
 .ts-darkmenu .ld-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px 8px; align-items: end; min-width: 0; }
 .ts-darkmenu .ld-field { min-width: 0; }
 .ts-darkmenu label.ld-fieldlabel { display: block; float: none; width: auto; margin: 0 0 5px; padding: 0; text-align: left; font: inherit; font-size: 11.5px; font-weight: 500; color: var(--ld-label); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: default; }

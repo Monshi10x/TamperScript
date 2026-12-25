@@ -553,6 +553,79 @@ class MenuCard {
     }
 }
 
+/**
+ * Red beacons at the bottom and top of a dark menu's page, pointing to anything marked missing (.mc-missing) that's scrolled out of view.
+ * Clicking one scrolls to the nearest. Made once a menu; watch() each time its form is rebuilt.
+ */
+class MissingBeacon {
+    static #MARGIN_PX = 12;
+
+    #menu;
+    #page;
+    #form = null;
+    #frame = 0;
+    #resizes = new ResizeObserver(() => this.update());
+    #down = this.#makeBeacon("down");
+    #up = this.#makeBeacon("up");
+
+    constructor(menu, page) {
+        this.#menu = menu;
+        this.#page = page;
+        menu.container.append(this.#down.button, this.#up.button);
+        //on the way down, for both scroll bars: in a short window the body around the page scrolls too
+        menu.body.addEventListener("scroll", () => this.update(), {passive: true, capture: true});
+        window.addEventListener("resize", () => this.update());
+        //jQuery's, because the fields' arrows only fire jQuery events
+        $(page).on("change keyup input click", () => this.update());
+        this.#resizes.observe(page);
+    }
+
+    /** @param {HTMLElement} form the column the beacons sit over; also watched for cards opening and closing */
+    watch(form) {
+        if(this.#form) this.#resizes.unobserve(this.#form);
+        this.#form = form;
+        this.#resizes.observe(form);
+    }
+
+    /** once a frame at most, after whatever changed has finished */
+    update() {
+        this.#frame ||= requestAnimationFrame(() => {
+            this.#frame = 0;
+            this.#place();
+        });
+    }
+
+    #makeBeacon(direction) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "mc-beacon mc-beacon-" + direction;
+        button.hidden = true;
+        button.innerHTML = '<i class="mc-ripple" aria-hidden="true"></i><b>' + MenuCard.iconHtml("arrow") + "</b><span></span>";
+        const beacon = {button, target: null};
+        button.addEventListener("click", () => beacon.target?.scrollIntoView({block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"}));
+        return beacon;
+    }
+
+    #place() {
+        const page = this.#page.getBoundingClientRect(), box = this.#menu.container.getBoundingClientRect(), form = this.#form?.getBoundingClientRect();
+        const body = this.#menu.body.getBoundingClientRect(), top = Math.max(page.top, body.top, 0), bottom = Math.min(page.bottom, body.bottom, this.#menu.footer.getBoundingClientRect().top, window.innerHeight);
+        //not over the step-by-step helper, nor a minimised menu
+        const isUsable = form && page.width > 300 && !this.#menu.body.inert;
+        const missing = !isUsable ? [] : [...this.#page.querySelectorAll(".mc-missing")].filter(element => element.offsetParent).map(element => ({element, rect: element.getBoundingClientRect()}));
+        const below = missing.filter(({rect}) => rect.bottom > bottom), above = missing.filter(({rect}) => rect.top < top);
+        const middle = form ? form.left + form.width / 2 - box.left - this.#menu.container.clientLeft : 0;
+        [[this.#down, below, below[0]], [this.#up, above, above.at(-1)]].forEach(([beacon, list, nearest]) => {
+            const {button} = beacon;
+            beacon.target = nearest?.element ?? null;
+            button.hidden = !list.length;
+            if(!list.length) return;
+            setTextIfChanged(button.querySelector("span"), list.length === 1 ? "Time not entered" : list.length + " times not entered");
+            button.style.left = middle + "px";
+            button.style.top = (beacon === this.#down ? bottom - MissingBeacon.#MARGIN_PX - button.offsetHeight : top + MissingBeacon.#MARGIN_PX) - box.top - this.#menu.container.clientTop + "px";
+        });
+    }
+}
+
 /** Dark style: everything is scoped to .ts-darkmenu in Styles_Sales.css */
 class LEDMenu extends LHSMenuWindow {
 

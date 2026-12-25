@@ -51,6 +51,7 @@ class LightboxMenu extends LHSMenuWindow {
         this.addPages(1);
         this.getPage(0).classList.add("lb-page");
         this.footer.classList.add("ld-actions");
+        this._beacon = new MissingBeacon(this, this.getPage(0));
     }
 
     getSerializationMenuType() {
@@ -352,7 +353,11 @@ class LightboxMenu extends LHSMenuWindow {
         /** the step-by-step helper's steps, filled in by layOutCards */
         const guideSteps = [];
         const syncCards = layOutCards();
-        this._syncCards = (options) => syncCards.forEach(sync => sync(options));
+        this._syncCards = (options) => {
+            syncCards.forEach(sync => sync(options));
+            this._beacon.update();
+        };
+        this._beacon.watch(lightboxContentContainer);
 
         /** Moves the fields into the cards on screen. @returns {((options?: {openIfChanged?: boolean}) => void)[]} the cards' summaries and Advanced buttons */
         function layOutCards() {
