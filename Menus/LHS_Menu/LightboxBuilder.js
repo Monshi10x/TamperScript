@@ -198,29 +198,14 @@ class LightboxMenu extends LHSMenuWindow {
         var fieldFaceTypeOptions = [createDropdownOption("Acrylic (Printed Translucent with Laminate)", "4.5mm Opal Acrylic with Printed Translucent Vinyl and Laminate"),
         createDropdownOption("Acrylic (Blank)", "Acrylic (Blank)"),
         createDropdownOption("none (Acrylic type)", "none (Acrylic type)"),
-        createDropdownOption("ACM Push-through Type [NOT READY]", "ACM Push-through Type"),
-        createDropdownOption("ACM Intracut Type [NOT READY]", "ACM Intracut Type"),
+        createDropdownOption("ACM Push-through Type", "ACM Push-through Type"),
+        createDropdownOption("ACM Intracut Type", "ACM Intracut Type"),
         createDropdownOption("Flexface Banner", "Flexface Banner"),
         createDropdownOption("none (Flexface type)", "none (Flexface type)")];
         var fieldFaceType = createDropdown_Infield("Face type", 0, "margin-right:500px;width:96%", fieldFaceTypeOptions,
-            function() {
-                if(fieldFaceType[1].value == "ACM Push-through Type" || fieldFaceType[1].value == "ACM Intracut Type") {
-                    fieldFaceType_FaceVinylRequired[0].disabled = false;
-                    fieldFaceType_FaceVinylRequired[0].style.display = "block";
-                    fieldFaceType_LetterVinylRequired[0].disabled = false;
-                    fieldFaceType_LetterVinylRequired[0].style.display = "block";
-                    //(showRouterBuilder/hideRouterBuilder were called here, but they only existed inside a comment in the
-                    //removed RouterBuilder.js - the calls threw and stopped lightboxUpdate() running when Face Type changed)
-                } else {
-                    fieldFaceType_FaceVinylRequired[0].disabled = true;
-                    fieldFaceType_FaceVinylRequired[0].style.display = "none";
-                    fieldFaceType_LetterVinylRequired[0].disabled = true;
-                    fieldFaceType_LetterVinylRequired[0].style.display = "none";
-                }
-                lightboxUpdate();
-            }, c3
-        );
+            lightboxUpdate, c3);
 
+        //no longer shown: an ACM face, with its vinyl, is made in the 3D menu. Kept because the fields after them restore by their place
         var fieldFaceType_FaceVinylRequired = createCheckbox_Infield('Face requires vinyl', null, "display:none;margin-left:50px;margin-right:500px;width:47%", lightboxUpdate, c3);
 
         var fieldFaceType_LetterVinylRequired = createCheckbox_Infield('Letters require vinyl', null, "display:none;margin-left:50px;margin-right:500px;width:47%", lightboxUpdate, c3);
@@ -336,7 +321,14 @@ class LightboxMenu extends LHSMenuWindow {
         ];
         const hasInstallRates = install.limitInstallRates(installRates);
 
+        //its constructor's Quick Lookup leaves 30 minutes in it
+        install.installMinutes = 0;
+
         MenuStateSerializer.keepPaths(this.container);
+        const faceReminder = document.createElement("div");
+        faceReminder.className = "lb-reminder";
+        faceReminder.setAttribute("role", "status");
+        faceReminder.innerHTML = MenuCard.iconHtml("warning") + "<span></span>";
         const syncCards = layOutCards();
         this._syncCards = (options) => syncCards.forEach(sync => sync(options));
 
@@ -360,7 +352,7 @@ class LightboxMenu extends LHSMenuWindow {
             //out of sight, but still saved with the menu
             const spare = document.createElement("div");
             spare.hidden = true;
-            spare.append(fieldIsDoubleSided[0], fieldIsIlluminated[0]);
+            spare.append(fieldIsDoubleSided[0], fieldIsIlluminated[0], fieldFaceType_FaceVinylRequired[0], fieldFaceType_LetterVinylRequired[0]);
 
             splitBox.querySelector(".lb-splithead").prepend(fieldIsSplit[0]);
             fieldPieceSizes[0].classList.add("mc-span2");
@@ -374,9 +366,9 @@ class LightboxMenu extends LHSMenuWindow {
                 row("", fieldIsDoubleSidedReinforcementRequired[0], fieldIsDoubleSidedReinforcementMaterial[0]),
                 splitBox);
 
-            const faceCard = card("Face and finish", "paint", {canCollapse: false},
+            const faceCard = card("Face and finish", "paint", {},
                 row("lb-one", fieldFaceType[0]),
-                row("lb-two", fieldFaceType_FaceVinylRequired[0], fieldFaceType_LetterVinylRequired[0]),
+                faceReminder,
                 emptyContainerForRouterBuilder,
                 row("", fieldSprayType[0], fieldSprayFinish[0], fieldSprayColour[0]));
 
@@ -432,12 +424,27 @@ class LightboxMenu extends LHSMenuWindow {
                 MenuCard.addAdvanced(weldCard, production.advanced),
                 MenuCard.addAdvanced(installCard, {...install.advanced, beside: [quickLookup[0]]}),
                 MenuCard.addAdvanced(artCard, artwork.advanced),
+                MenuCard.addSummary(faceCard, () => [faceSummary(), {text: finishText()}]),
                 MenuCard.addSummary(lightCard, () => [{text: fieldIsDoubleSided[1].checked ? "Double-sided" : "Single-sided"}, {text: fieldLEDColour[1].value}, {text: fieldVoltage[1].value + "V" + (fieldDimmable[1].checked ? " dimmable" : "")}]),
                 MenuCard.addSummary(weldCard, () => [timeOf(production)]),
                 MenuCard.addSummary(installCard, () => install.isOutsourced ? [{text: "Outsourced"}] : [timeOf(install), {text: crewText()}]),
                 MenuCard.addSummary(artCard, () => [timeOf(artwork)]),
                 ...(crew ? [crew.sync] : [])
             ];
+        }
+
+        /** "push-through" or "intracut": ACM faces are made in the 3D menu, so the box is created without one. null for the other face types */
+        function acmFace() {return {"ACM Push-through Type": "push-through", "ACM Intracut Type": "intracut"}[fieldFaceType[1].value] ?? null;}
+
+        function hasFace() {return !fieldFaceType[1].value.startsWith("none") && !acmFace();}
+
+        function faceSummary() {
+            if(acmFace()) return {text: "ACM " + acmFace() + ", face not included"};
+            return {text: {"4.5mm Opal Acrylic with Printed Translucent Vinyl and Laminate": "Printed acrylic", "Acrylic (Blank)": "Blank acrylic", "Flexface Banner": "Flexface banner"}[fieldFaceType[1].value] ?? "No face"};
+        }
+
+        function finishText() {
+            return fieldSprayType[1].value === "No Painting" ? "No painting" : [fieldSprayColour[1].value, fieldSprayFinish[1].value, fieldSprayType[1].value].join(" ");
         }
 
         function crewText() {
@@ -673,11 +680,9 @@ class LightboxMenu extends LHSMenuWindow {
             //the reinforcing frame sits between the two halves and adds its own depth
             const frameDepth = sides === 2 && fieldIsDoubleSidedReinforcementRequired[1].checked ? zeroIfNaN(parseFloat(fieldIsDoubleSidedReinforcementMaterial[1].value)) : 0;
             const isIlluminated = fieldIsIlluminated[1].checked;
-            const hasFace = !fieldFaceType[1].value.startsWith("none");
             const light = isIlluminated ? LEDBoxPreview.LIGHT[fieldLEDColour[1].value] || LEDBoxPreview.LIGHT["6500K"] : {stops: ["#c9cbd0"], ink: "#223649"};
             const isPainted = fieldSprayType[1].value !== "No Painting";
             const bodyColour = isPainted ? LightboxMenu.#sprayHex(fieldSprayColour[1].value) : null;
-            const finishText = isPainted ? [fieldSprayColour[1].value, fieldSprayFinish[1].value, fieldSprayType[1].value].join(" ") : "No painting";
             const wiring = {
                 transformerName, cheapest: transformer?.cheapest, transformerAmp: transformer?.amp, transformerQty: Math.max(0, zeroIfNaN(transformer?.i_totalComputedQuantity)),
                 ampPerLed: zeroIfNaN(totalAmp / totalLEDs), ampAllowance: zeroIfNaN(parseFloat(fieldAmpAllowance[1].value))
@@ -688,7 +693,7 @@ class LightboxMenu extends LHSMenuWindow {
             //the lips of the two sides cover the edges of the frame, so the finished box is that much shallower
             const frameCover = frameDepth > 0 ? ModalLightbox3D.frameCover(construction.extrusion) : 0;
 
-            boxPreview.setBox(isValid ? {width, height, depth, sides, light, frameDepth, frameCover, bodyColour, bodyFinish: fieldSprayFinish[1].value, finishText, faceLabel, hasFace, wiring, boxQty: totalQuantity.qty, ledName: "LED Module - " + fieldLEDColour[1].value + " " + fieldLEDWatt[1].value + "W " + fieldVoltage[1].value + "V", ledCode: fieldLEDCode[1].value.trim(), ...construction} : null);
+            boxPreview.setBox(isValid ? {width, height, depth, sides, light, frameDepth, frameCover, bodyColour, bodyFinish: fieldSprayFinish[1].value, finishText: finishText(), faceLabel, hasFace: hasFace(), wiring, boxQty: totalQuantity.qty, ledName: "LED Module - " + fieldLEDColour[1].value + " " + fieldLEDWatt[1].value + "W " + fieldVoltage[1].value + "V", ledCode: fieldLEDCode[1].value.trim(), ...construction} : null);
 
             setOutput("size", isValid ? [width, height, depth * sides + frameDepth - frameCover].join(" × ") + " mm" : "—");
             const pieces = split ? LightboxSplit.tally(split.sizes) : [];
@@ -696,8 +701,8 @@ class LightboxMenu extends LHSMenuWindow {
             previewCard.querySelector('[data-out="pieces"]').parentElement.hidden = !fieldMakeInhouse[1].checked;
             setOutput("area", isValid ? (width * height * sides / 1e6).toFixed(2) + " m²" : "—");
             previewCard.querySelector('[data-out="join"]').hidden = !split;
-            setOutput("faces", (sides === 2 ? "Double-sided" : "Single-sided") + (hasFace ? "" : ", no face"));
-            setOutput("finish", finishText);
+            setOutput("faces", (sides === 2 ? "Double-sided" : "Single-sided") + (hasFace() ? "" : ", no face"));
+            setOutput("finish", finishText());
             setOutput("legendFace", faceLabel);
             previewCard.querySelector(".ld-legendlit").style.background = light.stops.length === 1 ? light.stops[0] : "linear-gradient(to right," + light.stops.join(",") + ")";
             previewCard.querySelectorAll(".ld-legendframe, .ld-finishswatch").forEach(swatch => {swatch.style.background = bodyColour || "";});
@@ -808,6 +813,8 @@ class LightboxMenu extends LHSMenuWindow {
             if(!allowedFaceTypes.includes(fieldFaceType[1].selectedIndex)) fieldFaceType[1].selectedIndex = allowedFaceTypes[0];
 
             updatePreview(transformer, totalQuantity.qty * (transformer?.i_totalComputedQuantity ?? 0));
+            faceReminder.hidden = !acmFace();
+            faceReminder.querySelector("span").textContent = acmFace() ? "The box will be created without a face. Use the 3D letters menu to create the " + acmFace() + " face." : "";
             thisClass._syncCards();
         }
 
@@ -914,10 +921,8 @@ class LightboxMenu extends LHSMenuWindow {
             } else if(faceType == 'Flexface Banner') {
                 await q_AddPart_DimensionWH(productIndex, partIndex, true, "Banner - MMT - Lightbox, Illuminated only at night, Life 4 years", boxIsDoubleSided ? 2 : 1, boxWidth + 65, boxHeight + 65, "[FACE] Banner - MMT - Lightbox, Illuminated only at night, Life 4 years", null, false);
                 partIndex++;
-            } else if(faceType == 'ACM Push-through Type') {
-                alert("Not Ready Yet");
-            } else if(faceType == 'ACM Intracut Type') {
-                alert("Not Ready Yet");
+            } else if(acmFace()) {
+                //nothing to do: the face is made in the 3D menu
             } else {
                 alert("Face type not supported");
             }
