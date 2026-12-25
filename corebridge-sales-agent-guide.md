@@ -205,7 +205,7 @@ What you see:
   - Names starting with `z` (e.g. `zInstall - Wall Graphics (CC)`) look like old parts kept for history. Don't use them unless the human says to.
   - Parts named "(ex Freight)" or "need to incl. freight inwards" need a **Freight From Supplier (ea)** part added.
 - **Edit Part** opens Part Qty, **Part Text** (text that prints on the quote for that part), **Part Notes** (internal), the list of **Modifiers** (each with its own fields and X Delete), **+ Add Modifier** and **Save Part**. This is the place to fix install minutes, EWP days and so on. If CoreBridge shows **Keep Same / Update to Latest**, the global product changed since the part was added. Ask the human before updating.
-- **Product Summary (the customer-facing description).** The **Description** button on each product (a small summary icon before v10.796) opens the **PRODUCT SUMMARY** modal. **This text prints on the quote under the product name. It's what the customer reads.** See 3.3a.
+- **Product Summary (the customer-facing description).** The **Description** button beside each product's name (three lines, no text) opens the **PRODUCT SUMMARY** modal. **This text prints on the quote under the product name. It's what the customer reads.** See 3.3a.
 - Left column: Order Summary (subtotal, discount, shipping, tax, total), **Save to Draft**, plus Tampermonkey panels: **Cost Analysis Summary (pre GST)** (costs, profit, markup, time), **Toggle Parts** (Open / Close / Toggle Parts Visible, which hides the parts but keeps each product's totals), **Install Analysis Summary**, **Re-Order Products**.
 - A **"Save reminder: Would you like to save this estimate/order now?"** toast appears top right after a while. **Yes, save** is fine on your own estimate.
 
@@ -268,7 +268,7 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 ### 3.9 Step 2 controls: every button, and how to quote faster (tested 27–28 Nov 2026 on QT-22168 / QT-22169)
 
 **Product settings row (under each product's name, dark layout since v10.796)**
-The whole Step 2 page is dark and laid out as cards: name and quantity, settings (category, vended, Move, Copy to clipboard, Clone Product, Delete, **Description**), Parts, then **Add part** beside **Product Summary**. The controls and what they do haven't changed, only where they are.
+The whole Step 2 page is dark and laid out as cards: name and quantity, settings (category, vended, Move, Copy to clipboard, Clone Product, Delete, **Description**), Parts, then **Add part** beside **Product Summary**. The controls and what they do haven't changed, only where they are. Since v10.799 the name strip has no labels (number, name, **Description** as a three-line icon, quantity with an x, and an arrow that **collapses the whole product** to that strip with its price), Is Vended is a switch, and Price/Sqm is gone from the summary.
 
 | Button | What it does | Notes |
 |---|---|---|
@@ -1059,7 +1059,7 @@ CoreBridge's grey "Product Discount Applied: (10.00%) $39.90" line is gone. The 
 
 **How to use**
 1. Apply the discount as normal: **+ Pricing Options → Product Discount** → % or $ → **Apply & Close**.
-2. Click the red **Discount graphic** button under that product's **+ Pricing Options**. A toast says it was added. Or use **Refresh all** in the floating "Discount graphics" panel (bottom right) for every product with a discount.
+2. The **Discount graphic** button is hidden since v10.799 (Tristan doesn't use it). It can still be clicked by script (`.cbdisc-btn` in that product), and a toast says it was added. Or use **Refresh all** in the floating "Discount graphics" panel (bottom right) for every product with a discount.
 3. **Save Estimate** as usual, then Print Estimate to check.
 
 **Behaviour (tested)**
@@ -1079,7 +1079,7 @@ CoreBridge's grey "Product Discount Applied: (10.00%) $39.90" line is gone. The 
 - A `.user.js` link opens Tampermonkey's own install screen, which also needs a human click. The artifact file URL also needs a session token, so Tampermonkey's fetch returns "not found".
 - So a person installs it: open the install page → **Copy script** → Tampermonkey icon → **Create a new script…** → Ctrl+A, Ctrl+V, Ctrl+S → reload Edit Estimate.
 - It only runs on `sar10686.corebridge.net` Edit Estimate pages and needs no permissions (`@grant none`).
-- **Check it's installed:** a red "Discount graphics" panel shows bottom right on Edit Estimate, and each product has a red **Discount graphic** button under + Pricing Options.
+- **Check it's installed:** a red "Discount graphics" panel shows bottom right on Edit Estimate, and each product has a `.cbdisc-btn` (hidden since v10.799).
 - **Updating:** paste the new file over the old script in Tampermonkey and save. Existing graphics restyle themselves the next time Edit Estimate opens.
 
 ## 11. Edit and re-attach the quote PDF in Email Estimate (Tampermonkey helper)
