@@ -279,7 +279,7 @@ The whole Step 2 page is dark and laid out as cards: name and quantity, settings
 | **Group Selected Parts** | Appears once part checkboxes are ticked. Groups them (e.g. Part 3.A / 3.B vinyl + laminate). Grouped parts show **Ungroup Part** and a link icon ("height, width and depth are linked to any part within the group"). | Change a size once and it flows to the whole group. |
 | **Product Notes** (beside Move) | PRODUCT NOTES modal: tabs **Sales / Design / Production / Customer / Vendor**, Show Deleted, then ADD PRODUCT NOTES with recipient ticks and **Add Note**. | Internal notes per product. Not the customer description (that's Product Summary). Avoid adding to real jobs unless asked. |
 | **Open / Close / arrow** (Parts card) | Expand or collapse the product's parts. The arrow hides them all and leaves the totals. | The **All parts** switch in the left Products & Parts panel does the same for every product. |
-| **Move** | MOVE PRODUCT TO…: a position spinner, **Move First**, **Move Last**, a Products list, Cancel / Ok. Move First/Last act at once. | **Re-Order Products** (left column) opens a drag list with Apply, which is better for several moves. |
+| **Move** | MOVE PRODUCT (v10.812): drag any products into order, then **Apply new order**. **Move first**, **Move last** and **Move to position** act at once. | **Re-Order Products** (left column) opens the same window without the quick buttons. |
 | **Product Category** | Dropdown (see 3.7). | |
 
 **Each part row**
