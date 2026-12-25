@@ -767,7 +767,9 @@ function partInfoTick() {
 		let quantity = productElement.querySelector(".classProductQuantity");
 		if(quantity) quantity.title = "Product quantity";
 		let category = productElement.querySelector(".ddOrderProductCategory");
-		if(category) category.title = "Product category";
+		category?.addEventListener("mouseenter", () => { //the box is too narrow for the long ones
+			category.title = "Product category: " + (category.selectedOptions[0]?.text.trim() || "None");
+		});
 	}
 
 	/** Styles_Sales.css shows Corebridge's Group Selected Parts button only while a part is ticked. */
