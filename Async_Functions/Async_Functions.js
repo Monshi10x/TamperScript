@@ -881,53 +881,29 @@ async function DeleteProduct(productNo) {
     console.log("successfully deleted product " + productNo);
     await sleep(sleepMS);
 }
+/**
+ * Moves a product to another place in the quote. Corebridge's own drag takes the product out and puts it back, which redraws it and so opens
+ * everything in it. This tells Knockout about the finished order once, and it then moves the product's existing elements, so whatever is
+ * open, closed, collapsed or half typed stays that way.
+ * @param {number} currentIndex 0-based @param {number} newIndex 0-based @returns {boolean} true if it moved
+ */
+function reorderProduct(currentIndex, newIndex) {
+    let page = getCorebridgePageWindow();
+    let products = page.CurrentOrder.OrderProducts;
+    let list = products();
+    newIndex = clamp(newIndex, 0, list.length - 1);
+    if(currentIndex === newIndex || !list[currentIndex]) return false;
+
+    products.valueWillMutate();
+    let product = list.splice(currentIndex, 1)[0];
+    list.splice(newIndex, 0, product);
+    products.valueHasMutated();
+    //the numbers, which are also the order it's saved in: the first half of Corebridge's OrderProductsMoveEvent (the rest is for a redrawn product)
+    page.ChangeRowIdentifierByArrayPosition(list, (item, lineItemOrder) => {item.LineItemOrder(lineItemOrder);});
+    return true;
+}
 async function MoveProduct(currentIndex, newIndex) {
-    console.log(currentIndex + " " + newIndex);
-    var listProducts = document.getElementsByClassName("ord-prod-model-item");
-    var products = ko.contextFor(document.querySelector(".ord-prod-body")).$parent.OrderProducts();
-    var order = ko.contextFor(document.querySelector(".ord-prod-body")).$parent;
-    var table = document.getElementsByClassName("product-finalize-item step3-product-duedate-div");
-
-    var orderProductBody = document.querySelector("#orderProductBody");
-
-    var element = products[currentIndex];
-
-    newIndex = clamp(newIndex, 0, getNumProducts() - 1);
-
-    products.splice(currentIndex, 1);
-    products.splice(newIndex, 0, element);
-
-    //insertBefore
-    if(newIndex < currentIndex) {
-        orderProductBody.insertBefore(listProducts[currentIndex], listProducts[newIndex]);
-        //productSummaryWrapper.insertBefore(productSummaryWrapperRow, table[newIndex]);
-        //productSummaryWrapper.insertBefore(brAfter, table[newIndex].nextSibling);
-    }
-    //insertAfter
-    else {
-        if(listProducts[newIndex].nextSibling == null) {
-            orderProductBody.appendChild(listProducts[currentIndex]);
-            //productSummaryWrapper.appendChild(productSummaryWrapperRow);
-            //productSummaryWrapper.appendChild(brAfter);
-        } else {
-            orderProductBody.insertBefore(listProducts[currentIndex], listProducts[newIndex].nextSibling);
-            //productSummaryWrapper.insertBefore(productSummaryWrapperRow, table[newIndex].nextSibling);
-            //productSummaryWrapper.insertBefore(brAfter, table[newIndex]);
-        }
-    }
-
-    products = ko.contextFor(document.querySelector(".ord-prod-body")).$parent.OrderProducts();
-    listProducts = document.getElementsByClassName("ord-prod-model-item");
-
-    $(products[newIndex].LineItemOrder(newIndex + 1)).change();
-
-    order.OrderProductsMoveEvent({
-        item: products[newIndex], sourceIndex: newIndex, sourceParentNode: document.querySelector("div#orderProductBody.ko_container.ui-sortable"), targetIndex: 1, cancelDrop: false
-    });
-
-    await AddBlankProduct();
-    await DeleteProduct(getNumProducts());
-    Toast.notify("Move Successful", 3000, {position: "top-right"});
+    if(reorderProduct(currentIndex, newIndex)) Toast.notify("Move Successful", 3000, {position: "top-right"});
 }
 async function AddPart(name, productNo) {
     console.log("Add Part " + name);

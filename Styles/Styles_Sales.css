@@ -1415,7 +1415,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
       --q-ink: #fafafd; --q-muted: #b5b5b9; --q-label: #d0d0d3; --q-edge: rgba(255,255,255,.11); --q-border: #808086; --q-soft: #5b5b61; --q-link: #a9c9ff;
       --q-primary: #245bc2; --q-primaryedge: #5d92f6;
       --q-shadow: inset 0 1px 2px rgba(255,255,255,.16), 0 2px 4px rgba(0,0,0,.22);
-      /* typed-in fields and dropdowns are sunk in and darker, buttons are raised and lighter: the user wants to tell them apart at a glance */
+      /* typed-in fields are sunk in and darker; buttons and dropdowns are raised and lighter: the user wants to tell them apart at a glance */
       --q-sunk: inset 0 2px 5px rgba(0,0,0,.9), inset 0 0 0 1px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.09);
       --q-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2334d86b' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.6l3.3 3.3L13 4.6'/%3E%3C/svg%3E");
       --q-cardshadow: inset 0 1px 2px rgba(255,255,255,.14), 0 2px 4px rgba(0,0,0,.25), 0 6px 16px rgba(0,0,0,.18);
@@ -1465,8 +1465,9 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark :is(#MainContent, .standardModal) :is(input[type="text"], input[type="number"], textarea, select):hover { border-color: #a9a9b0; }
 .ts-quotedark :is(#MainContent, .standardModal) :is(input, textarea)::placeholder { color: #a9a9b0; opacity: 1; }
 .ts-quotedark :is(#MainContent, .standardModal) :is(input, select, textarea, button, a):focus-visible { outline: 2px solid #91c9ff; outline-offset: 1px; }
-.ts-quotedark :is(#MainContent, .standardModal) select { appearance: none; -webkit-appearance: none; padding-right: 26px; background: var(--q-well) var(--q-chevron) no-repeat right 9px center !important; cursor: pointer; }
-.ts-quotedark :is(#MainContent, .standardModal) select[multiple] { background: var(--q-well) !important; padding-right: 4px; }
+.ts-quotedark :is(#MainContent, .standardModal) select { appearance: none; -webkit-appearance: none; padding-right: 26px; background: var(--q-control) var(--q-chevron) no-repeat right 9px center !important; border-color: var(--q-soft); box-shadow: var(--q-shadow); cursor: pointer; }
+.ts-quotedark :is(#MainContent, .standardModal) select:hover { background-color: var(--q-hover) !important; border-color: var(--q-border); }
+.ts-quotedark :is(#MainContent, .standardModal) select[multiple] { background: var(--q-well) !important; box-shadow: var(--q-sunk); padding-right: 4px; }
 .ts-quotedark :is(#MainContent, .standardModal) :is(option, optgroup) { background: #343437; color: #fff; }
 .ts-quotedark :is(#MainContent, .standardModal) input[type="checkbox"] { appearance: none; -webkit-appearance: none; display: inline-block; box-sizing: border-box; width: 17px; height: 17px; margin: 0 5px 0 0; padding: 0; vertical-align: -3px;
       background: var(--q-well); border: 1px solid #77777e; border-radius: 4px; box-shadow: inset 0 1px 3px rgba(0,0,0,.8); cursor: pointer; }
@@ -1481,7 +1482,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark :is(#MainContent, .standardModal) :is(a.btnAddProduct, a.lbSavePart) > span { color: inherit !important; }
 
 /* an icon in front of a control's text */
-.ts-quotedark :is(.ord-prod-title, .ord-prod-action a, .partsTitle, .moveProductBtn, .addOpenAllBtn, .addCloseAllBtn, .showProductParts, .addArtworkBtn, .ord-prod-header a.btnAddProduct, .btnPricingOptions, .classProductDiscount, .productCollapseBtn, .ord-icon.info, .ord-icon.summary-filled, .ord-prod-footer .lbAdd, .classProductTotals tr:first-child > td:first-child, .ord-prod-part-header .txtPartDescription + a, #hlManualSaveOrder)::before {
+.ts-quotedark :is(.ord-prod-title, .ord-prod-action a, .partsTitle, .moveProductBtn, .productNotesBtn, .addOpenAllBtn, .addCloseAllBtn, .showProductParts, .addArtworkBtn, .ord-prod-header a.btnAddProduct, .btnPricingOptions, .classProductDiscount, .productCollapseBtn, .ord-icon.info, .ord-icon.summary-filled, .ord-prod-footer .lbAdd, .classProductTotals tr:first-child > td:first-child, .ord-prod-part-header .txtPartDescription + a, #hlManualSaveOrder)::before {
       content: ""; display: inline-block; flex: none; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--qi) center / contain no-repeat; mask: var(--qi) center / contain no-repeat; }
 
 /* ----- left column ----- */
@@ -1510,11 +1511,13 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #newtotal.row > div { color: #fff !important; font-size: 14px; }
 .ts-quotedark #divLeftColumn > button { box-sizing: border-box; width: 221px !important; height: 36px; min-height: 36px !important; margin: 10px 0 !important; font-size: 12.5px; font-weight: 600; }
 .ts-quotedark #hlManualSaveOrder { --qi: var(--qi-save); box-sizing: border-box; display: flex !important; align-items: center; justify-content: center; gap: 8px; width: 221px !important; height: 38px; margin: 0 0 0 -15px !important; padding: 0 !important; font-size: 13px; font-weight: 650; }
-.ts-quotedark #divLeftColumn .ord-body > button { box-sizing: border-box; width: 97px !important; height: 32px !important; min-height: 32px !important; margin: 4px 3px !important; font-weight: 600; }
-.ts-quotedark #divLeftColumn .ord-body > button ~ div { box-sizing: border-box; display: flex; align-items: center; width: auto !important; min-height: 32px !important; margin: 2px 3px !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
-.ts-quotedark #divLeftColumn .ord-body > button ~ div > input { display: block !important; flex: none; float: none !important; width: 17px !important; height: 17px !important; margin: 0 8px 0 0 !important; }
-.ts-quotedark #divLeftColumn .ord-body > button ~ div > input:not(:checked) { background: var(--q-well) !important; }
-.ts-quotedark #divLeftColumn .ord-body > button ~ div > p { float: none !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; color: #fff !important; }
+.ts-quotedark #divLeftColumn .toggleAllRow > button { box-sizing: border-box; float: none !important; width: 58px !important; height: 30px !important; min-height: 30px !important; margin: 0 !important; font-weight: 600; }
+.ts-quotedark #divLeftColumn .toggleAllRow { display: flex; align-items: center; gap: 5px; margin: 5px 3px; color: #fff; }
+.ts-quotedark #divLeftColumn .toggleAllRow > span { margin-right: auto; }
+.ts-quotedark #divLeftColumn .toggleAllRow ~ div:not(.toggleAllRow) { box-sizing: border-box; display: flex; align-items: center; width: auto !important; min-height: 32px !important; margin: 2px 3px !important; padding: 0 !important; background: none !important; border: 0 !important; box-shadow: none !important; }
+.ts-quotedark #divLeftColumn .toggleAllRow ~ div:not(.toggleAllRow) > input { display: block !important; flex: none; float: none !important; width: 17px !important; height: 17px !important; margin: 0 8px 0 0 !important; }
+.ts-quotedark #divLeftColumn .toggleAllRow ~ div:not(.toggleAllRow) > input:not(:checked) { background: var(--q-well) !important; }
+.ts-quotedark #divLeftColumn .toggleAllRow ~ div:not(.toggleAllRow) > p { float: none !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; color: #fff !important; }
 
 /* ----- a product: ONE container, so it's plain what belongs to it. Inside, only thin lines between the parts of it (the user found cards inside cards hard to read):
    name strip, settings row, parts, then Add part beside the summary.
@@ -1549,13 +1552,15 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* settings row */
 .ts-quotedark .ord-prod-header-tab .ord-prod-action { box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; gap: 6px; float: none; width: 100%; height: 52px; margin: 64px 0 0; padding: 0 13px; border-bottom: 1px solid var(--q-edge); }
 .ts-quotedark .ord-prod-action > span { float: none; margin: 0; }
+.ts-quotedark .ord-prod-action > .productNotesBtn { order: 0; --qi: var(--qi-notes); }
 .ts-quotedark .ord-prod-action > .lbClipboard { order: 2; } .ts-quotedark .ord-prod-action > .lbClone { order: 3; } .ts-quotedark .ord-prod-action > .lbDelete { order: 4; }
-.ts-quotedark #MainContent .ord-prod-action a, .ts-quotedark #MainContent .ord-prod-action > .moveProductBtn { position: relative; z-index: 1; box-sizing: border-box; display: flex !important; align-items: center; justify-content: center; gap: 6px; float: none !important; width: auto !important; height: 34px !important; min-height: 34px !important; margin: 0 !important; padding: 0 10px !important; font-size: 12px !important; font-weight: 550; line-height: 1; white-space: nowrap; }
+.ts-quotedark #MainContent .ord-prod-action a, .ts-quotedark #MainContent .ord-prod-action > :is(.moveProductBtn, .productNotesBtn) { position: relative; z-index: 1; box-sizing: border-box; display: flex !important; align-items: center; justify-content: center; gap: 6px; float: none !important; width: auto !important; height: 34px !important; min-height: 34px !important; margin: 0 !important; padding: 0 10px !important; font-size: 12px !important; font-weight: 550; line-height: 1; white-space: nowrap; }
 .ts-quotedark .ord-prod-action > .moveProductBtn { order: 1; --qi: var(--qi-move); }
 .ts-quotedark .ord-prod-action i, .ts-quotedark .create-clipboard-prod > span { display: none; }
 .ts-quotedark .create-clipboard-prod { --qi: var(--qi-clipboard); }
-.ts-quotedark .create-clipboard-prod::after { content: "Copy to clipboard"; }
+.ts-quotedark .create-clipboard-prod::after { content: "Clipboard"; }
 .ts-quotedark .clone-prod { --qi: var(--qi-copy); }
+.ts-quotedark #MainContent .ord-prod-action a.clone-prod { font-size: 0 !important; } .ts-quotedark .clone-prod::after { content: "Clone"; font-size: 12px; }
 .ts-quotedark .delete-prod { --qi: var(--qi-trash); }
 .ts-quotedark #MainContent .ord-prod-action a.delete-prod { background: #2b1c20 !important; border-color: #72464b !important; color: #ffa8ab !important; }
 .ts-quotedark #MainContent .ord-prod-action a.delete-prod:hover { background: #c62f38 !important; border-color: #f08a90 !important; color: #fff !important; }
@@ -1581,7 +1586,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-header > div:nth-child(2) > :is(span, button) { order: 1; }
 .ts-quotedark #MainContent .ord-prod-header > div:nth-child(2) :is(a.btnAddProduct, .addOpenAllBtn, .addCloseAllBtn, .showProductParts) { box-sizing: border-box; display: flex !important; align-items: center; justify-content: center; gap: 6px; float: none !important; width: auto !important; height: 31px !important; min-height: 31px !important; margin: 0 !important; padding: 0 9px !important; font-size: 11.5px !important; font-weight: 550; line-height: 1; white-space: nowrap; }
 .ts-quotedark .ord-prod-header a.btnAddProduct { --qi: var(--qi-group); }
-.ts-quotedark .ord-prod-header a[id^="hlPopViewNotesMngrModal_"] { --qi: var(--qi-notes); }
+/* pressed by our Notes button on the settings row (createProductNotesBtn in ProductComponents.js) */
+.ts-quotedark #MainContent #orderProductBody .ord-prod-header > div:nth-child(2) a[id^="hlPopViewNotesMngrModal_"] { display: none !important; }
 .ts-quotedark .ord-prod-header > div:nth-child(2) > .addOpenAllBtn { --qi: var(--qi-open); order: 2; }
 .ts-quotedark .ord-prod-header > div:nth-child(2) > .addCloseAllBtn { --qi: var(--qi-close); order: 2; }
 .ts-quotedark #MainContent .ord-prod-header > div:nth-child(2) > button.showProductParts { --qi: var(--qi-up); order: 3; width: 31px !important; padding: 0 !important; font-size: 0 !important; }
@@ -1633,6 +1639,9 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #MainContent .ord-prod-part-header :is(a.btnSwitchPart[id^="lbEditPart_"], a.btnSwitchPart.partCloneBtn, .copyPartBtn, .partNameBtn) { background: var(--q-field) !important; border-color: var(--q-border) !important; }
 .ts-quotedark #MainContent .ord-prod-part-header :is(a.btnSwitchPart[id^="lbEditPart_"], a.btnSwitchPart.partCloneBtn, .copyPartBtn, .partNameBtn):hover { background: var(--q-primary) !important; border-color: var(--q-primaryedge) !important; }
 
+/* every second row lighter. On the row, not its header, so the hover and the ? and @ colours still cover it */
+.ts-quotedark #createProducts #orderProductBody .ord-prod-model-item .ord-prod-body .ord-prod-part:nth-child(even) { background: #222226; }
+
 /* an open part */
 .ts-quotedark .ord-prod-model-item .ord-prod-body .orderProductModelItemViewWrapper, .ts-quotedark .ord-prod-model-item .ord-prod-body .ord-prod-part .ord-prod-part-container { background: var(--q-inset) !important; border-color: var(--q-edge) !important; }
 .ts-quotedark .div-part-showinfo-wrapper { border-color: var(--q-edge); }
@@ -1670,7 +1679,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-footer > .addArtworkBtn + div + div + div + div + div { grid-area: 4 / 2; }
 .ts-quotedark .ord-prod-footer > .addArtworkBtn ~ div { display: grid !important; grid-template-columns: minmax(0,1fr) 32px; gap: 4px; }
 .ts-quotedark .ord-prod-footer > .addArtworkBtn + div, .ts-quotedark .ord-prod-footer > .addArtworkBtn + div + div + div, .ts-quotedark .ord-prod-footer > .addArtworkBtn + div + div + div + div + div { margin-right: 18px !important; }
-.ts-quotedark #MainContent .ord-prod-footer > div > select { box-sizing: border-box; float: none !important; width: 100% !important; height: 34px !important; min-height: 34px !important; margin: 0 !important; padding: 0 24px 0 9px !important; border: 1px solid #4b4b51 !important; border-radius: 7px; box-shadow: var(--q-sunk) !important; color: #fff !important; font-size: 12px !important; text-overflow: ellipsis; }
+.ts-quotedark #MainContent .ord-prod-footer > div > select { box-sizing: border-box; float: none !important; width: 100% !important; height: 34px !important; min-height: 34px !important; margin: 0 !important; padding: 0 24px 0 9px !important; border: 1px solid var(--q-soft) !important; border-radius: 7px; box-shadow: var(--q-shadow) !important; color: #fff !important; font-size: 12px !important; text-overflow: ellipsis; }
 .ts-quotedark #MainContent .ord-prod-footer > div > select + button { box-sizing: border-box; float: none !important; width: 32px !important; height: 34px !important; min-height: 34px !important; margin: 0 !important; padding: 0 !important; font-size: 17px !important; font-weight: 500; line-height: 1; }
 .ts-quotedark #MainContent .ord-prod-footer > .addBreakBtn, .ts-quotedark #MainContent .ord-prod-footer > .addMissingBtn { grid-area: 6 / 1; width: 34px !important; font-size: 16px !important; font-weight: 650; }
 .ts-quotedark #MainContent .ord-prod-footer > .addMissingBtn { margin-left: 40px !important; }
@@ -1715,16 +1724,21 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #MainContent a.classProductDiscount { --qi: var(--qi-pencil); display: inline-flex; align-items: center; gap: 5px; box-sizing: border-box; height: 26px; padding: 0 9px; background: var(--q-control); border: 1px solid var(--q-soft); border-radius: 6px; box-shadow: var(--q-shadow); color: #fff; font-size: 11.5px; text-transform: capitalize; text-decoration: none; cursor: pointer; }
 .ts-quotedark #MainContent a.classProductDiscount:hover { background: var(--q-hover); border-color: var(--q-border); }
 .ts-quotedark a.classProductDiscount::before { width: 12px !important; height: 12px !important; }
-/* the whole product folded away: only its name strip, with the price in it */
+/* the whole product folded away: only its name strip, with the price in it. Every product is like this while one is being dragged (ProductReorder) */
 .ts-quotedark #MainContent .product-description-wrapper > .productCollapseBtn { --qi: var(--qi-up); position: absolute; top: 10px; right: 10px; display: flex !important; align-items: center; justify-content: center; box-sizing: border-box; float: none !important; width: 38px !important; height: 42px !important; min-height: 42px !important; margin: 0 !important; padding: 0 !important; font-size: 0 !important; }
 .ts-quotedark .productCollapseBtn::before { width: 18px; height: 18px; transition: transform .15s ease; }
 .ts-quotedark [data-product-collapsed] .productCollapseBtn::before { transform: rotate(180deg); }
 .ts-quotedark .productStripPrice { display: none; position: absolute; top: 10px; right: 157px; width: 118px; color: #fff; font-size: 17px; font-weight: 650; line-height: 42px; text-align: right; letter-spacing: -.3px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ts-quotedark [data-product-collapsed] .productStripPrice { display: block; }
-.ts-quotedark #MainContent #orderProductBody .ord-prod-model-item[data-product-collapsed] { height: 66px; }
-.ts-quotedark [data-product-collapsed] .product-description-wrapper { border-bottom: 0; border-radius: 12px; }
-.ts-quotedark [data-product-collapsed] .product-description-wrapper > span:first-child { right: 288px; }
-.ts-quotedark #MainContent #orderProductBody .ord-prod-model-item[data-product-collapsed] :is(.ord-prod-action, .ord-prod-header > div:nth-child(2), .ord-prod-body, .ord-prod-footer), .ts-quotedark [data-product-collapsed] .product-description-wrapper > span:nth-child(2) > input + span > label { display: none !important; }
+.ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .productStripPrice { display: block; }
+.ts-quotedark #MainContent #orderProductBody .ord-prod-model-item:is([data-product-collapsed], .productsReordering > *) { height: 66px; }
+.ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .product-description-wrapper { border-bottom: 0; border-radius: 12px; }
+.ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .product-description-wrapper > span:first-child { right: 288px; }
+.ts-quotedark #MainContent #orderProductBody .ord-prod-model-item:is([data-product-collapsed], .productsReordering > *) :is(.ord-prod-action, .ord-prod-header > div:nth-child(2), .ord-prod-body, .ord-prod-footer), .ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .product-description-wrapper > span:nth-child(2) > input + span > label { display: none !important; }
+/* dragging a product: the copy under the mouse is on <body>, so nothing with #MainContent in its selector reaches it */
+.ts-quotedark #MainContent #orderProductBody.productsReordering > .ord-prod-model-item { margin-bottom: 10px !important; }
+.ts-quotedark .productDragCard { height: 66px !important; margin: 0 !important; border-color: var(--q-primaryedge); box-shadow: 0 0 0 1px var(--q-primaryedge), 0 14px 34px rgba(0,0,0,.65); color: #fff; font-family: var(--q-font); opacity: 1 !important; cursor: grabbing; }
+.ts-quotedark .productDragCard :is(.ord-prod-action, .ord-prod-header > div:nth-child(2), .ord-prod-body, .ord-prod-footer, .productCollapseBtn, .product-description-wrapper label) { display: none !important; }
+.ts-quotedark .productDragCard .product-description-wrapper input[type="text"] { background: var(--q-well); border: 1px solid #4b4b51; box-shadow: var(--q-sunk); color: #fff; font-family: var(--q-font); }
 /* parts hidden: only the totals */
 .ts-quotedark [data-parts-hidden] .ord-prod-header > div:nth-child(2) { padding-bottom: 11px !important; }
 .ts-quotedark [data-parts-hidden] .ord-prod-body { padding: 0 !important; min-height: 0 !important; }
@@ -1734,7 +1748,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* ----- below the products ----- */
 .ts-quotedark #MainContent #orderProductFooter > :is(a.btnAddProduct, button, div) { margin: 3px 4px !important; }
 .ts-quotedark #MainContent #orderProductFooter > a.btnAddProduct { box-sizing: border-box; height: 36px; padding: 0 12px; line-height: 34px; font-weight: 600; }
-.ts-quotedark #MainContent #orderProductFooter > div > select { box-sizing: border-box; height: 36px !important; margin: 0 3px 0 0 !important; padding: 0 24px 0 9px !important; border: 1px solid #4b4b51 !important; border-radius: 7px; box-shadow: var(--q-sunk) !important; color: #fff !important; }
+.ts-quotedark #MainContent #orderProductFooter > div > select { box-sizing: border-box; height: 36px !important; margin: 0 3px 0 0 !important; padding: 0 24px 0 9px !important; border: 1px solid var(--q-soft) !important; border-radius: 7px; box-shadow: var(--q-shadow) !important; color: #fff !important; }
 .ts-quotedark #MainContent #orderProductFooter > div > button { height: 36px !important; margin: 0 !important; }
 .ts-quotedark #orderProductFooter > hr { height: 1px; border: 0 !important; background: rgba(255,255,255,.11) !important; }
 
@@ -1771,13 +1785,41 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #modalLayoutManager .ui-tabs-panel { background: #f2f2f4 !important; color: #222; }
 .ts-quotedark .trumbowyg-box, .ts-quotedark .trumbowyg-box .trumbowyg-editor { background: #fff; color: #222; color-scheme: light; }
 .ts-quotedark .trumbowyg-box .trumbowyg-editor a { color: #336699; }
-/* our buttons beside Corebridge's product summary window (SummaryHelper.js) */
-.ts-quotedark .summaryHelperPanel { box-sizing: border-box; padding: 10px 8px; background: var(--q-chrome) !important; border: 1px solid #39393d; border-left: 0; border-radius: 0 13px 13px 0; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
-.ts-quotedark .summaryHelperPanel > button { min-height: 36px !important; margin: 6px 8px !important; background: var(--q-control) !important; border: 1px solid var(--q-soft) !important; border-radius: 7px; box-shadow: var(--q-shadow) !important; color: #fff !important; font: 600 13px/1.2 var(--q-font); }
-.ts-quotedark .summaryHelperPanel > button:hover { background: var(--q-primary) !important; border-color: var(--q-primaryedge) !important; }
-.ts-quotedark .summaryHelperPanel > div { background: var(--q-well) !important; border: 1px solid #4b4b51 !important; border-radius: 7px; box-shadow: var(--q-sunk) !important; overflow: hidden; }
-.ts-quotedark .summaryHelperPanel > div > p { color: var(--q-label) !important; }
-.ts-quotedark .summaryHelperPanel > div > input { color: #fff; }
+/* Quick add in Corebridge's Product Summary window (SummaryHelper.js) */
+.ts-quotedark .summaryQuickAdd { box-sizing: border-box; width: 578px; margin: 12px 0 0; padding: 11px 12px 12px; background: var(--q-card); border: 1px solid var(--q-edge); border-radius: 9px; }
+.ts-quotedark .summaryQuickTitle { margin-bottom: 8px; color: #fff; font-size: 12.5px; font-weight: 650; }
+.ts-quotedark :is(.summaryQuickLines, .summaryQuickSize) { display: flex; flex-wrap: wrap; gap: 7px; }
+.ts-quotedark .summaryQuickAdd button { box-sizing: border-box; height: 32px; padding: 0 11px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ts-quotedark .standardModal .summaryQuickAdd button.summaryQuickImportant { background: #2b1c20 !important; border-color: #72464b !important; color: #ff8f94 !important; font-weight: 700; }
+.ts-quotedark .standardModal .summaryQuickAdd button.summaryQuickImportant:hover { background: #c62f38 !important; border-color: #f08a90 !important; color: #fff !important; }
+.ts-quotedark .summaryQuickSize { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--q-edge); }
+.ts-quotedark .summaryQuickSize label { position: relative; flex: 1 1 0; min-width: 0; }
+.ts-quotedark .standardModal .summaryQuickSize input { box-sizing: border-box; width: 100%; height: 32px; margin: 0; padding: 0 30px 0 10px; font-size: 12.5px; }
+.ts-quotedark .summaryQuickSize label > span { position: absolute; top: 0; right: 10px; color: var(--q-muted); font-size: 11.5px; line-height: 32px; pointer-events: none; }
+
+/* product discount: a card each for percentage and amount. The card is Corebridge's own radio button, stretched behind the label and the field, so
+   pressing anywhere on it picks that kind, and the picked one is blue. installProductDiscountFields picks it when a field is clicked into */
+.ts-quotedark #advancedPricingTabs > .sectionTitle + div { margin: 12px 0 !important; }
+.ts-quotedark #btnMultiQuantity[style*="none"] ~ #btnDiscount { display: none; } /* the only tab */
+.ts-quotedark #pnlAdvancedPricingOptionsProduct > div { padding: 0 !important; }
+.ts-quotedark #pnlAdvancedPricingOptionsProduct > div > div { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); grid-template-rows: 20px 46px 18px auto; column-gap: 38px; row-gap: 5px; padding: 13px 13px 0 !important; }
+.ts-quotedark #pnlAdvancedPricingOptionsProduct > div > div > br { display: none; }
+.ts-quotedark #pnlAdvancedPricingOptionsProduct :is(#rbDiscountPercentageTypeProduct, #rbDiscountAmountTypeProduct) { appearance: none; -webkit-appearance: none; position: absolute; top: 0; left: 0; box-sizing: border-box; width: calc(50% - 6px); height: 120px; margin: 0; background: var(--q-card); border: 1px solid var(--q-soft); border-radius: 10px; box-shadow: var(--q-cardshadow); cursor: pointer; }
+.ts-quotedark #pnlAdvancedPricingOptionsProduct #rbDiscountAmountTypeProduct { left: auto; right: 0; }
+.ts-quotedark #pnlAdvancedPricingOptionsProduct :is(#rbDiscountPercentageTypeProduct, #rbDiscountAmountTypeProduct):hover { border-color: var(--q-border); }
+.ts-quotedark #pnlAdvancedPricingOptionsProduct :is(#rbDiscountPercentageTypeProduct, #rbDiscountAmountTypeProduct):checked { background: #1a2740; border-color: var(--q-primaryedge); }
+.ts-quotedark #pnlAdvancedPricingOptionsProduct > div > div > span:nth-of-type(-n+5) { grid-column: 1; }
+.ts-quotedark #pnlAdvancedPricingOptionsProduct > div > div > span:nth-of-type(n+6) { grid-column: 2; }
+.ts-quotedark #pnlAdvancedPricingOptionsProduct > div > div > span:is(:nth-of-type(1), :nth-of-type(6)) { grid-row: 1; }
+.ts-quotedark #pnlAdvancedPricingOptionsProduct :is(label[for="rbDiscountPercentageTypeProduct"], label[for="rbDiscountAmountTypeProduct"]) { position: relative; font-size: 0; cursor: pointer; }
+.ts-quotedark #pnlAdvancedPricingOptionsProduct :is(label[for="rbDiscountPercentageTypeProduct"], label[for="rbDiscountAmountTypeProduct"])::before { content: "Percentage"; color: #fff; font-size: 13px; font-weight: 650; }
+.ts-quotedark #pnlAdvancedPricingOptionsProduct label[for="rbDiscountAmountTypeProduct"]::before { content: "Amount"; }
+.ts-quotedark :is(#txtDiscountPercentageProductSpan, #txtDiscountAmountProductSpan) { grid-row: 2; display: flex; align-items: center; gap: 8px; color: var(--q-label); font-size: 18px; font-weight: 600; }
+.ts-quotedark :is(#txtDiscountPercentageProductSpan, #txtDiscountAmountProductSpan) > .locker { display: none !important; }
+.ts-quotedark .standardModal :is(#txtDiscountPercentageProduct, #txtDiscountAmountProduct) { box-sizing: border-box; flex: 1 1 0; width: 0 !important; min-width: 0; height: 44px; margin: 0; padding: 0 11px; border: 1px solid #4b4b51 !important; border-radius: 7px; color: #fff !important; font-size: 19px; font-weight: 650; font-variant-numeric: tabular-nums; opacity: 1; cursor: text; }
+.ts-quotedark #pnlAdvancedPricingOptionsProduct > div > div > span:is(:nth-of-type(5), :nth-of-type(10)) { position: relative; grid-row: 3; color: var(--q-muted) !important; font-size: 11px !important; pointer-events: none; }
+.ts-quotedark :is(#rvDiscountPercentageProduct, #rvDiscountPercentage_nonegativeProduct, #rvDiscountAmountProduct, #rvDiscountAmount_nonegativeProduct) { grid-row: 4; margin-top: 12px; color: #ff9da1 !important; font-size: 12px; }
+.ts-quotedark #pnlAdvancedPricingOptionsProduct .cbPrintEmailOptions { grid-column: 1 / 3; margin: 24px -13px 0; }
 .ts-quotedark ul.ui-autocomplete { background: #202022; border: 1px solid var(--q-soft); border-radius: 8px; box-shadow: 0 12px 30px rgba(0,0,0,.6); color: #fff; }
 .ts-quotedark ul.ui-autocomplete a { color: #fff; }
 .ts-quotedark ul.ui-autocomplete :is(.ui-state-hover, .ui-state-focus, a:hover) { background: var(--q-primary); border-color: var(--q-primaryedge); color: #fff; }

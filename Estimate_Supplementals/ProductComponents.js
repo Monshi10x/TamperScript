@@ -314,6 +314,7 @@ function partInfoTick() {
 			if(!productElement.querySelector(".moveProductBtn")) {
 				//beside Clone and Delete
 				createMoveProductBtn(productElement.querySelector(".ord-prod-action") || productHeader, "moveProductBtn", koProduct.LineItemOrder() - 1, productElement);
+				createProductNotesBtn(productElement.querySelector(".ord-prod-action") || productHeader, productElement);
 			}
 			createCloseProductPartsBtn(productHeader, "showProductParts", koProduct.LineItemOrder() - 1, productElement);
 			createPartsHeading(productHeader);
@@ -711,6 +712,16 @@ function partInfoTick() {
 			modal.removeOnHide = true;
 		}, partInstance);
 		btn.className = classN;
+	}
+
+	/** Presses Corebridge's Manage Product Notes link, which is hidden: it lives in another row, and Corebridge finds it there. */
+	function createProductNotesBtn(parent, productInstance) {
+		let btn = createButton("Notes", "height:27px;min-height:27px;padding:0px;margin:0px 5px;font-size:11px;", () => {
+			productInstance.querySelector("a[id^='hlPopViewNotesMngrModal_']")?.click();
+		}, parent);
+		btn.type = "button";
+		btn.className = "productNotesBtn";
+		btn.title = "Manage product notes";
 	}
 
 	function createCloseProductPartsBtn(partInstance, classN, productIndex, productInstance) {
@@ -1129,6 +1140,94 @@ function partInfoTick() {
 	global_orderContainsAnInstall = false;
 }
 
+/**
+ * Drag products into a new order by their number, set up like the design board's cards (JobBoard.js): our own copy of the product follows the
+ * mouse and the others slide out of the way. Replaces Corebridge's drag. While dragging, every product shows as just its strip, because an open one
+ * can be taller than the screen. Afterwards each is as it was.
+ */
+class ProductReorder {
+	static isDragging = false;
+
+	#body = document.getElementById("orderProductBody");
+	#isCorebridgeDragOff = false;
+
+	constructor() {
+		if(!this.#body) return;
+		new Sortable(this.#body, {
+			animation: 120,
+			swapThreshold: 1,
+			direction: "vertical",
+			draggable: ".ord-prod-model-item",
+			handle: ".draggable-handle-product",
+			ghostClass: "sortable-ghost",
+			//Draw our own copy, on body so nothing clips it, as on the design board
+			forceFallback: true,
+			fallbackOnBody: true,
+			fallbackClass: "productDragCard",
+			fallbackTolerance: 3,
+			scrollSensitivity: 90,
+			scrollSpeed: 16,
+			onClone: event => this.#start(event.item), //just before Sortable copies the product
+			onEnd: event => this.#end(event)
+		});
+	}
+
+	/** Corebridge sets its own drag up a little after the page loads. Only its handle is taken away: Knockout still expects the rest of it. */
+	tick() {
+		if(this.#isCorebridgeDragOff || !this.#body) return;
+		let body = getCorebridgePageWindow().jQuery(this.#body);
+		if(!body.data("sortable")) return;
+		body.sortable("option", "handle", ".noCorebridgeProductDrag");
+		this.#isCorebridgeDragOff = true;
+	}
+
+	#start(product) {
+		ProductReorder.isDragging = true;
+		document.activeElement?.blur(); //so a half-typed field is taken in
+		this.#keepInPlace(product, () => {
+			this.#body.classList.add("productsReordering");
+			this.#body.style.paddingBottom = window.innerHeight + "px";
+		});
+	}
+
+	#end(event) {
+		try {
+			reorderProduct(event.oldDraggableIndex, event.newDraggableIndex);
+		} finally {
+			this.#keepInPlace(event.item, () => {
+				this.#body.classList.remove("productsReordering");
+				this.#body.style.paddingTop = "";
+				this.#body.style.paddingBottom = "";
+			});
+			ProductReorder.isDragging = false;
+		}
+	}
+
+	/** Runs something that changes the page's height, then scrolls so the product is still under the mouse. */
+	#keepInPlace(product, change) {
+		let top = product.getBoundingClientRect().top;
+		change();
+		let scrollTo = window.scrollY + product.getBoundingClientRect().top - top;
+		if(scrollTo < 0 && ProductReorder.isDragging && this.#body.classList.contains("productsReordering")) this.#body.style.paddingTop = -scrollTo + "px";
+		window.scrollTo(window.scrollX, Math.max(0, scrollTo));
+	}
+}
+
+/** Product discount window: both amounts can be typed in straight away. Corebridge locks each one until its dot is picked, so pick it on the way in. */
+function installProductDiscountFields() {
+	const DOTS = {txtDiscountPercentageProduct: "#rbDiscountPercentageTypeProduct", txtDiscountAmountProduct: "#rbDiscountAmountTypeProduct"};
+	document.addEventListener("focusin", event => {
+		let dot = DOTS[event.target.id] && event.target.closest(".standardModal")?.querySelector(DOTS[event.target.id]);
+		if(!dot) return;
+		if(!dot.checked) dot.click();
+		event.target.select();
+	});
+	//pressing the card, away from its field
+	document.addEventListener("click", event => {
+		let field = Object.keys(DOTS).find(id => DOTS[id] === "#" + event.target.id);
+		if(field) event.target.closest(".standardModal")?.querySelector("#" + field)?.focus();
+	});
+}
 
 //*********************************//
 //         Copy Part Modal         //

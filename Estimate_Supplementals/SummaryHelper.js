@@ -1,144 +1,134 @@
-var container;
-var productModalSummary;
+/** Quick lines for the customer's product summary, inside Corebridge's Product Summary window (between its editor and Save). */
+class ProductSummaryQuickAdd {
+	static #LINES = ["Includes Install", "Install Not Included, or Separately", "Includes Artwork & Proofing", "Supply Only", "Includes Freight & Handling"];
+
+	#element = null;
+	#caret = null; //where the typing cursor last was in the editor, because clicking into the size boxes moves it
+
+	constructor() {
+		document.addEventListener("selectionchange", () => {
+			let selection = document.getSelection();
+			if(selection.rangeCount > 0 && this.#editor?.contains(selection.anchorNode)) this.#caret = selection.getRangeAt(0).cloneRange();
+		});
+	}
+
+	get #modal() {return document.getElementById("modalProductSummary");}
+	get #editor() {return this.#modal?.querySelector(".trumbowyg-editor");}
+
+	/** Called every tick: Corebridge's window is on the page from the start, so this is normally in it long before it's opened. */
+	tick() {
+		if(this.#element?.isConnected) return;
+		let editorBox = this.#modal?.querySelector("#txtProductSummary")?.closest("#modalProductSummary > div");
+		if(!editorBox) return;
+		if(!this.#element) this.#create();
+		editorBox.after(this.#element);
+	}
+
+	#create() {
+		this.#element = document.createElement("div");
+		this.#element.className = "summaryQuickAdd";
+
+		let title = document.createElement("div");
+		title.className = "summaryQuickTitle";
+		title.textContent = "Quick add";
+
+		let lines = document.createElement("div");
+		lines.className = "summaryQuickLines";
+		ProductSummaryQuickAdd.#LINES.forEach(text => lines.appendChild(this.#createButton(text, () => this.#add(text))));
+		let important = this.#createButton("Important", () => this.#add("<div style='color: red;'><b>Important</b></div>"));
+		important.classList.add("summaryQuickImportant");
+		important.title = "Adds Important in bold red";
+		lines.appendChild(important);
+
+		let size = document.createElement("div");
+		size.className = "summaryQuickSize";
+		let quantity = this.#createField("Qty (opt)", "");
+		let width = this.#createField("Width", "mm");
+		let height = this.#createField("Height", "mm");
+		size.append(quantity.box, width.box, height.box, this.#createButton("Add size", () => {
+			this.#add((quantity.input.value !== "" ? "x" + quantity.input.value + " @ " : "") + width.input.value + "mmW x " + height.input.value + "mmH");
+		}));
+
+		this.#element.append(title, lines, size);
+	}
+
+	#createButton(text, onClick) {
+		let button = document.createElement("button");
+		button.type = "button";
+		button.textContent = text;
+		button.addEventListener("mousedown", event => event.preventDefault()); //keeps the cursor in the editor
+		button.addEventListener("click", onClick);
+		return button;
+	}
+
+	#createField(label, unit) {
+		let box = document.createElement("label");
+		let input = document.createElement("input");
+		input.type = "text";
+		input.inputMode = "numeric";
+		input.placeholder = label;
+		input.title = label;
+		input.autocomplete = "off";
+		let unitText = document.createElement("span");
+		unitText.textContent = unit;
+		box.append(input, unitText);
+		return {box, input};
+	}
+
+	/** Puts a line in at the cursor, or at the end if the editor hasn't been clicked in. */
+	#add(html) {
+		let editor = this.#editor;
+		if(!editor) return;
+		let range = this.#caret && editor.contains(this.#caret.startContainer) ? this.#caret : null;
+		if(!range) {
+			range = document.createRange();
+			range.selectNodeContents(editor);
+			range.collapse(false);
+			//a last line without a break would run into the new one
+			let last = editor.lastChild;
+			if(last && editor.textContent.trim() !== "" && !/^(BR|DIV|P|UL|OL)$/.test(last.nodeName)) html = "<br>" + html;
+		}
+		range.deleteContents();
+		const MARKER = "\u0001";
+		range.insertNode(document.createTextNode(MARKER));
+
+		//one blank line at most
+		let text = editor.innerHTML.replace(MARKER, () => html + "<br>" + MARKER)
+			.replace(/(?:<br>){2,}/g, "<br>")
+			.replace(/(?:<div><br><\/div>){2,}/g, "<div><br></div>");
+		editor.innerHTML = text;
+		this.#putCaretAtMarker(editor, MARKER);
+
+		$(editor).keyup();
+		$(editor).trigger("keyup");
+	}
+
+	#putCaretAtMarker(editor, marker) {
+		let walker = document.createTreeWalker(editor, NodeFilter.SHOW_TEXT);
+		while(walker.nextNode()) {
+			let node = walker.currentNode;
+			let position = node.data.indexOf(marker);
+			if(position < 0) continue;
+			node.deleteData(position, marker.length);
+			let range = document.createRange();
+			range.setStart(node, position);
+			range.collapse(true);
+			editor.focus();
+			let selection = document.getSelection();
+			selection.removeAllRanges();
+			selection.addRange(range);
+			this.#caret = range.cloneRange();
+			return;
+		}
+	}
+}
+
+let productSummaryQuickAdd = null;
+
 function createSummaryHelper() {
-    container = document.createElement('div');
-    container.className = "summaryHelperPanel";
-
-    var width = 400;
-    var height = 400;
-
-    var offsetTop = (window.innerHeight - height) / 2 + 100;
-    var str = "top:" + offsetTop + "px;";
-    console.log(str);
-    container.style = "width:" + width + "px;height:" + height + "px;background-color:white;z-index:3000;display:none;position:fixed;" + str + "left:" + 0 + "px";
-
-    function addText(text) {
-        var field = document.querySelector("#modalProductSummary > div:nth-child(4) > div > div.trumbowyg-editor.notranslate");
-        var target = document.createTextNode("\u0001");
-        document.getSelection().getRangeAt(0).insertNode(target);
-        var position = field.innerHTML.indexOf("\u0001");
-        console.log(position);
-        target.parentNode.removeChild(target);
-
-        var fieldCurrentText = field.innerHTML;
-
-        function addStr(str, index, stringToAdd) {
-            return str.substring(0, index) + stringToAdd + str.substring(index, str.length);
-        }
-
-        field.innerHTML = addStr(fieldCurrentText, (position == -1 ? 0 : position), text + "<br>");  //outPut : "This is a modified string"
-
-        //Delete Blank Spaces At End
-        var txt = field.innerHTML;
-        console.log(txt);
-        txt = txt.replaceAll('<br><br>', '<br>');
-        txt = txt.replaceAll('<br><br><br>', '<br>');
-        txt = txt.replaceAll('<br><br><br><br>', '<br>');
-        txt = txt.replaceAll('<br><br><br><br><br>', '<br>');
-        txt = txt.replaceAll('<br><br><br><br><br><br>', '<br>');
-        txt = txt.replaceAll('<br><br><br><br><br><br><br>', '<br>');
-        txt = txt.replaceAll('<br><br><br><br><br><br><br><br>', '<br>');
-        txt = txt.replaceAll('<br><br><br><br><br><br><br><br><br>', '<br>');
-        txt = txt.replaceAll('<br><br><br><br><br><br><br><br><br><br>', '<br>');
-        txt = txt.replaceAll('<br><br><br><br><br><br><br><br><br><br><br>', '<br>');
-        txt = txt.replaceAll('<br><br><br><br><br><br><br><br><br><br><br><br>', '<br>');
-        txt = txt.replaceAll('<br><br><br><br><br><br><br><br><br><br><br><br><br>', '<br>');
-        txt = txt.replaceAll('<div><br></div><div><br></div>', '<div><br></div>');
-        txt = txt.replaceAll('<div><br></div><div><br></div><div><br></div>', '<div><br></div>');
-        txt = txt.replaceAll('<div><br></div><div><br></div><div><br></div><div><br></div>', '<div><br></div>');
-        txt = txt.replaceAll('<div><br></div><div><br></div><div><br></div><div><br></div><div><br></div>', '<div><br></div>');
-        txt = txt.replaceAll('<div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div>', '<div><br></div>');
-        txt = txt.replaceAll('<div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div>', '<div><br></div>');
-        txt = txt.replaceAll('<div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div>', '<div><br></div>');
-        txt = txt.replaceAll('<div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div>', '<div><br></div>');
-        txt = txt.replaceAll('<div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div>', '<div><br></div>');
-        txt = txt.replaceAll('<div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div>', '<div><br></div>');
-        txt = txt.replaceAll('<div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div>', '<div><br></div>');
-        txt = txt.replaceAll('<div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div>', '<div><br></div>');
-        txt = txt.replaceAll('<div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div>', '<div><br></div>');
-        txt = txt.replaceAll('<div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div>', '<div><br></div>');
-        txt = txt.replaceAll('<div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div>', '<div><br></div>');
-        txt = txt.replaceAll('<div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div><div><br></div>', '<div><br></div>');
-        field.innerHTML = txt;
-
-        $(field).keyup();
-        $(field).trigger('keyup');
-        $(field).focus();
-    }
-
-    var qtyField = createInput_Infield("Qty (opt)", null, "width:20%", null, container, false, 1);
-    var widthField = createInput_Infield("Width", null, "width:25%", null, container, false, 100);
-    var heightField = createInput_Infield("Height", null, "width:25%", null, container, false, 100);
-
-    var sizeBtn = createButton("+", "width:10%", function() {
-        addText((qtyField[1].value != '' ? "x" + qtyField[1].value + " @ " : "") + widthField[1].value + "mmW x " + heightField[1].value + "mmH");
-    });
-
-    var btn1 = createButton("Includes Install", "width:93%", function() {
-        addText(this.innerText);
-    });
-    var btn1b = createButton("Install Not Included, or Separately", "width:93%", function() {
-        addText(this.innerText);
-    });
-    var btn2 = createButton("Includes Artwork & Proofing", "width:93%", function() {
-        addText(this.innerText);
-    });
-    var btn3 = createButton("Supply Only", "width:93%", function() {
-        addText(this.innerText);
-    });
-    var btn4 = createButton("Includes Freight & Handling", "width:93%", function() {
-        addText(this.innerText);
-    });
-    var btn5 = createButton("Important", "width:93%;", function() {
-        addText("<div style='color: red;'><b>Important</b></div>");
-    });
-
-    window.addEventListener('resize', function() {
-        container.style.top = (window.innerHeight - height) / 2 + 100 + "px";
-        console.log('in');
-    });
-
-    container.appendChild(sizeBtn);
-    container.appendChild(btn1);
-    container.appendChild(btn1b);
-    container.appendChild(btn2);
-    container.appendChild(btn3);
-    container.appendChild(btn4);
-    container.appendChild(btn5);
-
-    document.getElementsByTagName('body')[0].appendChild(container);
-}
-function showSummaryHelper() {
-    container.style.display = "block";
-    var width = 400;
-    var height = 400;
-
-    // var bodyRect = document.body.getBoundingClientRect();
-    //var elemRect = productModalSummary.getBoundingClientRect();
-    // var offsetTop   = elemRect.top - bodyRect.top;
-    // var offsetLeft   = elemRect.left - bodyRect.left - width - 30;
-    //container.style.top=offsetTop+"px";
-    //container.style.left=offsetLeft+"px";
-    /*
-    productModalSummary.addEventListener('mousemove', e => {
-        elemRect = productModalSummary.getBoundingClientRect();
-        offsetTop   = elemRect.top - bodyRect.top;
-        offsetLeft   = elemRect.left - bodyRect.left - width - 30;
-        container.style.top=offsetTop+"px";
-        container.style.left=offsetLeft+"px";
-    });*/
-
-}
-function closeSummaryHelper() {
-    container.style.display = "none";
+	productSummaryQuickAdd = new ProductSummaryQuickAdd();
 }
 
 function summaryHelperTick() {
-    productModalSummary = document.getElementById("modalProductSummary");
-
-    if(productModalSummary.style.display == "block") {
-        if(container.style.display != "block") showSummaryHelper();
-    } else {
-        if(container.style.display == "block") closeSummaryHelper();
-    }
+	productSummaryQuickAdd?.tick();
 }

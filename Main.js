@@ -41,6 +41,7 @@ var quoteSeconds_CurrentSession = 0;
 var quoteSeconds_Stored = 0;
 var quoteSeconds_Total = 0;
 var saveReminder;
+var productReorder;
 
 
 (function() {
@@ -76,6 +77,8 @@ var saveReminder;
   createSummaryHelper();
   installSummary = new InstallSummary();
   saveReminder = new SaveReminder();
+  productReorder = new ProductReorder();
+  installProductDiscountFields();
   new VersionBadge();
   initLHSMenu();
   init();
@@ -181,6 +184,8 @@ async function runStartupStep(name, stepFunction) {
 }
 
 function tick() {
+  if(ProductReorder.isDragging) return; //a copy of the product is on the page
+  runTickStep("productReorder", () => productReorder.tick());
   runTickStep("partInfoTick", partInfoTick);
   runTickStep("costAnalysisSummaryTick", costAnalysisSummaryTick);
   runTickStep("summaryHelperTick", summaryHelperTick);
