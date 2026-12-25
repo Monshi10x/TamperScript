@@ -57,6 +57,15 @@ class LightboxMenu extends LHSMenuWindow {
         return "lightbox";
     }
 
+    applySerializedPayload(payload = {}) {
+        this._isRestoring = true;
+        try {
+            super.applySerializedPayload(payload);
+        } finally {
+            this._isRestoring = false;
+        }
+    }
+
     onStateRestored(payload = {}, assets = {}) {
         this._restoreOldFields?.(payload.uiState ?? []);
         if(payload.lightboxState && this._lightboxFields) {
@@ -177,7 +186,10 @@ class LightboxMenu extends LHSMenuWindow {
         var fieldIsDoubleSidedReinforcementMaterial = createDropdown_Infield("Aluminium RHS material", 12, "display:none;margin-left:50px;margin-right:1000px;width:47%", moOptions, lightboxUpdate, c2);
 
         //after the older fields, so saved menu states still find those
-        const fieldIsSplit = createCheckbox_Infield("Split into pieces", true, "margin-right:500px;width:47%", lightboxUpdate, c2);
+        const fieldIsSplit = createCheckbox_Infield("Split into pieces", false, "margin-right:500px;width:47%", lightboxUpdate, c2);
+        //goes on by itself when the box is too long for one piece, and off again when it isn't, until it's switched by hand
+        let isSplitChosen = false;
+        fieldIsSplit[1].addEventListener("click", () => {isSplitChosen = true;});
         const fieldSplitDirection = createDropdown_Infield("Split along", 0, "display:none;width:47%",
             [createDropdownOption("Longer side", "Longer side"), createDropdownOption("Width", "Width"), createDropdownOption("Height", "Height")], lightboxUpdate, c2);
         //boxes up to LightboxSplit.ALLOWANCE over it stay whole
@@ -304,6 +316,9 @@ class LightboxMenu extends LHSMenuWindow {
             if(oldQty) $(totalQuantity.l_qty[1]).val(oldQty.value).change();
             //and before v10.770 every box was in one piece
             if(!uiState.some(({domPath}) => domPath === pathOf(fieldIsSplit[1]))) setCheckboxChecked(false, fieldIsSplit[1]);
+            //only what differs from the automatic choice was chosen by hand. Before v10.794 it was on for small, one-piece boxes too
+            isSplitChosen = fieldIsSplit[1].checked ? !!split && !isLongBox() : isLongBox();
+            lightboxUpdate();
             //before v10.792 there was no choice: nearly all of them left it out of an unlit box
             if(!fieldIsIlluminated[1].checked && !uiState.some(({domPath}) => domPath === pathOf(fieldHasBack[1]))) setCheckboxChecked(false, fieldHasBack[1]);
         };
@@ -571,6 +586,7 @@ class LightboxMenu extends LHSMenuWindow {
         /** reads the split fields. The suggested sizes are filled in again whenever the box or the longest piece changes; typing over them wins until then */
         function updateSplit() {
             const width = parseFloat(fieldBoxWidth[1].value), height = parseFloat(fieldBoxHeight[1].value), most = parseFloat(fieldMaxPiece[1].value);
+            if(!isSplitChosen && !thisClass._isRestoring) fieldIsSplit[1].checked = isLongBox();
             const isInhouse = fieldMakeInhouse[1].checked, isSplit = fieldIsSplit[1].checked && isInhouse, direction = fieldSplitDirection[1].value;
             splitBox.hidden = !isInhouse || !hasBoxSize();
             [fieldSplitDirection, fieldMaxPiece, fieldPieceSizes].forEach(([container]) => {container.style.display = isSplit ? "block" : "none";});
