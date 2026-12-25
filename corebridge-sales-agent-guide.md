@@ -268,7 +268,7 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 ### 3.9 Step 2 controls: every button, and how to quote faster (tested 27–28 Nov 2026 on QT-22168 / QT-22169)
 
 **Product settings row (under each product's name, dark layout since v10.796)**
-The whole Step 2 page is dark and laid out as cards: name and quantity, settings (category, vended, Move, Copy to clipboard, Clone Product, Delete, **Description**), Parts, then **Add part** beside **Product Summary**. The controls and what they do haven't changed, only where they are. Since v10.799 the name strip has no labels (number, name, **Description** as a three-line icon, quantity with an x, and an arrow that **collapses the whole product** to that strip with its price), Is Vended is a switch, and Price/Sqm is gone from the summary. Since v10.800 products are **dragged by their number** (they all fold to strips while dragging, then go back to how they were), and the buttons read Product Notes, Move, Clipboard, Clone, Delete. Since v10.802 the category and Is Vended are at the bottom beside Create Quick Product, which reads **Quick Product**, and Group Selected Parts only shows while a part is ticked. Since v10.804 the parts' controls are on the same row as the product's buttons (it reads **Group** there), and one round **+ Add** button (v10.806) stands in for + Add Part and the Artwork / Install / Production / Router / Painting / vinyl kit buttons: a click opens Select Part, and holding it 0.5 s opens a ring of the usual ones (hover a choice for its kinds). For scripts, the old buttons are still there, hidden (`.addArtworkBtn`, `.addInstallBtn`...).
+The whole Step 2 page is dark and laid out as cards: name and quantity, settings (category, vended, Move, Copy to clipboard, Clone Product, Delete, **Description**), Parts, then **Add part** beside **Product Summary**. The controls and what they do haven't changed, only where they are. Since v10.799 the name strip has no labels (number, name, **Description** as a three-line icon, quantity with an x, and an arrow that **collapses the whole product** to that strip with its price), Is Vended is a switch, and Price/Sqm is gone from the summary. Since v10.800 products are **dragged by their number** (they all fold to strips while dragging, then go back to how they were), and the buttons read Product Notes, Move, Clipboard, Clone, Delete. Since v10.802 the category and Is Vended are at the bottom beside Create Quick Product, which reads **Quick Product**, and Group Selected Parts only shows while a part is ticked. Since v10.804 the parts' controls are on the same row as the product's buttons (it reads **Group** there), and one round **+ Add** button (v10.806) stands in for + Add Part and the Artwork / Install / Production / Router / Painting / vinyl kit buttons: a click opens Select Part, and holding it 0.5 s opens a ring of the usual ones, any part, @ and ? (hover a choice for its kinds). For scripts, the old buttons are still there, hidden (`.addArtworkBtn`, `.addInstallBtn`...).
 
 | Button | What it does | Notes |
 |---|---|---|
@@ -306,12 +306,12 @@ The whole Step 2 page is dark and laid out as cards: name and quantity, settings
 - **Production (ea) ▾ / (total)** + : adds a production-time part. 15 min = $33.75. "(ea)" is multiplied by Product Quantity and "(total)" is a fixed amount for the job. **Default to (ea)** for install and production (see section 5 intro).
 - **Router (ea / total)** + and **Painting (ea / total)** + : same pattern for router and paint time.
 - **Vinyl combo ▾** + : adds a vinyl + laminate pair (options listed in 3.3).
-- **@**: adds a $0 "No Cost Part" named `@` (yellow heading). Rename it, e.g. `@ SIGN 2 – REAR`.
+- **@** (Heading on the Add ring since v10.808; **?** is To check): adds a $0 "No Cost Part" named `@` (yellow heading). Rename it, e.g. `@ SIGN 2 – REAR`.
 - **?**: adds a $0 "No Cost Part" named `?` (red review). Rename it to say what needs checking, e.g. `? check freight with Easy Signs`.
 - Pick the dropdown value **first**, then press its **+**. The part appears with its PART PROPERTIES form open. **Fill it and click Save Part, or it stays at $0.**
 
 **Product pricing (right of the footer)**
-- **+ Pricing Options** opens ADVANCED PRICING OPTIONS:
+- **Pricing Multiple Quantities** (Corebridge's + Pricing Options, relabelled in v10.808) opens ADVANCED PRICING OPTIONS:
   - **Multi Quantity** tab: "Enter New Quantity Option" → **Add**. Each row shows Product Quantity and an editable **Total Price** (×delete; a refresh icon appears after you edit it, which resets it to the calculated price). Save & Close puts an icon next to the button.
     - Prices are linear by default (qty 5 = 5 × unit). Type a lower Total to offer a break, e.g. qty 10 at $3,300 instead of $3,652.
     - It prints under the product as **OTHER QTY OPTIONS** "x5 @ $359.08 = $1,795.38", "x10 @ $330.00 = $3,300.00".
@@ -1058,7 +1058,7 @@ Still open:
 CoreBridge's grey "Product Discount Applied: (10.00%) $39.90" line is gone. The helper unticks **Display discount amount on Estimate/Invoice**, which is the quote's **Show Product Discount** print option. OTHER QTY OPTIONS still print below.
 
 **How to use**
-1. Apply the discount as normal: **+ Pricing Options → Product Discount** → % or $ → **Apply & Close**.
+1. Apply the discount as normal: **Edit** beside Product Discount → % or $ → **Apply & Close**.
 2. The **Discount graphic** button is hidden since v10.799 (Tristan doesn't use it). It can still be clicked by script (`.cbdisc-btn` in that product), and a toast says it was added. Or use **Refresh all** in the floating "Discount graphics" panel (bottom right) for every product with a discount.
 3. **Save Estimate** as usual, then Print Estimate to check.
 
