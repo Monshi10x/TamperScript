@@ -767,6 +767,8 @@ function partInfoTick() {
 		let quantity = productElement.querySelector(".classProductQuantity");
 		if(quantity) quantity.title = "Product quantity";
 		let category = productElement.querySelector(".ddOrderProductCategory");
+		let groupButton = productElement.querySelector(".ord-prod-header > div:nth-child(2) > span > a.btnAddProduct"); //the first: the other is Notes
+		if(groupButton) groupButton.title = "Group selected parts";
 		category?.addEventListener("mouseenter", () => { //the box is too narrow for the long ones
 			category.title = "Product category: " + (category.selectedOptions[0]?.text.trim() || "None");
 		});

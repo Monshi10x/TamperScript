@@ -1490,7 +1490,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark :is(#MainContent, .standardModal) :is(a.btnAddProduct, a.lbSavePart) > span { color: inherit !important; }
 
 /* an icon in front of a control's text */
-.ts-quotedark :is(.ord-prod-title, .ord-prod-action a, .partsTitle, .moveProductBtn, .productNotesBtn, .addOpenAllBtn, .addCloseAllBtn, .showProductParts, .addArtworkBtn, .ord-prod-header a.btnAddProduct, .btnPricingOptions, .classProductDiscount, .productCollapseBtn, .ord-icon.info, .ord-icon.summary-filled, .ord-prod-footer .lbAdd, .classProductTotals tr:first-child > td:first-child, .ord-prod-part-header .txtPartDescription + a, #hlManualSaveOrder)::before {
+.ts-quotedark :is(.ord-prod-title, .ord-prod-action a, .partsTitle, .moveProductBtn, .productNotesBtn, .addOpenAllBtn, .addCloseAllBtn, .showProductParts, .addArtworkBtn, .ord-prod-header a.btnAddProduct, .btnPricingOptions, .classProductDiscount, .productCollapseBtn, .ord-icon.info, .ord-icon.summary-filled, .classProductTotals tr:first-child > td:first-child, .ord-prod-part-header .txtPartDescription + a, #hlManualSaveOrder)::before {
       content: ""; display: inline-block; flex: none; width: 15px; height: 15px; background: currentColor; -webkit-mask: var(--qi) center / contain no-repeat; mask: var(--qi) center / contain no-repeat; }
 
 /* ----- left column ----- */
@@ -1529,14 +1529,16 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #stepsInfosHeader { color: #fff; font-family: var(--q-font); }
 .ts-quotedark #orderProductBody { border: 0 !important; }
 .ts-quotedark #createProducts { overflow: visible !important; }
-.ts-quotedark .ord-prod-model-item { position: relative; box-sizing: border-box; margin: 0 0 28px !important; background: var(--q-product); border: 1px solid #55565e; border-radius: 13px; box-shadow: var(--q-cardshadow); font-size: 13px; }
+.ts-quotedark .ord-prod-model-item { position: relative; box-sizing: border-box; margin: 0 0 28px !important; background: var(--q-product); border: 1px solid var(--q-edge); border-radius: 11px; box-shadow: 0 2px 4px rgba(0,0,0,.25), 0 6px 16px rgba(0,0,0,.18); font-size: 13px; }
+/* border and shadows are the Lightbox menu's cards (--ld-cardshadow). Its inner highlight goes on top, or the name strip would cover it */
+.ts-quotedark .ord-prod-model-item::after { content: ""; position: absolute; z-index: 2; inset: 0; border-radius: 10px; box-shadow: inset 0 1px 2px rgba(255,255,255,.20); pointer-events: none; }
 .ts-quotedark .ord-prod-model-item > .ord-prod-model-content { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; }
 .ts-quotedark .ord-prod-model-item :is(.ord-prod-header, .ord-prod-body, .ord-prod-footer) { box-sizing: border-box; float: none; width: 100%; margin: 0; }
 .ts-quotedark .ord-prod-model-item :is(.ord-prod-model-content, .ord-prod-header, .product-description-wrapper) { overflow: visible !important; }
 .ts-quotedark .ord-prod-header br { display: none; }
 
 /* name strip */
-.ts-quotedark .product-description-wrapper { box-sizing: border-box; float: none !important; height: 64px; background: #1f232c; border-bottom: 1px solid #3d414c; border-radius: 12px 12px 0 0; }
+.ts-quotedark .product-description-wrapper { box-sizing: border-box; float: none !important; height: 64px; background: #1f232c; border-bottom: 1px solid #3d414c; border-radius: 10px 10px 0 0; }
 .ts-quotedark .ord-prod-model-item > .ord-prod-header-tab { position: static !important; overflow: visible !important; display: flow-root; float: none; width: 100%; height: 0; margin: 0; padding: 0; border: 0; }
 .ts-quotedark .ord-prod-model-item .ord-prod-header-tab .ord-prod-title { --qi: var(--qi-grip); position: absolute; z-index: 1; top: 10px; left: 10px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: auto; height: 42px; margin: 0 !important; padding: 0 !important; float: none;
       background: none !important; border: 0 !important; color: #fff; font: 650 0/1 var(--q-font); cursor: grab; } /* font-size 0: only the number shows, not the word Product */
@@ -1555,7 +1557,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .rfvProductDescription { position: absolute; top: 0; right: 0; }
 
 /* settings row */
-.ts-quotedark .ord-prod-header-tab .ord-prod-action { box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; gap: 6px; float: none; width: 100%; height: 52px; margin: 64px 0 0; padding: 0 13px; border-bottom: 1px solid var(--q-edge); }
+.ts-quotedark .ord-prod-header-tab .ord-prod-action { box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; gap: 6px; float: none; width: 100%; height: 52px; margin: 64px 0 0; padding: 0 13px; }
 .ts-quotedark .ord-prod-action > span { float: none; margin: 0; }
 .ts-quotedark .ord-prod-action > .productNotesBtn { order: 0; --qi: var(--qi-notes); }
 .ts-quotedark .ord-prod-action > .lbClipboard { order: 2; } .ts-quotedark .ord-prod-action > .lbClone { order: 3; } .ts-quotedark .ord-prod-action > .lbDelete { order: 4; }
@@ -1582,7 +1584,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-header .ddOrderProductCategory { box-sizing: border-box; display: block; width: 100% !important; height: 34px; margin: 0; font-size: 12px; text-overflow: ellipsis; }
 
 /* parts */
-.ts-quotedark .ord-prod-header > div:nth-child(2) { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; float: none !important; width: 100%; margin: 52px 0 0 !important; padding: 11px 13px !important; }
+.ts-quotedark .ord-prod-header > div:nth-child(2) { box-sizing: border-box; display: flex; align-items: center; gap: 6px; float: none !important; width: auto; height: 52px; margin: 0 495px 0 0 !important; padding: 0 0 0 13px !important; } /* 495px: the buttons on the right, which are Corebridge's in another place */
+.ts-quotedark .ord-prod-header > div:nth-child(2)::after { content: ""; order: 4; flex: none; width: 1px; height: 24px; margin-left: 3px; background: #4a4a50; }
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span { float: none !important; margin: 0 !important; }
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) { position: absolute; z-index: 1; bottom: 13px; left: 95px; right: calc((100% - 29px) * .4709 + 264px); }
 /* the bottom of a product: category, Is Vended and Quick Product, each from a different place in Corebridge's markup */
@@ -1592,7 +1595,9 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-header > div:nth-child(2) > :is(span, button) { order: 1; }
 .ts-quotedark #MainContent .ord-prod-header > div:nth-child(2) :is(a.btnAddProduct, .addOpenAllBtn, .addCloseAllBtn, .showProductParts) { box-sizing: border-box; display: flex !important; align-items: center; justify-content: center; gap: 6px; float: none !important; width: auto !important; height: 31px !important; min-height: 31px !important; margin: 0 !important; padding: 0 9px !important; font-size: 11.5px !important; font-weight: 550; line-height: 1; white-space: nowrap; }
 .ts-quotedark .ord-prod-header a.btnAddProduct { --qi: var(--qi-group); }
-/* Group Selected Parts: only while a part is ticked (markTickedParts in ProductComponents.js) */
+/* Group Selected Parts: only while a part is ticked (markTickedParts in ProductComponents.js), and shortened to fit */
+.ts-quotedark #MainContent .ord-prod-header > div:nth-child(2) > span > a.btnAddProduct { font-size: 0 !important; }
+.ts-quotedark .ord-prod-header > div:nth-child(2) > span > a.btnAddProduct::after { content: "Group"; font-size: 11.5px; }
 .ts-quotedark #MainContent #orderProductBody .ord-prod-model-item:not([data-parts-ticked]) .ord-prod-header > div:nth-child(2) > span > a.btnAddProduct { display: none !important; }
 /* pressed by our Notes button on the settings row (createProductNotesBtn in ProductComponents.js) */
 .ts-quotedark #MainContent #orderProductBody .ord-prod-header > div:nth-child(2) a[id^="hlPopViewNotesMngrModal_"] { display: none !important; }
@@ -1606,6 +1611,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* part rows */
 /* two ids, not !important: partInfoTick's red border on an install without a price is inline, and has to win */
 .ts-quotedark #createProducts #orderProductBody .ord-prod-model-item .ord-prod-body .ord-prod-part { box-sizing: border-box; float: none; width: 100% !important; margin: 0 !important; background: none; border: 0; border-top: 1px solid rgba(255,255,255,.075); overflow: hidden; }
+.ts-quotedark #createProducts #orderProductBody .ord-prod-model-item .ord-prod-body .ord-prod-part:first-child { border-top: 0; }
 .ts-quotedark .ord-prod-model-item .ord-prod-part.dragOver { border: 3px solid var(--q-primaryedge) !important; }
 .ts-quotedark .ord-prod-model-item .ord-prod-body .ord-prod-part .ord-prod-part-header { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; float: none; width: 100%; height: auto; min-height: 41px; padding: 4px 13px 4px 10px; background: none !important; border: 0; border-left: 3px solid transparent; }
 .ts-quotedark .ord-prod-part-header:hover { background: #28282b !important; }
@@ -1671,10 +1677,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* add part (left) and the product summary (right) */
 .ts-quotedark .ord-prod-model-item .ord-prod-footer { position: relative; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1.78fr); grid-template-rows: 34px 34px 34px 34px minmax(0,1fr) 34px; gap: 8px 8px; padding: 13px 0 13px 13px; border-top: 1px solid #45464d; }
 .ts-quotedark .ord-prod-footer > :is(div, button) { position: relative; box-sizing: border-box; float: none !important; width: auto !important; min-width: 0; margin: 0 !important; padding: 0 !important; }
-.ts-quotedark .ord-prod-footer > .lbAdd { --qi: var(--qi-pluscircle); grid-area: 1 / 1 / 2 / 3; display: flex; align-items: center; gap: 8px; margin-right: 18px !important; }
-.ts-quotedark .ord-prod-footer > .lbAdd::after { content: "Add part"; order: 1; margin-right: auto; font-size: 14px; font-weight: 650; }
-.ts-quotedark .ord-prod-footer > .lbAdd > a { order: 2; }
-.ts-quotedark #MainContent .ord-prod-footer > .lbAdd > a.btnAddProduct { box-sizing: border-box; display: flex; align-items: center; gap: 6px; float: none; height: 33px; margin: 0; padding: 0 12px; font-size: 12px; font-weight: 600; }
+.ts-quotedark .ord-prod-footer > .lbAdd { grid-area: 1 / 1 / 2 / 3; display: flex; margin-right: 18px !important; }
+.ts-quotedark #MainContent .ord-prod-footer > .lbAdd > a.btnAddProduct { box-sizing: border-box; flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; float: none; height: 34px; margin: 0; padding: 0 12px; font-size: 12px; font-weight: 600; }
 .ts-quotedark #MainContent .ord-prod-footer > button { height: 34px !important; min-height: 34px !important; font-size: 12px !important; font-weight: 600; }
 .ts-quotedark #MainContent .ord-prod-footer > .addArtworkBtn { --qi: var(--qi-pen); grid-area: 2 / 1; display: flex !important; align-items: center; justify-content: center; gap: 7px; }
 .ts-quotedark .ord-prod-footer > .addArtworkBtn + div { grid-area: 2 / 2; }
@@ -1737,7 +1741,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .productStripPrice { display: none; position: absolute; top: 10px; right: 157px; width: 118px; color: #fff; font-size: 17px; font-weight: 650; line-height: 42px; text-align: right; letter-spacing: -.3px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .productStripPrice { display: block; }
 .ts-quotedark #MainContent #orderProductBody .ord-prod-model-item:is([data-product-collapsed], .productsReordering > *) { height: 66px; }
-.ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .product-description-wrapper { border-bottom: 0; border-radius: 12px; }
+.ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .product-description-wrapper { border-bottom: 0; border-radius: 10px; }
 .ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .product-description-wrapper > span:first-child { right: 288px; }
 .ts-quotedark #MainContent #orderProductBody .ord-prod-model-item:is([data-product-collapsed], .productsReordering > *) :is(.ord-prod-action, .ord-prod-header > div:nth-child(2), .ord-prod-body, .ord-prod-footer), .ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .product-description-wrapper > span:nth-child(2) > input + span > label { display: none !important; }
 /* dragging a product: the copy under the mouse is on <body>, so nothing with #MainContent in its selector reaches it */
@@ -1746,7 +1750,6 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .productDragCard :is(.ord-prod-action, .ord-prod-header > div:nth-child(2), .ord-prod-body, .ord-prod-footer, .productCollapseBtn, .product-description-wrapper label) { display: none !important; }
 .ts-quotedark .productDragCard .product-description-wrapper input[type="text"] { background: var(--q-well); border: 1px solid #4b4b51; box-shadow: var(--q-sunk); color: #fff; font-family: var(--q-font); }
 /* parts hidden: only the totals */
-.ts-quotedark [data-parts-hidden] .ord-prod-header > div:nth-child(2) { padding-bottom: 11px !important; }
 .ts-quotedark [data-parts-hidden] .ord-prod-body { padding: 0 !important; min-height: 0 !important; }
 .ts-quotedark #MainContent [data-parts-hidden] .ord-prod-action > .lbUsePdp > a.create-quick-prod { right: auto; left: 13px; }
 .ts-quotedark [data-parts-hidden] .product-description-wrapper > span:nth-child(2) > input + span { right: auto; left: 145px; }
