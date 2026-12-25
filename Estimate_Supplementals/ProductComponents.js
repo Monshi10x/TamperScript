@@ -1224,7 +1224,7 @@ class ProductReorder {
 }
 
 /**
- * One round Add button for a product's parts. A click adds a blank part, and holding it for 0.5s opens a ring of the usual ones, like the Add button
+ * One round Add button for a product's parts. A click opens Corebridge's Select Part window, and holding it for 0.5s opens a ring of the usual parts, like the Add button
  * of the SVG viewer's drawing tools (ModalSVG.js). The real controls are still in the footer, hidden by Styles_Sales.css: this only presses them, so
  * how a part is added stays in one place. A choice with several kinds lists them beside it, and keeps the last one used on this product.
  */
@@ -1254,7 +1254,7 @@ class ProductAddRing {
 		this.#button = document.createElement("button");
 		this.#button.type = "button";
 		this.#button.className = "addRingBtn";
-		this.#button.title = "Click: add a blank part. Hold: artwork, install, production...";
+		this.#button.title = "Click: choose any part. Hold: artwork, install, vinyl, production, router, painting";
 		this.#button.innerHTML = '<span class="addRingFill"></span><b>+</b><span>Add</span>';
 		holder.appendChild(this.#button);
 		footer.appendChild(holder);
@@ -1263,7 +1263,7 @@ class ProductAddRing {
 		this.#button.addEventListener("pointerup", () => {
 			if(!this.#timer) return;
 			this.#cancelHold();
-			this.#addBlankPart();
+			this.#selectPart();
 		});
 		this.#button.addEventListener("pointerleave", () => this.#cancelHold());
 		this.#button.addEventListener("pointercancel", () => this.#cancelHold());
@@ -1288,7 +1288,7 @@ class ProductAddRing {
 		this.#button.classList.remove("addRingHolding");
 	}
 
-	#addBlankPart() {
+	#selectPart() {
 		let addPart = this.#footer.querySelector(".lbAdd a");
 		if(addPart) addPart.click();
 		else this.#open();
