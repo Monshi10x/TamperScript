@@ -9,6 +9,8 @@
 class BillboardScene {
       /** least = the shortest distance a step of the wheel counts from, as a share of the whole sign's, so zooming in never slows to a stop */
       static #ZOOM = {perDelta: 0.0017, least: 0.09};
+      /** how close to solid grass the camera goes, mm */
+      static #LOWEST = 200;
       static #COLOURS = {steel: "#a9b0b8", aluminium: "#c9ced4", concrete: "#a7a49c", plastic: "#1d1e20", back: "#cfd3d7"};
       static #SOIL = "#5d4733";
       /** fully pulled apart: this share of the sign's size, or the least */
@@ -59,6 +61,7 @@ class BillboardScene {
       #slowFrames = 0;
       #fitDistance = 0;
       #bounds = null;
+      #box = null;
       #zoomPick = null;
       #view = {explode: 0, grass: 1, concrete: 0.55, hidden: new Set(), measures: true, textSize: 1, shadows: true, sky: true};
 
@@ -345,10 +348,12 @@ class BillboardScene {
             trees.userData.key = key;
             trees.position.set(x, 0, z);
             const place = new this.#THREE.Object3D(), [one, two, shade] = trees.children, count = one.count * 2;
+            trees.userData.spots = [];
             for(let i = 0; i < count; i++) {
                   //two rings, offset, with different trees and distances along them
                   const turn = i * 2 * Math.PI / count + (i * 7 % 5) * 0.035, far = near * (1 + (i * 11 % 7) * 0.09 + (i % 2) * 0.22), scale = 0.8 + (i * 5 % 9) * 0.075;
                   place.position.set(Math.cos(turn) * far, 0, Math.sin(turn) * far);
+                  trees.userData.spots.push([x + place.position.x, z + place.position.z, scale]);
                   place.rotation.y = i * 1.9;
                   place.scale.set(scale, scale * (0.9 + (i * 3 % 4) * 0.09), scale);
                   place.updateMatrix();
@@ -504,7 +509,8 @@ class BillboardScene {
             });
             if(measures && isNewMeasures) this.#addMeasures();
 
-            this.#bounds = new THREE.Box3().setFromObject(this.#built).expandByObject(this.#measures).getBoundingSphere(new THREE.Sphere());
+            this.#box = new THREE.Box3().setFromObject(this.#built).expandByObject(this.#measures);
+            this.#bounds = this.#box.getBoundingSphere(new THREE.Sphere());
             this.#bounds.radius = Math.max(1, this.#bounds.radius) * 1.05;
             this.#renderer.shadowMap.enabled = shadows;
             this.#sun.castShadow = shadows;
@@ -845,12 +851,20 @@ class BillboardScene {
 
       #onCameraMove() {
             this.#requestDraw();
-            this.#camera.lookAt(this.#controls.target);
-            const distance = this.#distance();
+            const {position} = this.#camera, {target} = this.#controls, distance = this.#distance();
+            if(this.#isGroundSolid) {
+                  const under = BillboardScene.#LOWEST - position.y;
+                  if(under > 0) {
+                        position.y += under;
+                        target.y += under;
+                  }
+                  this.#controls.maxPolarAngle = Math.acos(Math.max(-1, Math.min(1, (BillboardScene.#LOWEST - target.y) / distance)));
+            } else this.#controls.maxPolarAngle = Math.PI;
+            this.#camera.lookAt(target);
             if(this.#bounds) {
-                  //close round the sign, so parts a millimetre apart don't show through each other; the lawn goes on behind it
-                  const {center, radius} = this.#bounds, toCentre = this.#camera.position.distanceTo(center);
-                  this.#camera.near = Math.max(1, distance / 100, (toCentre - radius * 2.5) * 0.8);
+                  //as far out as it can be, so parts a millimetre apart don't show through each other, but never cutting into anything in view
+                  const {center, radius} = this.#bounds, toCentre = this.#camera.position.distanceTo(center), tan = Math.tan(this.#camera.fov * Math.PI / 360);
+                  this.#camera.near = Math.max(1, distance / 100, this.#clearance() / Math.hypot(1, tan, tan * this.#camera.aspect) * 0.98);
                   this.#camera.far = Math.max(this.#camera.near * 2, toCentre + Math.max(radius * 24, 90000));
             }
             this.#camera.updateProjectionMatrix();
@@ -861,6 +875,18 @@ class BillboardScene {
                   if(this.isReady && !this.#isPicturing) this.#setSharpness(this.#sharpness);
             }, 220);
             this.#events.onMove();
+      }
+
+      /** from under solid grass there's only the back of the lawn to see, so the camera stays above it */
+      get #isGroundSolid() {return this.#ground.visible && this.#view.grass > 0.5;}
+
+      /** how far the camera is from the nearest thing drawn: the sign, the lawn, the person or a tree */
+      #clearance() {
+            const {position} = this.#camera, away = [this.#box.distanceToPoint(position)];
+            if(this.#ground.visible) away.push(Math.abs(position.y) - 150);//the grass is up to this tall
+            if(this.#person.visible) away.push(position.distanceTo(this.#person.position) - 1900);
+            if(this.#trees.visible) this.#trees.userData.spots.forEach(([x, z, scale]) => away.push(Math.hypot(Math.max(0, Math.hypot(position.x - x, position.z - z) - 2700 * scale), Math.max(0, position.y - 7000 * scale))));
+            return Math.max(0, Math.min(...away));
       }
 
       zoomBy(factor) {
@@ -878,8 +904,9 @@ class BillboardScene {
       }
 
       /**
-       * Towards what's under the mouse (x, y from -1 to 1) by a share of the distance to it, like the SVG viewers. The step never gets shorter than a share
-       * of the whole sign's own distance, so it carries on at the same pace up to a surface and through it
+       * The same as the lightbox viewer's: towards what's under the mouse (x, y from -1 to 1) by a share of the distance to it, and never less than a share of
+       * the whole sign's, so it carries on through a surface at the same pace. Off the sign it goes by the sign's distance, not the lawn's or a tree's:
+       * near the horizon the lawn is 200 m away, and one notch flew past the sign. It doesn't go into solid ground
        */
       #zoomAt(factor, x, y) {
             const THREE = this.#THREE, least = BillboardScene.#ZOOM.least * (this.#fitDistance || 1000), camera = this.#camera, target = this.#controls.target, now = performance.now(), ray = new THREE.Raycaster();
@@ -887,16 +914,14 @@ class BillboardScene {
             ray.setFromCamera(new THREE.Vector2(x, y), camera);
             let pick = this.#zoomPick;
             if(!pick || now - pick.time > 250 || Math.hypot(pick.x - x, pick.y - y) > 0.01 || !(pick.distance > 0)) {
-                  const hit = ray.intersectObject(this.#built, true)[0], forward = camera.getWorldDirection(new THREE.Vector3());
-                  //or the lawn, where it's in front
-                  const lawn = this.#ground.visible && this.#view.grass > 0.5 && ray.ray.direction.y < -0.01 && camera.position.y > 0 ? -camera.position.y / ray.ray.direction.y : Infinity;
-                  const nearest = Math.min(hit?.distance ?? Infinity, lawn);
-                  pick = {x, y, distance: nearest < 1e6 ? nearest : this.#distance() / Math.max(0.1, ray.ray.direction.dot(forward))};
+                  const hit = ray.intersectObject(this.#built, true).find(({object, point}) => !object.material.transparent && !(this.#isGroundSolid && point.y < 0)), forward = camera.getWorldDirection(new THREE.Vector3());
+                  pick = {x, y, distance: hit?.distance ?? this.#distance() / Math.max(0.1, ray.ray.direction.dot(forward))};
             }
             const move = Math.max(least, pick.distance) * (1 - 1 / factor), turning = Math.max(Math.min(least, 60), this.#distance() / factor);
             this.#zoomPick = {...pick, time: now, distance: pick.distance - move};
             const forward = target.clone().sub(camera.position).normalize();
             camera.position.addScaledVector(ray.ray.direction, move);
+            if(this.#isGroundSolid) camera.position.y = Math.max(BillboardScene.#LOWEST, camera.position.y);
             target.copy(camera.position).addScaledVector(forward, turning);
             this.#onCameraMove();
       }
