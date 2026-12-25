@@ -1421,6 +1421,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
       --q-cardshadow: inset 0 1px 2px rgba(255,255,255,.14), 0 2px 4px rgba(0,0,0,.25), 0 6px 16px rgba(0,0,0,.18);
       --q-font: Manrope, Inter, "Segoe UI", Arial, sans-serif;
       --q-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+      --qi-important: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v10' stroke-width='3.4'/%3E%3Cpath d='M12 20h.01' stroke-width='4'/%3E%3C/svg%3E");
       --qi-code: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 18 6-6-6-6'/%3E%3Cpath d='m8 6-6 6 6 6'/%3E%3C/svg%3E");
       --qi-bold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8'/%3E%3C/svg%3E");
       --qi-italic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 4h-9'/%3E%3Cpath d='M14 20H5'/%3E%3Cpath d='M15 4 9 20'/%3E%3C/svg%3E");
@@ -1571,19 +1572,20 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-header .product-description-wrapper > span:first-child > .ord-icon.summary-filled { --qi: var(--qi-menu); flex: none; box-sizing: border-box; display: grid; place-items: center; float: none; width: 42px; height: 42px; margin: 0; padding: 0; background: var(--q-control); border: 1px solid #6d6d75; border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; cursor: pointer; }
 .ts-quotedark .ord-prod-header .ord-icon.summary-filled::before { width: 20px; height: 20px; }
 .ts-quotedark .ord-prod-header .ord-icon.summary-filled:hover { background: var(--q-hover); border-color: #86a4d8; }
-.ts-quotedark .product-description-wrapper > span:nth-child(2) > input + span { position: absolute; z-index: 1; bottom: 13px; right: calc((100% - 29px) * .4709 + 200px); float: none !important; margin: 0 !important; line-height: 34px; white-space: nowrap; font-size: 12.5px; }
+.ts-quotedark .product-description-wrapper > span:nth-child(2) > input + span { position: absolute; z-index: 1; bottom: 13px; right: calc((100% - 29px) * .4709 + 156px); float: none !important; margin: 0 !important; line-height: 34px; white-space: nowrap; font-size: 12.5px; }
 .ts-quotedark .product-description-wrapper label { cursor: pointer; }
 /* tick boxes drawn as the menus' switch: Is Vended (still Corebridge's own) and ours in the left column */
 .ts-quotedark #MainContent :is(.product-description-wrapper input[type="checkbox"], .switchRow input) { position: relative; width: 33px; height: 19px; margin-right: 7px; vertical-align: -5px; background: #36363a !important; border: 1px solid #73737a; border-radius: 12px; box-shadow: inset 0 1px 2px rgba(0,0,0,.4); transition: background .14s ease, border-color .14s ease; }
 .ts-quotedark #MainContent :is(.product-description-wrapper input[type="checkbox"], .switchRow input)::before { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #d5d5db; box-shadow: 0 1px 3px rgba(0,0,0,.4); transition: transform .15s ease; }
 .ts-quotedark #MainContent :is(.product-description-wrapper input[type="checkbox"], .switchRow input):checked { background: #235bbb !important; border-color: #72a2fa; }
 .ts-quotedark #MainContent :is(.product-description-wrapper input[type="checkbox"], .switchRow input):checked::before { transform: translateX(14px); background: #fff; }
-.ts-quotedark .ord-prod-header .ddOrderProductCategory { box-sizing: border-box; width: 175px !important; height: 34px; margin: 0; font-size: 12px; }
+.ts-quotedark .ord-prod-header .ddOrderProductCategory { box-sizing: border-box; display: block; width: 100% !important; height: 34px; margin: 0; font-size: 12px; text-overflow: ellipsis; }
 
 /* parts */
 .ts-quotedark .ord-prod-header > div:nth-child(2) { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; float: none !important; width: 100%; margin: 52px 0 0 !important; padding: 11px 13px !important; }
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span { float: none !important; margin: 0 !important; }
-.ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) { position: absolute; top: 73px; left: 13px; }
+.ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) { position: absolute; z-index: 1; bottom: 13px; left: 95px; right: calc((100% - 29px) * .4709 + 264px); }
+/* the bottom of a product: category, Is Vended and Quick Product, each from a different place in Corebridge's markup */
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) > span:first-child { display: none; }
 .ts-quotedark .ord-prod-header .partsTitle { --qi: var(--qi-layers); display: flex; align-items: center; gap: 8px; margin-right: auto !important; color: #fff; font-size: 14px; font-weight: 650; }
 .ts-quotedark .partsTitle > small { color: var(--q-muted); font-size: 11.5px; font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -1689,7 +1691,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #MainContent .ord-prod-footer > .addBreakBtn { color: #f7d67d !important; } .ts-quotedark #MainContent .ord-prod-footer > .addMissingBtn { color: #ffa0a4 !important; }
 /* Create Quick Product: Corebridge has it in the product's tab */
 .ts-quotedark .ord-prod-action > .lbUsePdp { display: contents; }
-.ts-quotedark #MainContent .ord-prod-action > .lbUsePdp > a.create-quick-prod { --qi: var(--qi-plus); position: absolute; right: calc((100% - 29px) * .4709 + 26px); bottom: 13px; }
+.ts-quotedark #MainContent .ord-prod-action > .lbUsePdp > a.create-quick-prod { --qi: var(--qi-plus); position: absolute; right: calc((100% - 29px) * .4709 + 26px); bottom: 13px; width: 118px !important; font-size: 0 !important; }
+.ts-quotedark .create-quick-prod::after { content: "Quick Product"; font-size: 12px; }
 
 .ts-quotedark .ord-prod-footer > .classProductTotals { grid-area: 1 / 3 / -1 / 4; margin: -13px 0 !important; padding: 13px 13px 13px 16px !important; border-left: 1px solid var(--q-edge); }
 .ts-quotedark .classProductTotals table { display: block; width: 100%; }
@@ -1712,9 +1715,9 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .btnPricingOptions { --qi: var(--qi-sliders); } .ts-quotedark .btnPricingOptions > span { display: none; }
 /* not needed any more (user, 25 Dec 2026). Only hidden, because the separate discount script adds it back: its panel at the bottom right still works */
 .ts-quotedark #MainContent .cbdisc-btn { display: none !important; }
-.ts-quotedark .classProductTotals tr:nth-child(4) { display: grid; grid-template-columns: minmax(0,1fr) auto; align-content: center; gap: 1px 10px; min-height: 58px; margin: 7px 0 6px; padding: 0 11px; background: #1d1d20; border: 1px solid #3f3f45; border-radius: 8px; }
+.ts-quotedark .classProductTotals tr:nth-child(4) { display: grid; grid-template-columns: minmax(0,1fr) auto; align-content: center; gap: 1px 10px; min-height: 58px; margin: 7px 0 6px; padding: 0 11px; background: #0d2142; border: 1px solid #3f95ff; border-radius: 8px; box-shadow: 0 0 13px rgba(45,140,255,.38), inset 0 0 16px rgba(45,140,255,.16); }
 .ts-quotedark .classProductTotals tr:nth-child(4) > td:nth-last-child(3) { grid-area: 1 / 1; color: #fff; font-weight: 550; }
-.ts-quotedark .classProductTotals tr:nth-child(4) > td:last-child { grid-area: 2 / 1; color: #bfc0c6; font-size: 11px; font-weight: 400; }
+.ts-quotedark .classProductTotals tr:nth-child(4) > td:last-child { grid-area: 2 / 1; color: #b4cdf0; font-size: 11px; font-weight: 400; }
 .ts-quotedark .classProductTotals tr:nth-child(4) > td:nth-last-child(2) { grid-area: 1 / 2 / 3 / 3; align-self: center; color: #fff; font-size: 22px; font-weight: 650; letter-spacing: -.45px; line-height: 1.2; }
 .ts-quotedark .classProductTotals tr:nth-child(6) > td:nth-child(3) { color: #98dba6; }
 .ts-quotedark .classProductTotals tr:nth-child(6)[style*="red"] > td:nth-child(3) { color: #ff8d92; }
@@ -1746,7 +1749,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark [data-parts-hidden] .ord-prod-header > div:nth-child(2) { padding-bottom: 11px !important; }
 .ts-quotedark [data-parts-hidden] .ord-prod-body { padding: 0 !important; min-height: 0 !important; }
 .ts-quotedark #MainContent [data-parts-hidden] .ord-prod-action > .lbUsePdp > a.create-quick-prod { right: auto; left: 13px; }
-.ts-quotedark [data-parts-hidden] .product-description-wrapper > span:nth-child(2) > input + span { right: auto; left: 187px; }
+.ts-quotedark [data-parts-hidden] .product-description-wrapper > span:nth-child(2) > input + span { right: auto; left: 145px; }
+.ts-quotedark [data-parts-hidden] .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) { right: auto; left: 253px; width: 170px; }
 .ts-quotedark #MainContent #orderProductBody [data-parts-hidden] .ord-prod-footer > :not(.classProductTotals) { display: none !important; }
 
 /* ----- below the products ----- */
@@ -1797,23 +1801,21 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .trumbowyg-button-pane li button { box-sizing: border-box; display: block; width: 32px; height: 30px; background-color: transparent; border-radius: 7px; cursor: pointer; }
 /* Corebridge's icons are dark pictures: ours for the usual ones, and any other just turned light */
 .ts-quotedark .trumbowyg-button-pane li button { filter: invert(1); }
-.ts-quotedark .trumbowyg-button-pane li button:is(.trumbowyg-viewHTML-button, .trumbowyg-bold-button, .trumbowyg-italic-button, .trumbowyg-underline-button, .trumbowyg-strikethrough-button, .trumbowyg-unorderedList-button, .trumbowyg-orderedList-button) { display: grid; place-items: center; padding: 0; filter: none; background: var(--q-control); border: 1px solid var(--q-soft); box-shadow: var(--q-shadow); color: #fff; font-size: 0; text-indent: 0; transition: background .15s, border-color .15s; }
-.ts-quotedark .trumbowyg-button-pane li button:is(.trumbowyg-viewHTML-button, .trumbowyg-bold-button, .trumbowyg-italic-button, .trumbowyg-underline-button, .trumbowyg-strikethrough-button, .trumbowyg-unorderedList-button, .trumbowyg-orderedList-button)::before { content: ""; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--qi) center / contain no-repeat; mask: var(--qi) center / contain no-repeat; }
+.ts-quotedark .trumbowyg-button-pane li button:is(.trumbowyg-viewHTML-button, .trumbowyg-bold-button, .trumbowyg-italic-button, .trumbowyg-underline-button, .trumbowyg-strikethrough-button, .trumbowyg-unorderedList-button, .trumbowyg-orderedList-button, .trumbowyg-important-button) { position: relative; padding: 0; filter: none; background: var(--q-control); border: 1px solid var(--q-soft); box-shadow: var(--q-shadow); color: #fff; font-size: 0; text-indent: 0; transition: background .15s, border-color .15s; }
+.ts-quotedark .trumbowyg-button-pane li button:is(.trumbowyg-viewHTML-button, .trumbowyg-bold-button, .trumbowyg-italic-button, .trumbowyg-underline-button, .trumbowyg-strikethrough-button, .trumbowyg-unorderedList-button, .trumbowyg-orderedList-button, .trumbowyg-important-button)::before { content: ""; position: absolute; inset: 0; width: 16px; height: 16px; margin: auto; background: currentColor; -webkit-mask: var(--qi) center / contain no-repeat; mask: var(--qi) center / contain no-repeat; }
 .ts-quotedark .trumbowyg-button-pane:not(.trumbowyg-disable) li button[class]:hover { background-color: var(--q-hover); border-color: var(--q-border); }
 .ts-quotedark .trumbowyg-button-pane li button.trumbowyg-active[class] { background: var(--q-primary); border-color: var(--q-primaryedge); }
 .ts-quotedark .trumbowyg-viewHTML-button { --qi: var(--qi-code); } .ts-quotedark .trumbowyg-bold-button { --qi: var(--qi-bold); } .ts-quotedark .trumbowyg-italic-button { --qi: var(--qi-italic); } .ts-quotedark .trumbowyg-underline-button { --qi: var(--qi-underline); }
 .ts-quotedark .trumbowyg-strikethrough-button { --qi: var(--qi-strike); } .ts-quotedark .trumbowyg-unorderedList-button { --qi: var(--qi-bullets); } .ts-quotedark .trumbowyg-orderedList-button { --qi: var(--qi-numbers); }
+.ts-quotedark .trumbowyg-button-pane li button.trumbowyg-important-button[class] { --qi: var(--qi-important); background: #5a2a30; border-color: #a5626a; color: #ffb3b7; }
+.ts-quotedark .trumbowyg-button-pane:not(.trumbowyg-disable) li button.trumbowyg-important-button[class]:hover { background: #c62f38; border-color: #f08a90; color: #fff; }
+/* lighter buttons in this window: it's darker around them than on the page */
+.ts-quotedark :is(#modalProductSummary, .trumbowyg-button-pane) { --q-control: #4a4a50; --q-hover: #5d5d64; --q-soft: #7e7e87; --q-border: #a3a3ac; }
 /* Quick add in Corebridge's Product Summary window (SummaryHelper.js) */
 .ts-quotedark .summaryQuickAdd { box-sizing: border-box; width: 578px; margin: 12px 0 0 5px; padding: 11px 12px 12px; background: var(--q-card); border: 1px solid var(--q-edge); border-radius: 9px; }
 .ts-quotedark .summaryQuickTitle { margin-bottom: 8px; color: #fff; font-size: 12.5px; font-weight: 650; }
-.ts-quotedark :is(.summaryQuickLines, .summaryQuickSize) { display: flex; flex-wrap: wrap; gap: 7px; }
+.ts-quotedark .summaryQuickLines { display: flex; flex-wrap: wrap; gap: 7px; }
 .ts-quotedark .summaryQuickAdd button { box-sizing: border-box; height: 32px; padding: 0 11px; font-size: 12px; font-weight: 600; white-space: nowrap; }
-.ts-quotedark #modalProductSummary .summaryQuickAdd button.summaryQuickImportant { background: #2b1c20 !important; border-color: #72464b !important; color: #ff8f94 !important; font-weight: 700; }
-.ts-quotedark #modalProductSummary .summaryQuickAdd button.summaryQuickImportant:hover { background: #c62f38 !important; border-color: #f08a90 !important; color: #fff !important; }
-.ts-quotedark .summaryQuickSize { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--q-edge); }
-.ts-quotedark .summaryQuickSize label { position: relative; flex: 1 1 0; min-width: 0; }
-.ts-quotedark .standardModal .summaryQuickSize input { box-sizing: border-box; width: 100%; height: 32px; margin: 0; padding: 0 30px 0 10px; font-size: 12.5px; text-align: left; }
-.ts-quotedark .summaryQuickSize label > span { position: absolute; top: 0; right: 10px; color: var(--q-muted); font-size: 11.5px; line-height: 32px; pointer-events: none; }
 
 /* product discount: a card each for percentage and amount. The card is Corebridge's own radio button, stretched behind the label and the field, so
    pressing anywhere on it picks that kind, and the picked one is blue. installProductDiscountFields picks it when a field is clicked into */

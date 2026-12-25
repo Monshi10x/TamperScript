@@ -1,16 +1,26 @@
-/** Quick lines for the customer's product summary, inside Corebridge's Product Summary window (between its editor and Save). */
+/** Quick lines for the customer's product summary, inside Corebridge's Product Summary window: under its editor, and Important (!) in the editor's toolbar. */
 class ProductSummaryQuickAdd {
 	static #LINES = ["Includes Install", "Install Not Included, or Separately", "Includes Artwork & Proofing", "Supply Only", "Includes Freight & Handling"];
 
 	#element = null;
 	#panels = document.getElementsByClassName("summaryQuickAdd"); //live
-	#caret = null; //where the typing cursor last was in the editor, because clicking into the size boxes moves it
+	#importantItems = null;
+	#caret = null; //where the typing cursor last was in the editor
 
 	constructor() {
 		document.addEventListener("selectionchange", () => {
 			let selection = document.getSelection();
 			if(selection.rangeCount > 0 && this.#editor?.contains(selection.anchorNode)) this.#caret = selection.getRangeAt(0).cloneRange();
 		});
+		//Corebridge builds the toolbar as the window opens: add to it then, not up to a tick later
+		document.addEventListener("click", event => {
+			if(event.target.closest?.("[id^='productSummary_']")) this.#watchOpening(performance.now() + 2000);
+		}, true);
+	}
+
+	#watchOpening(until) {
+		this.tick();
+		if(!this.#importantItems?.[0].isConnected && performance.now() < until) requestAnimationFrame(() => this.#watchOpening(until));
 	}
 
 	get #modal() {return document.getElementById("modalProductSummary");}
@@ -21,9 +31,18 @@ class ProductSummaryQuickAdd {
 		let editorBox = this.#modal?.querySelector("#txtProductSummary")?.closest("#modalProductSummary > div");
 		if(!editorBox) return;
 		if(!this.#element) this.#create();
-		if(this.#panels.length === 1 && editorBox.nextElementSibling === this.#element) return;
-		[...this.#panels].forEach(panel => panel.remove());
-		editorBox.after(this.#element);
+		if(this.#panels.length !== 1 || editorBox.nextElementSibling !== this.#element) {
+			[...this.#panels].forEach(panel => panel.remove());
+			editorBox.after(this.#element);
+		}
+		this.#addToToolbar(editorBox);
+	}
+
+	#addToToolbar(editorBox) {
+		let lastButton = editorBox.querySelector(".trumbowyg-button-pane .trumbowyg-orderedList-button")?.parentElement;
+		if(!lastButton || lastButton.nextElementSibling === this.#importantItems[0]) return;
+		lastButton.parentElement.querySelectorAll(".summaryImportantItem").forEach(copy => copy.remove());
+		lastButton.after(...this.#importantItems);
 	}
 
 	#create() {
@@ -37,21 +56,20 @@ class ProductSummaryQuickAdd {
 		let lines = document.createElement("div");
 		lines.className = "summaryQuickLines";
 		ProductSummaryQuickAdd.#LINES.forEach(text => lines.appendChild(this.#createButton(text, () => this.#add(text))));
-		let important = this.#createButton("Important", () => this.#add("<div style='color: red;'><b>Important</b></div>"));
-		important.classList.add("summaryQuickImportant");
-		important.title = "Adds Important in bold red";
-		lines.appendChild(important);
+		this.#element.append(title, lines);
 
-		let size = document.createElement("div");
-		size.className = "summaryQuickSize";
-		let quantity = this.#createField("Qty (opt)", "");
-		let width = this.#createField("Width", "mm");
-		let height = this.#createField("Height", "mm");
-		size.append(quantity.box, width.box, height.box, this.#createButton("Add size", () => {
-			this.#add((quantity.input.value !== "" ? "x" + quantity.input.value + " @ " : "") + width.input.value + "mmW x " + height.input.value + "mmH");
-		}));
-
-		this.#element.append(title, lines, size);
+		let separator = document.createElement("li");
+		separator.className = "trumbowyg-separator summaryImportantItem";
+		let importantItem = document.createElement("li");
+		importantItem.className = "summaryImportantItem";
+		let important = this.#createButton("Important", () => {
+			if(important.closest(".trumbowyg-disable")) return; //the HTML view
+			this.#add("<div style='color: red;'><b>Important</b></div>");
+		});
+		important.className = "trumbowyg-important-button";
+		important.title = "Important: adds it in bold red";
+		importantItem.append(important);
+		this.#importantItems = [separator, importantItem];
 	}
 
 	#createButton(text, onClick) {
@@ -61,20 +79,6 @@ class ProductSummaryQuickAdd {
 		button.addEventListener("mousedown", event => event.preventDefault()); //keeps the cursor in the editor
 		button.addEventListener("click", onClick);
 		return button;
-	}
-
-	#createField(label, unit) {
-		let box = document.createElement("label");
-		let input = document.createElement("input");
-		input.type = "text";
-		input.inputMode = "numeric";
-		input.placeholder = label;
-		input.title = label;
-		input.autocomplete = "off";
-		let unitText = document.createElement("span");
-		unitText.textContent = unit;
-		box.append(input, unitText);
-		return {box, input};
 	}
 
 	/** Puts a line of its own in at the cursor, or at the end if the editor hasn't been clicked in. Nothing else in the text changes. */
