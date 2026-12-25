@@ -1451,7 +1451,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #Header { background: var(--q-chrome) !important; color-scheme: dark; border-bottom: 1px solid var(--q-edge); }
 .ts-quotedark #Header, .ts-quotedark #Header span, .ts-quotedark #Header a { color: #e6e6ea; }
 .ts-quotedark #Header .companyLogo { background: #fff; border-radius: 6px; }
-.ts-quotedark #Header :is(.ModChooser, .btnSignOutB) { background: transparent !important; border-color: var(--q-edge) !important; color: #e6e6ea !important; }
+.ts-quotedark #Header :is(.ModChooser, .btnSignOutB, #jsddm ul) { background: var(--q-chrome) !important; border-color: var(--q-edge) !important; color: #e6e6ea !important; }
 .ts-quotedark #Header :is(.ModChooser, .btnSignOutB):hover { background: var(--q-hover) !important; }
 
 /* ----- fields, links and buttons everywhere on the page and in Corebridge's pop-ups ----- */
@@ -1489,14 +1489,17 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .changeOrderEntryStep:is(.btnstp-step-post-selected, .btnstp-step-pre-selected):hover { background: var(--q-hover) !important; }
 .ts-quotedark .changeOrderEntryStep.btnstp-step-selected { background: var(--q-primary) !important; box-shadow: inset 3px 0 0 #91b8ff; }
 .ts-quotedark .addTriangleToPostSelected { visibility: hidden; }
+.ts-quotedark .btnstp-step-selected::before { display: none; }
 .ts-quotedark .orderEntryStepLabel { color: #fff; font-weight: 650; }
 .ts-quotedark .orderEntryStepSubLabel { color: var(--q-label); }
 .ts-quotedark #divLeftColumn > .ord-box { box-sizing: border-box; width: 221px !important; background: var(--q-card) !important; border: 1px solid var(--q-edge) !important; border-radius: 10px; box-shadow: var(--q-cardshadow); overflow: hidden; }
 .ts-quotedark #divLeftColumn .ord-box.ord-title { box-sizing: border-box; background: none !important; border-bottom: 1px solid var(--q-edge); color: #fff; font-family: var(--q-font); font-size: 13px; font-weight: 650; letter-spacing: -.35px; white-space: nowrap; }
 .ts-quotedark #divLeftColumn .ord-box.ord-body { color: var(--q-label) !important; background: none; border: 0 !important; font-family: var(--q-font) !important; font-size: 12.5px !important; font-variant-numeric: tabular-nums; }
-.ts-quotedark #divLeftColumn .ord-body .row { color: var(--q-label) !important; border-color: var(--q-edge); }
+.ts-quotedark #divLeftColumn .ord-body .row { display: flex; flex-wrap: wrap; justify-content: space-between; box-sizing: border-box; width: 100%; padding-left: 4px; padding-right: 4px; color: var(--q-label) !important; border-color: var(--q-edge); }
+.ts-quotedark #divLeftColumn #orderSummaryBody .row { padding-left: 9px; padding-right: 9px; }
+.ts-quotedark #divLeftColumn .ord-body .row > div { width: auto !important; margin: 0; padding: 0; }
 .ts-quotedark #divLeftColumn .ord-body .row > div + div { color: #fff; font-weight: 600; }
-.ts-quotedark #orderSummaryBody #pnlOrderDescriptionSummary { border-color: var(--q-edge) !important; color: var(--q-label); }
+.ts-quotedark #orderSummaryBody #pnlOrderDescriptionSummary { padding: 6px 9px !important; border-color: var(--q-edge) !important; color: var(--q-label); }
 .ts-quotedark #lblOrderSummaryCompany { color: #fff; }
 .ts-quotedark #orderSummaryBody div #newSubtotal { color: var(--q-link) !important; border-top: 1px solid var(--q-edge); border-bottom: 1px dashed var(--q-edge); }
 .ts-quotedark #newSubtotalValue { color: #fff; }
@@ -1521,7 +1524,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 
 /* name card */
 .ts-quotedark .product-description-wrapper { box-sizing: border-box; float: none !important; height: 88px; background: var(--q-card); border: 1px solid var(--q-edge); border-radius: 11px; box-shadow: var(--q-cardshadow); }
-.ts-quotedark .ord-prod-model-item > .ord-prod-header-tab { position: static !important; display: flow-root; float: none; width: 100%; height: 0; margin: 0; padding: 0; border: 0; }
+.ts-quotedark .ord-prod-model-item > .ord-prod-header-tab { position: static !important; overflow: visible !important; display: flow-root; float: none; width: 100%; height: 0; margin: 0; padding: 0; border: 0; }
 .ts-quotedark .ord-prod-model-item .ord-prod-header-tab .ord-prod-title { --qi: var(--qi-grip); position: absolute; z-index: 1; top: 32px; left: 10px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: auto; height: 42px; margin: 0; padding: 0; float: none;
       background: none !important; border: 0 !important; color: #fff; font: 650 17px/1.15 var(--q-font); letter-spacing: -.4px; cursor: grab; }
 .ts-quotedark .ord-prod-title:active { cursor: grabbing; }
@@ -1700,6 +1703,37 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #MainContent #orderProductFooter > div > button { height: 36px !important; margin: 0 !important; }
 .ts-quotedark #orderProductFooter > hr { border: 0; border-top: 1px solid var(--q-edge); background: none !important; }
 
+/* ----- Steps 1 and 3 ----- */
+.ts-quotedark :is(#userNameInfo, #userName) { color: #9b9ba4 !important; }
+.ts-quotedark #MainContent .ord-steps-section.modalSectionBg { background: var(--q-card); border: 1px solid var(--q-edge); border-radius: 11px; box-shadow: var(--q-cardshadow); }
+.ts-quotedark #MainContent :is(.ord-steps-subsection, .ord-steps-section) { border-color: var(--q-edge) !important; }
+.ts-quotedark #accountPaymentTermsLabel { background: none; color: var(--q-label) !important; }
+.ts-quotedark #MainContent .step3Headers { background: var(--q-card); border: 1px solid var(--q-edge); border-radius: 8px; color: #fff; font-weight: 650; }
+.ts-quotedark #step3ProductDueDatesHeader { background: #1f1f21; color: var(--q-label); }
+.ts-quotedark .step3-product-duedate-div { border-color: var(--q-edge); }
+.ts-quotedark #finalizeOrder hr { border: 0; border-top: 1px solid var(--q-edge); }
+.ts-quotedark #MainContent :is(input, select, textarea):disabled { opacity: .55; }
+
+/* ----- Corebridge's pop-ups ----- */
+.ts-quotedark .standardModal { background: var(--q-chrome); border: 1px solid #39393d; border-radius: 13px; box-shadow: inset 0 1px 2px rgba(255,255,255,.19), 0 10px 40px rgba(0,0,0,.6); color: var(--q-ink); font-family: var(--q-font); color-scheme: dark; }
+.ts-quotedark :is(#MainContent, .standardModal) .sectionTitle { color: #fff; }
+.ts-quotedark .standardModal .modal-drag, .ts-quotedark .standardModal .modal-drag2 { background: transparent !important; border-color: transparent !important; }
+.ts-quotedark .standardModal :is(.simplemodal-close, .simplemodal-close-group-products) { background-color: #2c2c2f; border-color: var(--q-soft); border-radius: 6px; color: #fff; }
+.ts-quotedark .standardModal :is(.simplemodal-close, .simplemodal-close-group-products):hover { background-color: #c62f38; }
+.ts-quotedark .standardModal .modalSectionBg { background: var(--q-card); border-radius: 9px; }
+.ts-quotedark .standardModal :is(th, .tblPriceOverrideHeader, .theadOrders), .ts-quotedark #tblPartSearch th { background: #242427 !important; border-color: var(--q-edge); color: #fff; }
+.ts-quotedark .standardModal td { border-color: var(--q-edge); }
+.ts-quotedark .standardModal :is(tr.odd, tr.even, tr.odd td, tr.even td) { background-color: transparent; }
+.ts-quotedark .standardModal tbody tr:hover > td { background-color: #29292c; }
+.ts-quotedark .standardModal :is(.ui-widget-content, .ui-tabs-panel) { background: var(--q-card); border-color: var(--q-edge); color: var(--q-ink); }
+.ts-quotedark .standardModal .ui-state-default { background: #242427; border-color: var(--q-edge); }
+.ts-quotedark .standardModal .ui-tabs-nav li.ui-tabs-selected { background: var(--q-primary); border-color: var(--q-primaryedge); }
+.ts-quotedark .standardModal .ui-tabs-nav li a, .ts-quotedark .standardModal .ui-tabs-nav li.ui-tabs-selected a { border-top-color: transparent; color: #fff; }
+.ts-quotedark ul.ui-autocomplete { background: #202022; border: 1px solid var(--q-soft); border-radius: 8px; box-shadow: 0 12px 30px rgba(0,0,0,.6); color: #fff; }
+.ts-quotedark ul.ui-autocomplete a { color: #fff; }
+.ts-quotedark ul.ui-autocomplete :is(.ui-state-hover, .ui-state-focus, a:hover) { background: var(--q-primary); border-color: var(--q-primaryedge); color: #fff; }
+
 /* ----- working and waiting ----- */
 .ts-quotedark :is(#MainContent, .standardModal) .loading { background-color: rgba(12,12,13,.72); }
 .ts-quotedark :is(#MainContent, .standardModal) .locker { background-color: rgba(12,12,13,.5); }
+.ts-quotedark #cbdisc-panel { background: var(--q-chrome) !important; border: 1px solid #8f474d !important; border-radius: 9px !important; color: #fff !important; }
