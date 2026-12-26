@@ -1,4 +1,3 @@
-var sidePanel;
 var newPanelHeader;
 var newPanelContent;
 var newPanelHeader2;
@@ -11,7 +10,6 @@ var newPanelContent_TimeClock_Time;
 var newPanelContent_Install_Address;
 var newPanelContent_GST_Error;
 function createCostAnalysisSummaryContainer() {
-    sidePanel = document.getElementById('divLeftColumn');
     var newPanel = document.createElement('div');
     newPanel.className = "ord-box";
     newPanel.style = "margin-top: 10px;border: 1px solid #999;float: left;width: 219px;overflow: hidden;background: #fff;";
@@ -128,7 +126,7 @@ function createCostAnalysisSummaryContainer() {
     newPanel.appendChild(newPanelContent_GST_Error);
 
     newPanel.appendChild(newPanelContent);
-    sidePanel.appendChild(newPanel);
+    leftColumn.addCard(newPanel, {title: "Cost Analysis", figureName: "Total markup", getFigure: () => newPanelContent_MarkupContainer_TotalMarkup.textContent.split(" /")[0]});
 }
 function costAnalysisSummaryTick() {
     var markupPercentage = 0;

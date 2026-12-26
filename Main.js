@@ -42,6 +42,7 @@ var quoteSeconds_Stored = 0;
 var quoteSeconds_Total = 0;
 var saveReminder;
 var quoteReorder;
+let leftColumn;
 
 
 (function() {
@@ -72,6 +73,7 @@ var quoteReorder;
   keepDarkStylesForNextLoad(myCss + quoteColours.savedStyles);
 
   createCopyPartModal();
+  leftColumn = new LeftColumn();
   createCostAnalysisSummaryContainer();
   new QuoteLoadAccelerator();
   createTogglePartsContainer();
@@ -191,6 +193,7 @@ function tick() {
   runTickStep("costAnalysisSummaryTick", costAnalysisSummaryTick);
   runTickStep("summaryHelperTick", summaryHelperTick);
   runTickStep("installSummary.update", () => installSummary.update());
+  runTickStep("leftColumnTick", () => leftColumn.tick());
   runTickStep("consoleTick", consoleTick);
   runTickStep("travelCoverageTick", () => MenuMap.coverageTick());
 }

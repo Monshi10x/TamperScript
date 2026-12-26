@@ -4,7 +4,6 @@
  */
 
 function createTogglePartsContainer() {
-    sidePanel = document.getElementById('divLeftColumn');
     var newPanel = document.createElement('div');
     newPanel.className = "ord-box";
     newPanel.style = "margin-top: 10px;border: 1px solid #999;float: left;width: 219px;overflow: hidden;background: #fff;";
@@ -25,7 +24,7 @@ function createTogglePartsContainer() {
 
     newPanel.appendChild(newPanelHeader2);
     newPanel.appendChild(newPanelContent2);
-    sidePanel.appendChild(newPanel);
+    leftColumn.addCard(newPanel, {title: "Products & Parts"});
 }
 
 function createSwitchRow({onText, offText, isOn, tip, onChange}) {

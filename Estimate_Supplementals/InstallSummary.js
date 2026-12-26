@@ -1,7 +1,6 @@
 class InstallSummary {
 
     constructor() {
-        this.sidePanel = document.getElementById('divLeftColumn');
         this.newPanel = document.createElement('div');
         this.newPanel.className = "ord-box";
         this.newPanel.style = "margin-top: 10px;border: 1px solid #999;float: left;width: 219px;overflow: hidden;background: #fff;";
@@ -83,8 +82,8 @@ class InstallSummary {
         this.newPanelContent.appendChild(this.newPanelContent_MarkupContainer);
         this.newPanelContent.appendChild(this.reorderProductsBtn);
         this.newPanel.appendChild(this.newPanelContent);
-        this.sidePanel.appendChild(this.newPanel);
-        this.sidePanel.appendChild(this.reorderProductsBtn);
+        leftColumn.addCard(this.newPanel, {title: "Install Analysis", figureName: "Install price", getFigure: () => this.newPanelContent_PriceContainer_TotalPrices.textContent});
+        leftColumn.cards.appendChild(this.reorderProductsBtn);
     }
 
     set price(value) {
