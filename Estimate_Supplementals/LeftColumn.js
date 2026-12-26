@@ -5,7 +5,7 @@
  * It's always pinned under the header (Styles_Sales.css), and takes the first of these that fits:
  *   1. one column
  *   2. two: our cards go left of Corebridge's, if there's room (data-two). The products only move over as far as they have to
- *   3. our cards fold to one line each with their main figure, one open at a time (data-fold)
+ *   3. our cards fold to one line with their main figure, from the bottom one up, as many as it takes (data-fold). Opening one folds others if it has to
  *   4. the steps share one row (data-slim), then Order Summary keeps only New Subtotal, Tax and Total (data-short)
  * If that isn't enough, our cards scroll by themselves. Corebridge's own controls stay where they are in the page: only our cards are in a box of ours.
  */
@@ -17,6 +17,8 @@ class LeftColumn {
 	static #COLUMN_WIDTH = 230;
 	/** what the second column adds: a card and a gap */
 	static #SECOND_WIDTH = 231;
+	/** Corebridge's HELP tab, on the right of the window */
+	static #HELP_WIDTH = 42;
 	static #SQUEEZES = ["data-two", "data-fold", "data-slim", "data-short"];
 
 	/** our cards go in here */
@@ -66,12 +68,14 @@ class LeftColumn {
 	}
 
 	#open(cardToOpen) {
-		[...this.cards.querySelectorAll(":scope > .leftCard")].forEach(card => {
-			card.toggleAttribute("data-open", card === cardToOpen);
-			card.firstChild.setAttribute("aria-expanded", String(card === cardToOpen));
-		});
+		this.#foldable().forEach(card => card.toggleAttribute("data-open", card === cardToOpen));
 		this.#arrange();
 		cardToOpen?.scrollIntoView({block: "nearest"});
+	}
+
+	/** @returns {HTMLElement[]} our cards, the first to fold first */
+	#foldable() {
+		return [...this.cards.querySelectorAll(":scope > .leftCard")].reverse();
 	}
 
 	/** Arranging changes the sizes that are watched, so it only counts when they differ from what it left behind */
@@ -91,21 +95,27 @@ class LeftColumn {
 		let firstLeft = LeftColumn.#MENU_WIDTH + LeftColumn.#GAP;
 		let width = LeftColumn.#COLUMN_WIDTH + products.width;
 
-		//an open card is left out of it, or opening one would squeeze the rest
-		let openCard = this.cards.querySelector(":scope > [data-open]");
-		openCard?.removeAttribute("data-open");
+		let cards = this.#foldable();
+		let openCard = cards.find(card => card.hasAttribute("data-open"));
+		let isCardsFitting = () => this.cards.offsetTop + this.cards.offsetHeight <= room;
+		let isMainFitting = () => this.#mainHeight() <= room;
+		cards.forEach(card => ["data-open", "data-folded"].forEach(state => card.removeAttribute(state)));
 		LeftColumn.#SQUEEZES.forEach(squeeze => this.#column.removeAttribute(squeeze));
 		this.cards.style.maxHeight = "";
 		for(let squeeze of LeftColumn.#SQUEEZES) {
-			let isCardsFitting = this.cards.offsetTop + this.cards.offsetHeight <= room;
-			let isMainFitting = this.#mainHeight() <= room;
-			if(isCardsFitting && isMainFitting) break;
-			if(squeeze === "data-two" && firstLeft + LeftColumn.#SECOND_WIDTH + width > pageWidth) continue;
-			if(squeeze === "data-fold" && isCardsFitting) continue;
-			if((squeeze === "data-slim" || squeeze === "data-short") && isMainFitting && this.#column.hasAttribute("data-two")) continue; //it wouldn't help our cards
+			if(isCardsFitting() && isMainFitting()) break;
+			if(squeeze === "data-two" && firstLeft + LeftColumn.#SECOND_WIDTH + width + LeftColumn.#HELP_WIDTH > pageWidth) continue;
+			if(squeeze === "data-fold" && isCardsFitting()) continue;
+			if((squeeze === "data-slim" || squeeze === "data-short") && isMainFitting() && this.#column.hasAttribute("data-two")) continue; //it wouldn't help our cards
 			this.#column.setAttribute(squeeze, "");
+			if(squeeze === "data-fold") cards.forEach(card => !isCardsFitting() && card.setAttribute("data-folded", ""));
 		}
-		openCard?.setAttribute("data-open", "");
+		if(openCard?.hasAttribute("data-folded")) { //otherwise there's room for it now anyway
+			openCard.removeAttribute("data-folded");
+			openCard.setAttribute("data-open", "");
+			cards.forEach(card => card !== openCard && !isCardsFitting() && card.setAttribute("data-folded", ""));
+		}
+		cards.forEach(card => card.firstChild.setAttribute("aria-expanded", String(!card.hasAttribute("data-folded"))));
 		this.cards.style.maxHeight = Math.max(room - this.cards.offsetTop, 80) + "px";
 
 		let isTwo = this.#column.hasAttribute("data-two");
