@@ -1499,7 +1499,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
       /* the colours in the Colours panel (UI/QuoteColours.js). It reads its starting colours from here, so keep them as six-digit hex */
       --q-page: #08080a; --q-header: #000000; --q-tabs: #000000;
       --q-panel: #1b1b1d; --q-panelhead: #343437; --q-paneledge: #343437;
-      --q-product: #1b1b1d; --q-productedge: #7d879e; --q-strip: #0d2a5c; --q-stripedge: #7186b3; --q-tray: #111216; --q-inset: #0a0a0b; --q-price: #0d2a5c; --q-priceedge: #4b9cff;
+      --q-product: #1b1b1d; --q-productedge: #7d879e; --q-strip: #0d2a5c; --q-stripedge: #7186b3; --q-inset: #0a0a0b; --q-price: #0d2a5c; --q-priceedge: #4b9cff;
       --q-well: #050506; --q-partfield: #42444d; --q-fieldedge: #000000; --q-control: #343437; --q-soft: #7b808d; --q-primary: #245bc2;
       --q-label: #dcdde2; --q-edge: #474b56;
       /* these follow the ones above */
@@ -1692,7 +1692,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-header .ddOrderProductCategory { box-sizing: border-box; display: block; width: 100% !important; max-width: none !important; height: 34px; margin: 0; font-size: 12px; text-overflow: ellipsis; }
 
 /* parts */
-.ts-quotedark .ord-prod-header > div:nth-child(2) { box-sizing: border-box; display: flex; align-items: center; gap: 5px; float: none !important; width: 380px !important; height: 52px; margin: 10px 0 0 10px !important; padding: 2px 0 0 18px !important; } /* on the tray's tab, beside the blue one */
+.ts-quotedark .ord-prod-header > div:nth-child(2) { box-sizing: border-box; display: flex; align-items: center; gap: 5px; float: none !important; width: 380px !important; height: 52px; margin: 10px 0 0 10px !important; padding: 2px 0 0 18px !important; } /* beside the blue tab */
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span { float: none !important; margin: 0 !important; }
 .ts-quotedark .ord-prod-header > div:nth-child(2) > span:nth-of-type(3) { position: absolute; z-index: 1; bottom: 55px; left: 13px; width: 274px; }
 /* the bottom of a product: category, Is Vended and Quick Product, each from a different place in Corebridge's markup */
@@ -1714,18 +1714,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #MainContent .ord-prod-header > div:nth-child(2) > button.showProductParts { --qi: var(--qi-up); order: 3; gap: 0; width: 31px !important; padding: 0 !important; font-size: 0 !important; } /* no gap: the button's own ▲ text is still there, at size 0 */
 .ts-quotedark .showProductParts::before { transition: transform .15s ease; }
 .ts-quotedark [data-parts-hidden] .showProductParts::before { transform: rotate(180deg); }
-/* the parts sit in a sunken tray with a tab at its top left, which holds the Parts heading and its buttons. One shape: --tray cuts out both the
-   background (::before, behind the parts) and the shadow round the inside of its edge (::after, over them, or a coloured part would cover it) */
+/* the parts lie straight on the product, with no box or recess round them (user's choice, v10.829: he had them in a sunken tray before) */
 .ts-quotedark #MainContent .ord-prod-model-item > .ord-prod-model-content > .ord-prod-body { position: relative; z-index: 0; width: calc(100% - 20px); min-height: 14px; margin: 0 10px 2px; padding: 9px 9px 13px; background: none; border: 0; overflow: visible !important; }
-.ts-quotedark .ord-prod-model-item .ord-prod-body {
-      --tray: shape(from 0 11px, arc to 11px 0 of 11px cw, hline to 369px, arc to 380px 11px of 11px cw, vline to 32px, arc to 400px 52px of 20px ccw, hline to calc(100% - 11px), arc to 100% 63px of 11px cw, vline to calc(100% - 11px), arc to calc(100% - 11px) 100% of 11px cw, hline to 11px, arc to 0 calc(100% - 11px) of 11px cw, close);
-      --edge: rgba(0,0,0,.95), rgba(0,0,0,.5) 35%, transparent; }
-.ts-quotedark .ord-prod-model-item .ord-prod-body::before, .ts-quotedark .ord-prod-model-item .ord-prod-body::after { content: ""; position: absolute; inset: -52px 0 0; clip-path: var(--tray); pointer-events: none; }
-.ts-quotedark .ord-prod-model-item .ord-prod-body::before { z-index: -1; background: var(--q-tray); }
-.ts-quotedark .ord-prod-model-item .ord-prod-body::after { z-index: 1; background:
-      linear-gradient(var(--edge)) 0 0 / 380px 11px, linear-gradient(to left, var(--edge)) 370px 0 / 10px 32px, radial-gradient(circle at 100% 0, transparent 19.5px, rgba(0,0,0,.95) 20px, rgba(0,0,0,.5) 23.5px, transparent 30px) 370px 32px / 30px 30px,
-      linear-gradient(var(--edge)) 400px 52px / calc(100% - 400px) 11px, linear-gradient(to right, var(--edge)) 0 0 / 8px 100%, linear-gradient(to left, var(--edge)) 100% 52px / 8px calc(100% - 52px), linear-gradient(to top, rgba(0,0,0,.7), transparent) 0 100% / 100% 5px;
-      background-repeat: no-repeat; }
 
 /* part rows */
 /* two ids, not !important: partInfoTick's red border on an install without a price is inline, and has to win */
@@ -1784,7 +1774,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 
 /* an open part */
 .ts-quotedark .ord-prod-model-item .ord-prod-body .ord-prod-part .ord-prod-part-container { background: var(--q-inset) !important; border-color: var(--q-edge) !important; }
-/* its information (not being edited) lies flat in the tray, with only thin lines: the user tried it recessed and didn't want that. Few colours (user rule):
+/* its information (not being edited) lies flat too, with only thin lines: the user tried it recessed and didn't want that. Few colours (user rule):
    white for names and figures, grey for the rest, and blue only for what can be pressed */
 .ts-quotedark .ord-prod-model-item .ord-prod-body .orderProductModelItemViewWrapper { box-sizing: border-box; width: calc(100% - 18px); margin: 1px 9px 9px; background: none !important; }
 .ts-quotedark .div-part-showinfo-wrapper { border-color: transparent; }
@@ -1923,7 +1913,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .productDragCard .product-description-wrapper input[type="text"] { background: var(--q-well); border: 1px solid var(--q-fieldedge); box-shadow: var(--q-sunk); color: #fff; font-family: var(--q-font); }
 /* parts hidden: only the totals */
 .ts-quotedark #MainContent [data-parts-hidden]:not([data-folding="parts"]) .ord-prod-body { display: none; }
-/* while it slides (slideFold in ProductComponents.js): cut off at the moving edge, but not the tray's tab */
+/* while it slides (slideFold in ProductComponents.js): cut off at the moving edge */
 .ts-quotedark [data-folding="parts"] .ord-prod-body { clip-path: inset(-60px 0 0); }
 .ts-quotedark .ord-prod-model-item[data-folding="product"] { overflow: clip !important; }
 .ts-quotedark #MainContent #orderProductBody [data-parts-hidden]:not([data-folding="parts"]) .ord-prod-footer > :not(.classProductTotals) { display: none !important; }
