@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.821
+// @version      10.822
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -98,6 +98,7 @@
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\UI/TNode.js
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\UI/Toast.js
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\UI/VersionBadge.js
+// @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\UI/QuoteColours.js
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Async_Functions/Async_Functions.js
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Common/Toggle.js
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Common/Common.js

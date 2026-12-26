@@ -68,7 +68,8 @@ var quoteReorder;
   const myCss = GM_getResourceText("IMPORTED_CSS");
   GM_addStyle(myCss);
   document.documentElement.classList.add("ts-quotedark"); //turns on the "Dark quote page" section of Styles_Sales.css
-  keepDarkStylesForNextLoad(myCss);
+  let quoteColours = new QuoteColours({css: myCss, onSave: savedStyles => keepDarkStylesForNextLoad(myCss + savedStyles)});
+  keepDarkStylesForNextLoad(myCss + quoteColours.savedStyles);
 
   createCopyPartModal();
   createCostAnalysisSummaryContainer();
