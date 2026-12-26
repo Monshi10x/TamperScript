@@ -345,7 +345,7 @@ Use this only when the salesperson explicitly asks for a price increase.
   - Product discounts and Multi-Quantity options were **not** in the pasted copy. Re-apply them.
 - **+ Add Quick Product**, **+ Add Product**, **Add Spidey**, **Add Scissor**, **Next Step**, **Previous Step**.
 
-**Left column**: Step links, Order Summary, **Save Estimate Progress**, Cost Analysis Summary, Products & Parts (Showing Products, Showing Part Details, Showing Parts), Install Analysis Summary, **Re-Order Products**.
+**Left column**: Step links, Order Summary, **Save Estimate Progress**, Cost Analysis Summary, Products & Parts (Showing Products, Showing Part Details, Showing Parts), Install Analysis Summary, **Re-Order Products**. Since v10.834 the column always stays in view: in a low or zoomed-in window it splits into two columns, or its lower cards fold to one line (Cost Analysis shows the markup, Install Analysis the install price). Click a folded card to open it.
 
 **Step 3 extras**: **+ Advanced Pricing Options** here is an **Order Discount** (Percentage or Amount, max = subtotal) with **Click to Apply Discount**. It discounts the whole quote, not one product.
 
