@@ -267,6 +267,8 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 
 ### 3.9 Step 2 controls: every button, and how to quote faster (tested 27–28 Nov 2026 on QT-22168 / QT-22169)
 
+**More button (beside Add at the bottom of a product, since v10.831):** press it for a ring with **Multiple quantities** (Pricing Multiple Quantities), **Category** (Product Category: pick from the list, or type to find one), **Quick product** (Create Quick Product) and **Is vended** (green when on). These used to sit in the open beside Add. An amber dot on More means a category is set or the product is vended; hover over it to see which.
+
 **Colours panel (right edge, since v10.822):** colour pickers for the page's look only, saved on that computer. It doesn't affect quotes. Leave it to the salesperson.
 
 **Product settings row (under each product's name, dark layout since v10.796)**
@@ -275,7 +277,7 @@ The whole Step 2 page is dark and laid out as cards: name and quantity, settings
 | Button | What it does | Notes |
 |---|---|---|
 | **Clipboard** (was Copy to clipboard, and +📋: saves the product to the clipboard) | Copies the whole product (all parts, summary) to the **Product Clipboard**. Toast: "Successfully copied to Product Clipboard". | The clipboard is stored **on the server**, so it works across quotes and customers. It's a snapshot taken when you click, so later edits to the source don't follow. |
-| **Create Quick Product** (bottom of the Add part card) | Opens CREATE QUICK PRODUCT: **My Products / Global Products** buttons, Product Name (defaults to the product name), Assign Category checkboxes, Manage Categories, **Create**. Click **My Products** first: the category list switches to your own categories (Tristan's: ACM, A-Frame). Toast: "Predefined Products successfully created." It then shows under **+ Add Quick Product → My Products** and adds a full copy (all parts, same price). Tested 28 Nov. | Use **My Products** for personal shortcuts. **Global** adds to everyone's library, so ask first. Don't create quick products on real jobs without asking. |
+| **Create Quick Product** (More > Quick product) | Opens CREATE QUICK PRODUCT: **My Products / Global Products** buttons, Product Name (defaults to the product name), Assign Category checkboxes, Manage Categories, **Create**. Click **My Products** first: the category list switches to your own categories (Tristan's: ACM, A-Frame). Toast: "Predefined Products successfully created." It then shows under **+ Add Quick Product → My Products** and adds a full copy (all parts, same price). Tested 28 Nov. | Use **My Products** for personal shortcuts. **Global** adds to everyone's library, so ask first. Don't create quick products on real jobs without asking. |
 | **Clone** (Clone Product) | Adds Product N+1 as a full copy (parts, summary, category). | The fastest way to quote "same sign, different size or location". Rename it, then change sizes. |
 | **Delete** | Deletes the product. Shows an **in-page** CONFIRM box naming the product ("Are you sure you want to Delete Product …?") with **Yes / No**, not a browser dialog, so it's safe for automation (tested 2 Dec 2026, QT-22193). | Only on Testing quotes, or when the human asks. Check the product name in the confirm box before clicking Yes. |
 | **Group Selected Parts** | Appears once part checkboxes are ticked. Groups them (e.g. Part 3.A / 3.B vinyl + laminate). Grouped parts show **Ungroup Part** and a link icon ("height, width and depth are linked to any part within the group"). | Change a size once and it flows to the whole group. |
@@ -313,7 +315,7 @@ The whole Step 2 page is dark and laid out as cards: name and quantity, settings
 - Pick the dropdown value **first**, then press its **+**. The part appears with its PART PROPERTIES form open. **Fill it and click Save Part, or it stays at $0.**
 
 **Product pricing (right of the footer)**
-- **Pricing Multiple Quantities** (Corebridge's + Pricing Options, relabelled in v10.808) opens ADVANCED PRICING OPTIONS:
+- **Pricing Multiple Quantities** (More > Multiple quantities; Corebridge's + Pricing Options) opens ADVANCED PRICING OPTIONS:
   - **Multi Quantity** tab: "Enter New Quantity Option" → **Add**. Each row shows Product Quantity and an editable **Total Price** (×delete; a refresh icon appears after you edit it, which resets it to the calculated price). Save & Close puts an icon next to the button.
     - Prices are linear by default (qty 5 = 5 × unit). Type a lower Total to offer a break, e.g. qty 10 at $3,300 instead of $3,652.
     - It prints under the product as **OTHER QTY OPTIONS** "x5 @ $359.08 = $1,795.38", "x10 @ $330.00 = $3,300.00".

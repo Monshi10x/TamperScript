@@ -348,7 +348,9 @@ function partInfoTick() {
 			}
 			createAddMissingBtn(productFooter, "addMissingBtn", product + 1, productElement);
 			new ProductAddRing(productFooter); //stands in for all of these
+			new ProductMoreRing(productFooter);
 		}
+		ProductMoreRing.refresh(productElement);
 
 		//******************************//
 		//            PART              //
@@ -761,12 +763,8 @@ function partInfoTick() {
 		}
 		let quantity = productElement.querySelector(".classProductQuantity");
 		if(quantity) quantity.title = "Product quantity";
-		let category = productElement.querySelector(".ddOrderProductCategory");
 		let groupButton = productElement.querySelector(".ord-prod-header > div:nth-child(2) > span > a.btnAddProduct"); //the first: the other is Notes
 		if(groupButton) groupButton.title = "Group selected parts";
-		category?.addEventListener("mouseenter", () => { //the box is too narrow for the long ones
-			category.title = "Product category: " + (category.selectedOptions[0]?.text.trim() || "None");
-		});
 	}
 
 	/** Styles_Sales.css shows Corebridge's Group Selected Parts button only while a part is ticked. */
@@ -1293,14 +1291,224 @@ function slideFold(productElement, what, isFolded) {
 }
 
 /**
- * One round Add button for a product's parts. A click opens Corebridge's Select Part window, and holding it for 0.5s opens a ring of the usual parts, like the Add button
- * of the SVG viewer's drawing tools (ModalSVG.js). The real controls are still in the footer, hidden by Styles_Sales.css: this only presses them, so
- * how a part is added stays in one place. A choice with several kinds lists them beside it, and keeps the last one used on this product.
+ * A round button on a product with a ring of choices round it, like the Add button of the SVG viewer's drawing tools (ModalSVG.js). Press it, slide onto a choice and
+ * let go, or let go in the middle and click one. The real controls are still on the page, hidden by Styles_Sales.css: the choices only press them, so what they do
+ * stays in one place. This is the base of ProductAddRing and ProductMoreRing.
  */
-class ProductAddRing {
-	static #HOLD_MS = 500;
+class ProductRing {
 	static #RADIUS = 98;
+	/** a longer list than this scrolls, and can be searched by typing */
+	static #LONG_LIST = 14;
+	/** Corebridge's fixed header covers this much of the top */
+	static #HEADER_HEIGHT = 88;
 	static #openRing = null;
+
+	footer;
+	button;
+	#holder;
+	#menu = null;
+	#typed = "";
+
+	/**
+	 * @param {HTMLElement} footer the product's footer
+	 * @param {object} options
+	 * @param {string} options.label
+	 * @param {string} options.face HTML shown over the label
+	 * @param {string} options.tip
+	 * @param {string} [options.className]
+	 */
+	constructor(footer, {label, face, tip, className = ""}) {
+		this.footer = footer;
+		this.#holder = document.createElement("div");
+		this.#holder.className = ("addRing " + className).trim();
+		this.button = document.createElement("button");
+		this.button.type = "button";
+		this.button.className = "addRingBtn";
+		this.button.title = tip;
+		this.button.innerHTML = '<span class="addRingFill"></span>' + face + "<span>" + label + "</span>";
+		this.#holder.appendChild(this.button);
+		footer.appendChild(this.#holder);
+
+		this.button.addEventListener("pointerdown", event => {
+			if(event.button !== 0) return;
+			event.preventDefault();
+			if(this.#menu) this.close();
+			else this.onPress();
+		});
+		this.button.addEventListener("contextmenu", event => event.preventDefault()); //a long touch
+		this.button.addEventListener("click", event => {if(event.detail === 0) this.open();}); //the keyboard, which can't hold
+	}
+
+	/** The mouse went down on the button. Opens at once, unless a ring does something else with it */
+	onPress() {
+		this.open();
+	}
+
+	/** @returns {Array<object|null>} the choices, clockwise from the top, for #createItem. null leaves a gap */
+	getChoices() {
+		return [];
+	}
+
+	open() {
+		ProductRing.#openRing?.close();
+		ProductRing.#openRing = this;
+		let menu = document.createElement("div");
+		menu.className = "addRingMenu";
+		let choices = this.getChoices();
+		choices.forEach((choice, index) => {
+			if(choice) menu.appendChild(this.#createItem(choice, (-90 + index * 360 / choices.length) * Math.PI / 180, index));
+		});
+		this.button.after(menu);
+		this.button.classList.add("addRingOpen");
+		this.#holder.toggleAttribute("data-open", true);
+		this.#menu = menu;
+		this.#typed = "";
+		requestAnimationFrame(() => requestAnimationFrame(() => menu.classList.add("open")));
+
+		window.addEventListener("pointerup", this.#onRelease, {once: true});
+		document.addEventListener("pointerdown", this.#onPressElsewhere, true);
+		document.addEventListener("keydown", this.#onKey, true);
+	}
+
+	close() {
+		if(!this.#menu) return;
+		this.#menu.remove();
+		this.#menu = null;
+		this.button.classList.remove("addRingOpen");
+		this.#holder.removeAttribute("data-open");
+		if(ProductRing.#openRing === this) ProductRing.#openRing = null;
+		window.removeEventListener("pointerup", this.#onRelease);
+		document.removeEventListener("pointerdown", this.#onPressElsewhere, true);
+		document.removeEventListener("keydown", this.#onKey, true);
+	}
+
+	#onRelease = event => {
+		let target = document.elementFromPoint(event.clientX, event.clientY)?.closest(".addRingMenu button");
+		if(target && this.#menu?.contains(target)) target.click();
+	};
+	#onPressElsewhere = event => {
+		if(!this.#menu.contains(event.target) && !this.button.contains(event.target)) this.close();
+	};
+	#onKey = event => {
+		if(event.key === "Escape") {
+			event.stopPropagation();
+			this.close();
+		} else if(this.#searchLongList(event)) {
+			event.preventDefault();
+			event.stopPropagation(); //Enter would also take Corebridge to the next step
+		}
+	};
+
+	/** Typing while a long list shows narrows it down, and Enter takes the first one left. @returns {boolean} true if the key was for the list */
+	#searchLongList(event) {
+		let list = this.#menu.querySelector(".addRingKindsLong");
+		if(!list || list.getClientRects().length === 0 || event.ctrlKey || event.altKey || event.metaKey) return false;
+		let kinds = [...list.querySelectorAll("button")];
+		if(event.key === "Enter") {
+			if(this.#typed.trim()) kinds.find(kind => !kind.hidden)?.click();
+			return true;
+		}
+		if(event.key === "Backspace") this.#typed = this.#typed.slice(0, -1);
+		else if(event.key.length === 1) this.#typed += event.key;
+		else return false;
+		let words = this.#typed.toLowerCase().split(/\s+/).filter(word => word);
+		kinds.forEach(kind => kind.hidden = !words.every(word => kind.textContent.toLowerCase().includes(word)));
+		list.querySelector(".addRingSearch").textContent = this.#typed.trim() ? "Find: " + this.#typed : "Type to find";
+		list.scrollTop = 0;
+		list.parentElement.classList.add("addRingPinned"); //so it stays if the mouse is moved off it
+		return true;
+	}
+
+	/**
+	 * @param {object} choice
+	 * @param {string} choice.label
+	 * @param {string} [choice.icon] a MenuCard icon's name, or the inside of an svg
+	 * @param {string} [choice.symbol] instead of an icon
+	 * @param {string} [choice.tip]
+	 * @param {boolean} [choice.isOn] shown as switched on
+	 * @param {boolean} [choice.isLocked]
+	 * @param {Array<{text: string, isChosen: boolean}>} [choice.kinds] listed beside it
+	 * @param {(kindIndex?: number) => void} choice.press called without a kind when the round button itself is pressed
+	 * @param {boolean} [choice.needsKind] the round button only shows the list
+	 */
+	#createItem(choice, angle, index) {
+		let item = document.createElement("div");
+		item.className = "addRingItem";
+		item.style.setProperty("--x", Math.round(Math.cos(angle) * ProductRing.#RADIUS) + "px");
+		item.style.setProperty("--y", Math.round(Math.sin(angle) * ProductRing.#RADIUS) + "px");
+		item.style.setProperty("--d", index * 35 + "ms");
+
+		let button = document.createElement("button");
+		button.type = "button";
+		button.className = "addRingChoice" + (choice.isOn ? " addRingOn" : "");
+		button.disabled = !!choice.isLocked;
+		if(choice.tip) button.title = choice.tip;
+		if(choice.symbol) {
+			button.innerHTML = "<b>" + choice.symbol + "</b>";
+			button.dataset.symbol = choice.symbol;
+		} else button.innerHTML = ProductRing.iconHtml(choice.icon);
+		let label = document.createElement("span");
+		label.textContent = choice.label;
+		button.appendChild(label);
+		button.addEventListener("click", () => {
+			if(choice.needsKind) {
+				item.classList.add("addRingPinned");
+				return this.#placeKinds(item);
+			}
+			this.close();
+			choice.press();
+		});
+		item.appendChild(button);
+		if(!choice.kinds) return item;
+
+		let kinds = document.createElement("div");
+		let isLong = choice.kinds.length > ProductRing.#LONG_LIST;
+		kinds.className = "addRingKinds" + (Math.cos(angle) < -.01 ? " addRingKindsLeft" : "") + (isLong ? " addRingKindsLong" : "");
+		if(isLong) {
+			let search = document.createElement("div");
+			search.className = "addRingSearch";
+			search.textContent = "Type to find";
+			kinds.appendChild(search);
+		}
+		choice.kinds.forEach(({text, isChosen}, kindIndex) => {
+			let kind = document.createElement("button");
+			kind.type = "button";
+			kind.textContent = text;
+			kind.classList.toggle("addRingChosen", isChosen);
+			kind.addEventListener("click", () => {
+				this.close();
+				choice.press(kindIndex);
+			});
+			kinds.appendChild(kind);
+		});
+		item.appendChild(kinds);
+		item.addEventListener("pointerenter", () => this.#placeKinds(item));
+		return item;
+	}
+
+	static iconHtml(icon) {
+		return MenuCard.ICONS[icon] ? MenuCard.iconHtml(icon) : MenuCard.iconHtml("plus").replace(MenuCard.ICONS.plus, icon);
+	}
+
+	/** Keeps the list on the screen, and a long one at the kind it's on */
+	#placeKinds(item) {
+		let kinds = item.querySelector(".addRingKinds");
+		if(!kinds) return;
+		kinds.style.marginTop = "";
+		let box = kinds.getBoundingClientRect(), gap = 8;
+		if(box.top < ProductRing.#HEADER_HEIGHT) kinds.style.marginTop = (ProductRing.#HEADER_HEIGHT - box.top) + "px";
+		else if(box.bottom > window.innerHeight - gap) kinds.style.marginTop = (window.innerHeight - gap - box.bottom) + "px";
+		let chosen = kinds.querySelector(".addRingChosen");
+		if(chosen && !this.#typed) kinds.scrollTop = chosen.offsetTop - kinds.clientHeight / 2;
+	}
+}
+
+/**
+ * Add: a click opens Corebridge's Select Part window, and holding it for 0.5s opens a ring of the usual parts. A choice with several kinds lists them beside it,
+ * and keeps the last one used on this product.
+ */
+class ProductAddRing extends ProductRing {
+	static #HOLD_MS = 500;
 	/** clockwise from the top. The ones with several kinds are on the right as far as they fit, where there's room to list them */
 	static #CHOICES = [
 		{label: "Any part", control: ".lbAdd a", icon: '<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.5-4.5M11 8v6M8 11h6"/>', tip: "Choose from the full parts list (the same as a quick click on Add)"},
@@ -1314,152 +1522,119 @@ class ProductAddRing {
 		{label: "To check", control: ".addMissingBtn", symbol: "?", tip: "? part: a red reminder to check something"}
 	];
 
-	#footer;
-	#button;
-	#menu = null;
 	#timer = 0;
 
 	constructor(footer) {
-		this.#footer = footer;
-		let holder = document.createElement("div");
-		holder.className = "addRing";
-		this.#button = document.createElement("button");
-		this.#button.type = "button";
-		this.#button.className = "addRingBtn";
-		this.#button.title = "Click: choose any part. Hold: the usual parts, @ and ?";
-		this.#button.innerHTML = '<span class="addRingFill"></span><b>+</b><span>Add</span>';
-		holder.appendChild(this.#button);
-		footer.appendChild(holder);
-
-		this.#button.addEventListener("pointerdown", event => this.#press(event));
-		this.#button.addEventListener("pointerup", () => {
+		super(footer, {label: "Add", face: "<b>+</b>", tip: "Click: choose any part. Hold: the usual parts, @ and ?"});
+		this.button.addEventListener("pointerup", () => {
 			if(!this.#timer) return;
 			this.#cancelHold();
 			this.#selectPart();
 		});
-		this.#button.addEventListener("pointerleave", () => this.#cancelHold());
-		this.#button.addEventListener("pointercancel", () => this.#cancelHold());
-		this.#button.addEventListener("contextmenu", event => event.preventDefault()); //a long touch
-		this.#button.addEventListener("click", event => {if(event.detail === 0) this.#open();}); //the keyboard, which can't hold
+		this.button.addEventListener("pointerleave", () => this.#cancelHold());
+		this.button.addEventListener("pointercancel", () => this.#cancelHold());
 	}
 
-	#press(event) {
-		if(event.button !== 0) return;
-		event.preventDefault();
-		if(this.#menu) return this.#close();
-		this.#button.classList.add("addRingHolding");
+	onPress() {
+		this.button.classList.add("addRingHolding");
 		this.#timer = setTimeout(() => {
 			this.#cancelHold();
-			this.#open();
+			this.open();
 		}, ProductAddRing.#HOLD_MS);
 	}
 
 	#cancelHold() {
 		clearTimeout(this.#timer);
 		this.#timer = 0;
-		this.#button.classList.remove("addRingHolding");
+		this.button.classList.remove("addRingHolding");
 	}
 
 	#selectPart() {
-		let addPart = this.#footer.querySelector(".lbAdd a");
+		let addPart = this.footer.querySelector(".lbAdd a");
 		if(addPart) addPart.click();
-		else this.#open();
+		else this.open();
 	}
 
-	#open() {
-		ProductAddRing.#openRing?.#close();
-		ProductAddRing.#openRing = this;
-		let menu = document.createElement("div");
-		menu.className = "addRingMenu";
-		ProductAddRing.#CHOICES.forEach((choice, index) => {
-			let control = this.#footer.querySelector(choice.control);
-			if(control) menu.appendChild(this.#createItem(choice, control, (-90 + index * 360 / ProductAddRing.#CHOICES.length) * Math.PI / 180, index));
+	/** A control is the hidden button, or the dropdown that has its + button after it */
+	getChoices() {
+		return ProductAddRing.#CHOICES.map(choice => {
+			let control = this.footer.querySelector(choice.control);
+			if(!control) return null;
+			if(control.tagName !== "SELECT") return {...choice, press: () => control.click()};
+			return {
+				...choice,
+				kinds: [...control.options].map(option => ({text: option.text, isChosen: option.selected})), //the chosen one is what the round button adds
+				press: kindIndex => {
+					if(kindIndex !== undefined) control.selectedIndex = kindIndex;
+					control.nextElementSibling.click();
+				}
+			};
 		});
-		this.#button.after(menu);
-		this.#button.classList.add("addRingOpen");
-		this.#menu = menu;
-		requestAnimationFrame(() => requestAnimationFrame(() => menu.classList.add("open")));
+	}
+}
 
-		//press, hold, slide onto one and let go. Or let go in the middle, and click one
-		window.addEventListener("pointerup", this.#onRelease, {once: true});
-		document.addEventListener("pointerdown", this.#onPressElsewhere, true);
-		document.addEventListener("keydown", this.#onKey, true);
+/** More, beside Add: Corebridge's own controls for a product that aren't needed often. A press opens it at once. An amber dot says a category is set or it's vended. */
+class ProductMoreRing extends ProductRing {
+	constructor(footer) {
+		super(footer, {
+			label: "More",
+			face: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+			tip: "More",
+			className: "moreRing"
+		});
 	}
 
-	#close() {
-		if(!this.#menu) return;
-		this.#menu.remove();
-		this.#menu = null;
-		this.#button.classList.remove("addRingOpen");
-		if(ProductAddRing.#openRing === this) ProductAddRing.#openRing = null;
-		window.removeEventListener("pointerup", this.#onRelease);
-		document.removeEventListener("pointerdown", this.#onPressElsewhere, true);
-		document.removeEventListener("keydown", this.#onKey, true);
-	}
-
-	#onRelease = event => {
-		let target = document.elementFromPoint(event.clientX, event.clientY)?.closest(".addRingMenu button");
-		if(target && this.#menu?.contains(target)) target.click();
-	};
-	#onPressElsewhere = event => {
-		if(!this.#menu.contains(event.target) && !this.#button.contains(event.target)) this.#close();
-	};
-	#onKey = event => {
-		if(event.key !== "Escape") return;
-		event.stopPropagation();
-		this.#close();
-	};
-
-	/** @param {HTMLElement} control the hidden button, or the dropdown that has its + button after it */
-	#createItem(choice, control, angle, index) {
-		let isDropdown = control.tagName === "SELECT";
-		let press = value => {
-			this.#close();
-			if(isDropdown) control.value = value;
-			(isDropdown ? control.nextElementSibling : control).click();
+	static #controls(productElement) {
+		return {
+			pricing: productElement.querySelector(".classProductTotals .btnPricingOptions:not(.cbdisc-btn)"),
+			category: productElement.querySelector(".ddOrderProductCategory"),
+			quickProduct: productElement.querySelector(".ord-prod-action a.create-quick-prod"),
+			vended: productElement.querySelector(".product-description-wrapper input[name='chkIsVended']")
 		};
-
-		let item = document.createElement("div");
-		item.className = "addRingItem";
-		item.style.setProperty("--x", Math.round(Math.cos(angle) * ProductAddRing.#RADIUS) + "px");
-		item.style.setProperty("--y", Math.round(Math.sin(angle) * ProductAddRing.#RADIUS) + "px");
-		item.style.setProperty("--d", index * 35 + "ms");
-
-		let button = document.createElement("button");
-		button.type = "button";
-		button.className = "addRingChoice";
-		if(choice.tip) button.title = choice.tip;
-		if(choice.symbol) {
-			button.innerHTML = "<b>" + choice.symbol + "</b>";
-			button.dataset.symbol = choice.symbol;
-		} else button.innerHTML = MenuCard.ICONS[choice.icon] ? MenuCard.iconHtml(choice.icon) : MenuCard.iconHtml("plus").replace(MenuCard.ICONS.plus, choice.icon);
-		let label = document.createElement("span");
-		label.textContent = choice.label;
-		button.appendChild(label);
-		button.addEventListener("click", () => press(control.value));
-		item.appendChild(button);
-		if(!isDropdown) return item;
-
-		let kinds = document.createElement("div");
-		kinds.className = "addRingKinds" + (Math.cos(angle) < 0 ? " addRingKindsLeft" : "");
-		[...control.options].forEach(option => {
-			let kind = document.createElement("button");
-			kind.type = "button";
-			kind.textContent = option.text;
-			kind.classList.toggle("addRingChosen", option.value === control.value); //what the round button adds
-			kind.addEventListener("click", () => press(option.value));
-			kinds.appendChild(kind);
-		});
-		item.appendChild(kinds);
-		item.addEventListener("pointerenter", () => this.#keepOnScreen(kinds));
-		return item;
 	}
 
-	#keepOnScreen(kinds) {
-		kinds.style.marginTop = "";
-		let box = kinds.getBoundingClientRect(), gap = 8;
-		if(box.top < gap) kinds.style.marginTop = (gap - box.top) + "px";
-		else if(box.bottom > window.innerHeight - gap) kinds.style.marginTop = (window.innerHeight - gap - box.bottom) + "px";
+	/** Knockout hides a control that doesn't apply just now with its own inline style */
+	static #isOffered(control) {
+		return !!control && control.style.display !== "none" && control.closest("span[data-bind]")?.style.display !== "none";
+	}
+
+	/** Each tick: the button shows what's set, because the controls themselves are out of sight */
+	static refresh(productElement) {
+		let ring = productElement.querySelector(".moreRing");
+		if(!ring) return;
+		let {category, vended} = ProductMoreRing.#controls(productElement);
+		let categoryName = category?.selectedIndex > 0 ? category.selectedOptions[0].text.trim() : "None";
+		ring.toggleAttribute("data-changed", categoryName !== "None" || !!vended?.checked);
+		let tip = "Category: " + categoryName + "\nVended: " + (vended?.checked ? "Yes" : "No");
+		if(ring.firstElementChild.title !== tip) ring.firstElementChild.title = tip;
+	}
+
+	getChoices() {
+		let {pricing, category, quickProduct, vended} = ProductMoreRing.#controls(this.footer.closest(".ord-prod-model-item"));
+		let isOffered = ProductMoreRing.#isOffered;
+		return [
+			isOffered(pricing) ? {label: "Multiple\nquantities", tip: "Pricing Multiple Quantities", icon: '<path d="M14 17H5M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>', press: () => pricing.click()} : null,
+			isOffered(category) ? {
+				label: "Category",
+				tip: "Product category: " + (category.selectedOptions[0]?.text.trim() || "None"),
+				icon: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r=".7"/>',
+				kinds: [...category.options].map(option => ({text: option.text.trim(), isChosen: option.selected})),
+				needsKind: true,
+				press: kindIndex => {
+					category.selectedIndex = kindIndex;
+					category.dispatchEvent(new Event("change", {bubbles: true}));
+				}
+			} : null,
+			isOffered(quickProduct) ? {label: "Quick\nproduct", tip: "Create Quick Product", icon: "plus", press: () => quickProduct.click()} : null,
+			isOffered(vended) ? {
+				label: "Is vended",
+				tip: vended.disabled ? "Corebridge has this locked on this product" : vended.checked ? "Vended: press to turn off" : "Not vended: press to turn on",
+				icon: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.6a1 1 0 0 0-.2-.6l-3.5-4.4a1 1 0 0 0-.8-.4H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+				isOn: vended.checked,
+				isLocked: vended.disabled,
+				press: () => vended.click()
+			} : null
+		];
 	}
 }
 
