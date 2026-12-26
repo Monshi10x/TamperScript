@@ -1291,12 +1291,13 @@ function slideFold(productElement, what, isFolded) {
 }
 
 /**
- * A round button on a product with a ring of choices round it, like the Add button of the SVG viewer's drawing tools (ModalSVG.js). Press it, slide onto a choice and
- * let go, or let go in the middle and click one. The real controls are still on the page, hidden by Styles_Sales.css: the choices only press them, so what they do
+ * A round button on a product with a ring of choices round it, like the Add button of the SVG viewer's drawing tools (ModalSVG.js). Hold it for 0.5s to open the ring,
+ * slide onto a choice and let go, or let go in the middle and click one. The real controls are still on the page, hidden by Styles_Sales.css: the choices only press them, so what they do
  * stays in one place. This is the base of ProductAddRing and ProductMoreRing.
  */
 class ProductRing {
 	static #RADIUS = 98;
+	static #HOLD_MS = 500;
 	/** a longer list than this scrolls, and can be searched by typing */
 	static #LONG_LIST = 14;
 	/** Corebridge's fixed header covers this much of the top */
@@ -1308,6 +1309,7 @@ class ProductRing {
 	#holder;
 	#menu = null;
 	#typed = "";
+	#timer = 0;
 
 	/**
 	 * @param {HTMLElement} footer the product's footer
@@ -1333,16 +1335,35 @@ class ProductRing {
 			if(event.button !== 0) return;
 			event.preventDefault();
 			if(this.#menu) this.close();
-			else this.onPress();
+			else this.#startHold();
 		});
+		this.button.addEventListener("pointerup", () => {
+			if(!this.#timer) return;
+			this.#cancelHold();
+			this.onQuickClick();
+		});
+		this.button.addEventListener("pointerleave", () => this.#cancelHold());
+		this.button.addEventListener("pointercancel", () => this.#cancelHold());
 		this.button.addEventListener("contextmenu", event => event.preventDefault()); //a long touch
 		this.button.addEventListener("click", event => {if(event.detail === 0) this.open();}); //the keyboard, which can't hold
 	}
 
-	/** The mouse went down on the button. Opens at once, unless a ring does something else with it */
-	onPress() {
-		this.open();
+	#startHold() {
+		this.button.classList.add("addRingHolding");
+		this.#timer = setTimeout(() => {
+			this.#cancelHold();
+			this.open();
+		}, ProductRing.#HOLD_MS);
 	}
+
+	#cancelHold() {
+		clearTimeout(this.#timer);
+		this.#timer = 0;
+		this.button.classList.remove("addRingHolding");
+	}
+
+	/** The button was let go before the ring opened. Does nothing, unless a ring has a use for it */
+	onQuickClick() {}
 
 	/** @returns {Array<object|null>} the choices, clockwise from the top, for #createItem. null leaves a gap */
 	getChoices() {
@@ -1508,7 +1529,6 @@ class ProductRing {
  * and keeps the last one used on this product.
  */
 class ProductAddRing extends ProductRing {
-	static #HOLD_MS = 500;
 	/** clockwise from the top. The ones with several kinds are on the right as far as they fit, where there's room to list them */
 	static #CHOICES = [
 		{label: "Any part", control: ".lbAdd a", icon: '<circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.5-4.5M11 8v6M8 11h6"/>', tip: "Choose from the full parts list (the same as a quick click on Add)"},
@@ -1522,34 +1542,12 @@ class ProductAddRing extends ProductRing {
 		{label: "To check", control: ".addMissingBtn", symbol: "?", tip: "? part: a red reminder to check something"}
 	];
 
-	#timer = 0;
-
 	constructor(footer) {
 		super(footer, {label: "Add", face: "<b>+</b>", tip: "Click: choose any part. Hold: the usual parts, @ and ?"});
-		this.button.addEventListener("pointerup", () => {
-			if(!this.#timer) return;
-			this.#cancelHold();
-			this.#selectPart();
-		});
-		this.button.addEventListener("pointerleave", () => this.#cancelHold());
-		this.button.addEventListener("pointercancel", () => this.#cancelHold());
 	}
 
-	onPress() {
-		this.button.classList.add("addRingHolding");
-		this.#timer = setTimeout(() => {
-			this.#cancelHold();
-			this.open();
-		}, ProductAddRing.#HOLD_MS);
-	}
-
-	#cancelHold() {
-		clearTimeout(this.#timer);
-		this.#timer = 0;
-		this.button.classList.remove("addRingHolding");
-	}
-
-	#selectPart() {
+	/** Corebridge's Select Part window */
+	onQuickClick() {
 		let addPart = this.footer.querySelector(".lbAdd a");
 		if(addPart) addPart.click();
 		else this.open();
@@ -1573,13 +1571,13 @@ class ProductAddRing extends ProductRing {
 	}
 }
 
-/** More, beside Add: Corebridge's own controls for a product that aren't needed often. A press opens it at once. An amber dot says a category is set or it's vended. */
+/** More, beside Add: Corebridge's own controls for a product that aren't needed often. Opens on a hold, like Add. An amber dot says a category is set or it's vended. */
 class ProductMoreRing extends ProductRing {
 	constructor(footer) {
 		super(footer, {
 			label: "More",
 			face: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
-			tip: "More",
+			tip: "Hold: more options",
 			className: "moreRing"
 		});
 	}
@@ -1605,7 +1603,7 @@ class ProductMoreRing extends ProductRing {
 		let {category, vended} = ProductMoreRing.#controls(productElement);
 		let categoryName = category?.selectedIndex > 0 ? category.selectedOptions[0].text.trim() : "None";
 		ring.toggleAttribute("data-changed", categoryName !== "None" || !!vended?.checked);
-		let tip = "Category: " + categoryName + "\nVended: " + (vended?.checked ? "Yes" : "No");
+		let tip = "Hold: more options\nCategory: " + categoryName + "\nVended: " + (vended?.checked ? "Yes" : "No");
 		if(ring.firstElementChild.title !== tip) ring.firstElementChild.title = tip;
 	}
 

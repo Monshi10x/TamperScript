@@ -267,7 +267,7 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 
 ### 3.9 Step 2 controls: every button, and how to quote faster (tested 27–28 Nov 2026 on QT-22168 / QT-22169)
 
-**More button (beside Add at the bottom of a product, since v10.831):** press it for a ring with **Multiple quantities** (Pricing Multiple Quantities), **Category** (Product Category: pick from the list, or type to find one), **Quick product** (Create Quick Product) and **Is vended** (green when on). These used to sit in the open beside Add. An amber dot on More means a category is set or the product is vended; hover over it to see which.
+**More button (beside Add at the bottom of a product, since v10.831):** hold it for half a second (from v10.832, like Add) for a ring with **Multiple quantities** (Pricing Multiple Quantities), **Category** (Product Category: pick from the list, or type to find one), **Quick product** (Create Quick Product) and **Is vended** (green when on). These used to sit in the open beside Add. An amber dot on More means a category is set or the product is vended; hover over it to see which.
 
 **Colours panel (right edge, since v10.822):** colour pickers for the page's look only, saved on that computer. It doesn't affect quotes. Leave it to the salesperson.
 
