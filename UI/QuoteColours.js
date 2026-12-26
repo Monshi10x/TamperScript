@@ -22,22 +22,22 @@ class QuoteColours {
             "Left containers": {
                   "--q-panel": "Background",
                   "--q-panelhead": "Heading",
-                  "--q-paneledge": "Border"
+                  "--q-paneledge": "Top edge light"
             },
             "Product container": {
                   "--q-strip": "Header",
                   "--q-stripedge": "Header line",
                   "--q-product": "Background",
-                  "--q-productedge": "Border",
+                  "--q-productedge": "Top edge light",
                   "--q-tray": "Parts area",
                   "--q-price": "Price box",
-                  "--q-priceedge": "Price box border"
+                  "--q-priceedge": "Price box light"
             },
             "Fields and buttons": {
                   "--q-well": "Field",
                   "--q-fieldedge": "Field border",
                   "--q-control": "Button",
-                  "--q-soft": "Button border",
+                  "--q-soft": "Button edge light",
                   "--q-primary": "Blue button"
             },
             "Text and lines": {
