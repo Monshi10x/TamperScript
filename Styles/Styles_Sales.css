@@ -1497,10 +1497,10 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
    Speed: a quote can hold 100,000 elements, so no :has() and no bare "*" in here. Icons: Lucide (ISC licence, see MenuCard in LEDBuilder.js). */
 .ts-quotedark {
       /* the colours in the Colours panel (UI/QuoteColours.js). It reads its starting colours from here, so keep them as six-digit hex */
-      --q-page: #08080a; --q-header: #262a34; --q-tabs: #15171c;
-      --q-panel: #25282f; --q-panelhead: #353b48; --q-paneledge: #767d8f;
-      --q-product: #25282f; --q-productedge: #7d879e; --q-strip: #33415f; --q-stripedge: #7186b3; --q-tray: #111216; --q-price: #0d2a5c; --q-priceedge: #4b9cff;
-      --q-well: #050506; --q-fieldedge: #6d7280; --q-control: #3d4049; --q-soft: #7b808d; --q-primary: #245bc2;
+      --q-page: #08080a; --q-header: #000000; --q-tabs: #000000;
+      --q-panel: #1b1b1d; --q-panelhead: #343437; --q-paneledge: #343437;
+      --q-product: #1b1b1d; --q-productedge: #7d879e; --q-strip: #0d2a5c; --q-stripedge: #7186b3; --q-tray: #111216; --q-price: #0d2a5c; --q-priceedge: #4b9cff;
+      --q-well: #050506; --q-fieldedge: #000000; --q-control: #343437; --q-soft: #7b808d; --q-primary: #245bc2;
       --q-label: #dcdde2; --q-edge: #474b56;
       /* these follow the ones above */
       --q-hover: color-mix(in srgb, var(--q-control) 86%, #fff); --q-border: color-mix(in srgb, var(--q-soft) 75%, #fff); --q-primaryedge: color-mix(in srgb, var(--q-primary) 68%, #cfe3ff);
@@ -1632,7 +1632,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-header br { display: none; }
 
 /* name strip */
-.ts-quotedark .product-description-wrapper { box-sizing: border-box; float: none !important; height: 64px; background: linear-gradient(var(--q-stripedge), var(--q-stripedge)) 0 100% / 384px 1px no-repeat, var(--q-strip); border-radius: 10px 10px 0 0; } /* the line is only the shape's bottom edge, up to the tab below */
+.ts-quotedark .product-description-wrapper { box-sizing: border-box; float: none !important; height: 64px; background: var(--q-strip); border-radius: 10px 10px 0 0; }
 .ts-quotedark .ord-prod-model-item > .ord-prod-header-tab { position: static !important; overflow: visible !important; display: flow-root; float: none; width: 100%; height: 0; margin: 0; padding: 0; border: 0; }
 .ts-quotedark .ord-prod-model-item .ord-prod-header-tab .ord-prod-title { --qi: var(--qi-grip); position: absolute; z-index: 1; top: 10px; left: 10px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: auto; height: 42px; margin: 0 !important; padding: 0 !important; float: none;
       background: none !important; border: 0 !important; color: #fff; font: 650 0/1 var(--q-font); cursor: grab; } /* font-size 0: only the number shows, not the word Product */
@@ -1652,9 +1652,11 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 
 /* settings row */
 .ts-quotedark .ord-prod-header-tab .ord-prod-action { box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; gap: 6px; float: none; width: 100%; height: 52px; margin: 64px 0 0; padding: 0 13px; }
-/* the name strip's colour carries on down behind these buttons, as one shape: the tab, and the inside curve where it meets the strip */
-.ts-quotedark .ord-prod-action::before { content: ""; position: absolute; top: 63px; right: 0; left: 402px; box-sizing: border-box; height: 53px; background: var(--q-strip); border: solid var(--q-stripedge); border-width: 0 0 1px 1px; border-bottom-left-radius: 13px; pointer-events: none; }
-.ts-quotedark .ord-prod-action::after { content: ""; position: absolute; top: 63px; left: 383px; width: 20px; height: 20px; background: radial-gradient(circle at 0 100%, transparent 19px, var(--q-stripedge) 19.4px 20px, var(--q-strip) 20.4px); pointer-events: none; }
+/* the name strip's colour carries on down behind these buttons, as one shape: the strip's bottom line, the inside curve, and the tab. Both layers are
+   the same box: the line's colour (::before), and the strip's colour over it, 1px smaller along that edge (::after). So the line is all one piece */
+.ts-quotedark .ord-prod-action::before, .ts-quotedark .ord-prod-action::after { content: ""; position: absolute; top: 63px; right: 0; left: 0; height: 53px; pointer-events: none; }
+.ts-quotedark .ord-prod-action::before { background: var(--q-stripedge); clip-path: shape(from 0 0, hline to 100%, vline to 100%, hline to 415px, arc to 402px 40px of 13px cw, vline to 20px, arc to 383px 1px of 19px ccw, hline to 0, close); }
+.ts-quotedark .ord-prod-action::after { background: var(--q-strip); clip-path: shape(from 383px 0, hline to 100%, vline to 52px, hline to 415px, arc to 403px 40px of 12px cw, vline to 20px, arc to 383px 0 of 20px ccw, close); }
 .ts-quotedark .ord-prod-action > span { float: none; margin: 0; }
 .ts-quotedark .ord-prod-action > .productNotesBtn { order: 0; --qi: var(--qi-notes); }
 .ts-quotedark .ord-prod-action > .lbClipboard { order: 2; } .ts-quotedark .ord-prod-action > .lbClone { order: 3; } .ts-quotedark .ord-prod-action > .lbDelete { order: 4; }
