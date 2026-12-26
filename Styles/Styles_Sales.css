@@ -1797,14 +1797,16 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .part-view-partSummary > :is(.sqmElement, .sqmCostEachElement, .sqmPriceEachElement, .sqmPriceGroupElement, .priceGroupElement) { color: var(--q-label) !important; font-weight: 400 !important; }
 .ts-quotedark .part-view-partSummary > hr { border: 0; border-top: 1px solid rgba(255,255,255,.1); }
 /* Corebridge gives the prices a fixed width, too wide for the recess */
-.ts-quotedark .orderProductModelItemViewWrapper :is(.pnlPricingAllViews > div, .pricing-panel-table) { box-sizing: border-box; width: 100% !important; }
+.ts-quotedark .orderProductModelItemViewWrapper .pnlPricingAllViews > div { box-sizing: border-box; width: 100% !important; }
+.ts-quotedark .orderProductModelItemViewWrapper .pnlPricingAllViews > div > table { box-sizing: border-box; width: calc(100% - 10px) !important; }
+.ts-quotedark .pnlPricingAllViews > div > table:not(.pricing-panel-table) > tbody > tr > td:last-child { padding-right: 9px; } /* the costs' modifiers and total are a table of their own */
 .ts-quotedark .orderProductModelItemViewWrapper .pnlPricingAllViews { box-sizing: border-box; width: 40% !important; }
 .ts-quotedark :is(.part-retail-bg, .part-cost-bg) { background: none; border-color: transparent; color: var(--q-muted); }
-.ts-quotedark .pricing-panel-table { color: var(--q-label); }
-.ts-quotedark .pricing-panel-table td { border-color: rgba(255,255,255,.1) !important; }
-.ts-quotedark .pricing-panel-table tr[id^="trQuantityDiscount"] > td { border-color: transparent !important; }
+.ts-quotedark .pnlPricingAllViews > div > table { color: var(--q-label); }
+.ts-quotedark .pnlPricingAllViews > div > table td { border-color: rgba(255,255,255,.1) !important; }
+.ts-quotedark .pnlPricingAllViews > div > table tr[id^="trQuantityDiscount"] > td { border-color: transparent !important; }
 /* these show a tip, so they keep a mark for that, but they aren't links */
-.ts-quotedark .pricing-panel-table span[style*="80, 117, 140"], .ts-quotedark .pricing-panel-table span[style*="#50758C"] { color: var(--q-label) !important; text-decoration: underline dotted rgba(255,255,255,.35); text-underline-offset: 3px; }
+.ts-quotedark .pnlPricingAllViews span[style*="80, 117, 140"], .ts-quotedark .pnlPricingAllViews span[style*="#50758C"] { color: var(--q-label) !important; text-decoration: underline dotted rgba(255,255,255,.35); text-underline-offset: 3px; }
 .ts-quotedark .orderProductModelItemViewWrapper img { filter: grayscale(1); }
 .ts-quotedark #MainContent a.btnSwitchPart[id^="hlSwitchPart_"] { padding: 2px 9px !important; margin-top: 1px !important; border-radius: 5px !important; font-size: 11px; }
 /* editing a part */
