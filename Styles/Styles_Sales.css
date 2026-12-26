@@ -1732,7 +1732,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-part-header > span:nth-child(5) { order: 4; width: 16px; } /* the tick: between the part's number and its (i) */
 .ts-quotedark #MainContent .ord-prod-part-header > span:nth-child(5) > input { display: block; margin: 0; }
 .ts-quotedark .ord-prod-part-header > span:nth-child(2) { order: 3; }
-.ts-quotedark .ord-prod-part-header .partExpander { display: block; float: none; margin: 0 !important; }
+.ts-quotedark .ord-prod-part-header .partExpander { display: block; float: none; margin: 0 !important; background: var(--q-control) !important; border-color: var(--q-soft) !important; }
+.ts-quotedark .ord-prod-part-header .partExpander:hover { background: var(--q-hover) !important; border-color: var(--q-border) !important; }
 .ts-quotedark .ord-prod-part-header > [id^="lblPartHeader_"] { order: 4; width: 53px; height: auto !important; color: #e8e8ec !important; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ts-quotedark .ord-prod-part[data-part-flag="review"] [id^="lblPartHeader_"] { color: #ffa0a4 !important; }
 .ts-quotedark .ord-prod-part[data-part-flag="heading"] [id^="lblPartHeader_"] { color: #f7d67d !important; }
@@ -1755,8 +1756,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-part-header > .partPrice.zeroPrice { color: #b5b5bb !important; font-weight: 500 !important; }
 .ts-quotedark .ord-prod-part-header > div { order: 11; }
 .ts-quotedark .ord-prod-part-header > .svgContainerDiv { order: 20; width: 100% !important; } /* the drawings shown with the ` key */
-.ts-quotedark #MainContent .ord-prod-part-header :is(a.btnSwitchPart[id^="lbEditPart_"], a.btnSwitchPart.partCloneBtn, .copyPartBtn, .partNameBtn) { background: var(--q-control) !important; border-color: var(--q-soft) !important; }
-.ts-quotedark #MainContent .ord-prod-part-header :is(a.btnSwitchPart[id^="lbEditPart_"], a.btnSwitchPart.partCloneBtn, .copyPartBtn, .partNameBtn):hover { background: var(--q-primary) !important; border-color: var(--q-primaryedge) !important; }
+.ts-quotedark #MainContent .ord-prod-part-header :is(a.btnSwitchPart[id^="lbEditPart_"], a.btnSwitchPart.partCloneBtn, .copyPartBtn, .partNameBtn, .partdelete) { background: var(--q-control) !important; border-color: var(--q-soft) !important; }
+.ts-quotedark #MainContent .ord-prod-part-header :is(a.btnSwitchPart[id^="lbEditPart_"], a.btnSwitchPart.partCloneBtn, .copyPartBtn, .partNameBtn, .partdelete):hover { background: var(--q-primary) !important; border-color: var(--q-primaryedge) !important; }
 
 
 /* a heading ("@" on a No Cost part) is only text: the dots to drag it by, and delete. It turns into a field while it's being typed in */

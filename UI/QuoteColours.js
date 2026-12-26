@@ -30,8 +30,8 @@ class QuoteColours {
                   "--q-product": "Background",
                   "--q-productedge": "Border",
                   "--q-tray": "Parts area",
-                  "--q-price": "Retail price box",
-                  "--q-priceedge": "Retail price border"
+                  "--q-price": "Price box",
+                  "--q-priceedge": "Price box border"
             },
             "Fields and buttons": {
                   "--q-well": "Field",
