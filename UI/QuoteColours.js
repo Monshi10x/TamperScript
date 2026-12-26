@@ -30,6 +30,7 @@ class QuoteColours {
                   "--q-product": "Background",
                   "--q-productedge": "Top edge light",
                   "--q-tray": "Parts area",
+                  "--q-inset": "Open part",
                   "--q-price": "Price box",
                   "--q-priceedge": "Price box light"
             },
