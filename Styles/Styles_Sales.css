@@ -1783,11 +1783,10 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #MainContent .ord-prod-model-item :is(input[type="text"], input[type="number"], input:not([type]), textarea):focus { outline: none !important; border-color: #5b5b61 !important; box-shadow: 0 8px 20px 4px rgba(0,0,0,.9), 0 2px 6px rgba(0,0,0,.9) !important; }
 
 /* an open part */
-.ts-quotedark .ord-prod-model-item .ord-prod-body .orderProductModelItemViewWrapper, .ts-quotedark .ord-prod-model-item .ord-prod-body .ord-prod-part .ord-prod-part-container { background: var(--q-inset) !important; border-color: var(--q-edge) !important; }
-/* its information (not being edited) is one recess in the tray: dark along the top, a thin light along the bottom. The shading is on ::after, over the
-   panels, or they'd cover it. Few colours (user rule): white for names and figures, grey for the rest, and blue only for what can be pressed */
-.ts-quotedark .ord-prod-model-item .ord-prod-body .orderProductModelItemViewWrapper { position: relative; box-sizing: border-box; width: calc(100% - 18px); margin: 1px 9px 9px; border-radius: 9px; box-shadow: 0 1px 0 rgba(255,255,255,.2); }
-.ts-quotedark .orderProductModelItemViewWrapper::after { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: 9px; pointer-events: none; box-shadow: inset 0 5px 8px -1px #000, inset 3px 0 6px -2px #000, inset -3px 0 6px -2px #000, inset 0 0 0 1px rgba(0,0,0,.7), inset 0 -2px 1px -1px rgba(255,255,255,.3); }
+.ts-quotedark .ord-prod-model-item .ord-prod-body .ord-prod-part .ord-prod-part-container { background: var(--q-inset) !important; border-color: var(--q-edge) !important; }
+/* its information (not being edited) lies flat in the tray, with only thin lines: the user tried it recessed and didn't want that. Few colours (user rule):
+   white for names and figures, grey for the rest, and blue only for what can be pressed */
+.ts-quotedark .ord-prod-model-item .ord-prod-body .orderProductModelItemViewWrapper { box-sizing: border-box; width: calc(100% - 18px); margin: 1px 9px 9px; background: none !important; }
 .ts-quotedark .div-part-showinfo-wrapper { border-color: transparent; }
 .ts-quotedark [id^="divHeaderWrapper_"] { height: 31px !important; padding-top: 4px; background: none !important; border-color: rgba(255,255,255,.1) !important; color: var(--q-muted); }
 .ts-quotedark [id^="divHeaderWrapper_"] > div { border-color: transparent !important; }
@@ -1796,7 +1795,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .part-view-partSummary > span[style*="bold"]:not(.sqmElement, .sqmCostEachElement, .sqmPriceEachElement, .sqmPriceGroupElement, .priceGroupElement) { color: #fff; }
 .ts-quotedark .part-view-partSummary > :is(.sqmElement, .sqmCostEachElement, .sqmPriceEachElement, .sqmPriceGroupElement, .priceGroupElement) { color: var(--q-label) !important; font-weight: 400 !important; }
 .ts-quotedark .part-view-partSummary > hr { border: 0; border-top: 1px solid rgba(255,255,255,.1); }
-/* Corebridge gives the prices a fixed width, too wide for the recess */
+/* Corebridge gives the prices a fixed width, too wide for the panel */
 .ts-quotedark .orderProductModelItemViewWrapper .pnlPricingAllViews > div { box-sizing: border-box; width: 100% !important; }
 .ts-quotedark .orderProductModelItemViewWrapper .pnlPricingAllViews > div > table { box-sizing: border-box; width: calc(100% - 10px) !important; }
 .ts-quotedark .pnlPricingAllViews > div > table:not(.pricing-panel-table) > tbody > tr > td:last-child { padding-right: 9px; } /* the costs' modifiers and total are a table of their own */
