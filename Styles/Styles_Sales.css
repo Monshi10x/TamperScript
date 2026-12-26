@@ -1731,6 +1731,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* two ids, not !important: partInfoTick's red border on an install without a price is inline, and has to win */
 .ts-quotedark #createProducts #orderProductBody .ord-prod-model-item .ord-prod-body .ord-prod-part { box-sizing: border-box; float: none; width: 100% !important; margin: 0 !important; background: none; border: 0; border-radius: 8px; overflow: clip !important; overflow-clip-margin: 20px; }
 .ts-quotedark #MainContent .ord-prod-body :is(.ord-prod-part-header, .ord-prod-part-header > span:nth-child(6)) { overflow: visible !important; }
+/* Corebridge writes a grey border on a part while it's edited, and leaves it there afterwards. Only that grey: the red one (install without a price) stays */
+.ts-quotedark .ord-prod-part[style*="rgb(102, 102, 102)"] { border: 0 !important; }
 .ts-quotedark .ord-prod-model-item .ord-prod-part.dragOver { border: 3px solid var(--q-primaryedge) !important; }
 .ts-quotedark .ord-prod-model-item .ord-prod-body .ord-prod-part .ord-prod-part-header { box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; float: none; width: 100%; height: auto; min-height: 41px; padding: 4px 9px 4px 7px; background: none !important; border: 0; border-left: 3px solid transparent; }
 .ts-quotedark .ord-prod-part-header:hover { background: #28282b !important; }
