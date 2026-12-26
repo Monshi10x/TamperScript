@@ -1568,7 +1568,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #ctl00_RibbonsTabs a:hover { background-color: var(--q-hover); }
 .ts-quotedark #Header, .ts-quotedark #Header span, .ts-quotedark #Header a { color: #e6e6ea; }
 /* Corebridge's logo picture is one red on solid white: the filter makes the white clear (the less green, the more solid) and paints the rest red */
-.ts-quotedark #Header .companyLogo { background: none; filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='f' color-interpolation-filters='sRGB'%3E%3CfeColorMatrix values='0 0 0 0 .86 0 0 0 0 .11 0 0 0 0 .22 0 -1.18 0 0 1.14'/%3E%3C/filter%3E%3C/svg%3E#f"); }
+.ts-quotedark #Header .companyLogo { background: none; filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='f' color-interpolation-filters='sRGB'%3E%3CfeColorMatrix values='0 0 0 0 .86 0 0 0 0 .11 0 0 0 0 .22 0 -1.18 0 1.14 0'/%3E%3C/filter%3E%3C/svg%3E#f"); }
 .ts-quotedark #Header :is(.ModChooser, .btnSignOutB, #jsddm ul) { background: var(--q-header) !important; border-color: var(--q-edge) !important; color: #e6e6ea !important; }
 .ts-quotedark #Header :is(.ModChooser, .btnSignOutB):hover { background: var(--q-hover) !important; }
 
