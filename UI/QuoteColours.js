@@ -35,6 +35,7 @@ class QuoteColours {
             },
             "Fields and buttons": {
                   "--q-well": "Field",
+                  "--q-partfield": "Field in open part",
                   "--q-fieldedge": "Field border",
                   "--q-control": "Button",
                   "--q-soft": "Button edge light",

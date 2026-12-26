@@ -1500,7 +1500,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
       --q-page: #08080a; --q-header: #000000; --q-tabs: #000000;
       --q-panel: #1b1b1d; --q-panelhead: #343437; --q-paneledge: #343437;
       --q-product: #1b1b1d; --q-productedge: #7d879e; --q-strip: #0d2a5c; --q-stripedge: #7186b3; --q-tray: #111216; --q-price: #0d2a5c; --q-priceedge: #4b9cff;
-      --q-well: #050506; --q-fieldedge: #000000; --q-control: #343437; --q-soft: #7b808d; --q-primary: #245bc2;
+      --q-well: #050506; --q-partfield: #42444d; --q-fieldedge: #000000; --q-control: #343437; --q-soft: #7b808d; --q-primary: #245bc2;
       --q-label: #dcdde2; --q-edge: #474b56;
       /* these follow the ones above */
       --q-hover: color-mix(in srgb, var(--q-control) 86%, #fff); --q-border: color-mix(in srgb, var(--q-soft) 75%, #fff); --q-primaryedge: color-mix(in srgb, var(--q-primary) 68%, #cfe3ff);
@@ -1797,6 +1797,16 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .pnlProperties .sectionTitle span { color: var(--q-muted) !important; }
 .ts-quotedark .divPartProperty { border-color: var(--q-edge); }
 .ts-quotedark #MainContent :is(.pnlEditModePanel, .dynamic-data) input[type="text"] { box-sizing: content-box; height: 23px; padding: 0 5px; }
+/* an open part is nearly black, so its fields are lighter than it, not darker like the rest (user rule). Still sunk: dark on top, light under them */
+.ts-quotedark #MainContent .pnlEditModePanel :is(input[type="text"], input[type="number"], input:not([type]), textarea) { background: var(--q-partfield); box-shadow: inset 0 2px 4px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.22); }
+.ts-quotedark #MainContent .pnlEditModePanel :is(input[type="text"], input[type="number"], textarea):hover { background: color-mix(in srgb, var(--q-partfield) 90%, #fff); }
+/* a modifier's heading. Don't change its text, capitals included: Async_Functions.js finds a modifier by it */
+.ts-quotedark .divModifierHeaderWrapper { box-sizing: border-box; display: flex; align-items: center; width: 100%; height: 34px; margin-top: 7px; padding: 0 5px 0 11px; background: var(--q-panelhead); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-cardshadow); }
+.ts-quotedark .divModifierHeaderWrapper > .lblModifierName { color: #fff; font-size: 13px; font-weight: 650; }
+.ts-quotedark .divModifierHeaderWrapper > div:last-child { margin-left: auto; overflow: visible; }
+.ts-quotedark #MainContent .divModifierHeaderWrapper a.classRemoveMachineStep { box-sizing: border-box; display: block; height: 24px; padding: 0 9px; background: #2b1c20; border: 1px solid var(--q-rim); border-radius: 6px; box-shadow: inset 0 1px 2px #e09a9f; color: #ffa8ab !important; font-size: 11.5px; font-weight: 550; line-height: 22px; text-decoration: none; cursor: pointer; }
+.ts-quotedark #MainContent .divModifierHeaderWrapper a.classRemoveMachineStep:hover { background: #c62f38; color: #fff !important; }
+.ts-quotedark #divModifierContentWrapper { border-color: var(--q-edge) !important; }
 /* Corebridge's 35px cuts off "1697.06" */
 .ts-quotedark #MainContent .pnlEditModePanel :is([id^="txtWidth_"], [id^="txtHeight_"], [id^="txtDepth_"]) { min-width: 58px; }
 .ts-quotedark #MainContent a.lbSavePart { box-sizing: border-box; height: 34px; padding: 0 13px; line-height: 32px; font-size: 13px; font-weight: 650; }
