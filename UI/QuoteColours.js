@@ -26,7 +26,7 @@ class QuoteColours {
             },
             "Product container": {
                   "--q-strip": "Header",
-                  "--q-stripedge": "Header line",
+                  "--q-stripedge": "Header top light",
                   "--q-product": "Background",
                   "--q-productedge": "Top edge light",
                   "--q-inset": "Part being edited",

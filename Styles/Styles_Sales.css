@@ -1512,6 +1512,11 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
       --q-shadow: inset 0 1px 2px var(--q-buttonlight), 0 0 1px rgba(0,0,0,.5), 0 3px 6px rgba(0,0,0,.4);
       --q-primaryshadow: inset 0 1px 2px color-mix(in srgb, var(--q-primary) 35%, #fff), 0 0 1px rgba(0,0,0,.5), 0 3px 6px rgba(0,0,0,.4);
       --q-drop: 0 0 1px rgba(0,0,0,.5), 0 8px 10px rgba(0,0,0,.45);
+      /* a product's blue heading, lit the same way: lighter at the top, darker at the bottom, and a shadow on the product under it. The shadow is a blurred
+         picture of the heading's shape (strip, inside curve and tab: see .ord-prod-action), so change it with them. It's the product's own background, behind everything */
+      --q-striplight: color-mix(in srgb, var(--q-stripedge) 55%, #fff);
+      --q-stripfill: linear-gradient(color-mix(in srgb, var(--q-strip) 84%, #fff), var(--q-strip) 45%, color-mix(in srgb, var(--q-strip) 80%, #000));
+      --q-stripshadow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='b' filterUnits='userSpaceOnUse' x='-40' y='-40' width='120%25' height='260'%3E%3CfeGaussianBlur stdDeviation='7'/%3E%3C/filter%3E%3Cfilter id='s' filterUnits='userSpaceOnUse' x='-40' y='-40' width='120%25' height='260'%3E%3CfeGaussianBlur stdDeviation='2'/%3E%3C/filter%3E%3Cdefs%3E%3Cg id='h'%3E%3Crect x='-30' y='-30' width='120%25' height='95'/%3E%3Cpath d='M382 64a21 21 0 0 1 21 21V64z'/%3E%3Crect x='403' y='-30' width='100%25' height='146' rx='13'/%3E%3C/g%3E%3C/defs%3E%3Cg filter='url(%23b)' opacity='.85'%3E%3Cuse href='%23h' y='8'/%3E%3C/g%3E%3Cg filter='url(%23s)' opacity='.7'%3E%3Cuse href='%23h' y='2'/%3E%3C/g%3E%3C/svg%3E");
       /* typed-in fields are sunk in and darker; buttons and dropdowns are raised and lighter: the user wants to tell them apart at a glance */
       --q-sunk: inset 0 2px 5px rgba(0,0,0,.9), inset 0 0 0 1px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.16);
       --q-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2334d86b' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.6l3.3 3.3L13 4.6'/%3E%3C/svg%3E");
@@ -1631,16 +1636,16 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #stepsInfosHeader { color: #fff; font-family: var(--q-font); }
 .ts-quotedark #orderProductBody { border: 0 !important; }
 .ts-quotedark #createProducts { overflow: visible !important; }
-.ts-quotedark .ord-prod-model-item { position: relative; box-sizing: border-box; margin: 0 0 28px !important; background: var(--q-product); border: 1px solid var(--q-rim); border-radius: 11px; box-shadow: var(--q-drop); font-size: 13px; }
+.ts-quotedark .ord-prod-model-item { position: relative; box-sizing: border-box; margin: 0 0 28px !important; background: var(--q-stripshadow) 0 0 / 100% 170px no-repeat, var(--q-product); border: 1px solid var(--q-rim); border-radius: 11px; box-shadow: var(--q-drop); font-size: 13px; }
 /* the light along its top edge goes over everything in it, or the name strip would cover it */
-.ts-quotedark .ord-prod-model-item::after { content: ""; position: absolute; z-index: 2; inset: 0; border-radius: 10px; box-shadow: inset 0 1px 2px var(--q-productlight); pointer-events: none; }
+.ts-quotedark .ord-prod-model-item::after { content: ""; position: absolute; z-index: 2; inset: 0; border-radius: 10px; box-shadow: inset 0 1px 0 var(--q-striplight), inset 0 1px 3px var(--q-productlight); pointer-events: none; }
 .ts-quotedark .ord-prod-model-item > .ord-prod-model-content { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; }
 .ts-quotedark .ord-prod-model-item :is(.ord-prod-header, .ord-prod-body, .ord-prod-footer) { box-sizing: border-box; float: none; width: 100%; margin: 0; }
 .ts-quotedark .ord-prod-model-item :is(.ord-prod-model-content, .ord-prod-header, .product-description-wrapper) { overflow: visible !important; }
 .ts-quotedark .ord-prod-header br { display: none; }
 
 /* name strip */
-.ts-quotedark .product-description-wrapper { box-sizing: border-box; float: none !important; height: 64px; background: var(--q-strip); border-radius: 10px 10px 0 0; }
+.ts-quotedark .product-description-wrapper { box-sizing: border-box; float: none !important; height: 64px; background: var(--q-stripfill) 0 0 / 100% 116px no-repeat; border-radius: 10px 10px 0 0; } /* 116px: the shading carries on down the tab below */
 .ts-quotedark .ord-prod-model-item > .ord-prod-header-tab { position: static !important; overflow: visible !important; display: flow-root; float: none; width: 100%; height: 0; margin: 0; padding: 0; border: 0; }
 .ts-quotedark .ord-prod-model-item .ord-prod-header-tab .ord-prod-title { --qi: var(--qi-grip); position: absolute; z-index: 1; top: 10px; left: 10px; box-sizing: border-box; display: flex; align-items: center; gap: 6px; width: auto; height: 42px; margin: 0 !important; padding: 0 !important; float: none;
       background: none !important; border: 0 !important; color: #fff; font: 650 0/1 var(--q-font); cursor: grab; } /* font-size 0: only the number shows, not the word Product */
@@ -1664,8 +1669,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
    the same box: the line's colour (::before), and the strip's colour over it, 1px smaller along that edge (::after). So the line is all one piece.
    The strip is drawn over these layers' first px (top: 63px, and the strip is 64px high), so the line has to start below that */
 .ts-quotedark .ord-prod-action::before, .ts-quotedark .ord-prod-action::after { content: ""; position: absolute; top: 63px; right: 0; left: 0; height: 53px; pointer-events: none; }
-.ts-quotedark .ord-prod-action::before { background: var(--q-stripedge); clip-path: shape(from 0 0, hline to 100%, vline to 100%, hline to 415px, arc to 402px 40px of 13px cw, vline to 21px, arc to 383px 2px of 19px ccw, hline to 0, close); }
-.ts-quotedark .ord-prod-action::after { background: var(--q-strip); clip-path: shape(from 0 0, hline to 100%, vline to 52px, hline to 415px, arc to 403px 40px of 12px cw, vline to 21px, arc to 383px 1px of 20px ccw, hline to 0, close); }
+.ts-quotedark .ord-prod-action::before { background: var(--q-rim); clip-path: shape(from 0 0, hline to 100%, vline to 100%, hline to 415px, arc to 402px 40px of 13px cw, vline to 21px, arc to 383px 2px of 19px ccw, hline to 0, close); }
+.ts-quotedark .ord-prod-action::after { background: var(--q-stripfill) 0 -63px / 100% 116px no-repeat; clip-path: shape(from 0 0, hline to 100%, vline to 52px, hline to 415px, arc to 403px 40px of 12px cw, vline to 21px, arc to 383px 1px of 20px ccw, hline to 0, close); }
 .ts-quotedark .ord-prod-action > span { float: none; margin: 0; }
 .ts-quotedark .ord-prod-action > .productNotesBtn { order: 0; --qi: var(--qi-notes); }
 .ts-quotedark .ord-prod-action > .lbClipboard { order: 2; } .ts-quotedark .ord-prod-action > .lbClone { order: 3; } .ts-quotedark .ord-prod-action > .lbDelete { order: 4; }
@@ -1898,7 +1903,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .productStripPrice { display: none; position: absolute; top: 10px; right: 157px; width: 118px; color: #fff; font-size: 17px; font-weight: 650; line-height: 42px; text-align: right; letter-spacing: -.3px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .productStripPrice { display: block; }
 .ts-quotedark #MainContent #orderProductBody .ord-prod-model-item:is([data-product-collapsed], .productsReordering > *) { height: 66px; }
-.ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .product-description-wrapper { background: var(--q-strip); border-radius: 10px; }
+.ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .product-description-wrapper { background: var(--q-stripfill); border-radius: 10px; }
 .ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .product-description-wrapper > span:first-child { right: 288px; }
 .ts-quotedark #MainContent #orderProductBody .ord-prod-model-item:is([data-product-collapsed]:not([data-folding="product"]), .productsReordering > *) :is(.ord-prod-action, .ord-prod-header > div:nth-child(2), .ord-prod-body, .ord-prod-footer), .ts-quotedark :is([data-product-collapsed], .productsReordering .ord-prod-model-item, .productDragCard) .product-description-wrapper > span:nth-child(2) > input + span > label { display: none !important; }
 /* dragging a product: the copy under the mouse is on <body>, so nothing with #MainContent in its selector reaches it */
