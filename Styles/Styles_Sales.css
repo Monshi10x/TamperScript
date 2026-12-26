@@ -1653,10 +1653,11 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* settings row */
 .ts-quotedark .ord-prod-header-tab .ord-prod-action { box-sizing: border-box; display: flex; align-items: center; justify-content: flex-end; gap: 6px; float: none; width: 100%; height: 52px; margin: 64px 0 0; padding: 0 13px; }
 /* the name strip's colour carries on down behind these buttons, as one shape: the strip's bottom line, the inside curve, and the tab. Both layers are
-   the same box: the line's colour (::before), and the strip's colour over it, 1px smaller along that edge (::after). So the line is all one piece */
+   the same box: the line's colour (::before), and the strip's colour over it, 1px smaller along that edge (::after). So the line is all one piece.
+   The strip is drawn over these layers' first px (top: 63px, and the strip is 64px high), so the line has to start below that */
 .ts-quotedark .ord-prod-action::before, .ts-quotedark .ord-prod-action::after { content: ""; position: absolute; top: 63px; right: 0; left: 0; height: 53px; pointer-events: none; }
-.ts-quotedark .ord-prod-action::before { background: var(--q-stripedge); clip-path: shape(from 0 0, hline to 100%, vline to 100%, hline to 415px, arc to 402px 40px of 13px cw, vline to 20px, arc to 383px 1px of 19px ccw, hline to 0, close); }
-.ts-quotedark .ord-prod-action::after { background: var(--q-strip); clip-path: shape(from 383px 0, hline to 100%, vline to 52px, hline to 415px, arc to 403px 40px of 12px cw, vline to 20px, arc to 383px 0 of 20px ccw, close); }
+.ts-quotedark .ord-prod-action::before { background: var(--q-stripedge); clip-path: shape(from 0 0, hline to 100%, vline to 100%, hline to 415px, arc to 402px 40px of 13px cw, vline to 21px, arc to 383px 2px of 19px ccw, hline to 0, close); }
+.ts-quotedark .ord-prod-action::after { background: var(--q-strip); clip-path: shape(from 0 0, hline to 100%, vline to 52px, hline to 415px, arc to 403px 40px of 12px cw, vline to 21px, arc to 383px 1px of 20px ccw, hline to 0, close); }
 .ts-quotedark .ord-prod-action > span { float: none; margin: 0; }
 .ts-quotedark .ord-prod-action > .productNotesBtn { order: 0; --qi: var(--qi-notes); }
 .ts-quotedark .ord-prod-action > .lbClipboard { order: 2; } .ts-quotedark .ord-prod-action > .lbClone { order: 3; } .ts-quotedark .ord-prod-action > .lbDelete { order: 4; }
