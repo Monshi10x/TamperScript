@@ -287,15 +287,9 @@ function partInfoTick() {
 				ko.contextFor(products[product]).$parent.AvalaraDocCode = avalaraObject;//JSON.stringify(avalaraObject);
 			}
 		}*/
-		SqmPriceGroup = 0;
-		PriceGroup = 0;
 		totalNumberOfProducts = products.length;
 		productQty = parseInt(koProduct.Qty());
 		parts = products[product].querySelectorAll('div[id^="ord_prod_part_"]');
-		var prevPartNameNumber;
-		var groupCounter = 0;
-		var partsInGroup = 0;
-		partInfo = products[product].querySelectorAll('span[id^="lblPartInformation_"]');
 
 
 		let productHeader = products[product].querySelector("div.ord-prod-header > div:nth-child(2)");
@@ -357,17 +351,12 @@ function partInfoTick() {
 		//******************************//
 		for(var part = 0; part < parts.length; part++) {
 			let koPart = koParts[part];
-			let koNextPart = part + 1 >= parts.length ? null : koParts[part + 1];
 			let koCostFor1 = koPart.CalculatedBasePartCostEach;
 			let koPartQty = koPart.CalculatedTotalPartQuantity;
 			let koPartTotalCost = koCostFor1 * koPartQty;
 			//NOTE: Cant use KO for cost because Corebridge is shit.
 			let koPartTotalPrice = koPart.CalculatedPartTotalRetailTotal;
 			let koPartName = koPart.Part.DetailedName;
-			let koPartNameNumber = koPart.GetPartHeader();
-			let koNextPartNameNumber = koNextPart !== null ? koNextPart.GetPartHeader() : "";
-			let koPartWidth = (koPart.Width()) * 25.4;
-			let koPartHeight = (koPart.Height()) * 25.4;
 			var partHasInstall = false;
 			let koPartDescription = koPart.PartDescription();
 			let isSerializationPart = isSerializationPartDescription(koPartDescription);
@@ -457,14 +446,8 @@ function partInfoTick() {
 
 
 
-			if(part == 0) prevPartNameNumber = partNameNumber;
-			partsInGroup++;
 			productNumber = product + 1;
 			partNumber = part + 1;
-			partNameNumber = parseFloat(koPartNameNumber.replace("Part ", ""));
-			var nextPartNameNumber;
-			if(partNumber + 1 <= parts.length) nextPartNameNumber = parseFloat(koNextPartNameNumber.replace("Part ", ""));
-			else nextPartNameNumber = 0;
 
 			var partHasLoaded = (koPartName != "") || (koPartName == null) || (isNaN(koPartName));
 
@@ -547,59 +530,7 @@ function partInfoTick() {
 				order_totalInstallPrice += partPrice;
 				order_totalInstallCost += partCost;
 			}
-			if(koPartWidth > 0 && koPartHeight > 0) {
-				width = koPartWidth;
-				height = koPartHeight;
-
-				//create SQM info elements once, then just update their text
-				if(!partInfo[part].querySelector(".sqmElement")) {
-					createText(partInfo[part], "sqmElement", "SQM: ");
-				}
-				updateTextSQM(partInfo[part], ".sqmElement", "SQM: ");
-
-				if(!partInfo[part].querySelector(".sqmCostEachElement")) {
-					createText(partInfo[part], "sqmCostEachElement", "Cost/Sqm (Self):");
-				}
-				updateTextCostSQMEach(partInfo[part], ".sqmCostEachElement", "Cost/Sqm (Self):");
-
-				if(!partInfo[part].querySelector(".costingHR")) {
-					addHR(partInfo[part], "costingHR");
-				}
-
-				if(!partInfo[part].querySelector(".sqmPriceEachElement")) {
-					createText(partInfo[part], "sqmPriceEachElement", "Price/Sqm (Self):");
-				}
-				updateTextPriceSQMEach(partInfo[part], ".sqmPriceEachElement", "Price/Sqm (Self):");
-
-				SqmPriceGroup += partPrice / partSqm;
-				PriceGroup += partPrice;
-
-				if(nextPartNameNumber != partNameNumber) {
-					for(var part2 = 0; part2 < partsInGroup; part2++) {
-						let groupPartInfo = partInfo[groupCounter + part2];
-						if(!groupPartInfo.querySelector(".sqmPriceGroupElement")) {
-							createText(groupPartInfo, "sqmPriceGroupElement", "Price/Sqm (Group):");
-						}
-						updateTextPriceSQMGroup(groupPartInfo, ".sqmPriceGroupElement", "Price/Sqm (Group):");
-
-						if(!groupPartInfo.querySelector(".priceGroupElement")) {
-							createText(groupPartInfo, "priceGroupElement", "Price (Group):");
-						}
-						updateTextPriceGroup(groupPartInfo, ".priceGroupElement", "Price (Group):");
-					}
-					SqmPriceGroup = 0;
-					PriceGroup = 0;
-				}
-			} else {
-				partSqm = null;
-			}
-
-
-			if(nextPartNameNumber != partNameNumber) {
-				groupCounter = part + 1;
-				partsInGroup = 0;
-			}
-			prevPartNameNumber = partNameNumber;
+			if(!isSerializationPart) PartSummary.refresh(p1);
 		}
 
 		var classProductTotals = document.getElementsByClassName("classProductTotals")[product];
@@ -789,14 +720,6 @@ function partInfoTick() {
 
 	function formatPartPrice(price) {
 		return Number.isFinite(price) ? (price < 0 ? "-$" : "$") + Math.abs(price).toFixed(2) : "$" + price;
-	}
-
-	function createText(partInstance, classN, innerN) {
-		var text = document.createElement("span");
-		text.style = "float:left; width:250px; font-weight:bold;color:" + COLOUR.Blue + ";";
-		text.className = classN;
-		text.innerHTML = innerN;
-		partInstance.appendChild(text);
 	}
 
 	function createNameBtn(partInstance, classN, inputElement, newTextElement) {
@@ -1098,34 +1021,6 @@ function partInfoTick() {
 
 	function updateNameBtn(partInstance, text) {
 		partInstance.value = text;
-	}
-
-	function addHR(partInstance, classN) {
-		var text = document.createElement("hr");
-		text.className = classN;
-		text.style = "margin-bottom:0px;";
-		partInstance.appendChild(text);
-	}
-
-	function updateTextSQM(partInstance, classN, innerN) {
-		partSqm = Math.round(((inchToMM(width) * inchToMM(height) / 1000000) * (partQty * productQty)) * 10000) / 10000;
-		setTextIfChanged(partInstance.querySelector(classN), innerN + partSqm);
-	}
-
-	function updateTextCostSQMEach(partInstance, classN, innerN) {
-		setTextIfChanged(partInstance.querySelector(classN), innerN + " $" + Math.round((partCost / partSqm) * 100) / 100 + "/㎡");
-	}
-
-	function updateTextPriceSQMEach(partInstance, classN, innerN) {
-		setTextIfChanged(partInstance.querySelector(classN), innerN + " $" + Math.round((partPrice / partSqm) * 100) / 100 + "/㎡");
-	}
-
-	function updateTextPriceSQMGroup(partInstance, classN, innerN) {
-		setTextIfChanged(partInstance.querySelector(".sqmPriceGroupElement"), "Price/Sqm (Group): $" + Math.round((SqmPriceGroup) * 100) / 100 + "/㎡");
-	}
-
-	function updateTextPriceGroup(partInstance, classN, innerN) {
-		setTextIfChanged(partInstance.querySelector(".priceGroupElement"), "Price (Group): $" + Math.round((PriceGroup) * 100) / 100 + " ($" + Math.round((PriceGroup / productQty) * 100) / 100 + " ea)");
 	}
 
 	order_totalInstallPrice = 0;

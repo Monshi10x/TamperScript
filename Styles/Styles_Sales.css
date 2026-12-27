@@ -1981,26 +1981,48 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
    white for names and figures, grey for the rest, and blue only for what can be pressed */
 .ts-quotedark .ord-prod-model-item .ord-prod-body .orderProductModelItemViewWrapper { box-sizing: border-box; width: calc(100% - 18px); margin: 1px 9px 9px; background: none !important; }
 .ts-quotedark .div-part-showinfo-wrapper { border-color: transparent; }
-.ts-quotedark [id^="divHeaderWrapper_"] { height: 31px !important; padding-top: 4px; background: none !important; border-color: rgba(255,255,255,.1) !important; color: var(--q-muted); }
-.ts-quotedark [id^="divHeaderWrapper_"] > div { border-color: transparent !important; }
-.ts-quotedark [id^="divPartInfoPanel_"], .ts-quotedark [id^="divModifierInfoPanel_"] { border-right: 1px solid rgba(255,255,255,.1) !important; }
-.ts-quotedark .part-view-partSummary { color: var(--q-label); }
-.ts-quotedark .part-view-partSummary > span[style*="bold"]:not(.sqmElement, .sqmCostEachElement, .sqmPriceEachElement, .sqmPriceGroupElement, .priceGroupElement) { color: #fff; }
-.ts-quotedark .part-view-partSummary > :is(.sqmElement, .sqmCostEachElement, .sqmPriceEachElement, .sqmPriceGroupElement, .priceGroupElement) { color: var(--q-label) !important; font-weight: 400 !important; }
-.ts-quotedark .part-view-partSummary > hr { border: 0; border-top: 1px solid rgba(255,255,255,.1); }
-/* Corebridge gives the prices a fixed width, too wide for the panel */
-.ts-quotedark .orderProductModelItemViewWrapper .pnlPricingAllViews > div { box-sizing: border-box; width: 100% !important; }
-.ts-quotedark .orderProductModelItemViewWrapper .pnlPricingAllViews > div > table { box-sizing: border-box; width: calc(100% - 10px) !important; }
-.ts-quotedark .pnlPricingAllViews > div > table:not(.pricing-panel-table) > tbody > tr > td:last-child { padding-right: 9px; } /* the costs' modifiers and total are a table of their own */
-.ts-quotedark .orderProductModelItemViewWrapper .pnlPricingAllViews { box-sizing: border-box; width: 40% !important; }
-.ts-quotedark :is(.part-retail-bg, .part-cost-bg), .ts-quotedark .pnlPricingAllViews div[id^="pnlCostPlusPricingShowingRetailTotal_"] > div:first-child { background: none !important; border-color: transparent !important; color: var(--q-muted) !important; } /* the last has its colours inline */
-.ts-quotedark .pnlPricingAllViews > div > table { color: var(--q-label); }
-.ts-quotedark .pnlPricingAllViews > div > table td { border-color: rgba(255,255,255,.1) !important; }
-.ts-quotedark .pnlPricingAllViews > div > table tr[id^="trQuantityDiscount"] > td { border-color: transparent !important; }
-/* these show a tip, so they keep a mark for that, but they aren't links */
-.ts-quotedark .pnlPricingAllViews span[style*="80, 117, 140"], .ts-quotedark .pnlPricingAllViews span[style*="#50758C"] { color: var(--q-label) !important; text-decoration: underline dotted rgba(255,255,255,.35); text-underline-offset: 3px; }
-.ts-quotedark .orderProductModelItemViewWrapper img { filter: grayscale(1); }
-.ts-quotedark #MainContent a.btnSwitchPart[id^="hlSwitchPart_"] { padding: 2px 9px !important; margin-top: 1px !important; border-radius: 5px !important; font-size: 11px; }
+/* PartSummary.js shows it all in our own panel, and reads the figures from Corebridge's boxes, so they stay on the page */
+.ts-quotedark [id^="pnlViewModePanel_"][data-summary] { float: none !important; }
+.ts-quotedark [data-summary] > :not(.partSummary) { display: none !important; }
+.ts-quotedark .partSummary { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,340px); gap: 14px 30px; padding: 7px 2px 5px 19px; color: var(--q-ink); font: 13px/1.35 var(--q-font); font-variant-numeric: tabular-nums; }
+.ts-quotedark .partSummary :is(b, i, div, span) { font-style: normal; overflow: visible; }
+.ts-quotedark .ps-name { display: flex; align-items: center; gap: 11px; min-height: 28px; }
+.ts-quotedark #MainContent .ps-name > .ps-switch { display: flex; flex: none; align-items: center; gap: 6px; height: 26px; min-height: 0; margin: 0; padding: 0 9px; border-radius: 6px; font: 600 12px/1 var(--q-font); }
+.ts-quotedark .ps-switch > svg { width: 13px; height: 13px; }
+.ts-quotedark .ps-name > span { min-width: 0; overflow-wrap: anywhere; }
+.ts-quotedark .ps-facts { display: flex; flex-wrap: wrap; gap: 8px 30px; margin-top: 9px; }
+.ts-quotedark .ps-facts > span { display: grid; }
+.ts-quotedark .ps-facts b { font-size: 17px; font-weight: 650; letter-spacing: -.2px; }
+.ts-quotedark .ps-facts i { color: var(--q-muted); font-size: 12px; }
+.ts-quotedark .ps-more { display: flex; flex-wrap: wrap; gap: 3px 18px; margin-top: 9px; color: var(--q-muted); }
+.ts-quotedark .ps-more b { margin-left: 3px; color: var(--q-ink); font-weight: 400; }
+.ts-quotedark .ps-modifiers { display: grid; gap: 7px; margin-top: 11px; }
+.ts-quotedark .ps-modifiers > div { display: grid; }
+.ts-quotedark .ps-modifiers b { font-weight: 650; }
+.ts-quotedark .ps-modifiers span { color: var(--q-muted); }
+.ts-quotedark .partSummary :is(.ps-more, .ps-modifiers):empty { display: none; }
+.ts-quotedark .ps-row { display: grid; grid-template-columns: minmax(0,1fr) 88px 88px; align-items: center; padding: 3px 0; }
+.ts-quotedark .ps-row[hidden], .ts-quotedark .ps-discount[hidden] { display: none; }
+.ts-quotedark .ps-row > :not(:first-child) { justify-self: end; white-space: nowrap; }
+.ts-quotedark .ps-row > :first-child { color: var(--q-muted); }
+.ts-quotedark .ps-head { padding: 0 0 4px; }
+.ts-quotedark .ps-head > b { color: var(--q-muted); font-size: 12px; font-weight: 650; }
+.ts-quotedark .ps-per { display: inline-flex; justify-self: start; gap: 2px; padding: 2px; background: var(--q-well); border-radius: 8px; box-shadow: var(--q-sunk); }
+.ts-quotedark #MainContent .ps-per > button { height: 22px; min-height: 0; margin: 0; padding: 0 10px; background: none !important; border: 1px solid transparent !important; border-radius: 6px; box-shadow: none !important; color: #c9c9d0 !important; font: 600 12px/1 var(--q-font); }
+.ts-quotedark #MainContent .ps-per > button:hover { color: #fff !important; }
+.ts-quotedark #MainContent .ps-per > button[aria-pressed="true"] { background: var(--q-control) !important; border-color: var(--q-rim) !important; box-shadow: var(--q-shadow) !important; color: #fff !important; }
+.ts-quotedark .ps-row[data-row="total"] { margin-top: 3px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.1); font-size: 14px; font-weight: 700; }
+.ts-quotedark .ps-row[data-row="total"] > :first-child { color: inherit; }
+.ts-quotedark .partSummary .ps-zero, .ts-quotedark .ps-zero > *, .ts-quotedark .ps-row[data-row="work"] > span { color: #8d8d95; }
+.ts-quotedark .ps-foot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding-top: 6px; color: var(--q-muted); }
+.ts-quotedark #MainContent .ps-foot > .ps-override { height: auto; min-height: 0; margin: 0 0 0 auto; padding: 2px 0; background: none !important; border: 0 !important; box-shadow: none !important; color: var(--q-link) !important; font: inherit; cursor: pointer; }
+.ts-quotedark #MainContent .ps-foot > .ps-override:hover { color: #fff !important; text-decoration: underline; }
+/* these show a tip, but they aren't links */
+.ts-quotedark .partSummary [data-tip] { text-decoration: underline dotted rgba(255,255,255,.4); text-underline-offset: 3px; cursor: help; }
+.ts-quotedark .ps-overridden::before { content: "* "; } /* typed over: its tip says so */
+.ps-tip { position: fixed; z-index: 100000; box-sizing: border-box; max-width: 380px; padding: 9px 12px; background: #202022; border: 1px solid #000; border-radius: 8px; box-shadow: inset 0 1px 2px rgba(255,255,255,.5), 0 8px 24px rgba(0,0,0,.6); color: #e6e6ea; font: 12.5px/1.5 Manrope, Inter, "Segoe UI", Arial, sans-serif; pointer-events: none; }
+.ps-tip table { border-collapse: collapse; }
+.ps-tip td { padding: 3px 9px !important; border-color: rgba(255,255,255,.14) !important; }
 /* editing a part */
 .ts-quotedark .pnlProperties .sectionTitle { color: #fff; }
 .ts-quotedark .pnlProperties .sectionTitle span { color: var(--q-muted) !important; }
