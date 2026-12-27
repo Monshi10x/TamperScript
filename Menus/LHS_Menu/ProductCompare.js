@@ -1,299 +1,177 @@
-var compareParts = [];
+/** Prices changing materials for better ones over the same size, and puts the difference on the quote as a product */
 class ProductCompareMenu extends LHSMenuWindow {
+
+    #page = null;
+    #lastRowId = 0;
+    #isCreating = false;
+    /** {id, names: [cheaper, more expensive], rates: [{cost, price}, {cost, price}] once they're in, pickers, element} */
+    #rows = [];
+    /** each material's {cost, price} per square metre, asked for once each time the menu is opened */
+    #rates = new Map();
 
     constructor(width, height, ID, windowTitle) {
         super(width, height, ID, windowTitle);
         this.addPages(1);
+        this.useDarkLook();
+        this.catchEnter();
     }
 
     show() {
         super.show();
+        this.#rows.forEach(row => row.pickers.forEach(picker => picker.Delete()));
+        this.#rows = [];
+        this.#rates.clear();
+        this.#lastRowId = 0;
 
-        var page = this.getPage(0);
+        const sizeHtml = (key, label) => `<div class="ld-field"><label class="ld-fieldlabel" for="ts-compare-${key}">${label}</label>
+            <span class="ld-num"><input id="ts-compare-${key}" type="number" min="0" step="any" autocomplete="off" value="100"><span class="ld-numunit" style="right:12px">mm</span></span></div>`;
+        this.#page = this.fillDarkPage("Compare materials", `
+            <div class="ld-comparehead">
+                <div class="ld-section ld-row">${sizeHtml("width", "Width")}${sizeHtml("height", "Height")}</div>
+                <div class="ld-section ld-total"><span>Total difference</span><strong></strong></div>
+            </div>
+            <div class="ld-section">
+                <div class="ld-comparisons"></div>
+                <button type="button" class="ld-smallbtn ld-add">${MenuCard.iconHtml("plus")}Add row</button>
+            </div>`);
+        this.#page.querySelector(".ld-row").addEventListener("input", () => this.#update());
+        this.#page.querySelector(".ld-add").addEventListener("click", () => this.#addRow());
 
-        while(page.hasChildNodes()) {page.removeChild(page.lastChild);}
-        while(this.footer.hasChildNodes()) {this.footer.removeChild(this.footer.lastChild);}
+        this.footer.innerHTML = `
+            <button type="button" class="ld-action ld-primary" data-influence="yes" title="Adds the difference to the quote's price">Create Product, Price Influence</button>
+            <button type="button" class="ld-action" data-influence="no" title="Only says what it would cost, without adding to the quote's price">Create Product, No Influence</button>`;
+        this.footer.querySelectorAll("button").forEach(button => button.addEventListener("click", () => this.#createProduct(button.dataset.influence === "yes")));
+        this.#update();
+    }
 
-        var ProductCompareContainer_Sub = document.createElement('div');
-        ProductCompareContainer_Sub.style = "display: block; float: left; width: 100%; background-color: rgb(255, 255, 255); color: black; margin: 0px; padding: 5px; visibility: visible;overflow-y:scroll;width:calc(100% - 10px);";
+    #addRow() {
+        const materials = [...getPredefinedParts("Vinyl - "), ...getPredefinedParts("Laminate - ")].map(part => ({label: part.Name}));
+        const row = {id: ++this.#lastRowId, names: ["", ""], rates: null, hasFailed: false, element: document.createElement("div")};
+        row.element.className = "ld-comparison";
+        row.pickers = ["Cheaper material", "More expensive"].map((label, i) => new TCardPicker({label, options: materials, isDark: true, onChange: name => {
+            row.names[i] = name;
+            this.#loadRates(row);
+        }}));
 
-        var container1 = document.createElement('div');
-        container1.style = "display: block; float: left; width: 100%; background-color: rgb(abc, abc, 221); color: black; min-height: 0px;  visibility: visible;";
-        var container2 = document.createElement('div');
-        container2.style = "display: block; float: left; width: 100%; background-color: rgb(abc, abc, 221); color: black; min-height: 0px;  visibility: visible;";
-        var container3 = document.createElement('div');
-        container3.style = "display: block; float: left; width: 100%; background-color: rgb(abc, abc, 221); color: black; min-height: 0px;  visibility: visible;";
+        const arrow = document.createElement("i");
+        arrow.textContent = "→";
+        const difference = document.createElement("div");
+        difference.className = "ld-difference";
+        difference.innerHTML = "<span>Difference</span><strong></strong>";
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "mc-iconbtn";
+        removeButton.title = "Remove";
+        removeButton.setAttribute("aria-label", "Remove this row");
+        removeButton.innerHTML = MenuCard.iconHtml("cross");
+        removeButton.addEventListener("click", () => {
+            row.pickers.forEach(picker => picker.Delete());
+            row.element.remove();
+            this.#rows = this.#rows.filter(other => other !== row);
+            this.#update();
+        });
 
-        var materialID = 0;
-        compareParts = [];
-        var differencesArrayPrice = [];
-        var differencesArrayCost = [];
-        var allSearchParts = [];
-        var allVinyl = getPredefinedParts("Vinyl - ");
-        var allLaminate = getPredefinedParts("Laminate - ");
-        allVinyl.forEach(element => allSearchParts.push(element));
-        allLaminate.forEach(element => allSearchParts.push(element));
-        var partWording = [];
+        row.element.append(row.pickers[0].wrapper, arrow, row.pickers[1].wrapper, difference, removeButton);
+        this.#page.querySelector(".ld-comparisons").appendChild(row.element);
+        this.#rows.push(row);
+        this.#update();
+    }
 
-        var addMaterialBtn = createButton("+ Row", null, addR);
-
-        async function addR() {
-            materialID++;
-            addMaterialRow(materialID);
+    async #loadRates(row) {
+        const names = [...row.names];
+        row.rates = null;
+        row.hasFailed = false;
+        this.#update();
+        if(!names.every(Boolean)) return;
+        try {
+            const rates = await Promise.all(names.map(name => this.#getRate(name)));
+            if(names.some((name, i) => name !== row.names[i])) return; //another material was picked meanwhile
+            row.rates = rates;
+        } catch(error) {
+            console.error(error);
+            if(names.some((name, i) => name !== row.names[i])) return;
+            names.forEach(name => this.#rates.delete(name));
+            row.hasFailed = true;
+            Toast.notify("Couldn't get those prices from Corebridge. Pick the material again to retry.", 5000, {position: "top-right"});
         }
+        this.#update();
+    }
 
-        container1.appendChild(addMaterialBtn);
-
-        var areaUpdateArray = [];
-        var width = createInput_Infield("Width", null, "width:45%", function() {
-            for(var i = 0; i < areaUpdateArray.length; i++) {
-                areaUpdateArray[i]();
-            }
-        }, null, true, 100);
-
-        var height = createInput_Infield("Height", null, "width:45%", function() {
-            for(var i = 0; i < areaUpdateArray.length; i++) {
-                areaUpdateArray[i]();
-            }
-        }, null, true, 100);
-
-
-        //---------------------------------------//
-        //                PRICE DIF              //
-        //---------------------------------------//
-        var totalDifference = createText("Total Difference: $0", "width:100%;background-color:" + COLOUR.DarkGrey + ";font-weight:bold;color:" + COLOUR.White);
-        var totalPrice, totalCost;
-        function updateTotalDifference() {
-            partWording[0] = "" + width[1].value + "mm x " + height[1].value + "mm [" + roundNumber(parseFloat(width[1].value / 1000) * parseFloat(height[1].value / 1000), 2) + " sqm]" + "\n\n";
-            totalPrice = 0;
-            totalCost = 0;
-            console.log(differencesArrayPrice);
-            console.log(differencesArrayCost);
-            for(var x = 0; x < differencesArrayPrice.length; x++) {
-                if(differencesArrayPrice[x] == null || isNaN(differencesArrayPrice[x])) totalPrice += 0;
-                else totalPrice += differencesArrayPrice[x];
-            }
-            for(var y = 0; y < differencesArrayCost.length; y++) {
-                if(differencesArrayCost[y] == null || isNaN(differencesArrayCost[y])) totalCost += 0;
-                else totalCost += differencesArrayCost[y];
-            }
-            totalDifference.innerText = "Total Difference: $" + roundNumber(totalPrice, 2);
+    /** @returns {Promise<{cost: number, price: number}>} */
+    #getRate(name) {
+        if(!this.#rates.has(name)) {
+            this.#rates.set(name, getPart_HighDetail(getPredefinedIdByName(predefinedParts_Name_Id, name, "Part")).then(part => ({cost: part.B9, price: part.A4})));
         }
-        container3.appendChild(width[0]);
-        container3.appendChild(height[0]);
+        return this.#rates.get(name);
+    }
 
+    /** @returns {{size: string, rows: {id, names, rates, cost, price}[], cost: number, price: number}} the rows with both prices, and their differences over the size */
+    #getComparison() {
+        const [width, height] = ["width", "height"].map(key => this.#page.querySelector("#ts-compare-" + key).value);
+        const sqm = (width / 1000) * (height / 1000);
+        const rows = this.#rows.filter(row => row.rates).map(({id, names, rates: [cheaper, dearer]}) => ({
+            id, names, rates: [cheaper, dearer],
+            cost: dearer.cost * sqm - cheaper.cost * sqm,
+            price: dearer.price * sqm - cheaper.price * sqm
+        }));
+        return {
+            size: width + "mm x " + height + "mm [" + roundNumber(sqm, 2) + " sqm]",
+            rows,
+            cost: rows.reduce((total, row) => total + zeroIfNaN(row.cost), 0),
+            price: rows.reduce((total, row) => total + zeroIfNaN(row.price), 0)
+        };
+    }
 
-        function addMaterialRow(ID) {
-            areaUpdateArray.push(updateMaterialArray);
-            var materialContainer = document.createElement('div');
-            materialContainer.style = "display: block; float: left; width: 99%;min-height:20px; background-color:white;border:2px solid;border-color: black;margin-bottom:4px;";
-
-            var materialDeleteBtn = createButton("X", "display: block; float: left; width: 25px; border:none;padding:2px; color:white;min-height: 20px; margin: 6px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;");
-            materialDeleteBtn.onclick = function() {
-                deletePart();
-                materialContainer.remove();
-            };
-
-            //---------------------------------------//
-            //                MATERIAL               //
-            //---------------------------------------//
-            var dropDownArr = [];
-            allSearchParts.forEach(element => dropDownArr.push([element.Name, element.Name]));
-            var materialMaterial1 = createDropdown_Infield_Icons_Search("Cheaper Material", 0, "width:170px", 0, true, dropDownArr, function() {updateMaterialArray();}, null, false);
-
-            var vsText = createText(" VS ", "width:20px");
-
-            var dropDownArr2 = [];
-            allSearchParts.forEach(element => dropDownArr2.push([element.Name, element.Name]));
-            var materialMaterial2 = createDropdown_Infield_Icons_Search("More Expensive", 0, "width:170px", 0, true, dropDownArr2, function() {updateMaterialArray();}, null, false);
-
-            //---------------------------------------//
-            //                PRICE DIF              //
-            //---------------------------------------//
-            var rowPriceDif = createText("Diff:", "width:100px");
-
-            function updateRowPriceDif(newText) {
-                rowPriceDif.innerText = newText;
-            }
-
-            //---------------------------------------//
-            //              CREATE PART              //
-            //---------------------------------------//
-            function getPartName() {
-                return [materialMaterial1[1].value, materialMaterial2[1].value];
-            }
-            compareParts.push([ID, getPartName()]);
-
-
-            function updateMaterialArray() {
-                rowPriceDif.style.color = "#f00";
-                if(compareParts[ID - 1] != null) {
-                    compareParts[ID - 1] = [ID, getPartName()];
-                    updatePriceDif();
-                } else {
-                    updateTotalDifference();
-                    //await final();
-                }
-            }
-            var priceDif, costDif;
-            var partACost, partAPrice;
-            var partBCost, partBPrice;
-            async function updatePriceDif() {
-                priceDif = 0;
-                costDif = 0;
-                var partAName = materialMaterial1[1].value;
-                var partAID = $.grep(predefinedParts_Name_Id, function(obj) {return obj.key === partAName;})[0].value;
-                var partA = await getPart_HighDetail(partAID);
-                partACost = partA.B9;
-                partAPrice = partA.A4;
-
-                var partBName = materialMaterial2[1].value;
-                var partBID = $.grep(predefinedParts_Name_Id, function(obj) {return obj.key === partBName;})[0].value;
-                var partB = await getPart_HighDetail(partBID);
-                partBCost = partB.B9;
-                partBPrice = partB.A4;
-
-                console.log(partACost + " " + partAPrice);
-                console.log(partBCost + " " + partBPrice);
-
-                var area = parseFloat(width[1].value / 1000) * parseFloat(height[1].value / 1000);
-                rowPriceDif.style.color = "#f00";
-                priceDif = (partBPrice * area - partAPrice * area);
-                costDif = (partBCost * area - partACost * area);
-                updateRowPriceDif("Diff: $" + roundNumber(priceDif, 2));
-                differencesArrayPrice[ID - 1] = priceDif;
-                differencesArrayCost[ID - 1] = costDif;
-                updateTotalDifference();
-
-                partWording[ID] = "ROW: " + ID + "\n" + " - " + compareParts[ID - 1][1][0] + "[Cost: $" + partACost + ", Price: $" + partAPrice + "] ====> " + "\n"
-                    + " - " + compareParts[ID - 1][1][1] + "[Cost: $" + partBCost + ", Price: $" + partBPrice + "]" + "\n " +
-                    "- Total Difference: $" + differencesArrayCost[ID - 1] + "(cost), $" + differencesArrayPrice[ID - 1] + "(price)" + "\n\n";
-
-                await final();
-            }
-
-            async function final() {
-                rowPriceDif.style.color = "#000";
-            }
-
-            differencesArrayPrice.push(priceDif);
-            differencesArrayCost.push(costDif);
-
-
-            //---------------------------------------//
-            //              DELETE PART              //
-            //---------------------------------------//
-            function deletePart() {
-                console.log(ID - 1);
-                compareParts[ID - 1] = null;
-                differencesArrayPrice[ID - 1] = null;
-                differencesArrayCost[ID - 1] = null;
-                partWording[ID] = null;
-                updateMaterialArray();
-            }
-
-            materialContainer.appendChild(materialDeleteBtn);
-            materialContainer.appendChild(materialMaterial1[0]);
-            materialContainer.appendChild(vsText);
-            materialContainer.appendChild(materialMaterial2[0]);
-            materialContainer.appendChild(rowPriceDif);
-
-            container2.appendChild(materialContainer);
-            updateMaterialArray();
+    #update() {
+        const {rows, price} = this.#getComparison();
+        setTextIfChanged(this.#page.querySelector(".ld-total > strong"), ProductCompareMenu.#money(price));
+        for(const row of this.#rows) {
+            const difference = rows.find(other => other.id === row.id);
+            setTextIfChanged(row.element.querySelector(".ld-difference > strong"),
+                difference ? ProductCompareMenu.#money(difference.price) : row.hasFailed ? "No price" : row.names.every(Boolean) ? "..." : "–");
         }
+    }
 
-        var createProductBtn_Influence = createButton("Create Product, Price Influence", null, createProductWithInfluence);
-        var createProductBtn_NoInfluence = createButton("Create Product, No Influence", null, createProductWithoutInfluence);
+    static #money(amount) {
+        return (amount < 0 ? "-$" : "$") + Math.abs(amount).toFixed(2);
+    }
 
-        async function createProductWithInfluence() {
+    async #createProduct(influencesPrice) {
+        if(this.#isCreating) return;
+        const comparison = this.#getComparison();
+        if(!comparison.rows.length || comparison.rows.length < this.#rows.length) {
+            Toast.notify(this.#rows.length ? "Every row needs both materials and their prices first." : "Add a row and pick its materials first.", 4000, {position: "top-right"});
+            return;
+        }
+        const total = {cost: roundNumber(comparison.cost, 2), price: roundNumber(comparison.price, 2)};
+        const partText = comparison.size + "\n\n" + comparison.rows.map(({id, names, rates, cost, price}) =>
+            "ROW: " + id + "\n - " + names[0] + "[Cost: $" + rates[0].cost + ", Price: $" + rates[0].price + "] ====> \n"
+            + " - " + names[1] + "[Cost: $" + rates[1].cost + ", Price: $" + rates[1].price + "]\n "
+            + "- Total Difference: $" + cost + "(cost), $" + price + "(price)\n\n").join("")
+            + "TOTAL: $" + total.cost + " (cost), $" + total.price + " (price)";
+        const summary = "Additional price to convert the following:<br><ul>" + comparison.rows.map(({names}) => "<li>" + names[0] + " ====> " + names[1] + "</li>").join("") + "</ul>"
+            + (influencesPrice ? "" : "<br> <b>THIS OPTION WILL COST $" + total.price + "+gst</b>");
+
+        this.#isCreating = true;
+        this.footer.classList.add("ld-busy");
+        try {
             await AddBlankProduct();
-            var productIndex = getNumProducts();
-            await setProductName(productIndex, "Additional Longevity Costs");
-            await AddPart("Custom Item Cost-Price (Total)", productIndex);
-            await setPartDescription(productIndex, 1, "Items");
-            await openPart(productIndex, 1);
-            await setPartVendorCostEa(productIndex, 1, roundNumber(totalCost, 2));
-            await setPartPrice(productIndex, 1, roundNumber(totalPrice, 2));
-            var wording = "<ul>";
-            var internalWording = "";
-            var rowN = 0;
-            for(var a = 0; a < compareParts.length; a++) {
-                if(compareParts[a] == null) continue;
-                rowN++;
-                wording += "<li>" + compareParts[a][1][0] + " ====> " + compareParts[a][1][1] + "</li>";
-                //internalWording +="ROW: "+rowN+"\n"+" - "+compareParts[a][1][0] + " ====> " +"\n - "+ compareParts[a][1][1] + "\n - Difference: $"+ differencesArrayCost[a]+"(cost), $"+ differencesArrayPrice[a]+"(price)"+"\n\n";
+            const productNo = getNumProducts();
+            await setProductName(productNo, "Additional Longevity Costs");
+            await AddPart(influencesPrice ? "Custom Item Cost-Price (Total)" : "No Cost Part", productNo);
+            await setPartDescription(productNo, 1, "Items");
+            await openPart(productNo, 1);
+            if(influencesPrice) {
+                await setPartVendorCostEa(productNo, 1, total.cost);
+                await setPartPrice(productNo, 1, total.price);
             }
-            wording += "</ul>";
-            var partT = '';
-            for(var ai = 0; ai < partWording.length; ai++) {
-                if(partWording[ai] != null) {
-                    partT += partWording[ai];
-                }
-                if(ai == partWording.length - 1) {
-                    partT += "TOTAL: $" + roundNumber(totalCost, 2) + " (cost), $" + roundNumber(totalPrice, 2) + " (price)";
-                }
-            }
-            await setPartText(productIndex, 1, partT);
-            await savePart(productIndex, 1);
-            var summary = "Additional price to convert the following:<br>" + wording;
-
-            await setProductSummary(productIndex, summary);
+            await setPartText(productNo, 1, partText);
+            await savePart(productNo, 1);
+            await setProductSummary(productNo, summary);
             Toast.notify("Done.", 3000, {position: "top-right"});
+        } finally {
+            this.#isCreating = false;
+            this.footer.classList.remove("ld-busy");
         }
-
-        async function createProductWithoutInfluence() {
-            await AddBlankProduct();
-            var productIndex = getNumProducts();
-            await setProductName(productIndex, "Additional Longevity Costs");
-            await AddPart("No Cost Part", productIndex);
-            await setPartDescription(productIndex, 1, "Items");
-            await openPart(productIndex, 1);
-            var wording = "<ul>";
-            console.log(compareParts);
-            for(var a = 0; a < compareParts.length; a++) {
-                if(compareParts[a] == null) continue;
-                wording += "<li>" + compareParts[a][1][0] + " ====> " + compareParts[a][1][1] + "</li>";
-            }
-            wording += "</ul>";
-            var partT = '';
-            for(var ai = 0; ai < partWording.length; ai++) {
-                if(partWording[ai] != null) {
-                    partT += partWording[ai];
-                }
-                if(ai == partWording.length - 1) {
-                    partT += "TOTAL: $" + roundNumber(totalCost, 2) + " (cost), $" + roundNumber(totalPrice, 2) + " (price)";
-                }
-            }
-            await setPartText(productIndex, 1, partT);
-            await savePart(productIndex, 1);
-            var summary = "Additional price to convert the following:<br>" + wording + "<br> <b>THIS OPTION WILL COST $" + roundNumber(totalPrice, 2) + "+gst</b>";
-
-            await setProductSummary(productIndex, summary);
-            Toast.notify("Done.", 3000, {position: "top-right"});
-        }
-
-        page.appendChild(container1);
-        page.appendChild(container3);
-        ProductCompareContainer_Sub.appendChild(container2);
-        page.appendChild(ProductCompareContainer_Sub);
-        this.buttonContainer.appendChild(totalDifference);
-        //this.footer.appendChild();
-        this.footer.appendChild(createProductBtn_Influence);
-        this.footer.appendChild(createProductBtn_NoInfluence);
-
-        //this.interval = setInterval(() => {this.tick();}, 1000 / 2);
-    }
-
-    hide() {
-        super.hide();
-        //clearInterval(this.interval);
-    }
-
-    tick() {
-        this.tickUpdate();
-    }
-
-    tickUpdate() {
-
     }
 }

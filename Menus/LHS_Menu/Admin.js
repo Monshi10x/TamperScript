@@ -6,88 +6,65 @@ var global_orderContainsAnInstall = false;
 var global_containsOtherInformation = false;
 var global_password = "ChewyYoda93";
 
+/** The order minimums behind the console's errors. Locked until the password is typed in, each time it's opened. Changes last until the page is reloaded */
 class AdminPanel extends LHSMenuWindow {
 
-    #passwordOverride;
-    #minimumPrice;
-    #minimumProfit;
-    #minimumInstallPrice;
-    #minimumProfitForInstallJobs;
-    #unlockAllErrors;
+    static #UNLOCKED = -10000000;
+
+    #page = null;
 
     constructor(width, height, ID, windowTitle) {
         super(width, height, ID, windowTitle);
         this.addPages(1);
+        this.useDarkLook({hasFooter: false});
+        this.catchEnter();
     }
 
     show() {
         super.show();
-
-        var page = this.getPage(0);
-
-        while(page.hasChildNodes()) {page.removeChild(page.lastChild);}
-        while(this.footer.hasChildNodes()) {this.footer.removeChild(this.footer.lastChild);}
-
-        this.#passwordOverride = createInput_Infield("Password Override", null, "width:90%;box-sizing:border-box;", () => {this.Update();}, page, true, null);
-        this.#passwordOverride[1].type = "password";
-
-        this.#minimumPrice = createInput_Infield("Minimum Price", global_orderMinimum_Price, "width:90%;box-sizing:border-box;", () => {this.Update();}, page, true, 1);
-        this.#minimumProfit = createInput_Infield("Minimum Profit", global_orderMinimum_Profit, "width:90%;box-sizing:border-box;", () => {this.Update();}, page, true, 1);
-        this.#minimumInstallPrice = createInput_Infield("Minimum Install Price", global_orderMinimum_Price_Install, "width:90%;box-sizing:border-box;", () => {this.Update();}, page, true, 1);
-        this.#minimumProfitForInstallJobs = createInput_Infield("Minimum Profit For Install Jobs", global_orderMinimum_Profit_InstallJob, "width:90%;box-sizing:border-box;", () => {this.Update();}, page, true, 1);
-        this.#unlockAllErrors = createCheckbox_Infield("Unlock All Errors", false, "width:90%;box-sizing:border-box;", () => {this.unlockAllErrors();}, page);
-
-        this.lockAll();
+        const fieldHtml = (key, label, value) => `<div class="ld-field"><label class="ld-fieldlabel" for="ts-admin-${key}">${label}</label><span class="ld-num ld-plain">
+            <input id="ts-admin-${key}" type="number" step="any" data-minimum="${key}" value="${value}" autocomplete="off"><span class="ld-numunit">$</span></span></div>`;
+        this.#page = this.fillDarkPage("Admin", `
+            <div class="ld-section" data-title="Password" data-icon="lock">
+                <span class="ld-num ld-textfield"><input id="ts-admin-password" type="password" autocomplete="one-time-code" aria-label="Password"></span>
+            </div>
+            <div class="ld-section ld-minimums" data-title="Order minimums" data-icon="sliders">
+                <div class="ld-row">
+                    ${fieldHtml("price", "Price", global_orderMinimum_Price)}
+                    ${fieldHtml("profit", "Profit", global_orderMinimum_Profit)}
+                    ${fieldHtml("installPrice", "Install price", global_orderMinimum_Price_Install)}
+                    ${fieldHtml("installProfit", "Profit, jobs with install", global_orderMinimum_Profit_InstallJob)}
+                </div>
+                <button type="button" class="ld-smallbtn">Unlock all errors</button>
+            </div>`);
+        this.#page.querySelectorAll(".ld-section").forEach(card => MenuCard.addHeading(card, card.dataset.title, card.dataset.icon, {canCollapse: false}));
+        this.#page.querySelector("#ts-admin-password").addEventListener("input", () => this.#updateLock());
+        this.#page.querySelector(".ld-minimums").addEventListener("change", () => this.#applyMinimums());
+        this.#page.querySelector(".ld-smallbtn").addEventListener("click", () => this.#unlockAllErrors());
+        this.#updateLock();
     }
 
-    Update() {
-        if(this.passwordOverride == global_password) {
-            this.unlockAll();
-        } else {
-            this.lockAll();
-        }
+    get #minimumFields() {
+        return [...this.#page.querySelectorAll("[data-minimum]")];
+    }
+
+    #updateLock() {
+        const isLocked = this.#page.querySelector("#ts-admin-password").value !== global_password;
+        this.#minimumFields.forEach(field => {field.disabled = isLocked;});
+        this.#page.querySelector(".ld-smallbtn").disabled = isLocked;
+    }
+
+    #applyMinimums() {
+        const values = Object.fromEntries(this.#minimumFields.map(field => [field.dataset.minimum, parseFloat(field.value)]));
+        if(!isNaN(values.price)) global_orderMinimum_Price = values.price;
+        if(!isNaN(values.profit)) global_orderMinimum_Profit = values.profit;
+        if(!isNaN(values.installPrice)) global_orderMinimum_Price_Install = values.installPrice;
+        if(!isNaN(values.installProfit)) global_orderMinimum_Profit_InstallJob = values.installProfit;
         updateErrors();
     }
 
-    unlockAll() {
-        setFieldDisabled(false, this.#minimumPrice[1], this.#minimumPrice[0]);
-        setFieldDisabled(false, this.#minimumProfit[1], this.#minimumProfit[0]);
-        setFieldDisabled(false, this.#minimumInstallPrice[1], this.#minimumInstallPrice[0]);
-        setFieldDisabled(false, this.#minimumProfitForInstallJobs[1], this.#minimumProfitForInstallJobs[0]);
-        setFieldDisabled(false, this.#unlockAllErrors[1], this.#unlockAllErrors[0]);
-    }
-    lockAll() {
-        setFieldDisabled(true, this.#minimumPrice[1], this.#minimumPrice[0]);
-        setFieldDisabled(true, this.#minimumProfit[1], this.#minimumProfit[0]);
-        setFieldDisabled(true, this.#minimumInstallPrice[1], this.#minimumInstallPrice[0]);
-        setFieldDisabled(true, this.#minimumProfitForInstallJobs[1], this.#minimumProfitForInstallJobs[0]);
-        setFieldDisabled(true, this.#unlockAllErrors[1], this.#unlockAllErrors[0]);
-    }
-
-    unlockAllErrors() {
-        $(this.#minimumPrice[1]).val(-10000000).change();
-        global_orderMinimum_Price = -10000000;
-        $(this.#minimumProfit[1]).val(-10000000).change();
-        global_orderMinimum_Profit = -10000000;
-        $(this.#minimumInstallPrice[1]).val(-10000000).change();
-        global_orderMinimum_Price_Install = -10000000;
-        $(this.#minimumProfitForInstallJobs[1]).val(-10000000).change();
-        global_orderMinimum_Profit_InstallJob = -10000000;
-
-        updateErrors();
-    }
-
-    hide() {
-        super.hide();
-    }
-
-    tick() {
-        this.tickUpdate();
-    }
-
-    tickUpdate() { }
-
-    get passwordOverride() {
-        return this.#passwordOverride[1].value;
+    #unlockAllErrors() {
+        this.#minimumFields.forEach(field => {field.value = AdminPanel.#UNLOCKED;});
+        this.#applyMinimums();
     }
 }

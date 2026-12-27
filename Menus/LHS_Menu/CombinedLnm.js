@@ -1,115 +1,142 @@
-class LnmMenu extends LHSMenuWindow {
+/**
+ * Adds up a list of sizes, then puts the total on a part: drag the button at the bottom onto it. Base of the Length and Area menus.
+ * A subclass says what a row holds (columns), and turns the rows into the result (calculate).
+ */
+class SizeListMenu extends LHSMenuWindow {
+
+    /** the button is being dragged, so a drop on a part is meant for this menu */
+    #isDragging = false;
+    #isPopulating = false;
+    #page = null;
 
     constructor(width, height, ID, windowTitle) {
         super(width, height, ID, windowTitle);
         this.addPages(1);
+        this.useDarkLook();
+        this.catchEnter(() => this.#addRow());
     }
+
+    /** @returns {{key: string, label: string, value?: string}[]} */
+    get columns() {return [];}
+
+    get pageTitle() {return "";}
+
+    /**
+     * @param {object[]} rows the filled in ones, {[column key]: number}
+     * @returns {{headline: string, detail: string, partText: string}} partText goes in the part's notes
+     */
+    calculate(rows) {return {headline: "", detail: "", partText: ""};}
+
+    /** Fills in the open part's size */
+    async setPartSize(productNo, partNo, result) { }
 
     show() {
         super.show();
+        const labels = this.columns.map(column => `<span>${column.label}</span>`).join("");
+        this.#page = this.fillDarkPage(this.pageTitle, `
+            <div class="ld-section ld-total"><span>Total</span><strong data-out="headline"></strong><em data-out="detail"></em></div>
+            <div class="ld-section ld-sizes" style="--ld-columns:${this.columns.length}">
+                <div class="ld-sizerow ld-sizelabels">${labels}</div>
+                <div class="ld-sizerows"></div>
+                <button type="button" class="ld-smallbtn ld-add">${MenuCard.iconHtml("plus")}Add size</button>
+            </div>`);
+        this.#page.querySelector(".ld-sizerows").addEventListener("input", () => this.#update());
+        this.#page.querySelector(".ld-add").addEventListener("click", () => this.#addRow());
+        this.#addRow();
 
-        var page = this.getPage(0);
-
-        while(page.hasChildNodes()) {page.removeChild(page.lastChild);}
-        while(this.footer.hasChildNodes()) {this.footer.removeChild(this.footer.lastChild);}
-
-        var combinedLnmContainer_addBtn = document.createElement('button');
-        var combinedLnmContainer_display = document.createElement('div');
-
-        var combinedLnmContainer_rowsContainer = document.createElement("div");
-        combinedLnmContainer_rowsContainer.style = "background-color:white;margin-top:5px;margin-left:0px;margin-right:0px;margin-bottom:0px;min-height:100px;max-height:600px;width:95%;padding:5px;float:left;display:block;color:white;cursor: pointer;border-style:none;overflow-y:scroll";
-
-        combinedLnmContainer_addBtn.innerHTML = "Add Row";
-        combinedLnmContainer_addBtn.style = "background-color:" + COLOUR.Blue + ";margin-top:0px;margin-left:10px;margin-right:0px;margin-bottom:0px;min-height:20px;min-width:120px;padding:5px;float:left;display:block;color:white;cursor: pointer;border-style:none;";
-        combinedLnmContainer_addBtn.addEventListener("click", function() {
-            var cab = document.createElement('div');
-            cab.style = "background-color:" + COLOUR.Blue + ";margin-top:10px;margin-left:10px;margin-right:10px;margin-bottom:0px;min-height:30px;min-width:230px;padding:5px;float:left;display:block;color:white;cursor: pointer;";
-            var cStyle = "margin-top:5px;margin-left:5px;margin-right:5px;margin-bottom:5px;min-height:10px;width:50px;padding:5px;float:left;display:block;color:black;";
-            var c1 = document.createElement('input');
-            c1.style = cStyle;
-            c1.className = "combinedLnm_Length";
-            c1.placeholder = "Length";
-            c1.onkeyup = updateStats;
-            var c3 = document.createElement('input');
-            c3.style = cStyle;
-            c3.placeholder = "Qty";
-            c3.className = "combinedLnm_Qty";
-            c3.onkeyup = updateStats;
-            cab.appendChild(c1);
-            cab.appendChild(c3);
-            combinedLnmContainer_rowsContainer.appendChild(cab);
+        this.footer.innerHTML = `<button type="button" class="ld-action ld-drag" draggable="true">${MenuCard.iconHtml("grip")}Drag onto part to populate</button>`;
+        const dragButton = this.footer.querySelector(".ld-drag");
+        dragButton.addEventListener("click", () => {
+            if(this.#hasSizes()) Toast.notify("Drag this button onto a part to put the total on it.", 4000, {position: "top-right"});
         });
-
-        var lengths = 0;
-        var description = '';
-        var partText = '';
-        function updateStats() {
-            var allLength = combinedLnmContainer_rowsContainer.getElementsByClassName("combinedLnm_Length");
-            var allQty = combinedLnmContainer_rowsContainer.getElementsByClassName("combinedLnm_Qty");
-            partText = '';
-            lengths = 0;
-            description = '';
-            for(var w = 0; w < allLength.length; w++) {
-                var allLengthVal = allLength[w].value;
-                var allQtyVal = allQty[w].value;
-                lengths += allLengthVal * allQtyVal;
-                partText += "x " + allQtyVal + " @ " + allLengthVal + "mm" + "\n";
-            }
-            partText += "\n" + "TOTAL: " + lengths + " ln mm";
-            description = "Stats<br />" + lengths + " ln mm";
-            combinedLnmContainer_display.innerHTML = "Stats<br />" + lengths + " ln mm";
-        }
-
-        combinedLnmContainer_display.innerHTML = "Stats";
-        combinedLnmContainer_display.style = "background-color:#444;color:white;margin-top:10px;margin-left:10px;margin-right:10px;margin-bottom:10px;min-height:30px;min-width:260px;padding:5px;float:left;display:block;color:white;cursor: pointer;";
-
-        var populateButton = createButton("Populate", "width:40%;margin:0px;", populate);
-        async function populate() {
-            var productNo = parseFloat(populateProductN.value);
-
-            await openPart(productNo, populatePartN.value);
-            await setPartWidth(productNo, populatePartN.value, lengths);
-            await setPartText(productNo, populatePartN.value, partText);
-            await savePart(productNo, populatePartN.value);
-            Toast.notify("Done.", 3000, {position: "top-right"});
-        }
-        var populateProductN = createInput("P.No", null, "width:15%;margin:0px;height:24px", null);
-        var populatePartN = createInput("Part", 1, "width:15%;margin:0px;height:24px", null);
-
-        let draggablePopulator = createButton("Drag and Drop Over Part to Populate", "width:100%;margin:0px;", () => { }, null);
-        draggablePopulator.draggable = true;
-        draggablePopulator.addEventListener("dragstart", function(e) {
-            //console.log(e.target);
+        dragButton.addEventListener("dragstart", event => {
+            this.#isDragging = !this.#isPopulating && this.#hasSizes();
+            if(!this.#isDragging) event.preventDefault();
         });
-
-        this.onDrop = async function(e) {
-            let dropOverElement = e.dropOverElement;
-            if(!e) return;
-            populateProductN.value = e.detail.productNo;
-            populatePartN.value = e.detail.partNo;
-            await populate();
-        };
-
-        document.removeEventListener("dropEvent", this.onDrop);
-        document.addEventListener("dropEvent", this.onDrop);
-
-        page.appendChild(combinedLnmContainer_display);
-        page.appendChild(combinedLnmContainer_addBtn);
-        page.appendChild(combinedLnmContainer_rowsContainer);
-
-        this.footer.appendChild(draggablePopulator);
+        dragButton.addEventListener("dragend", () => {this.#isDragging = false;});
+        document.addEventListener("dropEvent", this.#onDrop);
     }
 
     hide() {
-        if(this.onDrop) document.removeEventListener("dropEvent", this.onDrop);
+        document.removeEventListener("dropEvent", this.#onDrop);
         super.hide();
     }
 
-    tick() {
-        this.tickUpdate();
+    #onDrop = event => {
+        if(!this.#isDragging) return;
+        this.#isDragging = false;
+        this.#populate(parseFloat(event.detail.productNo), event.detail.partNo);
+    };
+
+    async #populate(productNo, partNo) {
+        const result = this.calculate(this.#getRows());
+        this.#isPopulating = true;
+        this.footer.classList.add("ld-busy");
+        try {
+            await openPart(productNo, partNo);
+            await this.setPartSize(productNo, partNo, result);
+            await setPartText(productNo, partNo, result.partText);
+            await savePart(productNo, partNo);
+            Toast.notify("Done.", 3000, {position: "top-right"});
+        } finally {
+            this.#isPopulating = false;
+            this.footer.classList.remove("ld-busy");
+        }
     }
 
-    tickUpdate() {
+    #addRow() {
+        const row = document.createElement("div");
+        row.className = "ld-sizerow";
+        row.innerHTML = this.columns.map(column => `<span class="ld-num ld-plain"><input type="number" min="0" step="any" autocomplete="off" placeholder="—" data-key="${column.key}" value="${column.value ?? ""}" aria-label="${column.label}"></span>`).join("")
+            + `<button type="button" class="mc-iconbtn" aria-label="Remove this size" title="Remove">${MenuCard.iconHtml("cross")}</button>`;
+        row.querySelector("button").addEventListener("click", () => {
+            row.remove();
+            if(!this.#page.querySelector(".ld-sizerows").childElementCount) this.#addRow();
+            this.#update();
+        });
+        this.#page.querySelector(".ld-sizerows").appendChild(row);
+        this.#update();
+        row.scrollIntoView({block: "nearest"});
+        row.querySelector("input").focus();
+    }
 
+    /** only the rows with every box filled in */
+    #getRows() {
+        return [...this.#page.querySelectorAll(".ld-sizerows > .ld-sizerow")]
+            .map(row => Object.fromEntries([...row.querySelectorAll("input")].map(input => [input.dataset.key, parseFloat(input.value)])))
+            .filter(row => Object.values(row).every(value => value > 0));
+    }
+
+    #hasSizes() {
+        if(this.#getRows().length) return true;
+        Toast.notify("Type in a size first.", 3000, {position: "top-right"});
+        return false;
+    }
+
+    #update() {
+        const {headline, detail} = this.calculate(this.#getRows());
+        setTextIfChanged(this.#page.querySelector('[data-out="headline"]'), headline);
+        setTextIfChanged(this.#page.querySelector('[data-out="detail"]'), detail);
+    }
+}
+
+class LnmMenu extends SizeListMenu {
+
+    get columns() {return [{key: "length", label: "Length (mm)"}, {key: "qty", label: "Qty", value: "1"}];}
+
+    get pageTitle() {return "Linear metres";}
+
+    calculate(rows) {
+        const lengthMm = roundNumber(rows.reduce((total, row) => total + row.length * row.qty, 0), 2);
+        return {
+            lengthMm,
+            headline: lengthMm + " mm",
+            detail: roundNumber(lengthMm / 1000, 2) + " lm",
+            partText: rows.map(row => "x " + row.qty + " @ " + row.length + "mm\n").join("") + "\nTOTAL: " + lengthMm + " ln mm"
+        };
+    }
+
+    async setPartSize(productNo, partNo, {lengthMm}) {
+        await setPartWidth(productNo, partNo, lengthMm);
     }
 }

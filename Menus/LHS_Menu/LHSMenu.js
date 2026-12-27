@@ -105,6 +105,36 @@ class LHSMenuWindow {
         if(savedRect.top !== null) this.container.style.top = savedRect.top;
     }
 
+    /** Gives the window the dark look of the Lightbox and LED menus (.ts-darkmenu in Styles_Sales.css). Call it once, after addPages */
+    useDarkLook({hasFooter = true} = {}) {
+        this.container.classList.add("ts-darkmenu");
+        this.header.classList.add("ld-head");
+        this.getPages().forEach(page => page.classList.add("ld-page"));
+        this.footer.classList.add("ld-actions");
+        this.footer.hidden = !hasFooter;
+    }
+
+    /** Fills the first page of a dark window, under its heading. @returns {HTMLElement} the page */
+    fillDarkPage(title, html) {
+        const page = this.getPage(0);
+        page.innerHTML = `<div class="ld-main"><div class="ld-pageheader"><div class="ld-breadcrumb">Quick Price / ${this.#windowTitle}</div><h1>${title}</h1></div>${html}</div>`;
+        return page;
+    }
+
+    /**
+     * Corebridge's own shortcut for Enter moves the quote on a step, so in this window it's caught before Corebridge sees it. On a button it still presses it.
+     * @param {(field: HTMLElement) => void} [onEnter] what it does in a field instead
+     */
+    catchEnter(onEnter = () => { }) {
+        ["keydown", "keypress", "keyup"].forEach(type => window.addEventListener(type, event => {
+            if(event.key !== "Enter" || !this.container.contains(event.target)) return;
+            event.stopImmediatePropagation();
+            if(event.target.closest("button")) return;
+            event.preventDefault();
+            if(type === "keydown" && !event.repeat) onEnter(event.target);
+        }, true));
+    }
+
     set body(value) {
         this.#body = value;
     }

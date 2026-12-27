@@ -1,6 +1,7 @@
 /**
  * A dropdown-style field that opens a panel of picture cards (image with its name underneath) in 2+ columns,
  * with a search box. Atlas description-card edges (CSS: .TCardPicker-* in Styles_Sales.css).
+ * With isDark it's the dark menus' look, as a plain list of names.
  *
  * @example new TCardPicker({label: "Add Quick Template Product", options: [{label, img}], parent, onChange: (value) => {...}})
  */
@@ -14,13 +15,22 @@ class TCardPicker {
       #isOpen = false;
       #onDocumentPointerDown = (event) => {if(!this.wrapper.contains(event.target) && !this.panel.contains(event.target)) this.close();};
       #onKeyDown = (event) => {if(event.key === "Escape") this.close();};
+      /** Enter in the search box picks the first match. Caught before Corebridge, whose own Enter moves the quote on a step, and picked on the way up so no part of the press gets through */
+      #onEnter = (event) => {
+            if(event.key !== "Enter" || event.target !== this.#search) return;
+            event.stopImmediatePropagation();
+            event.preventDefault();
+            if(event.type !== "keyup") return;
+            const card = [...this.#grid.children].find(element => element.style.display !== "none");
+            if(card && this.#search.value.trim()) this.#select(card.dataset.value);
+      };
       #onReposition = () => this.#position();
 
       /**
-       * @param {{label: string, options: ({label: string, value?: string, img?: string} | [string, string])[], parent?: HTMLElement, style?: string, onChange?: (value: string) => void}} options
+       * @param {{label: string, options: ({label: string, value?: string, img?: string} | [string, string])[], parent?: HTMLElement, style?: string, isDark?: boolean, onChange?: (value: string) => void}} options
        *        options also takes the [text, imageUrl] pairs the icon dropdowns use
        */
-      constructor({label, options = [], parent = null, style = "", onChange = null} = {}) {
+      constructor({label, options = [], parent = null, style = "", isDark = false, onChange = null} = {}) {
             this.#options = options.map(option => Array.isArray(option) ?
                   {label: option[0], value: option[0], img: option[1] || ""} :
                   {label: option.label, value: option.value ?? option.label, img: option.img || ""});
@@ -44,7 +54,7 @@ class TCardPicker {
 
             //the panel lives on <body> (fixed), so the menu's overflow can't clip it
             this.panel = document.createElement("div");
-            this.panel.className = "TCardPicker-panel";
+            this.panel.className = "TCardPicker-panel" + (isDark ? " TCardPicker-dark" : "");
             this.panel.style.display = "none";
             this.#search = document.createElement("input");
             this.#search.className = "TCardPicker-search";
@@ -53,7 +63,6 @@ class TCardPicker {
             this.#grid = document.createElement("div");
             this.#grid.className = "TCardPicker-grid";
             this.panel.append(this.#search, this.#grid);
-            this.#renderCards();
 
             this.wrapper.addEventListener("click", () => this.#isOpen ? this.close() : this.open());
             this.wrapper.addEventListener("keydown", (event) => {if(event.key === "Enter" || event.key === " ") {event.preventDefault(); this.open();}});
@@ -83,6 +92,7 @@ class TCardPicker {
       open() {
             if(this.#isOpen) return;
             this.#isOpen = true;
+            if(!this.#grid.childElementCount) this.#renderCards();
             if(!this.panel.isConnected) document.body.appendChild(this.panel);
             this.panel.style.display = "block";
             this.wrapper.classList.add("open");
@@ -90,6 +100,7 @@ class TCardPicker {
             //only while open (no listeners left behind on a closed picker)
             document.addEventListener("pointerdown", this.#onDocumentPointerDown, true);
             document.addEventListener("keydown", this.#onKeyDown);
+            ["keydown", "keypress", "keyup"].forEach(type => window.addEventListener(type, this.#onEnter, true));
             window.addEventListener("resize", this.#onReposition);
             window.addEventListener("scroll", this.#onReposition, true);
             this.#search.focus();
@@ -102,6 +113,7 @@ class TCardPicker {
             this.wrapper.classList.remove("open");
             document.removeEventListener("pointerdown", this.#onDocumentPointerDown, true);
             document.removeEventListener("keydown", this.#onKeyDown);
+            ["keydown", "keypress", "keyup"].forEach(type => window.removeEventListener(type, this.#onEnter, true));
             window.removeEventListener("resize", this.#onReposition);
             window.removeEventListener("scroll", this.#onReposition, true);
             if(this.#search.value) {
@@ -150,9 +162,10 @@ class TCardPicker {
       }
 
       #filter(term) {
-            term = term.trim().toLowerCase();
+            const words = term.toLowerCase().split(/\s+/).filter(Boolean);
             for(const card of this.#grid.children) {
-                  card.style.display = !term || card.title.toLowerCase().includes(term) ? "" : "none";
+                  const name = card.title.toLowerCase();
+                  card.style.display = words.every(word => name.includes(word)) ? "" : "none";
             }
       }
 
