@@ -1610,7 +1610,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #Header .companyLogo { display: block; box-sizing: border-box; width: var(--q-logowidth); max-width: none; height: 37px; max-height: none; object-fit: contain; object-position: left center; background: none; filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='f' color-interpolation-filters='sRGB'%3E%3CfeColorMatrix values='0 0 0 0 .86 0 0 0 0 .11 0 0 0 0 .22 0 -1.18 0 1.14 0'/%3E%3C/filter%3E%3C/svg%3E#f"); }
 
 /* the menu, in a sunk track with the open page raised */
-.ts-quotedark #divLinksWrapper { position: relative; left: 0; box-sizing: border-box; display: flex; align-items: center; gap: 2px; height: 38px; margin: 0; padding: 0 4px; background: var(--q-tabs); border-radius: 10px; box-shadow: var(--q-sunk); }
+.ts-quotedark #divLinksWrapper { position: relative; left: 0; box-sizing: border-box; display: flex; align-items: center; gap: 2px; height: 38px; margin: 0; padding: 0 4px; background: var(--q-tabs); border-radius: 10px; box-shadow: var(--q-sunk); transition: none; }
 .ts-quotedark #divLinksWrapper > a { box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: 30px; padding: 0 var(--q-navpad); border: 1px solid transparent; border-radius: 7px; color: var(--q-label); font-weight: 500; white-space: nowrap; }
 .ts-quotedark #divLinksWrapper > a:hover { background: var(--q-hover); color: #fff; }
 .ts-quotedark #divLinksWrapper > a.TopNavSelected { background: var(--q-control); border-color: var(--q-rim); box-shadow: var(--q-shadow); color: #fff; font-weight: 700; }
@@ -1622,12 +1622,13 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #Header :is(#hlLogout, .ModChooser) { box-sizing: border-box; display: flex; align-items: center; justify-content: center; float: none; width: auto; height: 32px; background: var(--q-control) !important; border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); cursor: pointer; transition: background .15s; }
 .ts-quotedark #Header #hlLogout { width: 34px; padding: 0; }
 .ts-quotedark :is(#Header #lbMediaRepoModalHeader, #ctl00_RibbonsTabs .bi-link) { box-sizing: border-box; display: flex; align-items: center; justify-content: center; float: none; width: 32px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 7px; transition: background .15s; }
-.ts-quotedark #Header :is(#hlLogout, #lbMediaRepoModalHeader, .boo:hover .ModChooser, #spanUserName):hover, .ts-quotedark #Header .boo:hover .ModChooser, .ts-quotedark #ctl00_RibbonsTabs .bi-link:hover { background: var(--q-hover) !important; color: #fff; }
+.ts-quotedark #Header :is(#hlLogout, #lbMediaRepoModalHeader, #spanUserName):hover, .ts-quotedark #Header .boo:hover .ModChooser, .ts-quotedark #ctl00_RibbonsTabs .bi-link:hover { background: var(--q-hover) !important; color: #fff; }
 .ts-quotedark :is(#Header, #ctl00_RibbonsTabs) a:focus-visible { outline: 2px solid #91c9ff; outline-offset: 1px; }
 
 /* the user, and how many alerts. Corebridge's brackets round the number are bare text, so they go by having no size */
 .ts-quotedark #divWelcomeWrapper { position: relative; display: flex; align-items: center; anchor-name: --q-headeruser; }
 .ts-quotedark #Header #spanUserName { display: flex; align-items: center; gap: 6px; height: 32px; margin: 0; padding: 0 8px; border-radius: 7px; font-size: 0; }
+.ts-quotedark #lbWebHostIndicator { margin: 0; }
 .ts-quotedark #spanUserName::before { color: var(--q-link); }
 .ts-quotedark #CurrentUserLabel { max-width: 110px; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .ts-quotedark #Header #hlAlertCount { box-sizing: border-box; min-width: 18px; padding: 0 5px; background: var(--q-partfield); border-radius: 9px; font-size: 11.5px; line-height: 18px; text-align: center; }
@@ -1657,13 +1658,14 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark :is(#divCustomLinksWrapper > a, #jsddm ul a, .SubNav a, #helpDropDown ul a):hover { background: var(--q-hover) !important; }
 .ts-quotedark #Header #divCustomLinksWrapper { top: calc(100% + 2px); width: 200px; max-width: none; height: auto; }
 .ts-quotedark #Header #spanDateTimeWrapper { right: 0; left: auto; padding: 9px 12px; color: var(--q-label); white-space: nowrap; pointer-events: none; }
-.ts-quotedark #Header #jsddm ul { width: 134px; }
+.ts-quotedark #Header #jsddm ul { right: -42px; left: auto; width: 134px; } /* as far right as the sign off button */
 .ts-quotedark #jsddm ul li { display: block !important; float: none !important; width: auto !important; }
 .ts-quotedark #jsddm ul li:first-child a { background: var(--q-control); }
 .ts-quotedark .SubNav { min-width: 160px; margin-top: 15px; }
 .ts-quotedark .SubNav > a::before { color: var(--q-link); }
 .ts-quotedark #ctl00_hlBlank { visibility: hidden; } /* Corebridge evens up the Queues columns with an empty link */
-.ts-quotedark #helpDropDown ul { width: 190px; }
+.ts-quotedark #helpDropDown ul { width: max-content; }
+.ts-quotedark #helpDropDown ul a :is(span, i) { margin: 0; color: var(--q-link); font-size: 15px; }
 .ts-quotedark #helpDropDown ul li { float: none; width: auto; border: 0; }
 
 /* our own labels: the version (only a dot and the number, the rest is in its hover tip), and the parts loading, which has the version's place meanwhile */
