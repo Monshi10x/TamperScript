@@ -1,5 +1,5 @@
 var sleepMS = 50;
-var menuXOffset = 160;
+var menuXOffset = QUOTE_MENU_WIDTH;
 var dayHours = 8;
 var widthText;
 var heightText;

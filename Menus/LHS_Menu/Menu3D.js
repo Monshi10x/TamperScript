@@ -278,8 +278,7 @@ class Menu3D extends LHSMenuWindow {
                   Material.groupMaterialDuringPartCreation = payload.groupMaterialDuringPartCreation;
             }
             if(payload.containerRect) {
-                  if(payload.containerRect.left !== null) this.container.style.left = payload.containerRect.left;
-                  if(payload.containerRect.top !== null) this.container.style.top = payload.containerRect.top;
+                  this.restorePosition(payload.containerRect);
             }
 
             if(Number.isInteger(payload.currentPageIndex)) {

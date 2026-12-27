@@ -3,6 +3,8 @@ var no = false;
 
 /** Corebridge's header on the quote pages, as slimmed down in Styles_Sales.css (--q-headerheight: change both). Our own things are pinned under it */
 const QUOTE_HEADER_HEIGHT = 54;
+/** Our menu of icons down the left (LHSMenu.js) while it's closed. Also in Styles_Sales.css (.lhsMenu, and the most a .ts-darkmenu window can take): change all three */
+const QUOTE_MENU_WIDTH = 60;
 
 const assert = function(condition, message) {
     if(!condition)

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.836
+// @version      10.837
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -33,30 +33,15 @@
 // @resource     Icon_ShapeArea https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-ShapeArea.svg
 // @resource     Icon_Nested https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Nested.svg
 // @resource     Icon_Download https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Download.svg
-// @resource     Icon_M2 https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-M2.svg
-// @resource     Icon_Lnm https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Lnm.svg
-// @resource     Icon_LED https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-LED.svg
-// @resource     Icon_Find https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Find.svg
-// @resource     Icon_Lightbox https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Lightbox.svg
-// @resource     Icon_Billboard https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Billboard.svg
-// @resource     Icon_Compare https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Compare.svg
 // @resource     Icon_Router https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Router.svg
-// @resource     Icon_Window https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Window.svg
-// @resource     Icon_Layers https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Layers.svg
-// @resource     Icon_Vehicle https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Vehicle.svg
-// @resource     Icon_CreditCard https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-CreditCard.svg
 // @resource     Icon_Chart https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Chart.svg
 // @resource     Icon_3D https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-3D.svg
-// @resource     Icon_POS https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-POS.svg
-// @resource     Icon_Admin https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Admin.svg
 // @resource     Icon_Bin https://github.com/Monshi10x/TamperScript/raw/main/Images/BinIcon.svg
 // @resource     Icon_Bin2 https://github.com/Monshi10x/TamperScript/raw/main/Images/BinIcon2.svg
 // @resource     Icon_Select https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Select.svg
 // @resource     Icon_AddRectangle https://github.com/Monshi10x/TamperScript/raw/main/Images/Add-Rectangle.svg
 // @resource     Icon_AddCircle https://github.com/Monshi10x/TamperScript/raw/main/Images/Add-Circle.svg
 // @resource     Icon_Grab https://github.com/Monshi10x/TamperScript/raw/main/Images/Grab.svg
-// @resource     Icon_Map https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Map.svg
-// @resource     Icon_Capral https://github.com/Monshi10x/TamperScript/raw/main/Images/Icon-Capral.svg
 // @resource     IMPORTED_CSS https://github.com/Monshi10x/TamperScript/raw/main/Styles/Styles_Sales.css
 // @resource     JSONTransformers https://github.com/Monshi10x/TamperScript/raw/main/External Files/Transformers.json
 // @resource     JSONPredefinedVehicleTemplates https://github.com/Monshi10x/TamperScript/raw/main/External Files/PredefinedVehicleTemplates.json

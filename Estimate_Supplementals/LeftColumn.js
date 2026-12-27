@@ -11,7 +11,7 @@
  */
 class LeftColumn {
 	static #HEADER_HEIGHT = QUOTE_HEADER_HEIGHT + 1;
-	static #MENU_WIDTH = 160;
+	static #MENU_WIDTH = QUOTE_MENU_WIDTH;
 	static #GAP = 10;
 	/** Corebridge's column, and its products beside it */
 	static #COLUMN_WIDTH = 230;
