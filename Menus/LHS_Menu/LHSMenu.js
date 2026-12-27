@@ -14,7 +14,7 @@ class LHSMenuWindow {
     #currentPageIndex = 0;
     #numPages = 0;
     #xOffset = 160;
-    #yOffset = 82;
+    #yOffset = QUOTE_HEADER_HEIGHT;
     #pageButtonContainer;
     #previousPageBtn;
     #nextPageBtn;
@@ -453,7 +453,7 @@ var menu_Saled;
 var menu_Console;
 async function initLHSMenu() {
     var container = document.createElement('div');
-    container.style = "width:160px;position:fixed;top:82px;left:0px;bottom:0px;background-color:" + "rgb(36 36 36)" + ";box-shadow: rgb(0, 0, 0) 6px 1px 20px -2px,rgb(0, 0, 0) 6px 1px 60px -2px;display:flex;flex-direction:column;overflow:hidden;";
+    container.style = "width:160px;position:fixed;top:" + QUOTE_HEADER_HEIGHT + "px;left:0px;bottom:0px;background-color:" + "rgb(36 36 36)" + ";box-shadow: rgb(0, 0, 0) 6px 1px 20px -2px,rgb(0, 0, 0) 6px 1px 60px -2px;display:flex;flex-direction:column;overflow:hidden;";
     container.id = "LHSMenu";
 
     let header = document.createElement('div');

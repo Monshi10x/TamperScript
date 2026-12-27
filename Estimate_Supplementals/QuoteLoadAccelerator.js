@@ -561,7 +561,7 @@ class QuoteLoadProgress {
 		if(headerContainer) {
 			this.#bar.style.float = "right";
 			this.#bar.style.margin = "12px 12px 0px 0px";
-			headerContainer.appendChild(this.#bar);
+			headerContainer.insertBefore(this.#bar, document.getElementById("tamperScriptVersionBadge")); //before it, as the badge makes way for it (Styles_Sales.css)
 		} else {
 			this.#bar.style.position = "fixed";
 			this.#bar.style.top = "12px";

@@ -147,13 +147,21 @@ class VersionBadge {
             if(info.source === "GitHub") parts.push("GitHub");
             if(!info.branch && info.source === "local") parts.push(info.error ? "branch ?" : "local");
             if(headerOutOfDate) parts.push("⚠ files v" + info.filesVersion);
-            this.#badge.textContent = parts.join(" · ");
+            let version = document.createElement("span");
+            version.className = "versionBadgeVersion";
+            version.textContent = parts.shift();
+            let details = document.createElement("span");
+            details.className = "versionBadgeDetails"; //only the hover tip has these when the header is short of room (Styles_Sales.css)
+            details.textContent = parts.map(part => " · " + part).join("");
+            this.#badge.replaceChildren(version, details);
 
             let colour = COLOUR.MidGrey;
             if(headerOutOfDate || info.error) colour = COLOUR.Red;
             else if(info.branch === "main") colour = COLOUR.DarkBlue;
             else if(info.branch) colour = COLOUR.Orange;
             this.#badge.style.backgroundColor = colour;
+            this.#badge.style.setProperty("--badge-colour", colour);
+            this.#badge.toggleAttribute("data-problem", Boolean(headerOutOfDate || info.error)); //stays a full red label
 
             let tooltip = [
                   "TamperScript",

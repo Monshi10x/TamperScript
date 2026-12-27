@@ -130,7 +130,7 @@ function keepDarkStylesForNextLoad(css) {
 
 async function init() {
   document.getElementById("ctl00_RibbonsTabs").style = "position:fixed;";
-  document.getElementById("MainContent").style = "margin-top:80px;";
+  document.getElementById("MainContent").style = "margin-top:" + (QUOTE_HEADER_HEIGHT - 3) + "px;";
   nextStepBtn = document.getElementById("btnGoToOrderStep2");
   nextStepBtn2 = document.getElementById("btnGoToOrderStep3");
   orderStep1Btn = document.getElementById("orderStep1Btn");

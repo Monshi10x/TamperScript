@@ -1,6 +1,9 @@
 var yes = true;
 var no = false;
 
+/** Corebridge's header on the quote pages, as slimmed down in Styles_Sales.css (--q-headerheight: change both). Our own things are pinned under it */
+const QUOTE_HEADER_HEIGHT = 54;
+
 const assert = function(condition, message) {
     if(!condition)
         throw Error('Assert failed: ' + (message || ''));

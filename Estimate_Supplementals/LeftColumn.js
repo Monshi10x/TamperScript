@@ -10,7 +10,7 @@
  * If that isn't enough, our cards scroll by themselves. Corebridge's own controls stay where they are in the page: only our cards are in a box of ours.
  */
 class LeftColumn {
-	static #HEADER_HEIGHT = 83;
+	static #HEADER_HEIGHT = QUOTE_HEADER_HEIGHT + 1;
 	static #MENU_WIDTH = 160;
 	static #GAP = 10;
 	/** Corebridge's column, and its products beside it */

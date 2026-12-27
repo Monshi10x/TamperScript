@@ -1301,7 +1301,7 @@ class ProductRing {
 	/** a longer list than this scrolls, and can be searched by typing */
 	static #LONG_LIST = 14;
 	/** Corebridge's fixed header covers this much of the top */
-	static #HEADER_HEIGHT = 88;
+	static #HEADER_HEIGHT = QUOTE_HEADER_HEIGHT + 5;
 	static #openRing = null;
 
 	footer;
@@ -1836,7 +1836,7 @@ function tickAllParts(partN) {
 
 function createPartCombinedPrice() {
 	let container = document.createElement('div');
-	container.style = "display:none;position:fixed;right:0px;top:82px;background-color:" + COLOUR.Blue + ";width:100px;height:30px;color:white;padding:10px;box-shadow:rgb(0, 0, 0) -6px 1px 20px -2px";
+	container.style = "display:none;position:fixed;right:0px;top:" + QUOTE_HEADER_HEIGHT + "px;background-color:" + COLOUR.Blue + ";width:100px;height:30px;color:white;padding:10px;box-shadow:rgb(0, 0, 0) -6px 1px 20px -2px";
 	container.id = "partCombinedPriceContainer";
 	document.body.appendChild(container);
 }
