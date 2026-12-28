@@ -2493,7 +2493,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-orderhome #tablePamentInformation td { border-color: var(--q-edge) !important; }
 .ts-orderhome #TotalPayedLabel { color: #fff; font-weight: 600; }
 .ts-orderhome #tablePamentInformation :is(#balannceDueFeeSurcharge, #balannceDueFeeSurcharge1, #BalanceDueLabel) { color: #ff9ba0 !important; font-weight: 650; }
-/* its buttons. Payment comes before Edit for size, but both are main things to do here */
+/* its buttons, as wide as the cards above them */
 .ts-orderhome #divMakePayment { box-sizing: border-box; clear: both; width: 100%; margin: 0 !important; padding-top: 12px; }
 .ts-orderhome #divLeftColumn #hlShowAddPayment:is(:link, :visited, a) { box-sizing: border-box; display: block; float: none; width: 100%; height: 42px; margin: 0; padding: 0; background: var(--q-primary); border: 1px solid var(--q-rim); border-radius: 9px; box-shadow: var(--q-primaryshadow); color: #fff; font: 650 14.5px/40px var(--q-font); text-align: center; text-decoration: none; transition: background .15s; }
 .ts-orderhome #divLeftColumn #hlShowAddPayment:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff); }
@@ -2514,7 +2514,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-orderhome #modalAddOrderPayment div { border-color: var(--q-edge); }
 .ts-orderhome .standardModal .paymentCircles { background: var(--q-partfield); }
 .ts-orderhome .standardModal .paymentValidationMessage { background: #35181c; border-color: var(--q-rim); border-radius: 6px; color: #ffc4c7; }
-.ts-quotedark.ts-orderhome .standardModal a:is(#hlPostOrderTransaction, #hlPostOrderPaymentNew).btnAddProduct { background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; font-weight: 650; }
+.ts-quotedark.ts-orderhome .standardModal a:is(#hlPostOrderTransaction, #hlPostOrderPaymentNew).btnAddProduct { background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; font-weight: 650; white-space: nowrap; }
 .ts-quotedark.ts-orderhome .standardModal a:is(#hlPostOrderTransaction, #hlPostOrderPaymentNew).btnAddProduct:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff) !important; }
 .ts-quotedark.ts-orderhome .standardModal a:is(#hlPostOrderTransaction, #hlPostOrderPaymentNew) .cursign { color: #fff !important; }
 .ts-orderhome #modalViewPaymentHistory :is(table, th, td) { border-color: var(--q-edge) !important; }
