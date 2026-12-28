@@ -2,6 +2,28 @@
       'use strict';
 })();
 
+/**
+ * The dark look, on estimates only. The styling is the quote page's (Styles_Sales.css, from "Dark quote page" down), which Main.js keeps a copy of
+ * in the browser. The Quick Edit extension puts it on before the page is drawn (darkStart.js), so this is for a computer without it.
+ */
+function addDarkEstimateLook() {
+      const root = document.documentElement;
+      if(root.classList.contains("ts-orderhome") || !document.title.trim().startsWith("Estimate")) return;
+      let styles = null;
+      try {
+            styles = localStorage.getItem("quoteDarkStyles"); //also in Main.js and darkStart.js
+      } catch(error) {
+            return;
+      }
+      if(!styles || !styles.includes(".ts-orderhome")) return; //no quote opened yet with a version that has this page's styling
+      const element = document.createElement("style");
+      element.id = "quoteDarkEarlyStyles";
+      element.textContent = styles;
+      root.appendChild(element);
+      root.classList.add("ts-quotedark", "ts-orderhome");
+}
+
+addDarkEstimateLook();
 window.addEventListener("load", () => new OrderHome());
 
 class OrderHome {
