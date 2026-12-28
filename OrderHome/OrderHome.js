@@ -3,12 +3,12 @@
 })();
 
 /**
- * The dark look, on estimates only. The styling is the quote page's (Styles_Sales.css, from "Dark quote page" down), which Main.js keeps a copy of
+ * The dark look, on estimates and invoices. The styling is the quote page's (Styles_Sales.css, from "Dark quote page" down), which Main.js keeps a copy of
  * in the browser. The Quick Edit extension puts it on before the page is drawn (darkStart.js), so this is for a computer without it.
  */
-function addDarkEstimateLook() {
+function addDarkLook() {
       const root = document.documentElement;
-      if(root.classList.contains("ts-orderhome") || !document.title.trim().startsWith("Estimate")) return;
+      if(root.classList.contains("ts-orderhome")) return;
       let styles = null;
       try {
             styles = localStorage.getItem("quoteDarkStyles"); //also in Main.js and darkStart.js
@@ -23,7 +23,7 @@ function addDarkEstimateLook() {
       root.classList.add("ts-quotedark", "ts-orderhome");
 }
 
-addDarkEstimateLook();
+addDarkLook();
 window.addEventListener("load", () => new OrderHome());
 
 class OrderHome {
@@ -278,8 +278,10 @@ class OrderHome {
       tickEmailModal() {
             const overlayContainer = document.getElementById("simplemodal-container");
             const overlay = document.getElementById("simplemodal-overlay");
+            //every Corebridge window opens in this container, and once the email window has been used, what it needs is on the page for all of them
+            const isEmailWindow = overlayContainer?.querySelector("#clientEmailFormOneModal") != null;
 
-            if(overlayContainer && overlay) {
+            if(isEmailWindow && overlay) {
                   if(!this.#emailModalIsOpen) {
                         this.#emailModalIsOpen = true;
                         this.renderTemplatePanel(overlayContainer);

@@ -1,8 +1,8 @@
 {
 	"manifest_version": 3,
 	"name": "Corebridge Quick Edit",
-	"version": "1.4",
-	"description": "Opens the edit page without waiting for the server to read the whole quote first (estimates only), and keeps the quote and estimate pages dark while they load.",
+	"version": "1.5",
+	"description": "Opens the edit page without waiting for the server to read the whole quote first (estimates only), and keeps the quote, estimate and invoice pages dark while they load.",
 	"minimum_chrome_version": "111",
 	"content_scripts": [
 		{
