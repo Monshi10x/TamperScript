@@ -1531,6 +1531,115 @@ class ProductMoreRing extends ProductRing {
 	}
 }
 
+/**
+ * Add, below the products: everything that adds a whole product. A click adds a blank one and holding it for 0.5s opens the ring, like a product's own Add.
+ * Add Product and Add Quick Product press Corebridge's own buttons, which are hidden.
+ */
+class QuoteAddRing extends ProductRing {
+	/** quick products: [name in the list, the quick product's name in Corebridge if that's different] */
+	static #OTHER_INFORMATION = [
+		["Standard", " OTHER INFORMATION - Standard"],
+		["Removal", " OTHER INFORMATION - Removal"],
+		["Removal Vehicle Graphics", " OTHER INFORMATION - Removal Vehicle Graphics"],
+		["Vehicle Graphics", "OTHER INFORMATION - Vehicle Graphics"],
+		["Vehicle Magnets", "OTHER INFORMATION - Vehicle Magnets"],
+		["Illuminated Signage", "OTHER INFORMATION - Illuminated Signage"],
+		["Pylon / Post & Panel", "OTHER INFORMATION - Pylon / Post & Panel"],
+		["Tenders", "OTHER INFORMATION - Tenders"],
+		["Wall Graphics", "OTHER INFORMATION - Wall Graphics"],
+		["Window Graphics", "OTHER INFORMATION - Window Graphics"],
+		["Sign Approvals", "OTHER INFORMATION - SIGN APPROVAL APPLICATIONS"]
+	];
+	static #ARTWORK = [
+		["Signage", " ARTWORK, PROOFING & CONVERSION TO PRINT READY FORMAT- Signage"],
+		["Logo Design", "ARTWORK AND PROOFING - Logo Design"],
+		["Graphic Design", "ARTWORK AND PROOFING - Graphic Design"],
+		["Vehicle Graphics", "ARTWORK, PROOFING & CONVERSION TO PRINT READY FORMAT - Vehicle Graphics and Wraps"]
+	];
+	static #INSTALL = [[" INSTALL - IH"], [" INSTALL - IH (ea)"], ["REMOVAL - IH"], ["REMOVAL - VEHICLE GRAPHICS"], ["INSTALL - OS"], ["INSTALL - OSE"]];
+
+	/** the kind last added from each list, which its round button adds again */
+	#chosen = new Map();
+
+	constructor(footer) {
+		super(footer, {label: "Add", face: "<b>+</b>", tip: "Click: add a product. Hold: quick products, other information, artwork, install and lifts"});
+	}
+
+	onQuickClick() {
+		this.footer.querySelector("#hlAddProduct").click();
+	}
+
+	/** The ones with several kinds are on the right, where there's room to list them */
+	getChoices() {
+		return [
+			{label: "Product", tip: "Add Product (the same as a quick click on Add)", icon: "box", press: () => this.onQuickClick()},
+			this.#quickProducts("Other info", '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', QuoteAddRing.#OTHER_INFORMATION),
+			this.#quickProducts("Artwork", "artwork", QuoteAddRing.#ARTWORK),
+			this.#quickProducts("Install", "install", QuoteAddRing.#INSTALL),
+			{label: "Scissor", tip: "Add Scissor lift", icon: '<path d="M4 2v4h16V2M7 6l10 6.5L7 19M17 6 7 12.5 17 19M3 19h18"/><circle cx="7" cy="21.5" r="1"/><circle cx="17" cy="21.5" r="1"/>', press: () => QuoteAddRing.#addScissor()},
+			{label: "Spidey", tip: "Add Spidey (boom lift)", icon: '<path d="M17 2v4h5V2M17 5 4 7l9 6M8 13h9v4H8zM8 16l-4 1-2 5M17 16l3 1 2 5"/>', press: () => QuoteAddRing.#addSpidey()},
+			{label: "Quick\nproduct", tip: "Add Quick Product", icon: '<path d="M4 14a1 1 0 0 1-.8-1.6l9.9-10.2a.5.5 0 0 1 .9.4l-2 6A1 1 0 0 0 13 10h7a1 1 0 0 1 .8 1.6l-9.9 10.2a.5.5 0 0 1-.9-.4l2-6A1 1 0 0 0 11 14z"/>', press: () => this.footer.querySelector("#hlAddQuickProduct").click()}
+		];
+	}
+
+	#quickProducts(label, icon, products) {
+		let chosen = this.#chosen.get(label) ?? 0;
+		return {
+			label, icon,
+			tip: "Add " + products[chosen][0].trim(),
+			kinds: products.map(([name], index) => ({text: name.trim(), isChosen: index === chosen})),
+			press: (kindIndex = chosen) => {
+				this.#chosen.set(label, kindIndex);
+				AddQuickProduct(products[kindIndex].at(-1));
+			}
+		};
+	}
+
+	static #addSpidey() {
+		QuoteAddRing.#addLift({
+			name: "EWP - CTE Traccess Diesel Boom",
+			summary: "Boom lift for elevated access.",
+			hire: {part: "EWP - _CTE Traccess Diesel Boom (DAILY)", description: "EWP - Traccess"},
+			transport: {part: "EWP - _CTE Traccess Diesel Boom Transport - 10km and under", description: "Transport"}
+		});
+	}
+
+	static #addScissor() {
+		QuoteAddRing.#addLift({
+			name: "EWP - 26ft Scissor",
+			summary: "26ft Trailer Mounted Scissor Lift for elevated access.",
+			hire: {part: "EWP - _Scissor Trailer Drawn 26ft (DAILY)", description: "EWP - _Scissor Trailer Drawn 26ft"}
+		});
+	}
+
+	/** Asks for the days, then adds the hire as its own product */
+	static #addLift({name, summary, hire, transport}) {
+		let modal = new ModalSingleInput("Days of Use", async () => {
+			if(modal.value < 0) return alert("Value cannot be < 1");
+
+			await AddBlankProduct();
+			let productNo = getNumProducts();
+			await setProductName(productNo, name + " (" + modal.value + " Days)");
+			await setProductSummary(productNo, summary + "&nbsp;<div>Delivered to site&nbsp;</div><div><div><br></div><div>Allowance made for " + modal.value + " days hire.&nbsp;</div><div><br></div><div><i><b>Best estimate at the time of quoting is that we will require this EWP. Should a larger EWP be required there will be additional costs for a larger machine including Transport to site.</b></i></div></div>");
+
+			await AddPart(hire.part, productNo);
+			await setPartQty(productNo, 1, parseInt(modal.value));
+			await setPartDescription(productNo, 1, hire.description);
+			await savePart(productNo, 1);
+
+			if(transport) {
+				await AddPart(transport.part, productNo);
+				await setPartDescription(productNo, 2, transport.description);
+				await savePart(productNo, 2);
+			}
+			Toast.notify("done", 3000, {position: "top-right"});
+		});
+		modal.removeOnHide = true;
+		modal.setContainerSize(300, 300);
+		modal.value = 1;
+	}
+}
+
 /** Product discount window: both amounts can be typed in straight away. Corebridge locks each one until its dot is picked, so pick it on the way in. */
 function installProductDiscountFields() {
 	const DOTS = {txtDiscountPercentageProduct: "#rbDiscountPercentageTypeProduct", txtDiscountAmountProduct: "#rbDiscountAmountTypeProduct"};
@@ -1747,107 +1856,5 @@ function hidePartCombinedPrice() {
 }
 
 function addQuickFindProducts() {
-	var footer = document.querySelector("#orderProductFooter");
-
-	var otherInfo = createOptGroupDropdown("AddQuick_OtherInfo", footer, "AddQuick_OtherInfo", "Add + Other Info", 0, "width: 170px",
-		[createOptGroup("Standard",
-			[createDropdownOption("Other Info - Standard", " OTHER INFORMATION - Standard")]),
-		createOptGroup("Removal",
-			[createDropdownOption("Other Info - Removal", " OTHER INFORMATION - Removal"),
-			createDropdownOption("Other Info - Removal Vehicle Graphics", " OTHER INFORMATION - Removal Vehicle Graphics")]),
-		createOptGroup("Vehicle",
-			[createDropdownOption("Other Info - Vehicle Graphics", "OTHER INFORMATION - Vehicle Graphics"),
-			createDropdownOption("Other Info - Vehicle Magnets", "OTHER INFORMATION - Vehicle Magnets")]),
-		createOptGroup("Illuminated",
-			[createDropdownOption("Other Info - Illuminated Signage", "OTHER INFORMATION - Illuminated Signage")]),
-		createOptGroup("Pylon",
-			[createDropdownOption("Other Info - Pylon/ Post & Panel", "OTHER INFORMATION - Pylon / Post & Panel")]),
-		createOptGroup("Other",
-			[createDropdownOption("Other Info - Tenders", "OTHER INFORMATION - Tenders"),
-			createDropdownOption("Other Info - Wall Graphics", "OTHER INFORMATION - Wall Graphics"),
-			createDropdownOption("Other Info - Window Graphics", "OTHER INFORMATION - Window Graphics"),
-			createDropdownOption("Other Info - Sign Approvals", "OTHER INFORMATION - SIGN APPROVAL APPLICATIONS")])],
-		async function() {
-			await AddQuickProduct(otherInfo.value);
-		});
-	var addArtwork = createOptGroupDropdown("AddQuick_Artwork", footer, "AddQuick_Artwork", "Add + Artwork", 0, "width: 130px; margin-left:10px;",
-		[createDropdownOption("Artwork - Signage", " ARTWORK, PROOFING & CONVERSION TO PRINT READY FORMAT- Signage"),
-		createDropdownOption("Artwork - Logo Design", "ARTWORK AND PROOFING - Logo Design"),
-		createDropdownOption("Artwork - Graphic Design", "ARTWORK AND PROOFING - Graphic Design"),
-		createDropdownOption("Artwork - Vehicle Graphics", "ARTWORK, PROOFING & CONVERSION TO PRINT READY FORMAT - Vehicle Graphics and Wraps")],
-		async function() {
-			await AddQuickProduct(addArtwork.value);
-		});
-	var addInstall = createOptGroupDropdown("AddQuick_Install", footer, "AddQuick_Install", "Add + Install", 0, "width: 120px; margin-left:10px;",
-		[createOptGroup("IH",
-			[createDropdownOption(" INSTALL - IH"),
-			createDropdownOption(" INSTALL - IH (ea)"),
-			createDropdownOption("REMOVAL - IH"),
-			createDropdownOption("REMOVAL - VEHICLE GRAPHICS")]),
-		createOptGroup("OS",
-			[createDropdownOption("INSTALL - OS"),
-			createDropdownOption("INSTALL - OSE")])],
-		async function() {
-			await AddQuickProduct(addInstall.value);
-		});
-
-	createHr("", footer);
-
-	let addSpiderBoom = createIconButton(GM_getResourceURL("Image_SpiderBoom"), "Add Spidey", "width:200px;height:80px;filter:none;float:left;", () => {
-		let modal = new ModalSingleInput("Days of Use", async () => {
-			if(modal.value < 0) return alert("Value cannot be < 1");
-
-			await AddBlankProduct();
-			let productNo = getNumProducts();
-
-			//EWP
-			await setProductName(productNo, "EWP - CTE Traccess Diesel Boom (" + modal.value + " Days)");
-			await setProductSummary(productNo, "Boom lift for elevated access.&nbsp;<div>Delivered to site&nbsp;</div><div><div><br></div><div>Allowance made for " + modal.value + " days hire.&nbsp;</div><div><br></div><div><i><b>Best estimate at the time of quoting is that we will require this EWP. Should a larger EWP be required there will be additional costs for a larger machine including Transport to site.</b></i></div></div>");
-
-			let partNo = 0;
-			await AddPart("EWP - _CTE Traccess Diesel Boom (DAILY)", productNo);
-			partNo++;
-			await setPartQty(productNo, partNo, parseInt(modal.value));
-			await setPartDescription(productNo, partNo, "EWP - Traccess");
-			await savePart(productNo, partNo);
-
-			//Transport
-			await AddPart("EWP - _CTE Traccess Diesel Boom Transport - 10km and under", productNo);
-			partNo++;
-			await setPartDescription(productNo, partNo, "Transport");
-			await savePart(productNo, partNo);
-
-			Toast.notify("done", 3000, {position: "top-right"});
-		});
-		modal.removeOnHide = true;
-		modal.setContainerSize(300, 300);
-		modal.value = 1;
-	}, footer);
-
-
-
-	let addScissor = createIconButton(GM_getResourceURL("Image_Scissor"), "Add Scissor", "width:200px;height:80px;filter:none;float:left;", () => {
-		let modal = new ModalSingleInput("Days of Use", async () => {
-			if(modal.value < 0) return alert("Value cannot be < 1");
-
-			await AddBlankProduct();
-			let productNo = getNumProducts();
-
-			//EWP
-			await setProductName(productNo, "EWP - 26ft Scissor (" + modal.value + " Days)");
-			await setProductSummary(productNo, "26ft Trailer Mounted Scissor Lift for elevated access.&nbsp;<div>Delivered to site&nbsp;</div><div><div><br></div><div>Allowance made for " + modal.value + " days hire.&nbsp;</div><div><br></div><div><i><b>Best estimate at the time of quoting is that we will require this EWP. Should a larger EWP be required there will be additional costs for a larger machine including Transport to site.</b></i></div></div>");
-
-			let partNo = 0;
-			await AddPart("EWP - _Scissor Trailer Drawn 26ft (DAILY)", productNo);
-			partNo++;
-			await setPartQty(productNo, partNo, parseInt(modal.value));
-			await setPartDescription(productNo, partNo, "EWP - _Scissor Trailer Drawn 26ft");
-			await savePart(productNo, partNo);
-
-			Toast.notify("done", 3000, {position: "top-right"});
-		});
-		modal.removeOnHide = true;
-		modal.setContainerSize(300, 300);
-		modal.value = 1;
-	}, footer);
+	new QuoteAddRing(document.querySelector("#orderProductFooter"));
 }

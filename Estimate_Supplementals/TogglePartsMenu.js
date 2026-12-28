@@ -1,6 +1,6 @@
 /**
- * Left column: switches that put every product, or every part, in the same state. They only say what was last chosen here: opening or folding a single one
- * doesn't change them (user rule).
+ * Left column: buttons that put every product, or every part, in the same state. Each says what pressing it does next, going by what was last chosen here:
+ * opening or folding a single one doesn't change them (user rule).
  */
 
 function createTogglePartsContainer() {
@@ -18,34 +18,32 @@ function createTogglePartsContainer() {
     newPanelContent2.style = "font-family: 'Roboto', sans-serif, Arial;font-style: normal;font-weight: 400;font-size: 13px;color: #444;float: left; width: 100%; padding: 5px; box-sizing: border-box; border-bottom: 1px solid rgb(204, 204, 204); display: block;";
 
     //isOn is how Corebridge opens a quote
-    createSwitchRow({onText: "Showing Products", offText: "Products Hidden", isOn: true, tip: "Open every product, or fold them all to their names", onChange: toggleAllProducts});
-    createSwitchRow({onText: "Showing Part Details", offText: "Part Details Hidden", isOn: false, tip: "Open or close the details of every part", onChange: isOn => isOn ? togglePartsOpen() : togglePartsClosed()});
-    createSwitchRow({onText: "Showing Parts", offText: "Parts Hidden", isOn: true, tip: "Show or hide every product's parts. The totals stay", onChange: toggleAllPartsVisible});
+    let buttons = document.createElement("div");
+    buttons.className = "partsButtons";
+    buttons.append(
+        createStateButton({turnOnText: "Open Products", turnOffText: "Close Products", isOn: true, tip: "Every product: open, or folded to its name", onChange: toggleAllProducts}),
+        createStateButton({turnOnText: "Show Parts", turnOffText: "Hide Parts", isOn: true, tip: "Every product's list of parts. The totals stay", onChange: toggleAllPartsVisible}),
+        createStateButton({turnOnText: "Open Parts", turnOffText: "Close Parts", isOn: false, tip: "Every part's details", onChange: isOn => isOn ? togglePartsOpen() : togglePartsClosed()})
+    );
+    newPanelContent2.appendChild(buttons);
 
     newPanel.appendChild(newPanelHeader2);
     newPanel.appendChild(newPanelContent2);
     leftColumn.addCard(newPanel, {title: "Products & Parts"});
 }
 
-function createSwitchRow({onText, offText, isOn, tip, onChange}) {
-    let row = document.createElement("label");
-    row.className = "switchRow";
-    row.title = tip;
-    let label = document.createElement("span");
-    label.textContent = isOn ? onText : offText;
-    let input = document.createElement("input");
-    input.type = "checkbox";
-    input.setAttribute("role", "switch");
-    input.autocomplete = "off";
-    input.checked = isOn;
-    //after the switch has been drawn in its new place: opening every part takes a couple of seconds
-    input.addEventListener("change", () => {
-        let isOnNow = input.checked;
-        label.textContent = isOnNow ? onText : offText;
-        setTimeout(() => onChange(isOnNow), 30);
+/** A button that says what pressing it does, so its text swaps each time */
+function createStateButton({turnOnText, turnOffText, isOn, tip, onChange}) {
+    let button = document.createElement("button");
+    button.type = "button";
+    button.title = tip;
+    button.textContent = isOn ? turnOffText : turnOnText;
+    button.addEventListener("click", () => {
+        isOn = !isOn;
+        button.textContent = isOn ? turnOffText : turnOnText;
+        setTimeout(() => onChange(isOn), 30); //once the new text has been drawn: opening every part takes a couple of seconds
     });
-    row.append(label, input);
-    newPanelContent2.appendChild(row);
+    return button;
 }
 
 /** The same as pressing the arrow on each product's strip (createProductCollapseBtn in ProductComponents.js). */

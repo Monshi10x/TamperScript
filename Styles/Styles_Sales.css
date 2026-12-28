@@ -1800,9 +1800,9 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #newtotal.row > div { color: #fff !important; font-size: 14px; }
 .ts-quotedark #divLeftColumn .leftCards > button { box-sizing: border-box; width: 221px !important; height: 36px; min-height: 36px !important; margin: 10px 0 !important; font-size: 12.5px; font-weight: 600; }
 .ts-quotedark #hlManualSaveOrder { --qi: var(--qi-save); box-sizing: border-box; display: flex !important; align-items: center; justify-content: center; gap: 8px; width: 221px !important; height: 38px; margin: 0 0 0 -15px !important; padding: 0 !important; font-size: 13px; font-weight: 650; }
-.ts-quotedark #divLeftColumn .switchRow { display: flex; align-items: center; justify-content: space-between; height: 32px; margin: 0 4px 0 5px; color: #fff; cursor: pointer; }
-.ts-quotedark #divLeftColumn .switchRow + .switchRow { border-top: 1px solid rgba(255,255,255,.075); }
-.ts-quotedark #divLeftColumn .switchRow > input { flex: none; margin: 0; }
+.ts-quotedark #divLeftColumn .partsButtons { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 4px; }
+.ts-quotedark #MainContent .partsButtons > button { box-sizing: border-box; height: 32px; min-height: 0; margin: 0; padding: 0 6px; border-radius: 7px; font: 600 12px/1 var(--q-font); white-space: nowrap; }
+.ts-quotedark #MainContent .partsButtons > :first-child { grid-column: 1 / -1; }
 
 /* its place on the page (LeftColumn.js): always pinned under the header, with the products kept beside it, instead of Corebridge pinning it once the page is scrolled */
 .ts-quotedark #divLeftColumn { position: fixed; z-index: 1; top: calc(var(--q-headerheight) + 1px); margin-top: 0; padding-bottom: 0; overflow: visible; }
@@ -1892,10 +1892,10 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-header .ord-icon.summary-filled:hover { background: var(--q-hover); border-color: #86a4d8; }
 .ts-quotedark .product-description-wrapper label { cursor: pointer; }
 /* tick boxes drawn as the menus' switch: Is Vended (still Corebridge's own) and ours in the left column */
-.ts-quotedark #MainContent :is(.product-description-wrapper input[type="checkbox"], .switchRow input) { position: relative; width: 33px; height: 19px; margin-right: 7px; vertical-align: -5px; background: #36363a !important; border: 1px solid #73737a; border-radius: 12px; box-shadow: inset 0 1px 2px rgba(0,0,0,.4); transition: background .14s ease, border-color .14s ease; }
-.ts-quotedark #MainContent :is(.product-description-wrapper input[type="checkbox"], .switchRow input)::before { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #d5d5db; box-shadow: 0 1px 3px rgba(0,0,0,.4); transition: transform .15s ease; }
-.ts-quotedark #MainContent :is(.product-description-wrapper input[type="checkbox"], .switchRow input):checked { background: #235bbb !important; border-color: #72a2fa; }
-.ts-quotedark #MainContent :is(.product-description-wrapper input[type="checkbox"], .switchRow input):checked::before { transform: translateX(14px); background: #fff; }
+.ts-quotedark #MainContent .product-description-wrapper input[type="checkbox"] { position: relative; width: 33px; height: 19px; margin-right: 7px; vertical-align: -5px; background: #36363a !important; border: 1px solid #73737a; border-radius: 12px; box-shadow: inset 0 1px 2px rgba(0,0,0,.4); transition: background .14s ease, border-color .14s ease; }
+.ts-quotedark #MainContent .product-description-wrapper input[type="checkbox"]::before { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: #d5d5db; box-shadow: 0 1px 3px rgba(0,0,0,.4); transition: transform .15s ease; }
+.ts-quotedark #MainContent .product-description-wrapper input[type="checkbox"]:checked { background: #235bbb !important; border-color: #72a2fa; }
+.ts-quotedark #MainContent .product-description-wrapper input[type="checkbox"]:checked::before { transform: translateX(14px); background: #fff; }
 
 /* parts */
 .ts-quotedark .ord-prod-header > div:nth-child(2) { box-sizing: border-box; display: flex; align-items: center; gap: 5px; float: none !important; width: 380px !important; height: 52px; margin: 10px 0 0 10px !important; padding: 2px 0 0 18px !important; } /* beside the blue tab */
@@ -2147,12 +2147,15 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-model-item[data-folding="product"] { overflow: clip !important; }
 .ts-quotedark #MainContent #orderProductBody [data-parts-hidden]:not([data-folding="parts"]) .ord-prod-footer > :not(.classProductTotals) { display: none !important; }
 
-/* ----- below the products ----- */
-.ts-quotedark #MainContent #orderProductFooter > :is(a.btnAddProduct, button, div) { margin: 3px 4px !important; }
-.ts-quotedark #MainContent #orderProductFooter > a.btnAddProduct { box-sizing: border-box; height: 36px; padding: 0 12px; line-height: 34px; font-weight: 600; }
-.ts-quotedark #MainContent #orderProductFooter > div > select { box-sizing: border-box; height: 36px !important; margin: 0 3px 0 0 !important; padding: 0 24px 0 9px !important; border: 1px solid var(--q-rim) !important; border-radius: 7px; box-shadow: var(--q-shadow) !important; color: #fff !important; }
-.ts-quotedark #MainContent #orderProductFooter > div > button { height: 36px !important; margin: 0 !important; }
-.ts-quotedark #orderProductFooter > hr { height: 1px; border: 0 !important; background: rgba(255,255,255,.11) !important; }
+/* ----- below the products: Add (QuoteAddRing in ProductComponents.js), and Paste from the clipboard beside it ----- */
+.ts-quotedark #orderProductFooter { display: flex; align-items: center; gap: 16px; box-sizing: border-box; height: 214px; padding: 14px 0 100px 14px; } /* room under Add for its ring, at the end of the page */
+.ts-quotedark #MainContent #orderProductFooter > :is(#hlAddProduct, #hlAddQuickProduct) { display: none !important; }
+.ts-quotedark #orderProductFooter > .addRing { position: relative; flex: none; order: -1; width: 60px; height: 60px; }
+.ts-quotedark #orderProductFooter > .addRing[data-open] { z-index: 33; }
+/* blue, like the Add Product button it stands in for, so it isn't taken for the Add of the product above */
+.ts-quotedark #MainContent #orderProductFooter > .addRing > .addRingBtn { background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; }
+.ts-quotedark #MainContent #orderProductFooter > .addRing > .addRingBtn:hover { background: color-mix(in srgb, var(--q-primary) 86%, #fff) !important; }
+.ts-quotedark #MainContent #orderProductFooter > a.btnAddProduct { box-sizing: border-box; height: 36px; margin: 0 !important; padding: 0 12px; line-height: 34px; font-weight: 600; }
 
 /* ----- Steps 1 and 3 ----- */
 .ts-quotedark :is(#userNameInfo, #userName) { color: #9b9ba4 !important; }
