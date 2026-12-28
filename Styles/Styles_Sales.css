@@ -1007,6 +1007,19 @@
     .mp-row > .mp-price { flex: none; color: #d0d0d3; font-variant-numeric: tabular-nums; }
     .mp-row.mp-dragcard { opacity: 1 !important; border-color: #5d92f6; box-shadow: 0 14px 34px rgba(0,0,0,.65); cursor: grabbing; }
     .mp-modal .mp-footer { flex-shrink: 0; padding: 0 20px 18px; }
+    /* Days of use (ModalDaysOfUse.js) */
+    .du-modal .du-days { display: grid; gap: 11px; padding: 16px 20px 18px; }
+    .du-modal .du-days > label { color: #d0d0d3; font-size: 12px; font-weight: 600; }
+    .du-modal .du-stepper { display: grid; grid-template-columns: 46px 1fr 46px; gap: 8px; }
+    .du-modal .du-stepper > .cd-button { height: 46px; padding: 0; font-size: 21px; font-weight: 500; }
+    .du-modal .du-stepper > input { box-sizing: border-box; width: 100%; min-width: 0; height: 46px; margin: 0; padding: 0; background: #09090a; border: 1px solid #000; border-radius: 9px; box-shadow: inset 0 2px 5px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.16); color: #fff;
+      font: 650 22px/1 Manrope, Inter, "Segoe UI", Arial, sans-serif; font-variant-numeric: tabular-nums; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+    .du-modal .du-stepper > input::-webkit-inner-spin-button { display: none; }
+    .du-modal .du-stepper > input:focus { outline: none; border-color: #5b5b61; }
+    .du-modal .du-usual { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+    .du-modal .du-usual > .cd-button { height: 34px; padding: 0; font-variant-numeric: tabular-nums; }
+    .du-modal .du-usual > .cd-button[aria-pressed="true"] { background: var(--cd-primary); border-color: var(--cd-primary-border); color: #fff; }
+    .du-modal .du-days > p { margin: 2px 0 0; color: #b5b5b9; font-size: 12.5px; line-height: 1.4; }
     .mp-modal .cd-button:disabled { opacity: .45; cursor: default; filter: none !important; }
 
 /* DragZoomSVG: holes of split compound paths are cut out of their shape with a mask (view only), so they show the background */
@@ -1599,6 +1612,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
       --qi-trash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 11v6'/%3E%3Cpath d='M14 11v6'/%3E%3Cpath d='M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6'/%3E%3Cpath d='M3 6h18'/%3E%3Cpath d='M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2'/%3E%3C/svg%3E");
       --qi-menu: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16'/%3E%3Cpath d='M4 12h16'/%3E%3Cpath d='M4 19h16'/%3E%3C/svg%3E");
       --qi-group: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7V5c0-1.1.9-2 2-2h2'/%3E%3Cpath d='M17 3h2c1.1 0 2 .9 2 2v2'/%3E%3Cpath d='M21 17v2c0 1.1-.9 2-2 2h-2'/%3E%3Cpath d='M7 21H5c-1.1 0-2-.9-2-2v-2'/%3E%3Crect width='7' height='5' x='7' y='7' rx='1'/%3E%3Crect width='7' height='5' x='10' y='12' rx='1'/%3E%3C/svg%3E");
+      --qi-ungroup: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 3h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z'/%3E%3Cpath d='M14 13h6a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z'/%3E%3C/svg%3E");
       --qi-notes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4'/%3E%3Cpath d='M2 6h4'/%3E%3Cpath d='M2 10h4'/%3E%3Cpath d='M2 14h4'/%3E%3Cpath d='M2 18h4'/%3E%3Cpath d='M21.4 5.6a1 1 0 1 0-3-3l-5 5a2 2 0 0 0-.5.9l-.8 2.8a.5.5 0 0 0 .6.6l2.8-.8a2 2 0 0 0 .9-.5z'/%3E%3C/svg%3E");
       --qi-open: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 6 5 5 5-5'/%3E%3Cpath d='m7 13 5 5 5-5'/%3E%3C/svg%3E");
       --qi-close: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m17 11-5-5-5 5'/%3E%3Cpath d='m17 18-5-5-5 5'/%3E%3C/svg%3E");
@@ -1946,14 +1960,22 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #MainContent .ord-prod-part-header > span:nth-child(4) { display: none; order: 5; width: 17px; } /* the (i): not useful for now (user, 25 Dec 2026), and the name needs the room */
 .ts-quotedark .ord-prod-part-header .ord-icon.info { --qi: var(--qi-info); display: grid; place-items: center; float: none; width: 17px; height: 22px; margin: 0 !important; background: none; color: #bcbcc3; }
 .ts-quotedark .ord-prod-part-header .ord-icon.info:hover { color: #fff; }
-.ts-quotedark .ord-prod-part-header > span:nth-child(6) { order: 6; display: flex; align-items: center; gap: 6px; flex: 1 1 0; width: auto !important; max-width: none !important; min-width: 0; }
-.ts-quotedark #MainContent .ord-prod-part-header .txtPartDescription { box-sizing: border-box; flex: 1 1 0; float: none; width: auto !important; min-width: 0; height: 31px; margin: 0; padding: 0 9px; background: var(--q-well); border: 1px solid var(--q-fieldedge) !important; border-radius: 7px; box-shadow: var(--q-sunk); font-size: 12.5px; }
+.ts-quotedark .ord-prod-part-header > span:nth-child(6) { display: contents; } /* the name and Ungroup take their own places in the row */
+.ts-quotedark #MainContent .ord-prod-part-header .txtPartDescription { box-sizing: border-box; order: 6; flex: 1 1 0; float: none; width: auto !important; min-width: 0; height: 31px; margin: 0; padding: 0 9px; background: var(--q-well); border: 1px solid var(--q-fieldedge) !important; border-radius: 7px; box-shadow: var(--q-sunk); font-size: 12.5px; }
 .ts-quotedark #MainContent .ord-prod-part-header .txtPartDescription:hover { border-color: #a9a9b0 !important; }
 .ts-quotedark #MainContent .ord-prod-part-header .txtPartDescription:disabled { background: none; border-color: transparent !important; box-shadow: none; color: #9cc4ff !important; opacity: 1; }
-.ts-quotedark #MainContent .ord-prod-part-header .txtPartDescription + a { --qi: var(--qi-link); flex: none; align-items: center; gap: 4px; height: 26px; box-sizing: border-box; padding: 0 7px; line-height: 24px; font-size: 11px; white-space: nowrap; background: #222b39; border: 1px solid #405674; border-radius: 6px; color: #cbe0ff; cursor: pointer; }
-.ts-quotedark .ord-prod-part-header .txtPartDescription + a::before { width: 12px; height: 12px; margin-right: 4px; vertical-align: -2px; }
+/* Ungroup and the size link: Corebridge's own controls, as icon buttons like the others in the row. The link is blue while the size follows the group, and grey and struck through when it doesn't */
+.ts-quotedark #MainContent .ord-prod-part-header .txtPartDescription + a, .ts-quotedark #MainContent .ord-prod-part-header > .icon-linked-parts > img { box-sizing: border-box; flex: none; width: 30px; height: 30px; margin: 0; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); cursor: pointer; }
+.ts-quotedark #MainContent .ord-prod-part-header .txtPartDescription + a:hover, .ts-quotedark #MainContent .ord-prod-part-header > .icon-linked-parts > img:hover { background: var(--q-primary); }
+.ts-quotedark #MainContent .ord-prod-part-header .txtPartDescription + a:active, .ts-quotedark #MainContent .ord-prod-part-header > .icon-linked-parts > img:active { transform: translateY(1px); }
+.ts-quotedark #MainContent .ord-prod-part-header .txtPartDescription + a { --qi: var(--qi-ungroup); order: 8; padding: 6px; color: #fff; font-size: 0; line-height: 0; }
+.ts-quotedark #MainContent .ord-prod-part-header .txtPartDescription + a::before { width: 16px; height: 16px; margin: 0; vertical-align: top; }
+.ts-quotedark .ord-prod-part-header > .icon-linked-parts { order: 8; font-size: 0; line-height: 0; }
+.ts-quotedark .icon-linked-parts > img { padding: 6px; }
+.ts-quotedark .icon-linked-parts > img[id^="linkedToGroup_"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9c9ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17H7A5 5 0 0 1 7 7h2'/%3E%3Cpath d='M15 7h2a5 5 0 1 1 0 10h-2'/%3E%3Cpath d='M8 12h8'/%3E%3C/svg%3E"); }
+.ts-quotedark .icon-linked-parts > img[id^="unlinkedToGroup_"] { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239b9ba4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 17H7A5 5 0 0 1 7 7'/%3E%3Cpath d='M15 7h2a5 5 0 0 1 4 8'/%3E%3Cpath d='M8 12h4'/%3E%3Cpath d='M2 2l20 20'/%3E%3C/svg%3E"); }
+.ts-quotedark .icon-linked-parts > img:hover { filter: brightness(1.15); }
 .ts-quotedark .ord-prod-part-header > .partNameBtn { order: 7; }
-.ts-quotedark .ord-prod-part-header > .icon-linked-parts { order: 8; }
 .ts-quotedark .ord-prod-part-header > :is(.seeSVGButton, .restoreStateButton) { order: 9; }
 .ts-quotedark #MainContent .ord-prod-part-header > .seeSVGButton, .ts-quotedark #MainContent .ord-prod-part-header > .restoreStateButton { background: #ff4500 !important; border-color: var(--q-rim) !important; border-radius: 8px !important; box-shadow: inset 0 1px 2px #ffd9c8, 0 0 1px rgba(0,0,0,.5), 0 3px 6px rgba(0,0,0,.4) !important; }
 .ts-quotedark #MainContent .ord-prod-part-header > .restoreStateButton { box-sizing: border-box; width: auto !important; height: 30px !important; min-height: 30px !important; padding: 0 10px !important; font-size: 11px !important; font-weight: 700; }
@@ -2147,11 +2169,15 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark .ord-prod-model-item[data-folding="product"] { overflow: clip !important; }
 .ts-quotedark #MainContent #orderProductBody [data-parts-hidden]:not([data-folding="parts"]) .ord-prod-footer > :not(.classProductTotals) { display: none !important; }
 
-/* ----- below the products: Add (QuoteAddRing in ProductComponents.js), and Paste from the clipboard beside it ----- */
-.ts-quotedark #orderProductFooter { display: flex; align-items: center; gap: 16px; box-sizing: border-box; height: 214px; padding: 14px 0 100px 10px; } /* room under Add for its ring, at the end of the page */
+/* ----- below the products: Add (QuoteAddRing in ProductComponents.js) at the right-hand end, and Paste from the clipboard beside it, the same size ----- */
+.ts-quotedark #orderProductFooter { display: flex; align-items: center; justify-content: flex-end; gap: 14px; box-sizing: border-box; height: 214px; margin-right: -18px; padding: 14px 0 100px; } /* the products are 18px wider than Corebridge's own column. Room under Add for its ring, at the end of the page */
+@media (max-width: 1400px) { .ts-quotedark #orderProductFooter { padding-right: 80px; } } /* and beside it */
 .ts-quotedark #MainContent #orderProductFooter > :is(#hlAddProduct, #hlAddQuickProduct) { display: none !important; }
-.ts-quotedark #orderProductFooter > .addRing { position: relative; flex: none; order: -1; width: 60px; height: 60px; }
+.ts-quotedark #orderProductFooter > .addRing { position: relative; flex: none; order: 1; width: 60px; height: 60px; }
 .ts-quotedark #orderProductFooter > .addRing[data-open] { z-index: 33; }
+.ts-quotedark #MainContent #orderProductFooter > #hlAddClipboardProduct { box-sizing: border-box; flex: none; width: 60px; height: 60px; margin: 0 !important; padding: 10px 0 0; border-radius: 50% !important; font: 650 11.5px/1.1 var(--q-font); text-align: center; }
+.ts-quotedark #hlAddClipboardProduct > i { display: block; margin-bottom: 4px; font-size: 20px; line-height: 20px; }
+.ts-quotedark #hlAddClipboardProduct::after { content: "Paste"; }
 /* blue, like the Add Product button it stands in for, so it isn't taken for the Add of the product above */
 .ts-quotedark #MainContent #orderProductFooter > .addRing > .addRingBtn { background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; }
 .ts-quotedark #MainContent #orderProductFooter > .addRing > .addRingBtn:hover { background: color-mix(in srgb, var(--q-primary) 86%, #fff) !important; }

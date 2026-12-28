@@ -458,6 +458,7 @@ function partInfoTick() {
 
 			if(partHasLoaded && !partDescriptionDisabled && !p1.querySelector(".partNameBtn")) {
 				createNameBtn(partHeader, "partNameBtn", partDescriptionField, koPartName);
+				labelGroupButtons(partHeader, partDescriptionField);
 			}
 
 			//if(koPartDescription.includes("CODE [Automatic]")) {
@@ -720,6 +721,15 @@ function partInfoTick() {
 
 	function formatPartPrice(price) {
 		return Number.isFinite(price) ? (price < 0 ? "-$" : "$") + Math.abs(price).toFixed(2) : "$" + price;
+	}
+
+	/** Ungroup and the size link are Corebridge's own controls, shown as icons like the rest (CSS), so their tips say what they do */
+	function labelGroupButtons(partHeader, partDescriptionField) {
+		let ungroup = partDescriptionField.nextElementSibling;
+		if(ungroup?.tagName === "A") ungroup.title = "Ungroup: every part in this group goes back to being on its own";
+		let [linked, unlinked] = partHeader.querySelectorAll(".icon-linked-parts > img");
+		if(linked) linked.title = "Size linked: this part's width, height and depth follow its group. Press to unlink it";
+		if(unlinked) unlinked.title = "Size not linked: this part keeps its own width, height and depth. Press to link it to its group";
 	}
 
 	function createNameBtn(partInstance, classN, inputElement, newTextElement) {
@@ -1537,66 +1547,68 @@ class ProductMoreRing extends ProductRing {
  */
 class QuoteAddRing extends ProductRing {
 	/** quick products: [name in the list, the quick product's name in Corebridge if that's different] */
-	static #OTHER_INFORMATION = [
-		["Standard", " OTHER INFORMATION - Standard"],
-		["Removal", " OTHER INFORMATION - Removal"],
-		["Removal Vehicle Graphics", " OTHER INFORMATION - Removal Vehicle Graphics"],
-		["Vehicle Graphics", "OTHER INFORMATION - Vehicle Graphics"],
-		["Vehicle Magnets", "OTHER INFORMATION - Vehicle Magnets"],
-		["Illuminated Signage", "OTHER INFORMATION - Illuminated Signage"],
-		["Pylon / Post & Panel", "OTHER INFORMATION - Pylon / Post & Panel"],
-		["Tenders", "OTHER INFORMATION - Tenders"],
-		["Wall Graphics", "OTHER INFORMATION - Wall Graphics"],
-		["Window Graphics", "OTHER INFORMATION - Window Graphics"],
-		["Sign Approvals", "OTHER INFORMATION - SIGN APPROVAL APPLICATIONS"]
-	];
 	static #ARTWORK = [
 		["Signage", " ARTWORK, PROOFING & CONVERSION TO PRINT READY FORMAT- Signage"],
 		["Logo Design", "ARTWORK AND PROOFING - Logo Design"],
 		["Graphic Design", "ARTWORK AND PROOFING - Graphic Design"],
-		["Vehicle Graphics", "ARTWORK, PROOFING & CONVERSION TO PRINT READY FORMAT - Vehicle Graphics and Wraps"]
+		["Vehicle Graphics", " ARTWORK, PROOFING & CONVERSION TO PRINT READY FORMAT - Vehicle Graphics and Wraps"]
 	];
 	static #INSTALL = [[" INSTALL - IH"], [" INSTALL - IH (ea)"], ["REMOVAL - IH"], ["REMOVAL - VEHICLE GRAPHICS"], ["INSTALL - OS"], ["INSTALL - OSE"]];
 
-	/** the kind last added from each list, which its round button adds again */
+	/** Corebridge's own OTHER INFORMATION quick products, so the names always match and new ones are in the list too. Standard is first */
+	static get #otherInformation() {
+		let kinds = new Map();
+		for(let {Name} of predefinedQuickProducts_obj || []) {
+			let kind = Name.match(/^\s*OTHER INFORMATION\s*-\s*(.+?)\s*$/i)?.[1];
+			if(!kind) continue;
+			if(kind === kind.toUpperCase()) kind = kind.toLowerCase().replace(/\b[a-z]/g, letter => letter.toUpperCase());
+			if(!kinds.has(kind)) kinds.set(kind, Name);
+		}
+		return [...kinds].sort(([a], [b]) => (b === "Standard") - (a === "Standard") || a.localeCompare(b));
+	}
+
+	/** the name last added from each list, which its round button adds again */
 	#chosen = new Map();
 
 	constructor(footer) {
-		super(footer, {label: "Add", face: "<b>+</b>", tip: "Click: add a product. Hold: quick products, other information, artwork, install and lifts"});
+		super(footer, {label: "Add", face: "<b>+</b>", tip: "Click: add a blank product. Hold: quick products, other information, artwork, install and lifts"});
 	}
 
 	onQuickClick() {
-		this.footer.querySelector("#hlAddProduct").click();
+		queueProductAdd(() => this.footer.querySelector("#hlAddProduct").click());
 	}
 
-	/** The ones with several kinds are on the right, where there's room to list them */
+	/** The ones with several kinds are on the left: Add is at the right-hand end of the products, so that's where there's room to list them */
 	getChoices() {
 		return [
-			{label: "Product", tip: "Add Product (the same as a quick click on Add)", icon: "box", press: () => this.onQuickClick()},
-			this.#quickProducts("Other info", '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', QuoteAddRing.#OTHER_INFORMATION),
-			this.#quickProducts("Artwork", "artwork", QuoteAddRing.#ARTWORK),
-			this.#quickProducts("Install", "install", QuoteAddRing.#INSTALL),
-			{label: "Scissor", tip: "Add Scissor lift", icon: '<path d="M4 2v4h16V2M7 6l10 6.5L7 19M17 6 7 12.5 17 19M3 19h18"/><circle cx="7" cy="21.5" r="1"/><circle cx="17" cy="21.5" r="1"/>', press: () => QuoteAddRing.#addScissor()},
+			{label: "Blank\nproduct", tip: "Add Blank Product (the same as a quick click on Add)", icon: "box", press: () => this.onQuickClick()},
+			{label: "Quick\nproduct", tip: "Add Quick Product", icon: '<path d="M4 14a1 1 0 0 1-.8-1.6l9.9-10.2a.5.5 0 0 1 .9.4l-2 6A1 1 0 0 0 13 10h7a1 1 0 0 1 .8 1.6l-9.9 10.2a.5.5 0 0 1-.9-.4l2-6A1 1 0 0 0 11 14z"/>', press: () => this.footer.querySelector("#hlAddQuickProduct").click()},
 			{label: "Spidey", tip: "Add Spidey (boom lift)", icon: '<path d="M17 2v4h5V2M17 5 4 7l9 6M8 13h9v4H8zM8 16l-4 1-2 5M17 16l3 1 2 5"/>', press: () => QuoteAddRing.#addSpidey()},
-			{label: "Quick\nproduct", tip: "Add Quick Product", icon: '<path d="M4 14a1 1 0 0 1-.8-1.6l9.9-10.2a.5.5 0 0 1 .9.4l-2 6A1 1 0 0 0 13 10h7a1 1 0 0 1 .8 1.6l-9.9 10.2a.5.5 0 0 1-.9-.4l2-6A1 1 0 0 0 11 14z"/>', press: () => this.footer.querySelector("#hlAddQuickProduct").click()}
+			{label: "Scissor", tip: "Add Scissor lift", icon: '<path d="M4 2v4h16V2M7 6l10 6.5L7 19M17 6 7 12.5 17 19M3 19h18"/><circle cx="7" cy="21.5" r="1"/><circle cx="17" cy="21.5" r="1"/>', press: () => QuoteAddRing.#addScissor()},
+			this.#quickProducts("Install", "install", QuoteAddRing.#INSTALL),
+			this.#quickProducts("Artwork", "artwork", QuoteAddRing.#ARTWORK),
+			this.#quickProducts("Other info", '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', QuoteAddRing.#otherInformation)
 		];
 	}
 
 	#quickProducts(label, icon, products) {
-		let chosen = this.#chosen.get(label) ?? 0;
+		if(!products.length) return {label, icon, tip: "Corebridge's list hasn't loaded yet", isLocked: true, press: () => {}};
+		let chosen = Math.max(0, products.findIndex(product => product.at(-1) === this.#chosen.get(label)));
 		return {
 			label, icon,
 			tip: "Add " + products[chosen][0].trim(),
 			kinds: products.map(([name], index) => ({text: name.trim(), isChosen: index === chosen})),
 			press: (kindIndex = chosen) => {
-				this.#chosen.set(label, kindIndex);
-				AddQuickProduct(products[kindIndex].at(-1));
+				let name = products[kindIndex].at(-1);
+				this.#chosen.set(label, name);
+				AddQuickProduct(name);
 			}
 		};
 	}
 
 	static #addSpidey() {
 		QuoteAddRing.#addLift({
+			title: "Spidey",
 			name: "EWP - CTE Traccess Diesel Boom",
 			summary: "Boom lift for elevated access.",
 			hire: {part: "EWP - _CTE Traccess Diesel Boom (DAILY)", description: "EWP - Traccess"},
@@ -1606,6 +1618,7 @@ class QuoteAddRing extends ProductRing {
 
 	static #addScissor() {
 		QuoteAddRing.#addLift({
+			title: "Scissor lift",
 			name: "EWP - 26ft Scissor",
 			summary: "26ft Trailer Mounted Scissor Lift for elevated access.",
 			hire: {part: "EWP - _Scissor Trailer Drawn 26ft (DAILY)", description: "EWP - _Scissor Trailer Drawn 26ft"}
@@ -1613,17 +1626,16 @@ class QuoteAddRing extends ProductRing {
 	}
 
 	/** Asks for the days, then adds the hire as its own product */
-	static #addLift({name, summary, hire, transport}) {
-		let modal = new ModalSingleInput("Days of Use", async () => {
-			if(modal.value < 0) return alert("Value cannot be < 1");
-
+	static #addLift({title, name, summary, hire, transport}) {
+		let getProductName = days => name + " (" + days + " Days)";
+		new ModalDaysOfUse({title, getProductName, onAdd: async days => {
 			await AddBlankProduct();
 			let productNo = getNumProducts();
-			await setProductName(productNo, name + " (" + modal.value + " Days)");
-			await setProductSummary(productNo, summary + "&nbsp;<div>Delivered to site&nbsp;</div><div><div><br></div><div>Allowance made for " + modal.value + " days hire.&nbsp;</div><div><br></div><div><i><b>Best estimate at the time of quoting is that we will require this EWP. Should a larger EWP be required there will be additional costs for a larger machine including Transport to site.</b></i></div></div>");
+			await setProductName(productNo, getProductName(days));
+			await setProductSummary(productNo, summary + "&nbsp;<div>Delivered to site&nbsp;</div><div><div><br></div><div>Allowance made for " + days + " days hire.&nbsp;</div><div><br></div><div><i><b>Best estimate at the time of quoting is that we will require this EWP. Should a larger EWP be required there will be additional costs for a larger machine including Transport to site.</b></i></div></div>");
 
 			await AddPart(hire.part, productNo);
-			await setPartQty(productNo, 1, parseInt(modal.value));
+			await setPartQty(productNo, 1, days);
 			await setPartDescription(productNo, 1, hire.description);
 			await savePart(productNo, 1);
 
@@ -1633,10 +1645,65 @@ class QuoteAddRing extends ProductRing {
 				await savePart(productNo, 2);
 			}
 			Toast.notify("done", 3000, {position: "top-right"});
-		});
-		modal.removeOnHide = true;
-		modal.setContainerSize(300, 300);
-		modal.value = 1;
+		}});
+	}
+}
+
+/**
+ * Closes the parts of every product that's added, however it was (user rule): Corebridge opens them all. One that arrives with its parts (a quick product, a clone,
+ * a pasted one) is closed straight away. One that starts blank is only closed once whatever is adding its parts has finished, so a menu isn't disturbed.
+ * A part added to a product later is left as Corebridge has it.
+ */
+class NewProductParts {
+	/** nothing about a new product's parts has changed for this long: it's finished */
+	static #QUIET_MS = 3000;
+	/** a blank product that nobody adds a part to in this time is left alone */
+	static #BLANK_MS = 10000;
+	static #VIEW_MODE = 2;
+
+	/** Products seen before. Corebridge replaces them all when a quick product is added, and redraws the old ones closed */
+	static #known = null;
+	/** started blank: product -> {state, changedAt} */
+	static #unfinished = new Map();
+
+	static tick() {
+		let page = getCorebridgePageWindow();
+		if(!NewProductParts.#known) {
+			if(areQuoteProductsLoaded()) NewProductParts.#known = new WeakSet(page.CurrentOrder.OrderProducts());
+			return;
+		}
+		if(isLoading() || isSaveInProgress()) return;
+
+		let products = page.CurrentOrder.OrderProducts();
+		for(let product of products) {
+			if(NewProductParts.#known.has(product)) continue;
+			NewProductParts.#known.add(product);
+			if(NewProductParts.#isReady(product)) NewProductParts.#close(product);
+			else NewProductParts.#unfinished.set(product, {state: "", changedAt: Date.now()});
+		}
+		for(let [product, progress] of NewProductParts.#unfinished) {
+			let parts = product.Parts() || [];
+			let state = parts.map(part => part.Index + ":" + part.ModeId()).join();
+			if(state !== progress.state) {
+				progress.state = state;
+				progress.changedAt = Date.now();
+			}
+			let quietFor = Date.now() - progress.changedAt;
+			let isFinished = NewProductParts.#isReady(product) && quietFor > NewProductParts.#QUIET_MS;
+			if(isFinished) NewProductParts.#close(product);
+			if(isFinished || !products.includes(product) || (!parts.length && quietFor > NewProductParts.#BLANK_MS)) NewProductParts.#unfinished.delete(product);
+		}
+	}
+
+	/** It has parts, and none is being edited */
+	static #isReady(product) {
+		let parts = product.Parts() || [];
+		return parts.length > 0 && parts.every(part => part.ModeId() === NewProductParts.#VIEW_MODE);
+	}
+
+	static #close(product) {
+		let {OrderStep2} = getCorebridgePageWindow();
+		product.Parts().forEach(part => OrderStep2.ProductPart_Visiblity(part, false, true, false, null)); //its details, its arrow, whether the arrow says it's open
 	}
 }
 

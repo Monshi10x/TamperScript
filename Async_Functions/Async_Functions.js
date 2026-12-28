@@ -853,20 +853,53 @@ async function getPart_HighDetail2(searchName) {
     return await getPart_HighDetail(partId);
 }
 
-async function AddQuickProduct(name) {
-    var linkedId = getPredefinedIdByName(predefinedQuickProducts_Name_Id, name, "Quick product");
-    pdp_search.AddPredefinedProductToOrder(parseInt(linkedId));
+let productAddQueue = Promise.resolve();
+/**
+ * Adds products one at a time, each once Corebridge has finished with whatever it was doing. On a quote that isn't saved yet, Corebridge sends the whole quote
+ * to add a quick product, and then replaces it with the reply: a second product added in the meantime was lost.
+ * @param {Function} add
+ */
+function queueProductAdd(add) {
+    const result = productAddQueue.then(async () => {
+        await waitForCorebridgeRequestsIdle({initialDelay: 0});
+        noteNewProducts(); //so it knows which were here before
+        return add();
+    });
+    productAddQueue = result.catch(() => { });
+    return result;
+}
 
-    await waitForCorebridgeIdle();
-    console.log("successfully added quick product " + name);
-    await sleep(sleepMS);
+function noteNewProducts() {
+    runTickStep("newProductParts", () => NewProductParts.tick());
+}
+
+async function AddQuickProduct(name) {
+    await queueProductAdd(async () => {
+        const linkedId = getPredefinedIdByName(predefinedQuickProducts_Name_Id, name, "Quick product");
+        const products = () => getCorebridgePageWindow().CurrentOrder.OrderProducts();
+        const countBefore = products().length;
+        const isLastEmpty = countBefore > 0 && !products()[countBefore - 1].Parts()?.length; //Corebridge puts the quick product in place of it
+        pdp_search.AddPredefinedProductToOrder(parseInt(linkedId));
+
+        await waitForCorebridgeIdle();
+        if(products().length <= countBefore && !(isLastEmpty && products().at(-1).Parts()?.length)) {
+            Toast.error("Corebridge didn't add '" + name.trim() + "'. Please try it again.", 8000, {position: "top-right"});
+            throw new Error("Quick product '" + name + "' wasn't added");
+        }
+        noteNewProducts();
+        console.log("successfully added quick product " + name);
+        await sleep(sleepMS);
+    });
 }
 async function AddBlankProduct() {
-    OrderStep2.CreateProduct({});
+    await queueProductAdd(async () => {
+        OrderStep2.CreateProduct({});
 
-    await waitForCorebridgeIdle();
-    console.log("successfully added blank product");
-    await sleep(sleepMS);
+        await waitForCorebridgeIdle();
+        noteNewProducts(); //while it's still blank
+        console.log("successfully added blank product");
+        await sleep(sleepMS);
+    });
 }
 async function DeleteProduct(productNo) {
     var productContext = ko.contextFor(document.querySelector(Field.ProductQtyField(productNo))).$data;
@@ -2003,6 +2036,10 @@ function getPredefinedIdByName(nameIdList, name, kindLabel) {
     } else {
         const match = nameIdList.find(entry => entry.key === name);
         if(match) return match.value;
+        //the same name with other spaces, dashes or capitals, as long as there's only one
+        const plainName = text => text.toLowerCase().replace(/\s+/g, " ").replace(/\s*-\s*/g, "-").trim();
+        const similar = nameIdList.filter(entry => plainName(entry.key || "") === plainName(name));
+        if(similar.length === 1) return similar[0].value;
         message = kindLabel + " '" + name + "' wasn't found in Corebridge.";
     }
     if(typeof Toast !== "undefined") Toast.error(message, 8000, {position: "top-right"});
