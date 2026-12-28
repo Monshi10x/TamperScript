@@ -11,7 +11,8 @@
   3. The Add Quick Product window made three requests, one after the other, before it listed anything (0.8s, then 0.3s for every search,
      page and category).
      -> QuickProductWindow gets the window ready as the mouse reaches Add, and answers the list from the copy CatalogueCache already has.
-  What's left is Corebridge's server making the product, and about 0.3-0.6s for the page to draw it. Each add logs its times in the console.
+  Tried on that quote with made-up replies: the page was free 0.2-0.5s after the product arrived, instead of 4.1-4.5s. The window listed in
+  0.2s instead of 0.8s, and a search took 0.05s. What's left is Corebridge's server making the product. Each add logs its times in the console.
 */
 
 /** Corebridge's own Add Quick Product window, without the waiting. */
