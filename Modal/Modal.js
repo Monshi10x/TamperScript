@@ -12,6 +12,7 @@ class Modal {
       #f_mouseMoveRef;
       #f_keyUpRef;
       #dragZonesCreated = false;
+      #hasHiddenNextStep = false;
 
       #bodyContainer;
       getBodyElement() {return this.#bodyContainer;}
@@ -99,13 +100,18 @@ class Modal {
                   this.#dragZonesCreated = true;
             }
 
-            $("#btnGoToOrderStep2").hide();
+            let nextStepButton = document.getElementById("btnGoToOrderStep2");
+            if(nextStepButton?.offsetParent) { //only when it's on show: on the later steps Corebridge has already hidden it
+                  nextStepButton.style.display = "none";
+                  this.#hasHiddenNextStep = true;
+            }
       }
 
       hide() {
             this.modalOpaqueBackground.style.display = 'none';
             //removeAllChildrenFromParent(this.modalOpaqueBackground);
-            $("#btnGoToOrderStep2").show();
+            if(this.#hasHiddenNextStep) $("#btnGoToOrderStep2").show();
+            this.#hasHiddenNextStep = false;
             //deleteElement(this.modalOpaqueBackground);
             this.returnAllBorrowedFields();
             this.modalOpaqueBackground.removeEventListener("mousedown", this.#f_mouseDownRef);
