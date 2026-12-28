@@ -2345,6 +2345,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-orderhome :is(.spanHeaderInfoLabel, #lblFollowUpDueDate, #DateInfo .OrderPriceLine) { color: var(--q-muted) !important; font-weight: 500 !important; }
 .ts-orderhome :is(#lblEnteredBy, #lblSalesperson1, #lblSalesCenter, .spanHeaderInfoData, #DateInfo td + td span) { color: #fff; }
 .ts-orderhome #divLowerHeaderWrapper { min-height: 0; height: auto; padding-bottom: 10px; }
+.ts-orderhome #divDetailOrderViewBtnWrapper { position: absolute; right: 16px; bottom: 16px; width: auto; height: auto; margin: 0; padding: 0; }
+.ts-orderhome #MainContent #hlDetailedOrderView { box-sizing: border-box; width: auto !important; height: 38px; margin: 0; padding: 0 16px !important; font-weight: 600; line-height: 36px; }
 .ts-orderhome .dropdown-user { border-color: transparent !important; background: none !important; }
 
 /* ----- tabs: in a sunk track with the open one raised, like the menu in the header ----- */
@@ -2358,6 +2360,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-orderhome #tabContainer > .ui-tabs-nav > li > a:is(:link, :visited) { box-sizing: border-box; display: flex; align-items: center; gap: 4px; float: none; height: 30px; padding: 0 13px; background: none; border: 0; color: var(--q-label); font-size: 13px; font-weight: 500 !important; }
 .ts-orderhome #tabContainer > .ui-tabs-nav > li.ui-tabs-selected > a:is(:link, :visited) { color: #fff; font-weight: 650 !important; cursor: default; }
 .ts-orderhome .tabContentContainers { box-sizing: border-box; width: 942px; margin: 10px 0 0 !important; padding: 5px; background: var(--q-panel) !important; border: 1px solid var(--q-rim) !important; border-radius: 10px; box-shadow: var(--q-cardshadow); color: var(--q-ink); }
+.ts-orderhome #divOverrides { margin: 0 !important; padding: 0; background: none !important; border: 0 !important; box-shadow: none; } /* usually empty */
 .ts-orderhome #MainContent .sectionTitle { color: #fff; font-size: 14px; font-weight: 650; text-transform: none; }
 .ts-orderhome #MainContent hr { border: 0; border-top: 1px solid var(--q-edge); }
 .ts-orderhome #MainContent img[src*="icon-circle-expand"], .ts-orderhome #MainContent img[src*="icon-circle-collapse"] { box-sizing: border-box; padding: 3px; background: var(--q-control); border-radius: 6px; box-shadow: var(--q-shadow); content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
@@ -2397,10 +2400,13 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-orderhome #MainContent a.CRMContactCardLink:is(:link, :visited) { background: none; border-color: transparent; color: #fff; }
 .ts-orderhome #MainContent a.CRMContactCardLink:hover { background: var(--q-hover); }
 .ts-orderhome #MainContent .CRMContactCardLink > img { filter: brightness(0) invert(.85); }
+.ts-orderhome #MainContent [id^="lblWebAccessStatus"][style*="red"] { color: #ff9ba0 !important; }
 .ts-orderhome .contact-customer-portal { background: var(--q-panelhead); color: var(--q-ink); }
 
 /* ----- addresses ----- */
 .ts-orderhome .tblOrderAddresses td { border-color: var(--q-edge) !important; color: var(--q-ink); }
+.ts-orderhome .tblOrderAddresses td.details { background: none !important; }
+.ts-orderhome :is(#MainContent, .standardModal) .subtable { background: none; }
 .ts-orderhome #MainContent :is(.spanDestQtyIcon, #btnPackingSlipOptions) { background: var(--q-control) !important; border-color: var(--q-rim) !important; box-shadow: var(--q-shadow); }
 .ts-orderhome #MainContent #imgAvailableQty { filter: brightness(0) invert(1); }
 .ts-orderhome #btnPackingSlipOptions svg :is(path, rect) { stroke: #fff; }
@@ -2408,6 +2414,15 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* ----- notes: the editor stays on white, as on the quote ----- */
 .ts-orderhome #divNotes .trumbowyg-box { box-sizing: border-box; width: 898px; margin: 8px 0 10px; overflow: hidden; background: #fff; border-color: var(--q-rim); border-radius: 8px; }
 .ts-orderhome #divNotes .trumbowyg-editor { color: #222; }
+/* this page has a newer editor than the quote, with drawn icons instead of pictures */
+.ts-orderhome .trumbowyg-button-pane .trumbowyg-button-group { display: flex; gap: 3px; flex: none; }
+.ts-orderhome .trumbowyg-button-pane .trumbowyg-button-group + .trumbowyg-button-group::before { content: ""; align-self: center; width: 1px; height: 20px; margin: 0 4px 0 2px; background: #55555b; }
+.ts-orderhome .trumbowyg-button-pane .trumbowyg-button-group::after { display: none; }
+.ts-orderhome .trumbowyg-button-pane::before, .ts-orderhome .trumbowyg-button-pane::after { display: none; }
+.ts-orderhome .trumbowyg-button-pane .trumbowyg-button-group button { box-sizing: border-box; flex: none; width: 32px; height: 30px; margin: 0; padding: 0; background: transparent; border-radius: 7px; color: #fff; }
+.ts-orderhome .trumbowyg-button-pane .trumbowyg-button-group button:hover { background: var(--q-hover); }
+.ts-orderhome .trumbowyg-button-pane .trumbowyg-button-group button.trumbowyg-active { background: var(--q-primary); }
+.ts-orderhome .trumbowyg-button-pane svg { width: 16px; height: 16px; fill: #fff; color: #fff; }
 
 /* ----- history. Its colours say who did it, and Corebridge's black is white here, so the key goes by the colours themselves and not their names ----- */
 .ts-orderhome #gvOrderHistory, .ts-orderhome #gvOrderHistory td { border-color: var(--q-edge) !important; color: var(--q-ink); }
@@ -2424,3 +2439,13 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-orderhome #order-home-pdf-footer { background: var(--q-panel) !important; border: 1px solid var(--q-rim) !important; box-shadow: var(--q-cardshadow) !important; }
 .ts-orderhome #order-home-pdf-footer button { height: 34px; background: var(--q-primary) !important; border: 1px solid var(--q-rim) !important; box-shadow: var(--q-primaryshadow); font: 650 13px/1 var(--q-font) !important; }
 .ts-orderhome #order-home-pdf-footer button:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff) !important; }
+
+/* ----- windows on this page ----- */
+.ts-orderhome .standardModal [style*="#333"] { color: var(--q-ink) !important; }
+.ts-orderhome .standardModal a:is(#lnkToggleUnassign, [id^="lnkClearUpdate"]), .ts-orderhome .standardModal a[style*="ab2b2b" i] { color: #ff9ba0 !important; }
+.ts-orderhome .standardModal .form-hint { color: var(--q-muted); }
+.ts-orderhome :is(#MainContent, .standardModal) .inputBtnDisabled { background: #242427; border: 1px solid var(--q-rim); border-radius: 7px; color: #85858c; }
+/* our own templates and attachments beside Corebridge's email window (OrderHome.js, where the old navy colours are inline) */
+.ts-orderhome #order-home-template-panel { background: var(--q-chrome) !important; border: 1px solid var(--q-rim); border-radius: 13px !important; box-shadow: inset 0 1px 2px rgba(255,255,255,.5), 0 10px 40px rgba(0,0,0,.6) !important; color: var(--q-ink) !important; font-family: var(--q-font); }
+.ts-orderhome #order-home-template-panel div { border-color: var(--q-edge) !important; }
+.ts-orderhome #order-home-template-panel button { min-height: 32px; font: 600 12.5px/1.25 var(--q-font) !important; }
