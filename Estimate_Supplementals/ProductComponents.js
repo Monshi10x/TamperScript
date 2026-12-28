@@ -1572,6 +1572,7 @@ class QuoteAddRing extends ProductRing {
 
 	constructor(footer) {
 		super(footer, {label: "Add", face: "<b>+</b>", tip: "Click: add a blank product. Hold: quick products, other information, artwork, install and lifts"});
+		this.button.addEventListener("pointerenter", () => QuickProductWindow.prefetch());
 	}
 
 	onQuickClick() {

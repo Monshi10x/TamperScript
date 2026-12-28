@@ -1989,7 +1989,8 @@ async function waitForCorebridgeIdle(options = {}) {
 function getCorebridgeRequestCount() {
     try {
         const pageJQuery = getCorebridgePageWindow().jQuery;
-        return pageJQuery && typeof pageJQuery.active === "number" ? pageJQuery.active : 0;
+        const active = pageJQuery && typeof pageJQuery.active === "number" ? pageJQuery.active : 0;
+        return Math.max(0, active - (typeof BackgroundDraft !== "undefined" && BackgroundDraft.isSending ? 1 : 0)); //nothing has to wait for the draft
     } catch(error) {
         return 0;
     }

@@ -630,6 +630,7 @@ class QuoteLoadAccelerator {
 		let answers = new CorebridgeRequestAnswers();
 		answers.add(answerAddPartFromCatalogue);
 		answers.add((url, body) => partEditPrefetch.answer(url, body));
+		installQuickProductSpeed(answers);
 		answers.install();
 	}
 
