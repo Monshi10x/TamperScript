@@ -267,7 +267,11 @@ function installQuickProductSpeed(answers) {
 	answers.add((url, body) => QuickProductWindow.answerList(url, body));
 	installHiddenCloseFix();
 	installQuickProductTimes();
-	waitUntil(() => getCorebridgePageWindow().OrderStep2?.SaveDraftOrder && getCorebridgePageWindow().OrderStep3?.Order_SaveOrder, {interval: 200, timeout: 60000, showToast: false, label: "Corebridge's save functions"})
+	let hasSaveFunctions = () => {
+		let {OrderStep2, OrderStep3} = getCorebridgePageWindow();
+		return typeof OrderStep2?.SaveDraftOrder === "function" && typeof OrderStep3?.Order_SaveOrder === "function"; //waitUntil needs exactly true
+	};
+	waitUntil(hasSaveFunctions, {interval: 200, timeout: 60000, showToast: false, label: "Corebridge's save functions"})
 		.then(() => BackgroundDraft.install())
 		.catch(error => console.warn("[Quick product] Drafts are saved Corebridge's way", error));
 }
