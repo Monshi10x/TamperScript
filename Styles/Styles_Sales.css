@@ -2522,7 +2522,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
    products: the left column keeps room for it at its end, and it's anchored there, so it follows the column as the page scrolls */
 .ts-orderhome #divLeftColumn { anchor-name: --q-leftcolumn; }
 .ts-orderhome #lblViewPaymentHistory ~ br { display: none; }
-.ts-orderhome #MainContentInner:has(#divValidationMessages[style*="block"]) #divLeftColumn { --q-warningroom: 250px; position: sticky; top: min(calc(var(--q-headerheight) + 14px), calc(100vh - 670px - var(--q-warningroom))); padding-bottom: var(--q-warningroom); }
+.ts-orderhome #MainContentInner:has(#divValidationMessages[style*="block"]) #divLeftColumn { --q-warningroom: 250px; position: sticky; top: min(calc(var(--q-headerheight) + 14px), calc(100vh - 670px - var(--q-warningroom))); margin-bottom: -60px; padding-bottom: var(--q-warningroom); } /* the margin lets its empty end go beside the page's footer, or it slides under the header there */
 .ts-orderhome #divValidationMessages { box-sizing: border-box; position: fixed; position-anchor: --q-leftcolumn; top: calc(anchor(bottom) - 238px); left: anchor(left); width: 216px !important; margin: 0 !important; }
 .ts-orderhome #lblValidationMessages > br { content: ""; display: block; margin-top: 4px; }
 .ts-orderhome #divValidationMessages > img { display: none !important; } /* a white arrow to where Enter Payment used to line up */
