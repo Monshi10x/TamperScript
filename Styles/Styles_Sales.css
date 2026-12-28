@@ -2472,8 +2472,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-orderhome .standardModal .eItem { background: var(--q-partfield); border-color: var(--q-rim); border-radius: 5px; color: #fff; }
 .ts-orderhome .standardModal .eItem :is(.recipient, .recipientCc, .recipientBcc, .eClose) { color: #c9c9d0; }
 .ts-orderhome .standardModal #imgAttach { background: #d9d9de; border-color: var(--q-rim); border-radius: 7px; }
-.ts-orderhome .standardModal #btnClientEmailFormOne { background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; font-weight: 650; }
-.ts-orderhome .standardModal #btnClientEmailFormOne:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff) !important; }
+.ts-quotedark.ts-orderhome .standardModal #btnClientEmailFormOne { background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; font-weight: 650; }
+.ts-quotedark.ts-orderhome .standardModal #btnClientEmailFormOne:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff) !important; }
 /* View Order Details. Its tables are made of spans with inline colours */
 .ts-orderhome #modalDetailedOrderView .td { background: none !important; }
 .ts-orderhome #modalDetailedOrderView .th[style*="#000"] { background: none !important; }

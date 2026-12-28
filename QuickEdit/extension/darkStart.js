@@ -29,6 +29,7 @@
 	};
 	//Order.aspx shows estimates and orders, and only estimates have the dark look. The page's title says which, and it arrives before anything is drawn
 	if(location.pathname.toLowerCase().endsWith("/orders/order.aspx")) {
+		if(!styles.includes(".ts-orderhome")) return; //a copy from before v10.844, which hasn't got this page's part
 		let addToEstimate = () => {
 			if(!document.title.trim().startsWith("Estimate")) return;
 			addStyles();
