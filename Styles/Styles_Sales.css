@@ -2285,11 +2285,12 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-orderhome #MainContent { box-sizing: border-box; width: 1172px; max-width: none; margin-left: -586px; margin-top: calc(var(--q-headerheight) + 14px) !important; border-radius: 0; font-size: 13px; }
 .ts-orderhome #MainContent :is(input, select, textarea, button, table, td, th, a, span) { font-family: var(--q-font); }
 .ts-orderhome #MainContent :is(.fal, .fas, .far) { font-family: "Font Awesome 5 Pro"; }
-.ts-orderhome #ctl00_ContentPlaceHolder1_pnlAdditional { display: flow-root; } /* holds both columns, so the left one has something to stay in view along */
+.ts-orderhome :is(#MainContentInner, #ctl00_ContentPlaceHolder1_pnlAdditional) { display: flow-root; } /* holds both columns, so the left one has something to stay in view along */
 .ts-orderhome #divFooterLogoWrapper { background: none; opacity: .35; }
 
 /* ----- left column: what you can do, and the totals ----- */
 .ts-orderhome #divLeftColumn { position: sticky; top: calc(var(--q-headerheight) + 14px); width: 216px; padding: 0; }
+@media (max-height: 810px) { .ts-orderhome #divLeftColumn { position: static; } } /* too short for all of it, so its end would never come into view */
 .ts-orderhome #divOrderViewNav { box-sizing: border-box; display: flex; flex-direction: column; gap: 1px; width: 100%; padding: 7px; background: var(--q-panel); border: 1px solid var(--q-rim); border-radius: 10px; box-shadow: var(--q-cardshadow); }
 .ts-orderhome #divOrderViewNav a.OVLinks:is(:link, :visited) { box-sizing: border-box; display: flex; align-items: center; gap: 10px; float: none; width: 100%; height: 35px; padding: 0 10px; background: none; border: 1px solid transparent; border-radius: 7px; box-shadow: none; color: var(--q-ink); font-size: 13px; font-weight: 500; transition: background .15s; }
 .ts-orderhome #divOrderViewNav a.OVLinks[style*="none"], .ts-orderhome #divOrderViewNav > br { display: none; }
@@ -2380,7 +2381,23 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-orderhome .POItem:first-child { border-top: 0; }
 .ts-orderhome .POItem:hover { background: rgba(255,255,255,.035); }
 .ts-orderhome .orderViewProductTable { border-color: transparent; }
-.ts-orderhome .poNumber { color: #fff; font-weight: 650; }
+/* everything in a row on one centre line, instead of Corebridge's different top margins */
+.ts-orderhome .POItem > .orderViewProductTable:not(.hide) { box-sizing: border-box; display: flex; align-items: center; width: auto; height: 40px; }
+.ts-orderhome .POItem > #divProductNumber { width: 146px !important; }
+.ts-orderhome .POItem > #divProductNumber > div:first-child { display: flex; align-items: center; gap: 4px; margin: 0 !important; }
+.ts-orderhome .POItem .productExpander, .ts-orderhome .POItem .productExpander > img { display: block; flex: none; width: 20px; height: 20px; margin: 0; }
+.ts-orderhome .POItem .lbClipboard { flex: none; margin: 0 0 0 auto; white-space: nowrap; }
+.ts-orderhome .POItem > #divProductProof { justify-content: center; width: 81px !important; }
+.ts-orderhome .POItem [id^="pnlProductProofLink"] { display: flex; align-items: center; justify-content: center; width: 100%; }
+.ts-orderhome .POItem [id^="pnlProductProofLink"] > a { display: flex; }
+.ts-orderhome .POItem > [id^="divQtyContent"] { flex-direction: column; justify-content: center; width: 51px !important; }
+.ts-orderhome .POItem .QtyCell { flex: none; width: 100%; margin: 0 !important; }
+.ts-orderhome .POItem > .ov-product-description { flex-direction: row-reverse; justify-content: space-between; gap: 8px; width: 231px; }
+.ts-orderhome .POItem > .ov-product-description > .imgEditLink { flex: none; margin: 0 !important; }
+.ts-orderhome .POItem > .ov-product-description > .description-ellipsis { flex: 1; width: auto; height: auto; max-height: 34px; margin: 0; }
+.ts-orderhome .POItem > .ov-product-status { justify-content: center; width: 266px; }
+.ts-orderhome #MainContent .POItem > .ov-product-status > select { width: 250px !important; margin: 0; }
+.ts-orderhome .poNumber { flex: none; min-width: 16px; color: #fff; font-weight: 650; text-align: right; }
 .ts-orderhome .ov-product-description > .description-ellipsis { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: #fff; font-weight: 550; line-height: 17px; }
 .ts-orderhome .description-ellipsis::before, .ts-orderhome .description-ellipsis::after { display: none; } /* Corebridge's own way of shortening a name: white boxes over it */
 .ts-orderhome [id^="pnlProductProofLink"] img { border-radius: 4px; }
@@ -2501,7 +2518,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-orderhome #divLeftColumn #lblViewPaymentHistory { box-sizing: border-box; display: block; width: 100%; height: 34px; margin: 8px 0 0 !important; padding: 0; font: 600 12.5px/32px var(--q-font); text-align: center; }
 /* the deposit warning: still a red box, but not a white one */
 .ts-orderhome #divValidationMessages { box-sizing: border-box; width: 942px !important; margin: 12px 0 14px !important; }
-.ts-orderhome #divValidationMessages > img { display: none; } /* a white arrow to where Enter Payment used to line up */
+.ts-orderhome #divValidationMessages > img { display: none !important; } /* a white arrow to where Enter Payment used to line up */
 .ts-orderhome #lblValidationMessages { box-sizing: border-box; width: 100% !important; padding: 12px 15px !important; background: #35181c !important; border: 1px solid var(--q-rim) !important; border-radius: 10px; box-shadow: inset 0 1px 2px #e09a9f, var(--q-drop); color: #ffc4c7 !important; font-size: 13px; font-style: normal !important; line-height: 1.45; }
 /* the little label beside a discounted price */
 .ts-orderhome .div-product-discount img { filter: brightness(0) invert(.85); }
