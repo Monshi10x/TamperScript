@@ -2383,8 +2383,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-orderhome .orderViewProductTable { border-color: transparent; }
 /* everything in a row on one centre line, instead of Corebridge's different top margins */
 .ts-orderhome .POItem > .orderViewProductTable:not(.hide) { box-sizing: border-box; display: flex; align-items: center; height: 40px; }
-.ts-orderhome .POItem > #divProductNumber { width: 146px !important; }
-.ts-orderhome .POItem > #divProductNumber > div:first-child { display: flex; align-items: center; gap: 3px; width: 100%; margin: 0 !important; }
+.ts-orderhome .POItem > #divProductNumber { width: 146px !important; padding-right: 0; }
+.ts-orderhome .POItem > #divProductNumber > div:first-child { display: flex; align-items: center; gap: 1px; width: 100%; margin: 0 !important; }
 .ts-orderhome .POItem .productExpander, .ts-orderhome .POItem .productExpander > img { display: block; flex: none; width: 20px; height: 20px; margin: 0; }
 .ts-orderhome .POItem > #divProductNumber a { white-space: nowrap; }
 .ts-orderhome .POItem .lbClipboard { flex: none; margin: 0 0 0 auto; white-space: nowrap; }
@@ -2398,7 +2398,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-orderhome .POItem > .ov-product-description > .description-ellipsis { flex: 1; width: auto; height: auto; max-height: 34px; margin: 0; }
 .ts-orderhome .POItem > .ov-product-status { justify-content: center; width: 266px !important; }
 .ts-orderhome #MainContent .POItem > .ov-product-status > select { width: 256px !important; max-width: none; margin: 0; padding: 0 24px 0 8px; font-size: 12px; text-overflow: ellipsis; }
-.ts-orderhome .poNumber { flex: none; min-width: 16px; color: #fff; font-weight: 650; text-align: right; }
+.ts-orderhome .poNumber { flex: none; min-width: 15px; margin-left: 2px; color: #fff; font-weight: 650; text-align: right; }
 .ts-orderhome .ov-product-description > .description-ellipsis { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: #fff; font-weight: 550; line-height: 17px; }
 .ts-orderhome .description-ellipsis::before, .ts-orderhome .description-ellipsis::after { display: none; } /* Corebridge's own way of shortening a name: white boxes over it */
 .ts-orderhome [id^="pnlProductProofLink"] img { border-radius: 4px; }
