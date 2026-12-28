@@ -2518,10 +2518,15 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-orderhome #divLeftColumn #hlShowAddPayment:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff); }
 .ts-orderhome #divLeftColumn #hlShowAddPayment[style*="none"], .ts-orderhome #divLeftColumn #lblViewPaymentHistory[style*="none"] { display: none; }
 .ts-orderhome #divLeftColumn #lblViewPaymentHistory { box-sizing: border-box; display: block; width: 100%; height: 34px; margin: 8px 0 0 !important; padding: 0; font: 600 12.5px/32px var(--q-font); text-align: center; }
-/* the deposit warning: still a red box, but not a white one */
-.ts-orderhome #divValidationMessages { box-sizing: border-box; width: 942px !important; margin: 12px 0 14px !important; }
+/* the deposit warning: still a red box, but not a white one. Shown under the payment buttons (user's request), though Corebridge has it under the
+   products: the left column keeps room for it at its end, and it's anchored there, so it follows the column as the page scrolls */
+.ts-orderhome #divLeftColumn { anchor-name: --q-leftcolumn; }
+.ts-orderhome #lblViewPaymentHistory ~ br { display: none; }
+.ts-orderhome #MainContentInner:has(#divValidationMessages[style*="block"]) #divLeftColumn { --q-warningroom: 250px; position: sticky; top: min(calc(var(--q-headerheight) + 14px), calc(100vh - 670px - var(--q-warningroom))); padding-bottom: var(--q-warningroom); }
+.ts-orderhome #divValidationMessages { box-sizing: border-box; position: fixed; position-anchor: --q-leftcolumn; top: calc(anchor(bottom) - 238px); left: anchor(left); width: 216px !important; margin: 0 !important; }
+.ts-orderhome #lblValidationMessages > br { content: ""; display: block; margin-top: 4px; }
 .ts-orderhome #divValidationMessages > img { display: none !important; } /* a white arrow to where Enter Payment used to line up */
-.ts-orderhome #lblValidationMessages { box-sizing: border-box; width: 100% !important; padding: 12px 15px !important; background: #35181c !important; border: 1px solid var(--q-rim) !important; border-radius: 10px; box-shadow: inset 0 1px 2px #e09a9f, var(--q-drop); color: #ffc4c7 !important; font-size: 13px; font-style: normal !important; line-height: 1.45; }
+.ts-orderhome #lblValidationMessages { box-sizing: border-box; width: 100% !important; padding: 11px 12px !important; background: #35181c !important; border: 1px solid var(--q-rim) !important; border-radius: 10px; box-shadow: inset 0 1px 2px #e09a9f, var(--q-drop); color: #ffc4c7 !important; font-size: 12.5px; font-style: normal !important; line-height: 1.4; }
 /* the little label beside a discounted price */
 .ts-orderhome .div-product-discount img { filter: brightness(0) invert(.85); }
 /* Overrides */
