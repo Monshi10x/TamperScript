@@ -2148,7 +2148,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-quotedark #MainContent #orderProductBody [data-parts-hidden]:not([data-folding="parts"]) .ord-prod-footer > :not(.classProductTotals) { display: none !important; }
 
 /* ----- below the products: Add (QuoteAddRing in ProductComponents.js), and Paste from the clipboard beside it ----- */
-.ts-quotedark #orderProductFooter { display: flex; align-items: center; gap: 16px; box-sizing: border-box; height: 214px; padding: 14px 0 100px 14px; } /* room under Add for its ring, at the end of the page */
+.ts-quotedark #orderProductFooter { display: flex; align-items: center; gap: 16px; box-sizing: border-box; height: 214px; padding: 14px 0 100px 10px; } /* room under Add for its ring, at the end of the page */
 .ts-quotedark #MainContent #orderProductFooter > :is(#hlAddProduct, #hlAddQuickProduct) { display: none !important; }
 .ts-quotedark #orderProductFooter > .addRing { position: relative; flex: none; order: -1; width: 60px; height: 60px; }
 .ts-quotedark #orderProductFooter > .addRing[data-open] { z-index: 33; }
