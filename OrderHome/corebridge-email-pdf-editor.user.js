@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         CoreBridge - Edit & re-attach quote PDF in Email Estimate
 // @namespace    signarama-springwood
-// @version      2.2.0
-// @description  In the Email Estimate / Email Invoice window: replaces CoreBridge's fixed PDF with the white Signarama design as the window opens. Figures are copied and checked; if anything is unclear, CoreBridge's own PDF stays attached. Also: number suffix, discount badge, preview, restore. Print Estimate / Print Invoice open the same design.
+// @version      2.3.0
+// @description  In the Email Estimate / Email Invoice window: replaces CoreBridge's fixed PDF with the white Signarama design as the window opens. Figures are copied and checked; if anything is unclear, CoreBridge's own PDF stays attached. Also: number suffix, discount badge, preview, restore. Print Estimate, Print Invoice and Packing Slip open the same design.
 // @match        https://sar10686.corebridge.net/SalesModule/Orders/Order.aspx*
 // @require      https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js#sha256=0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f
 // @require      https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js#sha256=d8df561b9fba98e24f2e5130e40948809281bbbc55a20c412359f1a0a5eb35a6
@@ -18,7 +18,7 @@
     If anything in CoreBridge's PDF can't be read for certain, CoreBridge's own PDF stays attached and the panel says why.
  3. Optional: type a suffix in "Number suffix" (A, B, -2, REV1...) or change a tick, then click "Update PDF".
     Untick "White design" for CoreBridge's layout with the suffix and badge. "Restore original" puts CoreBridge's PDF back.
- PRINTING (v2.2): Print Estimate / Print Invoice open the white design in a new tab, with Print, Save and "CoreBridge's own PDF".
+ PRINTING (v2.2): Print Estimate, Print Invoice and (v2.3) Packing Slip open the white design in a new tab, with Print, Save and "CoreBridge's own PDF".
     If it can't be made, that tab shows CoreBridge's PDF and says why. Ctrl+click opens CoreBridge's PDF straight away.
  Notes: every figure is copied from the PDF that "Print Estimate" / "Print Invoice" makes, and the sums are checked.
  Nothing is changed in CoreBridge itself.
@@ -429,24 +429,16 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
   // Every cell of these reports is drawn inside its own clip box, so each piece of text is placed by its box, not by guessing.
   // They also hold text nobody can see: a second UNIT PRICE column (white figures under a heading in the heading's
   // own grey, always the same as the visible price) and "PO Number:" when there isn't one. That is left out.
-  function readPages(pages) {
-    const near = (a, b, t = 4) => Math.abs(a - b) < t, white = (r) => Math.min(...r.color) > 0.97, txt = (rs) => rs.map((r) => r.text).join('').replace(/\s+/g, ' ').trim();
-    const cell = (rs) => { const l = { y: rs[0].y, runs: rs.slice().sort((a, b) => a.x - b.x) }; finish(l); return l; };
-    const odd = (r) => fail('there is text in an unexpected place: "' + r.text.trim().slice(0, 50) + '"');
-    pages = pages.map((runs) => runs.filter((r) => !white(r)));
-    if (pages.flat().some((r) => !r.clip)) fail('the layout has changed (text outside its box)');
-    const headLine = toLines(pages[0]).find((l) => /^qty$/i.test(txt(l.runs.filter((r) => /qty/i.test(r.text)))) && l.runs.some((r) => /^amount$/i.test(r.text.trim())));
-    if (!headLine) fail('the product table (QTY, UNIT PRICE, AMOUNT) was not found on page 1');
-    const headCells = headLine.runs.filter((r) => Math.min(...r.color) < 0.6), H = (re, what) => { const f = headCells.filter((r) => re.test(r.text.trim())); if (f.length !== 1) fail('the ' + what + ' column was not clear'); return f[0].clip; };
-    const X = { no: H(/^no\.?$/i, 'NO.'), name: H(/^product summary$/i, 'Product Summary'), qty: H(/^qty$/i, 'QTY'), unit: H(/^unit price$/i, 'UNIT PRICE'), amt: H(/^amount$/i, 'AMOUNT') };
-    if (headCells.length !== 5) fail('the product table has a column this script does not know');
-    const q = { kind: 'quote', items: [], totals: [], notes: [], terms: [], head: {}, extra: [], source: [], valid: null };
+  const near = (a, b, t = 4) => Math.abs(a - b) < t, white = (r) => Math.min(...r.color) > 0.97, txt = (rs) => rs.map((r) => r.text).join('').replace(/\s+/g, ' ').trim();
+  const cell = (rs) => { const l = { y: rs[0].y, runs: rs.slice().sort((a, b) => a.x - b.x) }; finish(l); return l; };
+  const odd = (r) => fail('there is text in an unexpected place: "' + r.text.trim().slice(0, 50) + '"');
+  // the offer line and the rules round it stand alone: they're as wide as the box, so they'd look like one wrapped paragraph
+  const flow = (ls, w) => { const out = []; let part = []; const flush = () => { if (part.length) out.push(...unwrap(part, w)); part = []; }; ls.forEach((l) => { if (isRule(l.text)) flush(); else if (DISC.test(l.text) || GREY.test(l.text)) { flush(); part = [l]; flush(); } else part.push(l); }); flush(); return out; };
+  // what a customer type's payment terms mean to the customer (Tristan, 29 Dec 2026)
+  const TERMS = { 'cash customer': '50% Deposit | 50% Before Install or Supply' };
 
-    // --- the heading of page 1
-    const top = pages[0].filter((r) => r.y > headLine.y + 3);
-    const num = top.filter((r) => NUMBER.test(r.text.trim())).sort((a, b) => b.size - a.size)[0]; if (!num) fail('the quote or invoice number was not found'); q.number = num.text.trim();
-    const inv = /^INV/i.test(q.number); if (inv) q.kind = 'invoice';
-    const title = top.filter((r) => r.size > num.size && near(r.clip.x, num.clip.x)); q.heading = title.length ? txt(title) : ''; if (!q.heading) fail('the heading was not found');
+  // the text above the table: labels with their values, each person's email and phones, and anything else as "Label: value"
+  function readHead(q, top, num, title) {
     // one entry per box and line; a box holding "Label:" is followed by its value in the same box or the next one along
     const cells = []; toLines(top.filter((r) => r !== num && !title.includes(r))).forEach((l) => { const by = []; l.runs.forEach((r) => { const c = by.find((o) => near(o.clip.x, r.clip.x, 1) && near(o.clip.w, r.clip.w, 1)); if (c) c.rs.push(r); else by.push({ clip: r.clip, rs: [r] }); }); by.sort((a, b) => a.clip.x - b.clip.x).forEach((c) => cells.push(Object.assign(cell(c.rs), { box: c.clip, line: l }))); });
     const fields = [], inBox = (c, b) => b && near(c.box.x, b.x, 1) && near(c.box.w, b.w, 1);
@@ -463,8 +455,8 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
       odd(c.runs[0]);
     });
     // Email and phones belong to the person above them in the same column
-    const PERSON = /^(e-?mail|(work|cell|home|mobile|main|office)?\s*(phone|mobile|cell|fax)|phone|fax|mobile)$/i, KEY = [['date', /^created date$/i], ['terms', /^payment terms$/i], ['desc', /^description$/i], ['bill', /^(bill|invoice) to$/i],
-      ['ship', /^(pick ?up( at| from)?|ship(ping)?( to| address)?|deliver(y|ed)?( to| at| address)?|install(ation)?( to| at| address)?)$/i], ['req', /^(ordered|requested) by$/i], ['sales', /^sales ?person$/i], ['po', /^po ?(number|#|no\.?)$/i]];
+    const PERSON = /^(e-?mail|(work|cell|home|mobile|main|office)?\s*(phone|mobile|cell|fax)|phone|fax|mobile)$/i, KEY = [['date', /^created date$/i], ['terms', /^payment terms$/i], ['desc', /^(order )?description$/i], ['bill', /^(bill|invoice) to$/i],
+      ['ship', /^(pick ?up( at| from)?|ship(ping)?( to| address)?|deliver(y|ed)?( to| at| address)?|install(ation)?( to| at| address)?)$/i], ['req', /^((ordered|requested) by|order contact)$/i], ['sales', /^sales ?person$/i], ['po', /^po ?(number|#|no\.?)$/i]];
     fields.forEach((f) => {
       const k = KEY.find(([, re]) => re.test(f.label));
       if (k) { if (q.head[k[0]]) fail('"' + f.label + '" is there twice'); q.head[k[0]] = { label: f.label, v: f.v, f }; return; }
@@ -472,11 +464,30 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
       if (/^abn$/i.test(f.label) && f.v.join('').replace(/\D/g, '') === ASSETS.shop.abn.replace(/\D/g, '')) return; // printed with the payment details
       if (f.v.length) q.extra.push(f.label + ': ' + f.v.join(' '));
     });
+    // the country goes on the suburb's line
+    ['bill', 'ship'].forEach((k) => { const v = q.head[k] && q.head[k].v, n = v ? v.findIndex((t, i) => i > 1 && /^([A-Z]{2}|Australia)$/.test(t)) : -1; if (n > 0) v.splice(n - 1, 2, v[n - 1] + ', ' + v[n]); });
+    if (q.head.terms) q.head.terms.v = q.head.terms.v.map((t) => TERMS[t.trim().toLowerCase()] || t);
+  }
+  function readPages(pages) {
+    pages = pages.map((runs) => runs.filter((r) => !white(r)));
+    if (pages.flat().some((r) => !r.clip)) fail('the layout has changed (text outside its box)');
+    const headLine = toLines(pages[0]).find((l) => /^qty$/i.test(txt(l.runs.filter((r) => /qty/i.test(r.text)))) && l.runs.some((r) => /^amount$/i.test(r.text.trim())));
+    if (!headLine) fail('the product table (QTY, UNIT PRICE, AMOUNT) was not found on page 1');
+    const headCells = headLine.runs.filter((r) => Math.min(...r.color) < 0.6), H = (re, what) => { const f = headCells.filter((r) => re.test(r.text.trim())); if (f.length !== 1) fail('the ' + what + ' column was not clear'); return f[0].clip; };
+    const X = { no: H(/^no\.?$/i, 'NO.'), name: H(/^product summary$/i, 'Product Summary'), qty: H(/^qty$/i, 'QTY'), unit: H(/^unit price$/i, 'UNIT PRICE'), amt: H(/^amount$/i, 'AMOUNT') };
+    if (headCells.length !== 5) fail('the product table has a column this script does not know');
+    const q = { kind: 'quote', items: [], totals: [], notes: [], terms: [], head: {}, extra: [], source: [], valid: null };
+
+    // --- the heading of page 1
+    const top = pages[0].filter((r) => r.y > headLine.y + 3);
+    const num = top.filter((r) => NUMBER.test(r.text.trim())).sort((a, b) => b.size - a.size)[0]; if (!num) fail('the quote or invoice number was not found'); q.number = num.text.trim();
+    const inv = /^INV/i.test(q.number); if (inv) q.kind = 'invoice';
+    const title = top.filter((r) => r.size > num.size && near(r.clip.x, num.clip.x)); q.heading = title.length ? txt(title) : ''; if (!q.heading) fail('the heading was not found');
+    readHead(q, top, num, title);
     const one = (k) => (q.head[k] ? q.head[k].v.join(' ') : '');
     q.date = one('date'); q.payTerms = one('terms'); q.title = one('desc'); q.po = one('po');
     if (!/\d{1,2}[\/\- ]\w+[\/\- ]\d{2,4}/.test(q.date)) fail('the created date was not found');
     if (!q.head.bill || !q.head.bill.v.length) fail('the Bill To details were not found');
-    ['bill', 'ship'].forEach((k) => { const v = q.head[k] && q.head[k].v; if (v && v.length > 2 && /^([A-Z]{2}|Australia)$/.test(v[v.length - 1])) { const c = v.pop(); v[v.length - 1] += ', ' + c; } }); // the country goes on the suburb's line
     Object.values(q.head).forEach((o) => q.source.push(...o.v)); q.source.push(q.number, ...(inv ? [q.heading] : []), ...q.extra);
 
     // --- products, totals, notes and terms: which box is each run in?
@@ -514,8 +525,6 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
       ['notes', 'terms'].forEach((k) => tail[k].push(...toLines(part[k]).filter((l) => l.text)));
     });
     if (!q.items.length) fail('no products were found');
-    // the offer line and the rules round it stand alone: they're as wide as the box, so they'd look like one wrapped paragraph
-    const flow = (ls, w) => { const out = []; let part = []; const flush = () => { if (part.length) out.push(...unwrap(part, w)); part = []; }; ls.forEach((l) => { if (isRule(l.text)) flush(); else if (DISC.test(l.text) || GREY.test(l.text)) { flush(); part = [l]; flush(); } else part.push(l); }); flush(); return out; };
     q.items.forEach((it, i) => { if (+it.no !== i + 1) fail('product ' + (i + 1) + ' is missing or out of order'); describe(q, it, flow(it.lines, descW)); });
     addUp(q);
 
@@ -540,6 +549,50 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     return q;
   }
 
+  // ---------- reading: the packing slip (report AddressPackingSlip) ----------
+  // Same boxes idea, but there are no product numbers: a product is one row of boxes, its name is the first line of its text, and a
+  // row that runs over the page is drawn on both pages, with the quantity only where the row's middle is.
+  function readSlip(pages) {
+    pages = pages.map((runs) => runs.filter((r) => !white(r)));
+    if (pages.flat().some((r) => !r.clip)) fail('the layout has changed (text outside its box)');
+    const headLine = toLines(pages[0]).find((l) => l.runs.length === 2 && /^description$/i.test(l.runs[0].text.trim()) && /^quantity$/i.test(l.runs[1].text.trim())); if (!headLine) fail('the product table (Description, Quantity) was not found on page 1');
+    const D = headLine.runs[0].clip, Q = headLine.runs[1].clip, q = { kind: 'slip', items: [], totals: [], notes: [], terms: [], head: {}, extra: [], source: [], valid: null };
+    const top = pages[0].filter((r) => r.y > headLine.y + 3), num = top.filter((r) => NUMBER.test(r.text.trim())).sort((a, b) => b.size - a.size)[0]; if (!num) fail('the order number was not found'); q.number = num.text.trim();
+    const title = top.filter((r) => r.size > num.size && near(r.clip.x, num.clip.x)); q.heading = txt(title); if (!q.heading) fail('the heading was not found');
+    readHead(q, top, num, title);
+    q.title = q.head.desc ? q.head.desc.v.join(' ') : ''; q.po = q.head.po ? q.head.po.v.join(' ') : ''; if (!q.head.bill || !q.head.bill.v.length) fail('the Bill To details were not found');
+    Object.values(q.head).forEach((o) => q.source.push(...o.v)); q.source.push(q.number, ...q.extra);
+    const repeat = pages[0].filter((r) => r.clip.y >= num.clip.y - 2), pageTop = num.clip.y; let last = null;
+    pages.forEach((runs, pi) => {
+      const rows = [];
+      toLines(runs.filter((r) => r.y < 60 && r.clip.y < 60 && !near(r.clip.x, D.x, 1) || (r.y < 60 && r.clip.w > D.w + 20))).forEach((l) => {
+        const m = l.text.match(/^(\d{1,2}\/\d{1,2}\/\d{4}) [\d:]+ ?[AP]M$/i); if (m) { q.date = m[1]; return; }
+        if (!/^Printed Name:[\s_]*Signature:[\s_]*Date:[\s_]*$/i.test(l.text)) fail('the page footer was not clear: "' + l.text.slice(0, 60) + '"');
+      });
+      runs.forEach((r) => {
+        const c = r.clip, isDesc = near(c.x, D.x) && near(c.w, D.w, 6), isQty = near(c.x, Q.x) && near(c.w, Q.w, 6);
+        if (r.y < 60 && !isDesc && !isQty) return; // the footer, read above
+        if (!pi && r.y >= headLine.y - 3) return;
+        if (!isDesc && !isQty) { if (pi && repeat.some((o) => o.text === r.text && near(o.x, r.x, 2) && near(o.y, r.y, 2))) return; odd(r); }
+        let w = rows.find((o) => near(o.lo, c.y, 1.5) && near(o.hi, c.y + c.h, 1.5)); if (!w) rows.push((w = { lo: c.y, hi: c.y + c.h, desc: [], qty: [] })); w[isDesc ? 'desc' : 'qty'].push(r);
+      });
+      rows.sort((a, b) => b.hi - a.hi).forEach((w, i) => {
+        const goesOn = pi > 0 && !i && w.hi > pageTop + 2; if (goesOn && (!last || last.lo > 80)) fail('a product that runs onto page ' + (pi + 1) + ' was not clear');
+        if (!goesOn) q.items.push({ lines: [], options: [], figs: { qty: '' } });
+        const it = q.items[q.items.length - 1], n = txt(w.qty); it.lines.push(...toLines(w.desc).filter((l) => l.text));
+        if (n) { if (!QTY.test(n) || (it.figs.qty && it.figs.qty !== n)) fail('this quantity was not clear: "' + n.slice(0, 20) + '"'); it.figs.qty = n; }
+        last = w;
+      });
+    });
+    if (!q.items.length) fail('no products were found');
+    q.items.forEach((it) => {
+      const ls = flow(it.lines, D.w); if (!ls.length) fail('a product has no name'); it.name = ls[0].text; if (!it.figs.qty) fail('the quantity of "' + it.name.slice(0, 40) + '" was not found');
+      it.desc = ls.slice(1).filter((l) => !DISC.test(l.text) && !GREY.test(l.text)); // no prices on a packing slip
+      q.source.push(it.name, it.figs.qty, ...it.desc.map((l) => l.text));
+    });
+    return q;
+  }
+
   async function read(bytes) {
     const pdf = await PDFDocument.load(bytes, { updateMetadata: false });
     const pages = pdf.getPages().map((p) => {
@@ -551,7 +604,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     // a lone unknown sign is a bullet
     pages.flat().forEach((r) => { if (/^\s*\ufffd+\s*$/.test(r.text)) r.text = '• '; });
 
-    return readPages(pages);
+    return pages[0].some((r) => r.size > 18 && /^packing slip$/i.test(r.text.trim())) ? readSlip(pages) : readPages(pages);
   }
 
   // ---------- drawing ----------
@@ -561,8 +614,8 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
 
   async function build(q, opts) {
     opts = Object.assign({ suffix: '', badge: true, now: new Date() }, opts);
-    const inv = q.kind === 'invoice', heading = inv ? q.heading.toUpperCase() : 'QUOTATION', number = q.number + (opts.suffix || ''), pdf = await PDFDocument.create(); pdf.registerFontkit(fontkit);
-    pdf.setTitle((inv ? q.heading : 'Quotation') + ' ' + number); pdf.setAuthor(ASSETS.shop.name);
+    const inv = q.kind === 'invoice', slip = q.kind === 'slip', heading = inv || slip ? q.heading.toUpperCase() : 'QUOTATION', number = q.number + (opts.suffix || ''), pdf = await PDFDocument.create(); pdf.registerFontkit(fontkit);
+    pdf.setTitle((inv || slip ? q.heading : 'Quotation') + ' ' + number); pdf.setAuthor(ASSETS.shop.name);
     const F = {}; for (const w of [500, 700, 800]) F[w] = await pdf.embedFont(ASSETS['m' + w], { subset: true });
     const helv = await pdf.embedFont(StandardFonts.HelveticaBold), LG = ASSETS.logo; // red vector logo
     const has = new Set(F[500].getCharacterSet()), hasH = new Set(helv.getCharacterSet()); const drawn = [], later = []; let pg = null, y = 0;
@@ -589,7 +642,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
 
     const newPage = (first) => {
       pg = pdf.addPage([W, HT]); { const k = 150 / LG.w; pg.drawSvgPath(LG.d, { x: L - LG.x * k, y: HT - 11.5 + LG.y * k, scale: k, color: C.red }); } rule(0, W, 56);
-      if (first) { put(pg, 'CREATED DATE', R, 14, 7, { c: C.muted, align: 'right' }); text(q.date, R, 23, 13, { w: 700, c: C.ink, align: 'right' }); y = 67; }
+      if (first) { put(pg, slip ? 'DATE PRINTED' : 'CREATED DATE', R, 14, 7, { c: C.muted, align: 'right' }); text(q.date, R, 23, 13, { w: 700, c: C.ink, align: 'right' }); y = 67; }
       else { text(number, R, 21, 12, { w: 700, c: C.red, align: 'right' }); y = 70; }
       rule(0, W, FOOT);
       const p = pg, n = pdf.getPageCount(); later.push((count) => { const keep = pg; pg = p; const d = opts.now, two = (v) => String(v).padStart(2, '0'); put(p, 'Generated ' + two(d.getDate()) + '/' + two(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + (d.getHours() % 12 || 12) + ':' + two(d.getMinutes()) + (d.getHours() < 12 ? ' AM' : ' PM'), L, FOOT + 12, 7.5, { c: C.muted }); box(R - 62, FOOT + 7, 62, 20, 10, { fill: C.dark }); put(p, 'Page ' + n + '/' + count, R - 31, FOOT + 12.5, 7.5, { w: 700, c: C.white, align: 'center' }); pg = keep; });
@@ -604,55 +657,19 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     y += 83;
     const cw = (R - L - GAP) / 2, V = (k) => (q.head[k] ? q.head[k].v : []);
     const phones = (v) => { const o = []; v.forEach((t) => { const ph = /^[\d\s()+-]{8,}$/.test(t); if (ph && o.length && o[o.length - 1].ph) o[o.length - 1].t += ' / ' + t; else o.push({ t, ph }); }); return o.map((p) => p.t); };
-    const bill = V('bill').slice(), req = V('req'); if (req.length && inv) { const ph = (t) => /^[\d\s()+-]{8,}$/.test(t); bill.push(...[req.filter((t) => !ph(t)).join(' | '), req.filter(ph).join(' / ')].filter(Boolean)); } else if (req.length) bill.push(req.join(' | '));
-    const cards = [['card', 'PAYMENT TERMS', [q.payTerms || '-', ...(q.extra || [])], true], ['user', 'SALESPERSON', phones(V('sales')), true], ['doc', 'BILL TO', [...bill, ...(inv && !q.po ? [] : ['PO number: ' + (q.po || '__________')])]], ['pin', (q.head.ship ? q.head.ship.label : 'Pickup at').toUpperCase(), V('ship')]];
-    for (let i = 0; i < 4; i += 2) {
-      const set = cards.slice(i, i + 2).map(([ic, title, v, big]) => ({ ic, title, rows: v.flatMap((t, n) => { const s = big && !n ? 10.5 : 8.3; return wrap(plain(t), cw - 58, s, big && !n ? 700 : 500).map((l) => ({ l, s, c: big && !n ? C.ink : C.text })); }) }));
+    const bill = V('bill').slice(), req = V('req'); if (req.length && (inv || slip)) { const ph = (t) => /^[\d\s()+-]{8,}$/.test(t); bill.push(...[req.filter((t) => !ph(t)).join(' | '), req.filter(ph).join(' / ')].filter(Boolean)); } else if (req.length) bill.push(req.join(' | '));
+    const cards = [['card', 'PAYMENT TERMS', [q.payTerms || '-', ...(q.extra || [])], true], ['user', 'SALESPERSON', phones(V('sales')), true], ['doc', 'BILL TO', [...bill, ...((inv || slip) && !q.po ? [] : ['PO number: ' + (q.po || '__________')])]], ['pin', (q.head.ship ? q.head.ship.label : 'Pickup at').toUpperCase(), V('ship')]];
+    if (slip) { cards.splice(0, 2); cards[0][2].push(...q.extra); }
+    for (let i = 0; i < cards.length; i += 2) {
+      const set = cards.slice(i, i + 2).map(([ic, title, v, big]) => ({ ic, title, rows: v.flatMap((t, n) => { const s = big && !n ? fit(t, cw - 58, 10.5, 700, 9) : 8.3; return wrap(plain(t), cw - 58, s, big && !n ? 700 : 500).map((l) => ({ l, s, c: big && !n ? C.ink : C.text })); }) }));
       const h = Math.max(...set.map((c) => 27 + c.rows.reduce((n, r) => n + r.s * 1.42, 0)), 45);
       set.forEach((c, n) => { const x = L + n * (cw + GAP); box(x, y, cw, h, 8, { fill: C.white, edge: C.line }); box(x + 10, y + 8, 28, 28, 6, { fill: C.pink, edge: C.pinkEdge }); icon(c.ic, x + 16.5, y + 14.5, 15, C.red); put(pg, c.title, x + 48, y + 8, 7.5, { w: 700, c: C.red }); let t = y + 19; c.rows.forEach((r) => { lineOut(r.l, x + 48, t, r.s, r.c); t += r.s * 1.42; }); });
       y += h + GAP;
     }
     y += 1;
 
-    // --- products
-    const info = q.items.filter((it) => /^\??\s*other information\b/i.test(it.name) && it.desc.length > 3);
-    const cx = L + 9, cwid = R - L - 18, xr = cx + cwid - 10, colX = { qty: xr - 158, unit: xr - 84, amt: xr }, DW = 300, DS = 7.7, DP = DS * 1.38; let cardTop, cardPage;
-    // the big card goes under what is already drawn on it: its outline is added once its height is known, before the rows
-    const rows = []; // {h, draw} blocks laid out later so the card can be drawn first
-    const itemBlocks = (it) => {
-      const isInfo = info.includes(it), lines = (isInfo ? [] : it.desc).flatMap((d) => wrap(d.segs, DW, DS).map((l, i) => ({ l, gap: d.gap && !i })));
-      const nameLines = wrap([{ t: it.name, bold: true, color: [0, 0, 0] }], colX.qty - cx - 60, 8.8, 700), greyOffer = it.offer && !opts.badge;
-      const offH = it.offer && opts.badge ? 28 : 0, optH = it.options.length ? it.options.length * 15 + 5 : 0; const chunk = [];
-      const hd = nameLines.length * 12.5, h = (ls) => 12 + hd + (isInfo ? DP + 1 : 0) + Math.max(ls.reduce((n, o) => n + DP + (o.gap ? 4 : 0), 0) + (greyOffer ? DP : 0), offH ? offH - 0 + 2 : 0);
-      const draw = (ls, cont, last, ht) => (top) => {
-        box(cx, top, cwid, ht, 6, { fill: C.field, edge: C.line }); let t = top + 5;
-        text(it.no.padStart(2, '0'), cx + 10, t + 0.6, 8, { w: 700, c: C.red });
-        nameLines.forEach((l, i) => { lineOut(l, cx + 29, t, 8.8, C.ink); if (!i && cont) put(pg, '(continued)', xr, t, 8, { c: C.muted, align: 'right' }); if (!i && !cont) { text(it.figs.qty, colX.qty, t, 8.8, { align: 'right' }); text(it.figs.unit, colX.unit, t, 8.8, { align: 'right' }); text(it.figs.amt, colX.amt, t, 8.8, { w: 700, c: C.ink, align: 'right' }); } t += 12.5; });
-        const dt = t; if (isInfo) { const p = pg, tt = t; later.push(() => put(p, 'See Other Information on page ' + it.infoPage + '.', cx + 29, tt, DS)); t += DP; }
-        ls.forEach((o) => { if (o.gap) t += 4; lineOut(o.l, cx + 29, t, DS); t += DP; });
-        if (greyOffer && last) put(pg, 'Product discount applied: ' + it.offer.head + ', saving ' + it.offer.save, cx + 29, t, DS, { c: C.muted });
-        if (offH && !cont) { const s2 = 'Save ' + it.offer.save, bw = Math.max(width(it.offer.head, 12.5, 800), width(s2, 7.2, 700)) + 16; box(xr - bw, dt + 1, bw, offH, 5, { fill: C.pink, edge: C.pinkEdge }); put(pg, it.offer.head, xr - 8, dt + 2.5, 12.5, { w: 800, c: C.red, align: 'right' }); put(pg, s2, xr - 8, dt + 17.5, 7.2, { w: 700, c: C.ink, align: 'right' }); }
-        if (last && it.options.length) { let o = top + ht - optH; it.options.forEach((f, i) => { rule(cx + 10, xr, o); if (!i) put(pg, 'OTHER QTY OPTIONS', cx + 29, o + 3, 7.5, { w: 700, c: C.muted }); text(f.qty, colX.qty, o + 2.5, 8.3, { align: 'right' }); text(f.unit, colX.unit, o + 2.5, 8.3, { align: 'right' }); text(f.amt, colX.amt, o + 2.5, 8.3, { align: 'right' }); o += 15; }); }
-      };
-      return { full: h(lines) + optH, draw: draw(lines, false, true, h(lines) + optH), split: (room) => { // for a description longer than the page
-        let a = lines.length; while (a > 0 && h(lines.slice(0, a)) > room) a--; if (a < 3) return null; const b = lines.slice(a); lines.length = a; const ht = h(lines);
-        const mk = (ls) => { const hh = h(ls) + optH; return { full: hh, draw: draw(ls, true, true, hh), split: (rm) => { let k = ls.length; while (k > 0 && h(ls.slice(0, k)) > rm) k--; if (k < 3) return null; const more = ls.slice(k), hk = h(ls.slice(0, k)); return [{ full: hk, draw: draw(ls.slice(0, k), true, false, hk) }, mk(more)]; } }; };
-        return [{ full: ht, draw: draw(lines.slice(), false, false, ht) }, mk(b)]; } };
-    };
-    const queue = q.items.map(itemBlocks); let first = true;
-    while (queue.length) {
-      const headH = first ? 53 : 32, room = LIMIT - y - 9; let used = headH; const here = [];
-      while (queue.length) { const b = queue[0]; if (used + 5 + b.full <= room) { here.push(queue.shift()); used += 5 + b.full; continue; } const tooLong = b.full > LIMIT - 70 - 9 - 32 - 5; const sp = tooLong && b.split && b.split(room - used - 5); if (sp) { queue.shift(); here.push(sp[0]); used += 5 + sp[0].full; queue.unshift(sp[1]); } break; }
-      if (here.length) {
-        box(L, y, R - L, used + 9, 8, { fill: C.white, edge: C.line }); let t = y + 8;
-        if (first) { icon('box', L + 11, t, 15, C.text); put(pg, 'PRODUCT SUMMARY', L + 33, t, 13, { w: 800, c: C.ink }); t += 21; }
-        box(cx, t, cwid, 21, 6, { fill: C.dark }); [['PRODUCT', cx + 10, 'left'], ['QTY', colX.qty, 'right'], ['UNIT PRICE', colX.unit, 'right'], ['TOTAL (+ GST)', colX.amt, 'right']].forEach(([a, x, align]) => put(pg, a, x, t + 5.5, 7.5, { w: 700, c: C.white, align })); t += 24;
-        here.forEach((b) => { t += 5; b.draw(t); t += b.full; }); y += used + 9 + 8; first = false;
-      } else if (y < 75) fail('a product is too long for a page');
-      if (queue.length) newPage();
-    }
-
-    // --- payment and totals, kept together
+    // --- payment and totals, above the products (Tristan, 29 Dec 2026)
+    if (!slip) {
     const lw = (R - L - GAP) * 0.541, rw = R - L - GAP - lw, rx = L + lw + GAP, shop = ASSETS.shop; let pay;
     const drawSteps = (steps, t) => { steps.forEach(([a, ...b], i) => { box(L + 11, t - 1.5, 14, 14, 7, { fill: C.pink, edge: C.pinkEdge }); put(pg, String(i + 1), L + 18, t + 0.8, 7.5, { w: 700, c: C.red, align: 'center' }); put(pg, a, L + 33, t, 8.3, { w: 700, c: C.ink }); t += 11; b.forEach((s) => { put(pg, s, L + 33, t, 7.9); t += 10.8; }); t += 4; }); return t; };
     if (inv && q.bankOk) { // the payment steps, then the invoice's other payment lines word for word
@@ -674,6 +691,52 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     if (inv) others.forEach(row); // Amount Paid comes before the deposit, as on CoreBridge's invoice
     if (q.deposit) { box(tx, t, tr - tx, 24, 6, { fill: C.pink, edge: C.pinkEdge }); put(pg, 'Deposit required', tx + 10, t + 6, 9.5, { w: 700, c: C.red }); text(q.deposit.amt, tr - 10, t + 6, 9.5, { w: 700, c: C.red, align: 'right' }); t += 29; }
     if (!inv) others.forEach(row); if (q.valid) put(pg, 'Quote valid for ' + q.valid + ' days from the date shown.', tx, y + bh - 18, 7.9);
+    y += bh + 8;
+    }
+
+    // --- products
+    const info = q.items.filter((it) => /^\??\s*other information\b/i.test(it.name) && it.desc.length > 3);
+    const cx = L + 9, cwid = R - L - 18, xr = cx + cwid - 10, colX = slip ? { qty: xr } : { qty: xr - 158, unit: xr - 84, amt: xr }, nx = cx + (slip ? 10 : 29), DW = slip ? cwid - 80 : 300, DS = 7.7, DP = DS * 1.38; let cardTop, cardPage;
+    // the big card goes under what is already drawn on it: its outline is added once its height is known, before the rows
+    const rows = []; // {h, draw} blocks laid out later so the card can be drawn first
+    const itemBlocks = (it) => {
+      const isInfo = info.includes(it), lines = (isInfo ? [] : it.desc).flatMap((d) => wrap(d.segs, DW, DS).map((l, i) => ({ l, gap: d.gap && !i })));
+      const nameLines = wrap([{ t: it.name, bold: true, color: [0, 0, 0] }], colX.qty - nx - (slip ? 60 : 31), 8.8, 700), greyOffer = it.offer && !opts.badge;
+      const offH = it.offer && opts.badge ? 28 : 0, optH = it.options.length ? it.options.length * 15 + 5 : 0; const chunk = [];
+      const hd = nameLines.length * 12.5, h = (ls) => 12 + hd + (isInfo ? DP + 1 : 0) + Math.max(ls.reduce((n, o) => n + DP + (o.gap ? 4 : 0), 0) + (greyOffer ? DP : 0), offH ? offH - 0 + 2 : 0);
+      const draw = (ls, cont, last, ht) => (top) => {
+        box(cx, top, cwid, ht, 6, { fill: C.field, edge: C.line }); let t = top + 5;
+        if (!slip) text(it.no.padStart(2, '0'), cx + 10, t + 0.6, 8, { w: 700, c: C.red });
+        nameLines.forEach((l, i) => { lineOut(l, nx, t, 8.8, C.ink); if (!i && cont) put(pg, '(continued)', xr, t, 8, { c: C.muted, align: 'right' }); if (!i && !cont) { text(it.figs.qty, colX.qty, t, 8.8, { w: slip ? 700 : 500, c: slip ? C.ink : C.text, align: 'right' }); if (!slip) { text(it.figs.unit, colX.unit, t, 8.8, { align: 'right' }); text(it.figs.amt, colX.amt, t, 8.8, { w: 700, c: C.ink, align: 'right' }); } } t += 12.5; });
+        const dt = t; if (isInfo) { const p = pg, tt = t; later.push(() => put(p, 'See Other Information on page ' + it.infoPage + '.', nx, tt, DS)); t += DP; }
+        ls.forEach((o) => { if (o.gap) t += 4; lineOut(o.l, nx, t, DS); t += DP; });
+        if (greyOffer && last) put(pg, 'Product discount applied: ' + it.offer.head + ', saving ' + it.offer.save, nx, t, DS, { c: C.muted });
+        if (offH && !cont) { const s2 = 'Save ' + it.offer.save, bw = Math.max(width(it.offer.head, 12.5, 800), width(s2, 7.2, 700)) + 16; box(xr - bw, dt + 1, bw, offH, 5, { fill: C.pink, edge: C.pinkEdge }); put(pg, it.offer.head, xr - 8, dt + 2.5, 12.5, { w: 800, c: C.red, align: 'right' }); put(pg, s2, xr - 8, dt + 17.5, 7.2, { w: 700, c: C.ink, align: 'right' }); }
+        if (last && it.options.length) { let o = top + ht - optH; it.options.forEach((f, i) => { rule(cx + 10, xr, o); if (!i) put(pg, 'OTHER QTY OPTIONS', nx, o + 3, 7.5, { w: 700, c: C.muted }); text(f.qty, colX.qty, o + 2.5, 8.3, { align: 'right' }); text(f.unit, colX.unit, o + 2.5, 8.3, { align: 'right' }); text(f.amt, colX.amt, o + 2.5, 8.3, { align: 'right' }); o += 15; }); }
+      };
+      return { full: h(lines) + optH, draw: draw(lines, false, true, h(lines) + optH), split: (room) => { // for a description longer than the page
+        let a = lines.length; while (a > 0 && h(lines.slice(0, a)) > room) a--; if (a < 3) return null; const b = lines.slice(a); lines.length = a; const ht = h(lines);
+        const mk = (ls) => { const hh = h(ls) + optH; return { full: hh, draw: draw(ls, true, true, hh), split: (rm) => { let k = ls.length; while (k > 0 && h(ls.slice(0, k)) > rm) k--; if (k < 3) return null; const more = ls.slice(k), hk = h(ls.slice(0, k)); return [{ full: hk, draw: draw(ls.slice(0, k), true, false, hk) }, mk(more)]; } }; };
+        return [{ full: ht, draw: draw(lines.slice(), false, false, ht) }, mk(b)]; } };
+    };
+    const queue = q.items.map(itemBlocks); let first = true;
+    while (queue.length) {
+      const headH = first ? 53 : 32, room = LIMIT + 6 - y - 9; let used = headH; const here = [];
+      while (queue.length) { const b = queue[0]; if (used + 5 + b.full <= room) { here.push(queue.shift()); used += 5 + b.full; continue; } const tooLong = b.full > LIMIT - 70 - 9 - 32 - 5; const sp = tooLong && b.split && b.split(room - used - 5); if (sp) { queue.shift(); here.push(sp[0]); used += 5 + sp[0].full; queue.unshift(sp[1]); } break; }
+      if (here.length) {
+        box(L, y, R - L, used + 9, 8, { fill: C.white, edge: C.line }); let t = y + 8;
+        if (first) { icon('box', L + 11, t, 15, C.text); put(pg, 'PRODUCT SUMMARY', L + 33, t, 13, { w: 800, c: C.ink }); t += 21; }
+        box(cx, t, cwid, 21, 6, { fill: C.dark }); [['PRODUCT', cx + 10, 'left'], ['QTY', colX.qty, 'right'], ...(slip ? [] : [['UNIT PRICE', colX.unit, 'right'], ['TOTAL (+ GST)', colX.amt, 'right']])].forEach(([a, x, align]) => put(pg, a, x, t + 5.5, 7.5, { w: 700, c: C.white, align })); t += 24;
+        here.forEach((b) => { t += 5; b.draw(t); t += b.full; }); y += used + 9 + 8; first = false;
+      } else if (y < 75) fail('a product is too long for a page');
+      if (queue.length) newPage();
+    }
+
+    // --- a packing slip is signed for under its products
+    if (slip) {
+      if (y + 74 > LIMIT + 6) newPage(); box(L, y, R - L, 74, 8, { fill: C.white, edge: C.line });
+      [['PRINTED NAME', 14, 190], ['SIGNATURE', 206, 396], ['DATE', 412, R - L - 14]].forEach(([a, x1, x2]) => { put(pg, a, L + x1, y + 10, 8, { w: 700, c: C.red }); rule(L + x1, L + x2, y + 60, C.ink); });
+    }
 
     // --- text pages: Other Information, then Terms
     const textPages = (title, paras, s, pad) => {
@@ -690,10 +753,12 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     };
     const isHead = (p) => p.text.length < 60 && !/[.,]$/.test(p.text) && ((p.text === p.text.toUpperCase() && /[A-Z]{3}/.test(p.text)) || (p.segs.every((g) => g.bold || !g.t.trim())) || /^SWMS and inductions$/i.test(p.text));
     info.forEach((it) => { const at = pdf.getPageCount() + 1; textPages('OTHER INFORMATION', it.desc.map((p) => (isHead(p) ? { head: p.text } : p)), 8.8, 10); it.infoPage = at; });
+    if (!slip) {
     const madeUp = [[/^terms of payment/i, 'PAYMENT & COLLECTION'], [/^customer['’]?s['’]? acceptance/i, 'CUSTOMER ACCEPTANCE']];
     textPages(inv ? 'INVOICE TERMS' : 'TERMS & ACCEPTANCE', q.terms.map((p) => { if (isHead(p)) return { head: p.text }; const m = madeUp.find(([re]) => re.test(p.text)); return m ? { ...p, head: m[1] } : p; }), 9, 14);
     if (!inv || q.sign) { if (y + 125 > LIMIT) newPage(); y += 2; box(L, y, R - L, 96, 8, { fill: C.white, edge: C.line }); put(pg, 'SIGNATURE', L + 14, y + 12, 9, { w: 700, c: C.red }); put(pg, 'DATE', L + 366, y + 12, 9, { w: 700, c: C.red }); rule(L + 14, L + 350, y + 80, C.ink); rule(L + 366, R - 14, y + 80, C.ink); y += 108; } else if (y + 14 > LIMIT) newPage();
-    put(pg, shop.payee + ' / ABN ' + shop.abn, L, y, 8, { c: C.muted });
+    put(pg, ASSETS.shop.payee + ' / ABN ' + ASSETS.shop.abn, L, y, 8, { c: C.muted });
+    }
     later.forEach((fn) => fn(pdf.getPageCount()));
 
     // --- every word read must have been drawn
@@ -909,7 +974,8 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
     try {
       buf = await getPdf(href);
       const made = await makeWhite(buf, number, { badge: true }), k = made.q.items.length;
-      if (!tab.closed) tab.show({ bytes: made.bytes, name: made.number + '.pdf', title: made.number, msg: made.number + ': ' + k + ' product' + (k === 1 ? '' : 's') + ', total ' + made.q.grand.amt });
+      const slip = made.q.kind === 'slip', name = made.number + (slip ? ' Packing Slip' : '');
+      if (!tab.closed) tab.show({ bytes: made.bytes, name: name + '.pdf', title: name, msg: name + ': ' + k + ' product' + (k === 1 ? '' : 's') + (slip ? '' : ', total ' + made.q.grand.amt) });
     } catch (e) {
       console.error('[CB email PDF]', e);
       if (tab.closed) return;
@@ -917,16 +983,34 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
       tab.show({ bytes: buf, name: (number || 'CoreBridge') + '.pdf', title: number || 'CoreBridge PDF', bad: true, msg: 'White design not used: ' + e.message + ". This is CoreBridge's own PDF." });
     }
   }
-  document.addEventListener('click', (e) => {
-    const a = e.target && e.target.closest && e.target.closest('#' + ID.print);
-    if (!a || !white || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    if (!/RenderReport\.aspx/i.test(a.getAttribute('href') || '') || a.hasAttribute('disabled')) return; // CoreBridge switches the link off on a voided order
-    const tab = window.open('', '_blank'); if (!tab) return; // pop-ups blocked: the link opens CoreBridge's PDF as usual
-    e.preventDefault();
-    const href = new URL(a.getAttribute('href'), location.href).href;
+  // -> the new tab, or null when pop-ups are blocked (CoreBridge's PDF then opens as usual)
+  function openWhite(address) {
+    const tab = window.open('', '_blank'), href = new URL(address, location.href).href; if (!tab) return null;
     tab.document.open(); tab.document.write(PRINT_PAGE); tab.document.close(); tab.start(href);
     printWhite(tab, href, (document.title.match(/\b(?:QT|EST|INV)-?\d{3,}\w*/i) || [''])[0]);
+    return tab;
+  }
+  const isPlainClick = (e) => !e || !(e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey);
+  document.addEventListener('click', (e) => {
+    const a = e.target && e.target.closest && e.target.closest('#' + ID.print + ', a[id^="lnkPackingSlip_"]');
+    if (!a || !white || !isPlainClick(e)) return;
+    if (!/RenderReport\.aspx/i.test(a.getAttribute('href') || '') || a.hasAttribute('disabled')) return; // CoreBridge switches the link off on a voided order
+    if (openWhite(a.getAttribute('href'))) e.preventDefault();
   }, true);
+  // The Packing Slip button runs CoreBridge's PackingSlip.Open, which opens the PDF with window.open. Only that call is caught, only while it runs.
+  function wrapPackingSlip() {
+    const P = window.PackingSlip; if (!white || !P) return;
+    ['Open', 'Print'].forEach((k) => {
+      const was = P[k]; if (typeof was !== 'function' || was._cbpdf) return;
+      P[k] = function () {
+        if (!isPlainClick(window.event)) return was.apply(this, arguments);
+        const open = window.open;
+        window.open = function (u) { window.open = open; const tab = /RenderReport\.aspx/i.test(u) && /[?&]ReportName=\w*PackingSlip/i.test(u) && openWhite(u); return tab || open.apply(window, arguments); };
+        try { return was.apply(this, arguments); } finally { window.open = open; }
+      };
+      P[k]._cbpdf = true;
+    });
+  }
 
   // ---- Panel (Atlas Tools style: dark #111 card, #333 border, gold primary action, Bebas heading) ----
   // Any suffix: letters, digits, space, - _ . ( ) #, up to 15 characters. Slashes etc. would break the file name.
@@ -1042,6 +1126,7 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
     if (!open && el('cbpdf-attach-placeholder')) putInputBack();
     wasOpen = open;
     ensureWrap();
+    wrapPackingSlip();
     if (open) {
       inject();
       place();

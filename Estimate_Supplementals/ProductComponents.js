@@ -1569,7 +1569,7 @@ class QuoteAddRing extends ProductRing {
 	];
 	static #INSTALL = [[" INSTALL - IH"], [" INSTALL - IH (ea)"], ["REMOVAL - IH"], ["REMOVAL - VEHICLE GRAPHICS"], ["INSTALL - OS"], ["INSTALL - OSE"]];
 
-	/** Corebridge's own OTHER INFORMATION quick products, so the names always match and new ones are in the list too. Standard is first */
+	/** Corebridge's own OTHER INFORMATION quick products, so the names always match and new ones are in the list too. The one every quote gets is first */
 	static get #otherInformation() {
 		let kinds = new Map();
 		for(let {Name} of predefinedQuickProducts_obj || []) {
@@ -1578,7 +1578,7 @@ class QuoteAddRing extends ProductRing {
 			if(kind === kind.toUpperCase()) kind = kind.toLowerCase().replace(/\b[a-z]/g, letter => letter.toUpperCase());
 			if(!kinds.has(kind)) kinds.set(kind, Name);
 		}
-		return [...kinds].sort(([a], [b]) => (b === "Standard") - (a === "Standard") || a.localeCompare(b));
+		return [...kinds].sort(([a], [b]) => (b === "All") - (a === "All") || a.localeCompare(b));
 	}
 
 	/** the name last added from each list, which its round button adds again */

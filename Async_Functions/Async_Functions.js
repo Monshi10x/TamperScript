@@ -722,16 +722,21 @@ function areQuoteProductsLoaded() {
     return !page.OrderProperties.IsEditMode || page.CurrentOrder.OrderProducts().length > 0;
 }
 
-//Every quote gets the OTHER INFORMATION product, unless it already has one
+//The OTHER INFORMATION quick product every quote gets, unless it already has one of them
+const DEFAULT_OTHER_INFORMATION = "OTHER INFORMATION - All";
 document.addEventListener("loadedPredefinedParts", async () => {
+    const isMissing = () => !getCorebridgePageWindow().CurrentOrder.OrderProducts().some(product => (product.Description() || "").includes("OTHER INFORMATION"));
     try {
         await waitUntil(areQuoteProductsLoaded, {interval: 100, showToast: false, label: "the quote's products"});
     } catch(error) {
         console.warn("[TamperScript] OTHER INFORMATION wasn't checked: " + error.message);
         return;
     }
-    const products = getCorebridgePageWindow().CurrentOrder.OrderProducts();
-    if(!products.some(product => (product.Description() || "").includes("OTHER INFORMATION"))) await AddQuickProduct(" OTHER INFORMATION - Standard");
+    if(!isMissing()) return;
+    //a computer's saved list can be older than the quick product: it's brought up to date after 30 s
+    const isListed = () => predefinedQuickProducts_Name_Id.some(entry => (entry.key || "").trim() === DEFAULT_OTHER_INFORMATION);
+    if(!isListed()) await waitUntil(isListed, {interval: 1000, initialDelay: 0, timeout: 45000, showToast: false, label: DEFAULT_OTHER_INFORMATION}).catch(() => {});
+    if(isMissing()) await AddQuickProduct(DEFAULT_OTHER_INFORMATION);
 });
 
 function getPredefinedParts(searchName) {
