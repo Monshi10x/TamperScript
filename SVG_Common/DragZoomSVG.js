@@ -349,9 +349,21 @@ class DragZoomSVG {
             allElements.forEach(el => {
                   //typed text keeps its real size (ModalSVG's Text tool)
                   if(el.classList?.contains("tsvg-livetext")) return;
-                  if(this.options.scaleStrokeOnScroll) el.style.strokeWidth = `${this.options.defaultStrokeWidth / this.#scale}`;
+                  if(this.options.scaleStrokeOnScroll) el.style.strokeWidth = `${(el.dataset.tsvgStroke ?? this.options.defaultStrokeWidth) / this.#scale}`;
                   if(this.options.scaleFontOnScroll) el.style.fontSize = `${this.options.defaultFontSize / this.#scale}px`;
+                  if(el.hasAttribute("data-tsvg-room")) this.#fitLines(el);
             });
+      }
+
+      /** An info label (data-tsvg-room = the width and height it has, a <tspan> for each line): only the lines there's room for show, in the middle */
+      #fitLines(text) {
+            const [width, height] = text.getAttribute("data-tsvg-room").split(" ").map(size => size * this.#scale), size = this.options.defaultFontSize, shown = [];
+            [...text.children].forEach(line => {
+                  const fits = (shown.length + 1) * size * 1.25 <= height && line.textContent.length * size * 0.56 + 6 <= width;
+                  line.style.display = fits ? "" : "none";
+                  if(fits) shown.push(line);
+            });
+            shown.forEach((line, i) => line.setAttribute("dy", i ? "1.25em" : -(shown.length - 1) * 0.625 + "em"));
       }
 
       async getTotalPathArea_m2() {

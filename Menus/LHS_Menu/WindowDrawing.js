@@ -182,12 +182,12 @@ class WindowDrawing {
       }
 
       #windowMarkup(window, index) {
-            const f = (value) => roundNumber(value, 1), {x, y, width, height, panes, qty, name} = window, pieces = this.#layout.layered(window), edge = Math.max(30, Math.min(70, window.mullion));
+            const f = (value) => roundNumber(value, 1), {x, y, width, height, panes, qty, name} = window, pieces = this.#layout.layered(window), edge = WindowLayout.frameOf(window), sizes = WindowLayout.measuresOf(window);
             const rect = (box, className, extra = "") => `<rect class="${className}" x="${f(box.x + x)}" y="${f(box.y + y)}" width="${f(box.w)}" height="${f(box.h)}" ${extra}/>`;
             const text = (value) => String(value).replace(/[&<>"]/g, letter => "&#" + letter.charCodeAt(0) + ";");
             const size = ({w, h}) => Math.round(w) + " × " + Math.round(h);
             /** lines of text in the middle of a box, hidden by #fitLabels when they don't fit in it */
-            const label = (box, lines, className = "") => `<g class="wd-label" transform="translate(${f(box.x + x + box.w / 2)} ${f(box.y + y + box.h / 2)})" data-w="${f(box.w)}" data-h="${f(box.h)}"><g class="wd-px">`
+            const label = (box, lines, {className = "", isPeeled = false} = {}) => `<g class="wd-label" ${isPeeled ? "data-peeled" : ""} transform="translate(${f(box.x + x + box.w / 2)} ${f(box.y + y + box.h / 2)})" data-w="${f(box.w)}" data-h="${f(box.h)}"><g class="wd-px">`
                   + lines.map((line, i) => `<text class="${className}" y="${(i - (lines.length - 1) / 2) * 14}" data-chars="${line.length}">${text(line)}</text>`).join("") + "</g></g>";
             /** a measure along the top (or the left side, turned), so many rows out */
             const measure = (from, to, row, isUp) => {
@@ -197,22 +197,20 @@ class WindowDrawing {
                   return `<g class="wd-measure" transform="translate(${f(ax)} ${f(ay)})${turn}"><path d="M0 0H${f(long)}" style="transform:translateY(calc(var(--wd-px) * ${way}px))"/>${end(0)}${end(long)}`
                         + `<g class="wd-label" transform="translate(${f(long / 2)} 0)" data-w="${f(long)}" data-h="1e6"><g class="wd-px"><text y="${way}" ${isUp ? `transform="rotate(180 0 ${way})"` : ""} data-chars="${String(Math.round(long)).length}">${Math.round(long)}</text></g></g></g>`;
             };
-            const spans = (at, long) => window.isFree ? [] : [...new Map(panes.map(pane => [pane[at], [pane[at], pane[at] + pane[long]]])).values()];
-            const measures = !this.#shows.sizes ? "" : [[spans("x", "w"), width, false], [spans("y", "h"), height, true]].map(([list, whole, isUp]) =>
-                  (list.length > 1 ? list.map(([from, to]) => measure(from, to, 1, isUp)).join("") : "") + measure(0, whole, list.length > 1 ? 2 : 1, isUp)).join("");
+            const measures = this.#shows.sizes ? sizes.map(({from, to, row, isUp}) => measure(from, to, row, isUp)).join("") : "";
 
             const covered = new Set(pieces.map(({pane}) => pane));
             const labels = pieces.filter(({spot}) => spot).map(piece => {
                   const [short, on] = WindowLayout.labelOf(piece);
-                  return label(piece.spot, [this.#shows.names && short, this.#shows.names && on, this.#shows.sizes && (window.isFree || !WindowLayout.isWhole(window, piece)) && size(piece)].filter(Boolean));
+                  return label(piece.spot, [this.#shows.names && short, this.#shows.names && on, this.#shows.sizes && (window.isFree || !WindowLayout.isWhole(window, piece)) && size(piece)].filter(Boolean), {isPeeled: !!piece.under.length});
             }).join("")
-                  + (window.isFree && this.#shows.sizes ? panes.filter((pane, i) => !covered.has(i)).map(pane => label(pane, [size(pane)], "wd-dim")).join("") : "");
+                  + (window.isFree && this.#shows.sizes ? panes.filter((pane, i) => !covered.has(i)).map(pane => label(pane, [size(pane)], {className: "wd-dim"})).join("") : "");
             /** a corner turned back where it's stuck on another, in that one's colour */
             const peel = (piece) => {
                   const right = piece.x + piece.w, below = piece.under.find(under => WindowLayout.overlap(under, {x: right - 2, y: piece.y, w: 2, h: 2}));
                   return below ? `<g class="wd-label wd-peel" transform="translate(${f(right + x)} ${f(piece.y + y)})" data-w="${f(piece.w)}" data-h="${f(piece.h)}"><g class="wd-px"><path d="M-17 0H0V17Z" fill="${WindowLayout.typeOf(below.type).colour}"/><path class="wd-flap" d="M-17 0V17H0Z"/></g></g>` : "";
             };
-            const caption = (name || "Window " + (this.#layout.windows.indexOf(window) + 1)), top = (this.#shows.sizes ? (spans("x", "w").length > 1 ? 2 : 1) * 19 : 0) + 11;
+            const caption = (name || "Window " + (this.#layout.windows.indexOf(window) + 1)), top = (this.#shows.sizes ? Math.max(...sizes.filter(({isUp}) => !isUp).map(({row}) => row)) * 19 : 0) + 11;
             return `<g data-index="${index}">` + (qty > 1 ? [2, 1].map(n => `<g style="transform:translate(calc(var(--wd-px) * ${n * 4}px), calc(var(--wd-px) * ${n * 4}px))">${rect({x: -edge, y: -edge, w: width + 2 * edge, h: height + 2 * edge}, "wd-ghost")}</g>`).join("") : "")
                   + rect({x: -edge, y: -edge, w: width + 2 * edge, h: height + 2 * edge}, "wd-frame") + panes.map(pane => rect(pane, "wd-glass")).join("")
                   + pieces.map(piece => rect(piece, "wd-piece" + (piece.under.length ? " wd-ontop" : ""), `fill="${WindowLayout.typeOf(piece.type).colour}"`) + peel(piece)).join("") + labels + measures
@@ -226,8 +224,9 @@ class WindowDrawing {
                   const across = label.dataset.w * scale, lines = [...label.querySelectorAll("text")];
                   if(!lines.length) return void (label.style.display = across >= 44 && label.dataset.h * scale >= 24 ? "" : "none");
                   let tall = label.dataset.h * scale;
+                  const clear = label.hasAttribute("data-peeled") && tall < 80 ? 34 : 0;//of the peeled corner
                   lines.forEach(line => {
-                        const fits = tall >= 15 && across >= line.dataset.chars * 6.2 + 6;
+                        const fits = tall >= 15 && across - clear >= line.dataset.chars * 6.2 + 6;
                         line.style.display = fits ? "" : "none";
                         if(fits) tall -= 14;
                   });

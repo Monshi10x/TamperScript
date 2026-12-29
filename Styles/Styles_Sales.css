@@ -777,6 +777,7 @@
     .tsDarkModal:not(.cd-lightstage) .cd-stage [data-tsvg-reference] { stroke: #d0d0d3; }
     /* SVG viewer (ModalSVG): artwork is usually black, so its drawing sits on a light plot; the tools float over its top left */
     .tsDarkModal.cd-lightstage .cd-stage { background: #f3f3f4; }
+    .tsDarkModal.cd-ownsizes :is(.cd-eyebrow, .cd-measure) { display: none; }
     .tsDarkModal .cd-svgworkspace { position: absolute; inset: 0; }
     .tsDarkModal .cd-svgworkspace > .svgContainerDiv { width: 100% !important; height: 100% !important; float: none !important; }
     .tsDarkModal .cd-tools { position: absolute; top: 10px; left: 10px; z-index: 2; display: flex; flex-direction: column; gap: 4px; padding: 5px;

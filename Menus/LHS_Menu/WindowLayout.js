@@ -327,6 +327,17 @@ class WindowLayout {
 
       // ----- the picture -----
 
+      /** how wide a window's frame is drawn */
+      static frameOf({mullion}) {return Math.max(30, Math.min(70, mullion));}
+
+      /** @returns {{from: number, to: number, row: number, isUp: boolean}[]} the sizes along the top and up the side: each pane's, then the whole window's a row further out */
+      static measuresOf({isFree, panes, width, height}) {
+            return [["x", "w", width, false], ["y", "h", height, true]].flatMap(([at, long, whole, isUp]) => {
+                  const each = isFree ? [] : [...new Map(panes.map(pane => [pane[at], {from: pane[at], to: pane[at] + pane[long], row: 1, isUp}])).values()], isSplit = each.length > 1;
+                  return [...(isSplit ? each : []), {from: 0, to: whole, row: isSplit ? 2 : 1, isUp}];
+            });
+      }
+
       /** Places the windows nobody has placed: in rows, standing on the same line, after the ones that are */
       arrange() {
             const drawn = this.drawn, loose = drawn.filter(({isPlaced}) => !isPlaced), placed = drawn.filter(({isPlaced}) => isPlaced);
@@ -580,17 +591,40 @@ Example: a bank of three panes with a frosted band 400 high, and two identical t
 
       /** For the part's SVG button: the glass and labels are marked as notes, so the viewer only counts and measures the graphics */
       toPartSvg() {
-            //the viewer draws the first shape on top, hence the top layer first
-            const f = (value) => roundNumber(value, 1), text = (value) => String(value).replace(/[&<>"]/g, letter => "&#" + letter.charCodeAt(0) + ";"), box = this.bounds, mm = svg_mmToPixel(1);
+            const mm = svg_mmToPixel(1), box = this.bounds, f = (value) => roundNumber(value * mm, 1), text = (value) => String(value).replace(/[&<>"]/g, letter => "&#" + letter.charCodeAt(0) + ";");
+            //mm in a screen pixel when the drawing is opened, for what's a certain distance from something. Text and lines are sized by the viewer
+            const px = Math.max(box.w / 600, box.h / 440), font = "font-family=\"Manrope, Inter, 'Segoe UI', Arial, sans-serif\"";
             const rect = ({x, y, w, h}, look) => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" ${look}/>`;
-            const label = (words, x, y) => `<g data-tsvg-measurement="1"><text x="${f(x)}" y="${f(y)}" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" fill="#000" stroke="none">${text(words)}</text></g>`;
-            const parts = this.drawn.map((window, i) => {
-                  const at = (part) => ({...part, x: part.x + window.x, y: part.y + window.y});
-                  return window.panes.map(pane => rect(at(pane), 'data-tsvg-reference="1" fill="none" stroke="#6d7580"')).join("")
-                        + this.layered(window).reverse().map(piece => rect(at(piece), `data-tsvg-translucent="1" opacity="0.6" fill="${WindowLayout.typeOf(piece.type).colour}" stroke="#23272d"`)
-                              + (piece.spot ? label(WindowLayout.labelOf(piece).join(" "), at(piece.spot).x + piece.spot.w / 2, at(piece.spot).y + piece.spot.h / 2) : "")).join("")
-                        + label((window.name || "Window " + (i + 1)) + (window.qty > 1 ? " ×" + window.qty : ""), window.x + window.width / 2, window.y + window.height + Math.max(120, box.h * 0.07));
+            const line = (...points) => `<path d="M${points.map(([x, y]) => f(x) + " " + f(y)).join("L")}" fill="none" stroke="#6b727c" data-tsvg-stroke="1"/>`;
+            //one that's too long for its place is left out until the drawing is zoomed in
+            const label = ({x, y, w, h}, lines, {look = 'fill="#14171b"', clear = 0} = {}) => `<text x="${f(x + w / 2)}" y="${f(y + h / 2)}" data-tsvg-room="${f(w - 2 * clear)} ${f(h)}" text-anchor="middle" dominant-baseline="central" ${font} font-weight="600" ${look}>${lines.map(words => `<tspan x="${f(x + w / 2)}">${text(words)}</tspan>`).join("")}</text>`;
+            const measure = ({x, y}, {from, to, row, isUp}, edge) => {
+                  const out = edge + (row * 19 - 6) * px, tick = 4.5 * px, long = to - from, halo = 'fill="#30353c" stroke="#f3f3f4" paint-order="stroke" data-tsvg-stroke="6"', room = {w: long, h: 1e5};
+                  const at = (along, off = 0) => isUp ? [x - out + off, y + along] : [x + along, y - out + off], [cx, cy] = at((from + to) / 2);
+                  return line(at(from), at(to)) + [from, to].map(end => line(at(end, -tick), at(end, tick))).join("")
+                        + label({x: cx - room.w / 2, y: cy - room.h / 2, ...room}, [Math.round(long)], {look: halo + (isUp ? ` transform="rotate(-90 ${f(cx)} ${f(cy)})"` : "")});
+            };
+            const drawn = this.drawn.map(window => {
+                  const at = (part) => ({...part, x: part.x + window.x, y: part.y + window.y}), {qty, width, height, panes} = window, edge = WindowLayout.frameOf(window), pieces = this.layered(window), measures = WindowLayout.measuresOf(window);
+                  const frame = (off) => ({x: window.x - edge + off, y: window.y - edge + off, w: width + 2 * edge, h: height + 2 * edge});
+                  const peels = pieces.map((piece, i) => {
+                        const size = Math.min(18 * px, piece.h * 0.45, piece.w * 0.3), right = piece.x + piece.w, corner = {x: right - size, y: piece.y, w: size, h: size};
+                        const below = piece.under.find(under => WindowLayout.overlap(under, {x: right - 2, y: piece.y, w: 2, h: 2}));
+                        if(!below || pieces.slice(i + 1).some(above => above.pane === piece.pane && WindowLayout.overlap(above, corner))) return "";
+                        const {x, y} = at(corner), points = (...list) => "M" + list.map(([dx, dy]) => f(x + dx * size) + " " + f(y + dy * size)).join("L") + "Z";
+                        return `<path d="${points([0, 0], [1, 0], [1, 1])}" fill="${WindowLayout.typeOf(below.type).colour}" stroke="#20242a" data-tsvg-stroke="1"/><path d="${points([0, 0], [0, 1], [1, 1])}" fill="#fff" stroke="#20242a" data-tsvg-stroke="1"/>`;
+                  }).join("");
+                  const labels = pieces.filter(({spot}) => spot).map(piece => label(at(piece.spot), [...WindowLayout.labelOf(piece), ...(window.isFree || !WindowLayout.isWhole(window, piece) ? [Math.round(piece.w) + " × " + Math.round(piece.h)] : [])], {clear: piece.under.length && piece.spot.h < 85 * px ? 18 * px : 0})).join("");
+                  const rows = Math.max(...measures.filter(({isUp}) => !isUp).map(({row}) => row));
+                  return {
+                        under: (qty > 1 ? [2, 1].map(n => rect(frame(n * 4 * px), 'fill="#c3c8ce" stroke="#8f969f"')).join("") : "") + rect(frame(0), 'fill="#7d848e" stroke="#4c525b"') + panes.map(pane => rect(at(pane), 'fill="#f1f6f9" stroke="#565d67"')).join(""),
+                        //the viewer draws the first shape on top
+                        shapes: pieces.map(piece => rect(at(piece), `data-tsvg-translucent="1" opacity="${piece.under.length ? 0.93 : 0.82}" fill="${WindowLayout.typeOf(piece.type).colour}" stroke="#20242a"`)).reverse().join(""),
+                        above: peels + labels + measures.map(each => measure(window, each, edge)).join("")
+                              + `<text x="${f(window.x - edge)}" y="${f(window.y - edge - (rows * 19 + 11) * px)}" dominant-baseline="central" ${font} font-weight="700" fill="#14171b">${text(window.name || "Window " + (this.windows.indexOf(window) + 1))}${qty > 1 ? `<tspan dx=".45em" fill="#1d5fd0">×${qty}</tspan>` : ""}</text>`
+                  };
             });
-            return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[box.x, box.y, box.w, box.h].map(value => f(value * mm)).join(" ")}"><g id="mainGcreatedByT" transform="matrix(${mm} 0 0 ${mm} 0 0)">${parts.join("")}</g></svg>`;
+            const all = (key) => drawn.map(window => window[key]).join("");
+            return `<svg xmlns="http://www.w3.org/2000/svg" data-tsvg-ownsizes="1" viewBox="${[box.x, box.y, box.w, box.h].map(f).join(" ")}"><g id="mainGcreatedByT"><g data-tsvg-info="1" pointer-events="none">${all("under")}</g>${all("shapes")}<g data-tsvg-info="above" pointer-events="none">${all("above")}</g></g></svg>`;
       }
 }

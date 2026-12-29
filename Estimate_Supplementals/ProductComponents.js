@@ -171,7 +171,9 @@ window.addEventListener('quoteReview', () => {
 			if(previewSvg.includes("data-sheet=") || previewSvg.includes("data-pounce=") || previewSvg.includes("data-lightbox=")) {
 				try {previewSvg = svg_prepareStoredSvgForViewer(previewSvg);} catch(error) {console.warn("[TamperScript] nested layout preview prep failed - showing as stored", error);}
 			}
-			entry.svgViewer = new DragZoomSVG("100%", "250px", previewSvg, entry.partHeader, {overrideCssStyles: "outline:none;"});
+			//a drawing with its own sizes (Window menu) is stored for the viewer, which puts its layers in order
+			const hasOwnSizes = previewSvg.includes("data-tsvg-ownsizes=");
+			entry.svgViewer = new DragZoomSVG("100%", hasOwnSizes ? "420px" : "250px", previewSvg, entry.partHeader, {overrideCssStyles: "outline:none;", ...(hasOwnSizes ? {convertShapesToPaths: true, splitCompoundPaths: true, defaultFontSize: 8} : {})});
 			entry.svgViewer.hide();
 		}
 		entry.svgViewer.toggleShow();

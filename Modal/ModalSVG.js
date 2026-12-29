@@ -210,11 +210,14 @@ class ModalSVG extends ModalJoinHelper {
             this.#viewSettingsContainer.classList.add("cd-checks");
             const checkField = (label, checked, onChange) => this.createCheckField(label, checked, onChange, this.#viewSettingsContainer);
 
-            let overallMeasureToggle = new Toggle(() => {this.showOverallMeasures();}, () => {this.hideOverallMeasures();});
-            this.#showOverallMeasures = checkField("Overall measures", true, () => {
-                  overallMeasureToggle.toggle();
+            //a drawing with its own sizes on it (the Window menu's) doesn't need the overall one, there or in the headline
+            const hasOwnSizes = this.#dragZoomSVG.svg.hasAttribute("data-tsvg-ownsizes");
+            this.container.classList.toggle("cd-ownsizes", hasOwnSizes);
+            this.#showOverallMeasures = checkField("Overall measures", !hasOwnSizes, () => {
+                  if(this.#showOverallMeasures[1].checked) this.showOverallMeasures();
+                  else this.hideOverallMeasures();
             });
-            this.showOverallMeasures();
+            if(!hasOwnSizes) this.showOverallMeasures();
 
 
             let measureToggle = new Toggle(() => {this.hideElementMeasures();}, () => {this.showElementMeasures();});

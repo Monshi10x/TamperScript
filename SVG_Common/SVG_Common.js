@@ -1719,8 +1719,9 @@ function svg_getPathQty(svgStringOrObject) {
  * Annotations in stored drawings: never shapes (not split, restyled, selectable, or counted in stats / overall bounds), just drawn.
  *   [data-tsvg-measurement] - TSVGMeasurement groups (per-sheet / per-drop sizes)
  *   [data-tsvg-reference]   - reference outlines, e.g. the panel drawn dashed under the vinyl in the Vinyl Join Helper
+ *   [data-tsvg-info]        - anything else that's only there to be seen, drawn just as it's stored (the Window menu's frames, sizes and names). "above" = over the shapes
  */
-const SVG_ANNOTATION_SELECTOR = "[data-tsvg-measurement], [data-tsvg-reference]";
+const SVG_ANNOTATION_SELECTOR = "[data-tsvg-measurement], [data-tsvg-reference], [data-tsvg-info]";
 
 /** Is this element part of an annotation (measurement or reference outline)? Those are drawn with the artwork and must never be treated as shapes. */
 function svg_isMeasurementAnnotation(element) {
@@ -1832,6 +1833,9 @@ function svg_formatCompoundPaths(svgObject) {
             if(svg_isMeasurementAnnotation(group) || group.querySelector(SVG_ANNOTATION_SELECTOR)) return;
             deleteElement(group);
       });
+
+      //the shapes went on top of everything just now
+      mainGroup.querySelectorAll('[data-tsvg-info="above"]').forEach(info => mainGroup.appendChild(info));
 
       return svgObject;
 }
