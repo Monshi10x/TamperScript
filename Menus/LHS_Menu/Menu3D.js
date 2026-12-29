@@ -96,14 +96,14 @@ class Menu3D extends LHSMenuWindow {
       }
 
       quickTemplates = [
-            {name: "10mm Push-through Box", label: "Push-\nthrough", icon: '<rect width="20" height="18" x="2" y="3" rx="1.5"/><path d="m8 17 4-10 4 10M9.5 13.500h5"/>', img: "https://cdn.gorilladash.com/images/media/3752855/signarama-australia-atco-small-fascia-resized-thumbnail-5f38fe9719f20.jpg"},
-            {name: "3D Non-lit Letters", label: "3D\nnon-lit", icon: '<path d="M3 20 9 6l6 14M5.5 15h7M9 6l5-2.5 6.5 14L15 20"/>', img: "https://cdn.gorilladash.com/images/media/3752855/signarama-australia-atco-small-fascia-resized-thumbnail-5f38fe9719f20.jpg"},
-            {name: "3D Front-lit Letters", label: "Front-lit", icon: '<path d="m6 21 6-13 6 13M8.5 16h7M12 1.500V4M4.5 4l1.7 1.700M19.5 4l-1.7 1.700M1.5 11.500H4M20 11.500h2.5"/>', img: "https://cdn.gorilladash.com/images/media/12562260/signarama-australia-homeco-cafe-63-lightbox-thumbnail-663186cf397a7.jpg"},
-            {name: "3D Halo-lit Letters", label: "Halo-lit", icon: '<path d="m8 17 4-10 4 10M9.5 13.500h5"/><circle cx="12" cy="12" r="10" stroke-dasharray="3 2.3"/>', img: GM_getResourceURL("Image_FrostyBoyHalo")},
-            {name: "3D 10mm Acrylic Letters", label: "10mm\nacrylic", symbol: "10", img: "https://cdn.gorilladash.com/images/media/5077109/signarama-australia-img-1060-2-small-square-61611e488aba9.jpg?auto=webp&width=1600"},
-            {name: "3D 20mm Acrylic Letters", label: "20mm\nacrylic", symbol: "20", img: GM_getResourceURL("Image_FrostyBoy3D")},
-            {name: "2D Cut ACM Letters", label: "Cut ACM", icon: '<path d="M6 19 12 5l6 14M8.5 14h7"/>', img: GM_getResourceURL("Image_DJJCutACM")},
-            {name: "2D Cut ACM Letters With Vinyl", label: "Cut ACM\n+ vinyl", icon: '<path d="M3 19 9 5l6 14M5.5 14h7M19 5.500v7M15.5 9h7"/>', img: GM_getResourceURL("Image_DJJCutACM")}
+            {name: "10mm Push-through Box", label: "Push-\nthrough", icon: '<rect width="20" height="18" x="2" y="3" rx="1.5"/><path d="m8 17 4-10 4 10M9.5 13.500h5"/>', img: GM_getResourceURL("Image_Template3DPushThrough")},
+            {name: "3D Non-lit Letters", label: "3D\nnon-lit", icon: '<path d="M3 20 9 6l6 14M5.5 15h7M9 6l5-2.5 6.5 14L15 20"/>', img: GM_getResourceURL("Image_Template3DNonLit")},
+            {name: "3D Front-lit Letters", label: "Front-lit", icon: '<path d="m6 21 6-13 6 13M8.5 16h7M12 1.500V4M4.5 4l1.7 1.700M19.5 4l-1.7 1.700M1.5 11.500H4M20 11.500h2.5"/>', img: GM_getResourceURL("Image_Template3DFrontLit")},
+            {name: "3D Halo-lit Letters", label: "Halo-lit", icon: '<path d="m8 17 4-10 4 10M9.5 13.500h5"/><circle cx="12" cy="12" r="10" stroke-dasharray="3 2.3"/>', img: GM_getResourceURL("Image_Template3DHaloLit")},
+            {name: "3D 10mm Acrylic Letters", label: "10mm\nacrylic", symbol: "10", img: GM_getResourceURL("Image_Template3DAcrylic10")},
+            {name: "3D 20mm Acrylic Letters", label: "20mm\nacrylic", symbol: "20", img: GM_getResourceURL("Image_Template3DAcrylic20")},
+            {name: "2D Cut ACM Letters", label: "Cut ACM", icon: '<path d="M6 19 12 5l6 14M8.5 14h7"/>', img: GM_getResourceURL("Image_Template3DCutACM")},
+            {name: "2D Cut ACM Letters With Vinyl", label: "Cut ACM\n+ vinyl", icon: '<path d="M3 19 9 5l6 14M5.5 14h7M19 5.500v7M15.5 9h7"/>', img: GM_getResourceURL("Image_Template3DCutACMVinyl")}
       ];
 
 

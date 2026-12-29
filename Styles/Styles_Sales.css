@@ -1887,7 +1887,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-buildmenu .addRingItem:hover > .addRingChoice, .ts-buildmenu .addRingChoice:focus-visible { background: #245bc2; }
 .ts-buildmenu .addRingPicture { position: absolute; left: calc(175px - var(--x)); top: calc(30px - var(--y)); display: none; gap: 6px; width: 176px; padding: 6px 6px 8px; transform: translateY(-50%); background: #202022; border: 1px solid #000; border-radius: 10px; box-shadow: inset 0 1px 2px rgba(255,255,255,.4), 0 8px 22px rgba(0,0,0,.6); color: #fff; font-size: 12px; font-weight: 600; line-height: 1.3; text-align: center; pointer-events: none; }
 .ts-buildmenu .addRingPicture.addRingPictureLeft { left: auto; right: calc(175px + var(--x)); }
-.ts-buildmenu .addRingPicture > img { width: 100%; height: 104px; background: #fff; border-radius: 6px; object-fit: cover; }
+.ts-buildmenu .addRingPicture > img { width: 162px; height: 108px; background: #fff; border-radius: 6px; object-fit: cover; }
 .ts-buildmenu .addRingMenu.open > .addRingItem:hover > .addRingPicture { display: grid; }
 
 /* a product (or a type) and its cards; inside a card, a cutting method */

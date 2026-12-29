@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.856
+// @version      10.857
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -58,6 +58,14 @@
 // @resource     Image_PaintedPanel https://github.com/Monshi10x/TamperScript/raw/main/Images/PaintedPanel.png
 // @resource     Image_PaintedPanelWithLetters https://github.com/Monshi10x/TamperScript/raw/main/Images/PaintedPanelWithLetters.png
 // @resource     Image_IsStocked https://github.com/Monshi10x/TamperScript/raw/main/Images/IsStockedImage.png
+// @resource     Image_Template3DPushThrough https://github.com/Monshi10x/TamperScript/raw/main/Images/Template-3D-PushThrough.webp
+// @resource     Image_Template3DNonLit https://github.com/Monshi10x/TamperScript/raw/main/Images/Template-3D-NonLit.webp
+// @resource     Image_Template3DFrontLit https://github.com/Monshi10x/TamperScript/raw/main/Images/Template-3D-FrontLit.webp
+// @resource     Image_Template3DHaloLit https://github.com/Monshi10x/TamperScript/raw/main/Images/Template-3D-HaloLit.webp
+// @resource     Image_Template3DAcrylic10 https://github.com/Monshi10x/TamperScript/raw/main/Images/Template-3D-Acrylic10.webp
+// @resource     Image_Template3DAcrylic20 https://github.com/Monshi10x/TamperScript/raw/main/Images/Template-3D-Acrylic20.webp
+// @resource     Image_Template3DCutACM https://github.com/Monshi10x/TamperScript/raw/main/Images/Template-3D-CutACM.webp
+// @resource     Image_Template3DCutACMVinyl https://github.com/Monshi10x/TamperScript/raw/main/Images/Template-3D-CutACMVinyl.webp
 // @resource     SVGWebWorker https://github.com/Monshi10x/TamperScript/raw/main/SVG_Common/SVG_WebWorker.js
 // @resource     NestWorker https://github.com/Monshi10x/TamperScript/raw/main/Nesting/NestWorker.js
 // @resource     GoogleScript https://github.com/Monshi10x/TamperScript/raw/main/GoogleMap/GoogleMap.js
