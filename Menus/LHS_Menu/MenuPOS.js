@@ -127,6 +127,7 @@ class MenuPOS extends LHSMenuWindow {
             artworkCard.classList.add("lb-card");
             artworkCard.querySelector(".mc-body").append(MenuCard.timeRow(this.#artwork.timeFields, "Artwork"));
             MenuCard.addAdvanced(artworkCard, this.#artwork.advanced);
+            MenuCard.addSummary(artworkCard, () => [MenuCard.timeSummary(...this.#artwork.timeFields.map(([, input]) => input.value))]);
 
             this.footer.innerHTML = '<button type="button" class="ld-action ld-primary">Create Product</button>';
             this.footer.querySelector("button").addEventListener("click", () => this.Create());
@@ -166,9 +167,8 @@ class MenuPOS extends LHSMenuWindow {
             this.minimize();
             await AddBlankProduct();
             let productNo = getNumProducts();
-            var newPartIndex = 1;
-            console.log(parseFloat(this.#f_costForQty[1].value) / parseFloat(this.#f_qty[1].value));
-            await q_AddPart_CostMarkup(productNo, 0, true, false, 1, parseFloat(this.#f_costForQty[1].value) / parseFloat(this.#f_qty[1].value), this.#f_markup[1].value, "");
+            let newPartIndex = await q_AddPart_CostMarkup(productNo, 0, true, false, 1, parseFloat(this.#f_costForQty[1].value) / parseFloat(this.#f_qty[1].value), this.#f_markup[1].value, this.#customSizeNote());
+            newPartIndex = await this.#artwork.Create(productNo, newPartIndex); //its time is for the whole job: Corebridge doesn't multiply it by the product's quantity
             await setProductQty(productNo, this.#f_qty[1].value);
             await setProductSummary(productNo, this.Description());
             await setProductName(productNo, this.#f_typeDropdown[1].value);
@@ -176,10 +176,19 @@ class MenuPOS extends LHSMenuWindow {
             Toast.notify("Done", 3000, {position: "top-right"});
             return newPartIndex;
       }
+
+      get #isCustomSize() {return this.#f_dimensions[1].value == "Custom Size";}
+
+      /** The part's name says what a custom size is. Only we see it: the customer's text doesn't give measurements, so other sign companies can't quote from them (user rule) */
+      #customSizeNote() {
+            const [width, height] = [this.#f_width, this.#f_height].map(([, input]) => zeroIfNaNNullBlank(input.value));
+            return this.#isCustomSize && width > 0 && height > 0 ? this.#f_typeDropdown[1].value + " " + width + " x " + height + "mm" : "";
+      }
+
       //catchNull(value, valueIfNull)
       Description() {
             return "<ul>" +
-                  "<li>" + "Size: " + this.#f_dimensions[1].value + "</li>" +
+                  "<li>" + "Size: " + (this.#isCustomSize ? "As per measurements supplied by the customer" : this.#f_dimensions[1].value) + "</li>" +
                   IFELSE(isVisible(this.#f_thickness[0]), "<li>" + "Thickness: " + this.#f_thickness[1].value + "mm</li>", "") +
                   "<li>" + "GSM: " + this.#f_gsmDropdown[1].value + "</li>" +
                   "<li>" + "Finish: " + this.#f_finishDropdown[1].value + "</li>" +
