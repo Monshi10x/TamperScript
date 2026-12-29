@@ -1527,14 +1527,17 @@ class Sheet extends Material {
                         if(this.isPounce && subscription.parent instanceof SVGCutfile && dataEntry.overallSize) {
                               const outer = dataEntry.getOuterMostShapes?.();
                               if(outer) {
-                                    pounceCutOuts += outer.count;
-                                    pathLength += outer.totalLengthMm;
+                                    pounceCutOuts += outer.count * this.qty;
+                                    pathLength += outer.totalLengthMm * this.qty;
                                     return;
                               }
                         }
 
                         if(subscription.parent instanceof SVGCutfile) {
-                              numberOfArtworkPaths += Number(dataEntry.cutData?.numberOfCutPaths) || 0;
+                              //every copy, except on a sheet that's only ever one overall size
+                              const isOneOverall = this.#useOverallSVGSize && dataEntry.overallSize;
+                              numberOfArtworkPaths += (Number(isOneOverall ? dataEntry.pathQty?.totalQty : dataEntry.cutData?.numberOfCutPaths) || 0) * this.qty;
+                              pathLength += (Number(isOneOverall ? dataEntry.pathLength : dataEntry.cutData?.cutPathLength) || 0) * this.qty;
                         } else if(dataEntry.cutData?.numberOfCutPaths != null) {
                               numberOfPaths += Number(dataEntry.cutData.numberOfCutPaths) || 0;
                         } else if(dataEntry.pathQty) {
@@ -1545,7 +1548,6 @@ class Sheet extends Material {
                               penMarkingLength += dataEntry.qty * 100;
                         }
                         if(subscription.parent instanceof SVGCutfile) {
-                              pathLength += dataEntry.pathLength;
                               boundingPerimeter += (dataEntry.overallSize?.width * 2 + dataEntry.overallSize?.height * 2) * dataEntry.QWHD.qty;
                               overallSVGSizes.push(dataEntry.overallSize);
                         }

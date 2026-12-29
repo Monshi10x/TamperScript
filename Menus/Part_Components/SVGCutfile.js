@@ -800,6 +800,26 @@ class SVGCutfile extends SubscriptionManager {
       /**
        * @summary this.#dataForSubscribers = [{ qty, pathLength, shapeAreas, boundingRectAreas },...]
        */
+      /**
+       * What the router or laser cuts for every copy. A nested job goes by the shapes that are nested: the quantities set in
+       * the Nest window, and each piece of a shape that's been cut into pieces.
+       * @param {number} length one artwork's path length, mm
+       * @param {number} paths one artwork's outlines and holes
+       * @param {{parts: object[], copies: number}|null} nest
+       * @returns {{length: number, paths: number}}
+       */
+      #getCutTotals(length, paths, nest) {
+            const copies = zeroIfNaNNullBlank(this.qty);
+            const original = nest ? this.getNestParts({uncut: true}) : null;
+            if(original) {
+                  const before = NestGeometry.cutTotals(original), after = NestGeometry.cutTotals(nest.parts);
+                  //in proportion, so that a path length that's been typed in still counts
+                  if(before.length > 0) length *= after.length / before.length;
+                  paths += after.paths - before.paths;
+            }
+            return {length: length * copies, paths: Math.max(0, paths * copies)};
+      }
+
       UpdateDataForSubscribers() {
             this.#dataForSubscribers = [];
 
@@ -818,6 +838,8 @@ class SVGCutfile extends SubscriptionManager {
                   if(parts && parts.length) nest = {parts, copies: zeroIfNaNNullBlank(this.qty), settings: this.nestSettings, jobSheets: this.nestJobSheets};
             }
 
+            const cutTotals = this.#getCutTotals(pathLength, pathQty.totalQty || 0, nest);
+
             this.#dataForSubscribers.push({
                   nest: nest,
                   overallSize: this.#overallSize,
@@ -832,8 +854,8 @@ class SVGCutfile extends SubscriptionManager {
                   getOuterMostShapes: () => this.outerMostShapes,
                   QWHD: this.getQWHD(),
                   cutData: {
-                        cutPathLength: pathLength,
-                        numberOfCutPaths: pathQty.totalQty || 0,
+                        cutPathLength: cutTotals.length,
+                        numberOfCutPaths: cutTotals.paths,
                         numberOfSheets: numberOfSheets,
                         lengthOfGroovesToCut: 0,
                         numberOfGroovePaths: 0,

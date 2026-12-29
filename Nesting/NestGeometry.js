@@ -89,6 +89,29 @@ class NestGeometry {
             return result;
       }
 
+      static #partLengths = new WeakMap();
+
+      /** the length (mm) and number of outlines and holes that are cut for these parts, each times its quantity */
+      static cutTotals(parts) {
+            const totals = {length: 0, paths: 0};
+            for(const part of parts) {
+                  //kept by its paths, which stay the same object when only the quantity is changed
+                  let length = NestGeometry.#partLengths.get(part.d);
+                  if(length == null) {
+                        length = 0;
+                        [part.outer, ...part.holes].forEach((ring, i) => {
+                              let exact = 0;
+                              try {exact = SVGPathCommander.getTotalLength(part.d[i]) * NestGeometry.unitToMm;} catch(error) { /* use the polygon */ }
+                              length += exact > 0 ? exact : NestGeometry.ringPerimeter(ring);
+                        });
+                        NestGeometry.#partLengths.set(part.d, length);
+                  }
+                  totals.length += length * part.qty;
+                  totals.paths += (1 + part.holes.length) * part.qty;
+            }
+            return totals;
+      }
+
       static #outerMostCache = new Map();
 
       /**
