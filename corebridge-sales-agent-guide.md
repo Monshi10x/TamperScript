@@ -1110,6 +1110,15 @@ CoreBridge's grey "Product Discount Applied: (10.00%) $39.90" line is gone. The 
 
 ## 11. Edit and re-attach the quote PDF in Email Estimate (Tampermonkey helper)
 
+> **v2.1.0 (29 Dec 2026): what it does now.** File: `OrderHome/corebridge-email-pdf-editor.user.js` in this repo. The older notes under this box describe v1.x.
+> - **Automatic.** Opening Email Estimate or Email Invoice makes the white Signarama design and swaps it in for CoreBridge's PDF, with no click. Send is greyed out until it's done. The panel then offers a suffix, the two ticks, **Update PDF**, **Preview** and **Restore original**.
+> - **If anything is unclear, CoreBridge's own PDF stays attached** and the panel says why. The new PDF is made first and only then swapped in.
+> - **Quotes and invoices are read the same way** (reports `Estimate_v2_en_US` and `Invoice_v2_en_US`, both from the `#hlPrintInvoice` link). Every cell sits in its own clip box, so text is placed by its box. Text in an unknown box, a sum that doesn't add up, or a word left out of the new PDF all mean no swap.
+> - **The second UNIT PRICE column is invisible**: white figures under a heading in the heading's own grey, always equal to the visible price, discounted products included. "PO Number:" is white too when it's blank. White text is skipped.
+> - **Email types:** the main Email link uses CUST_ORDER_ESTIMATE on a quote and CUST_ORDER_INVOICE on an invoice. Its own text is just "Email"; the dark theme adds the rest. The small "email" link in the Grouped Products box (`#lnkGroupedProductInvoiceEmail`) opens the same window for another report, `Invoice_v2_Grouped_en_US`, so there the script leaves CoreBridge's PDF alone.
+> - **On send** the type is swapped to CUST_ACTION_NEEDED, as in v1.2.0, or the server attaches its own PDF as well.
+> - **Tested** on the live page with sending blocked: QT-22168, QT-22169, QT-22171, QT-22190, INV-22170 and INV-19686. The request held one file, type CUST_ACTION_NEEDED and no AttachmentName, for a quote and for an invoice. **Not tested:** a real send of an invoice, and a real Grouped Products email.
+
 **What it does:** Email Estimate always attaches CoreBridge's own quote PDF, and the attachment can't normally be removed. This script adds a red **Quote PDF** box under **Attachment Name** in the Email Estimate window that can:
 - **Remove** the fixed attachment. It shows struck through, and **Send is greyed out** until a PDF is attached again.
 - Make an **edited copy** of the same PDF that Print Estimate makes, and attach it:
