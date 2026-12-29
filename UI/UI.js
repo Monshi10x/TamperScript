@@ -303,6 +303,7 @@ function createInput_Infield(text, defaultValue, overrideCssStyles, optionalCall
     let svgIconObject = icon.children[0];
     icon.style = "margin:0px;float:right;margin-right:20px;";
     icon.style.display = "none";
+    icon.title = "Back to " + defaultValue;
     icon.onclick = resetValueToDefault;
     svgIconObject.addEventListener("mouseover", function() {
         svgIconObject.children[0].style.fill = "blue"; // Change background on hover

@@ -48,6 +48,10 @@ class Material extends SubscriptionManager {
       GETTER            */
       get qty() {return zeroIfNaNNullBlank(this.#f_qty[1].value);}
       get qtyField() {return this.#f_qty[1];}
+      /** Its quantity is worked out, until the user types their own */
+      calculateQty(value) {CalculatedField.add(this.#f_qty).set(value);}
+      /** @param {boolean} isCalculated false = it's only ever typed in (LED without its formula) */
+      setQtyCalculated(isCalculated) {CalculatedField.add(this.#f_qty).isOn = isCalculated;}
       get width() {return zeroIfNaNNullBlank(this.#f_width[1].value);}
       get height() {return zeroIfNaNNullBlank(this.#f_height[1].value);}
       get container() {return this.#f_container;}

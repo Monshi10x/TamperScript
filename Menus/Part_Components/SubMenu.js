@@ -54,6 +54,8 @@ class SubMenu extends SubscriptionManager {
       get required() {return this.#required[1].checked;}
       set required(value) {setCheckboxChecked(value, this.#required[1]);}
       get requiredField() {return this.#required;}
+      /** Switches it on while the card it's in has a use for it, unless the user has switched it off */
+      calculateRequired(isUsed) {CalculatedField.add(this.#required, {hasBadge: false}).tick(isUsed);}
       set requiredName(value) {this.#required[0].querySelector("p").innerText = value;}
 
       Minimize() {

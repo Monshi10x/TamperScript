@@ -402,7 +402,7 @@ A vertical tool bar appears on the left of Create Estimate (Step 2) and Quick Pr
 | **Admin** | Script configuration. **Do not change anything here.** |
 
 ### 4.1 Common pattern for the component-based tools (Panel Signs, 3D Letters)
-1. Open the tool and click (or hold) the round blue **Template** button below the products, then pick one from the ring; pointing at one shows its picture. **Group cards** can be Per Product / Per Type / Per Type2.
+1. Open the tool and press and hold the round blue **Template** button below the products for half a second (a quick click does nothing; from the keyboard Space opens it), then pick one from the ring; pointing at one shows its picture. **Group cards** can be Per Product / Per Type / Per Type2.
 2. A **Product 1** card appears with a card for each component (Product details, Size, Sheet, Vinyl, Laminate, Hand trimming, Print mounting, Artwork, Install, …), each with its own colour. Beside its name a card says what it uses (material or time) and, after "from", which cards it takes its sizes from. **Add component** adds more. The buttons at the right: subscriptions (link), Expanded View, open / close (arrow) and delete.
 3. Fill **PRODUCT DETAILS**: Qty, **Product Location**, Product Name.
    - **Gotcha:** Product Name is **pre-filled** with the template name (e.g. "ACM Panel Sign", "3D Fabricated Nonlit Letters") even when it looks empty in screenshots. If you click and type, your text gets inserted into the middle ("ACM PaTEST ACM Signnel Sign"). Select all (Ctrl+A) before typing, or leave the default and only fill Location.
@@ -554,7 +554,9 @@ Test: four 250 × 300 mm blocks (path 4400 mm, area 0.30 m²), location "Recepti
 ### 5.4a SVG nesting (SVG CUTFILE → Material Usage → Method 3) (added 6 Dec 2026, script v10.682; sheet choice and oversize shapes v10.683; not yet tested live)
 Method 3 - Nested (true shape) packs the real shapes onto the subscribed Sheet card's sheet size. Letters interlock, and small parts can sit inside counters and rings. It replaces the equal-area square of Methods 1 and 2.
 - **How to use:**
-  - Tick **Method 3** on the SVG CUTFILE card.
+  - **Method 3** is ticked to start with on the SVG CUTFILE card (from v10.858). The blue **Nest...** button pulses until a layout has been saved: open it and press Apply.
+  - Fields with turning blue arrows are calculated. Type over one to use your own value: it then stays until you press its amber arrow.
+  - No artwork file? **Blank drawing** opens an empty drawing to draw the shapes on.
   - Set **Gap Between Parts** (default 6 mm), **Sheet Margin** (10 mm), **Rotation**, and **Charge Last Sheet As**. The default (from v10.683) is **Strip (used length)**: full sheets, then the leftovers in one strip of used length × sheet height, rounded up to 50 mm. **Full sheet** is the other option.
   - The Sheet card's Inherited table then shows the sheets, e.g. `1 × 2440 × 1220` + `1 × 2100 × 1220`, with a **Nested:** status line.
   - **Apply** in the Nest window (v10.684, also on the Sheet's Nest Layout) keeps everything the window used: shape quantities, copies, accuracy and search time. The card then charges exactly the layout shown. Changed quantities show as "N shape quantities changed in the Nest window", with **Reset Shape Quantities** on the SVG card.

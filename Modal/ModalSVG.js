@@ -166,6 +166,7 @@ class ModalSVG extends ModalJoinHelper {
             this.#dragZoomSVG = new DragZoomSVG("100%", "100%", svgText, this.#svgWorkspaceContainer, dragZoomOptions);
             //the rounded rectangle handle keeps its on-screen size at any zoom
             this.#dragZoomSVG.onTransform = () => this.#layoutRoundRectWidget();
+            if(savesToCard && !this.#dragZoomSVG.svg.querySelector(".outerPath")) this.#addBlankGuide();
             this.attachViewer(this.#dragZoomSVG);
             //X-ray: every shape drawn as an outline, so shapes hidden behind others show (remembered)
             const setXray = (on) => this.#dragZoomSVG.svg.classList.toggle("tsvg-xray", on);
@@ -336,6 +337,17 @@ class ModalSVG extends ModalJoinHelper {
             this.#f_saveSVG = this.applyButton;//pulses while the scale isn't 1 (updateSavePulse)
             this.applySavedControlSettings();
             this.scheduleInitialFitToSvgBounds();
+      }
+
+      /** an empty drawing opens at the size of a sheet, with its outline to show how big things are. Only there to be seen: it isn't saved */
+      #addBlankGuide() {
+            const guide = document.createElementNS("http://www.w3.org/2000/svg", "g"), [width, height] = [2440, 1220], w = svg_mmToPixel(width), h = svg_mmToPixel(height);
+            guide.id = "blankGuide";
+            guide.setAttribute("data-tsvg-info", "1");
+            guide.style.pointerEvents = "none";
+            guide.innerHTML = `<rect width="${w}" height="${h}" fill="none" stroke="#8b929c" stroke-dasharray="${w / 90}" data-tsvg-stroke="1.5"/><text x="${w / 2}" y="${h}" dy="-.7em" fill="#6b727c" text-anchor="middle">${width} x ${height} mm sheet, for scale only</text>`;
+            this.#dragZoomSVG.svgG.append(guide);
+            this.#dragZoomSVG.refreshElementStyles();
       }
 
       async #saveChanges(callerObject) {
@@ -1788,7 +1800,7 @@ class ModalSVG extends ModalJoinHelper {
                   mainGroup.setAttribute("transform", "matrix(1 0 0 1 0 0)");
             }
 
-            let overlayGroupIds = ["overallMeasures", "itemMeasures", "shapeAreas", "shapeAreaPolygons", "partAreas", "shapeBoundingRects", "itemPoints", "roundRectWidget", "liveTextGroup"];
+            let overlayGroupIds = ["overallMeasures", "itemMeasures", "shapeAreas", "shapeAreaPolygons", "partAreas", "shapeBoundingRects", "itemPoints", "roundRectWidget", "liveTextGroup", "blankGuide"];
             overlayGroupIds.forEach((groupId) => {
                   let group = svgClone.querySelector(`#${groupId}`);
                   if(group) group.remove();
@@ -1821,6 +1833,8 @@ class ModalSVG extends ModalJoinHelper {
             newGroup.id = "overallMeasures";
 
             if(!pathGroup) return console.warn("no pathGroup exists");
+            //a blank drawing has nothing to measure yet
+            if(!pathGroup.querySelector(".outerPath")) return;
 
             //Stored drawings (Sheet/Vinyl Join Helper) keep their own per-sheet measures above/left of the shapes - push the overall
             //measures out past them so the two don't overlap. The measured value still comes from the shapes (pathGroup) only.

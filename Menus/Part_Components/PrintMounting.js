@@ -115,13 +115,15 @@ class PrintMounting extends Material {
             createHr(null, f_container_stats);
             this.#totalTimeField = createInput_Infield("Total Time", 0, "margin-left:calc(30% + 16px);width:30%;", () => {this.UpdateFromFields();}, f_container_stats, true, 1, {postfix: "mins"});
 
+            [this.#numberOfPanelsField, this.#totalSetupText, this.#numberOfJoinsToMatchField, this.#totalJoinSetupText, this.#totalWrappingText, this.#totalHandlingText, this.#totalTimeField].forEach(field => CalculatedField.add(field));
+
             /*
             Production*/
             let f_container_production = createDivStyle5(null, "Production", this.container)[1];
 
             this.#production = new Production(f_container_production, null, function() { }, this.sizeClass);
             this.#production.showContainerDiv = true;
-            this.#production.productionTime = 20;
+            this.#production.calculateTime(20);
             this.#production.headerName = "Print Mounting";
             this.#production.required = true;
             this.#production.showRequiredCkb = false;
@@ -184,21 +186,26 @@ class PrintMounting extends Material {
             }
       };
 
+      /** shows a figure that's been worked out. @returns {number} the one to go on with: it, or the user's own */
+      static #work(field, value) {
+            CalculatedField.of(field).set(roundNumber(value, 2));
+            return CalculatedField.of(field).valueOr(value);
+      }
+
       UpdateSetupTimes() {
-            this.#numberOfPanelsField[1].value = this.#numberOfPanels;
-            this.#numberOfPanelsField[2].value = this.#numberOfPanels;
+            const calculatedPanels = this.#numberOfPanels;
+            CalculatedField.of(this.#numberOfPanelsField).set(calculatedPanels);
+            this.#numberOfPanels = CalculatedField.of(this.#numberOfPanelsField).valueOr(calculatedPanels);
             let panelSetupTimeMinutes = zeroIfNaNNullBlank(this.#setupTimePerPanelField[1].value);
             this.totalSetupTime = panelSetupTimeMinutes * this.#numberOfPanels;
-            this.#totalSetupText[1].value = roundNumber(this.totalSetupTime, 2);
+            this.totalSetupTime = PrintMounting.#work(this.#totalSetupText, this.totalSetupTime);
       }
 
       UpdateJoinMatchTimes() {
-            this.#numberOfJoinsToMatchField[1].value = this.#numberOfPanels - 1;
-            this.#numberOfJoinsToMatchField[2].value = this.#numberOfPanels - 1;
+            const joins = PrintMounting.#work(this.#numberOfJoinsToMatchField, this.#numberOfPanels - 1);
 
             this.setupTimePerJoin = zeroIfNaNNullBlank(this.#setupTimePerJoinField[1].value);
-            this.totalJoinSetup = this.setupTimePerJoin * (this.#numberOfPanels - 1);
-            this.#totalJoinSetupText[1].value = roundNumber(this.totalJoinSetup, 2);
+            this.totalJoinSetup = PrintMounting.#work(this.#totalJoinSetupText, this.setupTimePerJoin * joins);
       }
 
       UpdateLayupTimes() {
@@ -215,20 +222,18 @@ class PrintMounting extends Material {
             this.#totalLinearMetresField[1].value = roundNumber(this.#totalLinearMetres, 2);
 
             this.totalWrappingTime = this.#totalLinearMetres * secondsToMinutes(zeroIfNaNNullBlank(this.#edgeWrapSecondsPerMetreField[1].value));
-            this.#totalWrappingText[1].value = roundNumber(this.totalWrappingTime, 2);
+            this.totalWrappingTime = PrintMounting.#work(this.#totalWrappingText, this.totalWrappingTime);
       };
 
       UpdateHandlingTimes() {
             let shapeHandlingTimeMinutes = secondsToMinutes(zeroIfNaNNullBlank(this.#handlingTimePerPanelField[1].value));
             this.totalPanelHandlingTime = shapeHandlingTimeMinutes * this.#numberOfPanels;
-            this.#totalHandlingText[1].value = roundNumber(this.totalPanelHandlingTime, 2);
+            this.totalPanelHandlingTime = PrintMounting.#work(this.#totalHandlingText, this.totalPanelHandlingTime);
       }
 
       UpdateTotalTimes() {
             let totalTime = roundNumber(this.totalSetupTime + this.totalJoinSetup + this.totalLayTime + this.totalWrappingTime + this.totalPanelHandlingTime, 2);
-            this.#totalTimeField[1].value = totalTime;
-            this.#totalTimeField[2].value = totalTime;
-            this.#production.productionTime = totalTime;
+            this.#production.calculateTime(PrintMounting.#work(this.#totalTimeField, totalTime));
       }
 
       canRollover(width, height) {

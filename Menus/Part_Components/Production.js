@@ -192,6 +192,16 @@ class Production extends SubMenu {
 		$(this.#productionTimeDays[1]).val(times[2]).change();
 	}
 
+	/** Its time is worked out by the card it's in, until one is typed. Call it when the card is made too, so that a typed one can be restored */
+	calculateTime(minutes) {
+		CalculatedField.add(this.timeFields).set(getMHD(minutes).map(time => roundNumber(time, 4)), {hasChange: true});
+	}
+
+	/** the same for its quantity */
+	calculateQty(qty) {
+		CalculatedField.add(this.#qty).set(qty, {hasChange: true});
+	}
+
 	get productionTotalEach() {
 		return this.#productionTimeTotalEach[1].value;
 	}

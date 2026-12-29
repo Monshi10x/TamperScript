@@ -11,6 +11,8 @@ class Sheet extends Material {
       #joinHelperBtn;
       #joinHelperHeader;
       #outputSizeTable;
+      /** its section, hidden while there are no sizes */
+      #f_finalOutputSizes;
       #cuttingNote;
       #guillotineProduction;
       #cutByHandProduction;
@@ -78,6 +80,8 @@ class Sheet extends Material {
        *           [1, 240, 580, 2, select, 2, 1640]]
        */
       #outputSizeTableData = [];
+      /** row of Final Output Sizes -> the Panel Cutting Type the user picked in it */
+      #chosenCuttingTypes = {};
       #filterOrder = ['Material', 'Sheet Size', 'Thickness', 'Finish'];
       #sheetSizeOptions = [];
       #finishOptions = [];
@@ -462,7 +466,11 @@ class Sheet extends Material {
                   pounce: this.#pounce,
                   useOverallSVGSize: this.#useOverallSVGSize,
                   sheetPerimeterIsCut: this.#sheetPerimeterIsCut,
-                  preferredCuttingMachine: this.preferredCuttingMachine
+                  preferredCuttingMachine: this.preferredCuttingMachine,
+                  chosenCuttingTypes: this.#chosenCuttingTypes,
+                  //what was typed in their rows, which only exist once there's a size to cut
+                  typedRouterRows: this.#router.typedRows,
+                  typedLaserRows: this.#laser.typedRows
             };
       }
 
@@ -471,6 +479,9 @@ class Sheet extends Material {
             if(typeof state.useOverallSVGSize === "boolean") this.#useOverallSVGSize = state.useOverallSVGSize;
             if(typeof state.sheetPerimeterIsCut === "boolean") this.#sheetPerimeterIsCut = state.sheetPerimeterIsCut;
             if(state.preferredCuttingMachine === null || typeof state.preferredCuttingMachine === "string") this.preferredCuttingMachine = state.preferredCuttingMachine;
+            if(state.chosenCuttingTypes) this.#chosenCuttingTypes = state.chosenCuttingTypes;
+            if(state.typedRouterRows) this.#router.typedRows = state.typedRouterRows;
+            if(state.typedLaserRows) this.#laser.typedRows = state.typedLaserRows;
             this.UpdateFromFields();
       }
 
@@ -709,7 +720,7 @@ class Sheet extends Material {
             Folded*/
             let f_container_folded = createDivStyle5(null, "Folded", this.container)[1];
             this.#f_foldSideContainer = document.createElement('div');
-            this.#f_foldSideContainer.className = "pc-group";
+            this.#f_foldSideContainer.className = "pc-group pc-fold";
 
             this.#isFolded = createCheckbox_Infield("Is Folded", false, "width:calc(50% - 20px);margin:10px;", () => {
                   if(this.#isFolded[1].checked) {
@@ -738,6 +749,7 @@ class Sheet extends Material {
             setFieldHidden(true, this.#foldedRight[1], this.#foldedRight[0]);
             setFieldHidden(true, this.#foldedBottom[1], this.#foldedBottom[0]);
             setFieldHidden(true, this.#f_returnDepth[1], this.#f_returnDepth[0]);
+            [[this.#foldedTop, "top"], [this.#foldedLeft, "left"], [this.#foldedRight, "right"], [this.#foldedBottom, "bottom"]].forEach(([[container], side]) => {container.dataset.side = side;});
             f_container_folded.appendChild(this.#f_foldSideContainer);
             /*
             Joins*/
@@ -799,10 +811,11 @@ class Sheet extends Material {
 
             /*
             FinalOutputSizes*/
-            let f_container_finalOutputSizes = createDivStyle5(null, "Final Output Sizes", this.container)[1];
+            const [f_finalOutputSizes, f_container_finalOutputSizes] = createDivStyle5(null, "Final Output Sizes", this.container);
+            this.#f_finalOutputSizes = f_finalOutputSizes;
+            f_finalOutputSizes.style.display = "none";
             this.#outputSizeTable = new Table(f_container_finalOutputSizes, "100%", 20, 250);
             this.#outputSizeTable.setHeading("Qty", "Width", "Height", "Cuts Each", "Machine Type", "Cuts Total", "Total Router Perimeter");
-            this.#outputSizeTable.addRow("-", "-", "-", "-", "-", "-", "-", "-");
             this.#outputSizeTable.container.style.cssText += "width:calc(100% - 20px);margin:10px;";
 
             /*
@@ -1447,8 +1460,13 @@ class Sheet extends Material {
                         if(preferredMachine == "router") dropdownSetSelectedValue(cuttingTypeDropDown[1], this.#cuttingOptions.Router.value);
                         if(preferredMachine == "laser") dropdownSetSelectedValue(cuttingTypeDropDown[1], this.#cuttingOptions.Laser.value);
                         if(preferredMachine == "guillotine") dropdownSetSelectedValue(cuttingTypeDropDown[1], this.#cuttingOptions.Guillotine.value);
+                        //the rows are made again with every change, but what the user picked in one stays, if it can still be cut that way
+                        const row = this.#outputSizeTableData.length - 1, chosen = this.#chosenCuttingTypes[row];
+                        if([...cuttingTypeDropDown[1].options].some(({value, disabled}) => value === chosen && !disabled)) dropdownSetSelectedValue(cuttingTypeDropDown[1], chosen);
+                        cuttingTypeDropDown[1].addEventListener("input", () => {this.#chosenCuttingTypes[row] = cuttingTypeDropDown[1].value;});
                   }
             }
+            setStyleIfChanged(this.#f_finalOutputSizes, "display", this.#outputSizeTableData.length ? "flex" : "none");
             this.#updateChargeFullSheet();
       };
 
@@ -1565,30 +1583,12 @@ class Sheet extends Material {
                   }
             }
 
-            this.#guillotineProduction.qty = this.#totalNumberGuillotineCuts;
-            if(this.#totalNumberGuillotineCuts === 0) {
-                  this.#guillotineProduction.required = false;
-                  this.#guillotineProduction.Minimize();
-            } else {
-                  this.#guillotineProduction.required = true;
-                  this.#guillotineProduction.Maximize();
-            }
+            this.#guillotineProduction.calculateQty(this.#totalNumberGuillotineCuts);
+            Sheet.#showWhenUsed(this.#guillotineProduction, this.#totalNumberGuillotineCuts > 0);
 
-            if(this.#totalRouterPerimeter + this.#totalRouterNumberOfShapes === 0) {
-                  this.#router.required = false;
-                  this.#router.Minimize();
-            } else {
-                  this.#router.required = true;
-                  this.#router.Maximize();
-            }
+            Sheet.#showWhenUsed(this.#router, this.#totalRouterPerimeter + this.#totalRouterNumberOfShapes > 0);
 
-            if(this.#totalLaserPerimeter + this.#totalLaserNumberOfShapes === 0) {
-                  this.#laser.required = false;
-                  this.#laser.Minimize();
-            } else {
-                  this.#laser.required = true;
-                  this.#laser.Maximize();
-            }
+            Sheet.#showWhenUsed(this.#laser, this.#totalLaserPerimeter + this.#totalLaserNumberOfShapes > 0);
 
             ///FOLDED
             let lengthOfGroovesToCut = 0;
@@ -1657,23 +1657,18 @@ class Sheet extends Material {
             }
 
 
-            if(this.#totalNumberSupplierCuts === 0) {
-                  this.#supplierCuts.required = false;
-                  this.#supplierCuts.Minimize();
-            } else {
-                  this.#supplierCuts.required = true;
-                  this.#supplierCuts.Maximize();
-            }
+            Sheet.#showWhenUsed(this.#supplierCuts, this.#totalNumberSupplierCuts > 0);
 
-            this.#cutByHandProduction.qty = this.#totalNumberHandCuts;
-            if(this.#totalNumberHandCuts === 0) {
-                  this.#cutByHandProduction.required = false;
-                  this.#cutByHandProduction.Minimize();
-            } else {
-                  this.#cutByHandProduction.required = true;
-                  this.#cutByHandProduction.Maximize();
-            }
+            this.#cutByHandProduction.calculateQty(this.#totalNumberHandCuts);
+            Sheet.#showWhenUsed(this.#cutByHandProduction, this.#totalNumberHandCuts > 0);
 
+      }
+
+      /** a way of cutting is only on, and open, when this sheet has some for it */
+      static #showWhenUsed(section, isUsed) {
+            section.calculateRequired(isUsed);
+            if(section.required) section.Maximize();
+            else section.Minimize();
       }
 
       UpdateVisualizer() {

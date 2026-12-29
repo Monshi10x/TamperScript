@@ -64,7 +64,7 @@ class HandTrimming extends Material {
             this.#totalLinearMetresField = createInput_Infield("Total Linear Metres", 45, null, () => {this.UpdateTrimmingTimes();}, f_container_stats, true, 1, {postfix: "m"});
             setFieldDisabled(true, this.#totalLinearMetresField[1], this.#totalLinearMetresField[0]);
             this.#trimmingSecondsPerMetreField = createInput_Infield("Trimming Speed", 30, null, () => {this.UpdateTrimmingTimes();}, f_container_stats, true, 1, {postfix: "sec/m"});
-            this.#totalTrimmingText = createInput_Infield("Total Trimming", 0, null, () => {this.UpdateTrimmingTimes();}, f_container_stats, true, 1, {postfix: "sec"});
+            this.#totalTrimmingText = createInput_Infield("Total Trimming", 0, null, () => {this.UpdateTrimmingTimes();}, f_container_stats, true, 1, {postfix: "mins"});
 
             createHr(null, f_container_stats);
 
@@ -74,13 +74,15 @@ class HandTrimming extends Material {
             createHr(null, f_container_stats);
             this.#totalTimeField = createInput_Infield("Total Time", 0, "margin: 5px calc(50% - 125px);", () => {this.UpdateTrimmingTimes();}, f_container_stats, true, 1, {postfix: "mins"});
 
+            [this.#totalTrimmingText, this.#numberOfShapesField, this.#totalHandlingText, this.#totalTimeField].forEach(field => CalculatedField.add(field));
+
             /*
             Production*/
             let f_container_production = createDivStyle5(null, "Production", this.container)[1];
 
             this.#production = new Production(f_container_production, null, function() { }, this.sizeClass);
             this.#production.showContainerDiv = true;
-            this.#production.productionTime = 20;
+            this.#production.calculateTime(20);
             this.#production.headerName = "Hand Trimming Production";
             this.#production.required = true;
             this.#production.showRequiredCkb = false;
@@ -143,19 +145,20 @@ class HandTrimming extends Material {
             this.#totalLinearMetresField[1].value = roundNumber(totalLinearMetres, 2);
 
             let calculatedTrimmingTime = totalLinearMetres * secondsToMinutes(zeroIfNaNNullBlank(this.#trimmingSecondsPerMetreField[1].value));
-            this.#totalTrimmingText[1].value = roundNumber(calculatedTrimmingTime, 2);
+            CalculatedField.of(this.#totalTrimmingText).set(roundNumber(calculatedTrimmingTime, 2));
+            calculatedTrimmingTime = CalculatedField.of(this.#totalTrimmingText).valueOr(calculatedTrimmingTime);
 
-            this.#numberOfShapesField[1].value = numberOfShapes;
-            this.#numberOfShapesField[2].value = numberOfShapes;
+            CalculatedField.of(this.#numberOfShapesField).set(numberOfShapes);
+            numberOfShapes = CalculatedField.of(this.#numberOfShapesField).valueOr(numberOfShapes);
 
             let shapeHandlingTimeMinutes = secondsToMinutes(zeroIfNaNNullBlank(this.#handlingTimePerShapeField[1].value));
             let totalShapeHandlingTime = shapeHandlingTimeMinutes * numberOfShapes;
-            this.#totalHandlingText[1].value = roundNumber(totalShapeHandlingTime, 2);
+            CalculatedField.of(this.#totalHandlingText).set(roundNumber(totalShapeHandlingTime, 2));
+            totalShapeHandlingTime = CalculatedField.of(this.#totalHandlingText).valueOr(totalShapeHandlingTime);
 
             let totalTime = roundNumber(calculatedTrimmingTime + totalShapeHandlingTime, 2);
-            this.#totalTimeField[1].value = totalTime;
-            this.#totalTimeField[2].value = totalTime;
-            this.#production.productionTime = totalTime;
+            CalculatedField.of(this.#totalTimeField).set(totalTime);
+            this.#production.calculateTime(CalculatedField.of(this.#totalTimeField).valueOr(totalTime));
       };
 
       async Create(productNo, partIndex) {

@@ -48,6 +48,7 @@ class Router extends SubMenu {
 		//this.l_setupMultiple = createCheckbox_Infield("Setup Multiple Sheets", false, "width:60%;", () => {this.Update();}, setupContainer[1], true);
 		//checkboxesAddToSelectionGroup(true, this.l_setupOnceOff, this.l_setupMultiple);
 		this.l_setupNumberOfSheets = createInput_Infield("Number of Sheets", 1, "width:30%;", () => {this.Update();}, setupContainer[1], false, 1);
+		CalculatedField.add(this.l_setupNumberOfSheets);
 		this.l_setupPerSheet = createInput_Infield("Setup per Sheet", 20, "width:30%;", () => {this.Update();}, setupContainer[1], false, 10, {postfix: "mins"});
 		this.l_setupTime = createInput_Infield("Total Setup Minutes", 20, "width:30%;", null, setupContainer[1], false, 10, {postfix: "mins"});
 		setFieldDisabled(true, this.l_setupTime[1], this.l_setupTime[0]);
@@ -63,6 +64,7 @@ class Router extends SubMenu {
 		this.l_cuttingTable.setHeading("Path Length", "Number Shapes", "Material", "Thickness", "Profile", "Quality", "Speed", "Total Time", "Delete");
 		this.l_addRowBtn = createButton("+ Row", "width:15%;margin:0px;margin-right:70%;min-width:80px;", () => {this.addRunRow(0, 0, {isCustom: true});}, runContainer[1]);
 		this.l_runTime = createInput_Infield("Total Run Minutes", 20, "width:30%", null, runContainer[1], false, 10, {postfix: "mins"});
+		CalculatedField.add(this.l_runTime);
 		this.runContainer = runContainer;
 	}
 
@@ -71,6 +73,7 @@ class Router extends SubMenu {
 		cleanContainer[3].style.cssText += "width:50px;";
 		cleanContainer[1].style.cssText = "width:calc(100% - 50px)";
 		this.l_cleanNumberOfSheets = createInput_Infield("Number of Sheets", 1, "width:30%;", () => {this.Update();}, cleanContainer[1], false, 1);
+		CalculatedField.add(this.l_cleanNumberOfSheets);
 		this.l_cleanPerSheet = createInput_Infield("Clean per Sheet", 20, "width:30%;", () => {this.Update();}, cleanContainer[1], false, 1, {postfix: "mins"});
 		this.l_cleanTime = createInput_Infield("Total Clean Minutes", 20, "width:30%", null, cleanContainer[1], false, 10, {postfix: "mins"});
 		setFieldDisabled(true, this.l_cleanTime[1], this.l_cleanTime[0]);
@@ -183,6 +186,7 @@ class Router extends SubMenu {
 	applyToolpathData(toolpathData, detectedMaterial, detectedThickness) {
 		if(!toolpathData) return;
 
+		this.#keepTyped();
 		this.deleteAllRunRows(false);
 
 		let cutRowOptions = {
@@ -217,8 +221,8 @@ class Router extends SubMenu {
 		}
 
 		if(toolpathData.numberOfSheets > 0) {
-			this.setupNumberOfSheets = toolpathData.numberOfSheets;
-			this.cleanNumberOfSheets = toolpathData.numberOfSheets;
+			CalculatedField.of(this.l_setupNumberOfSheets).set(toolpathData.numberOfSheets, {hasChange: true});
+			CalculatedField.of(this.l_cleanNumberOfSheets).set(toolpathData.numberOfSheets, {hasChange: true});
 		}
 	}
 
@@ -485,6 +489,8 @@ class Router extends SubMenu {
 		l_quality = createDropdown_Infield("Quality", 0, "width:80px;margin:0px;", [], () => {this.updateCutProfile("Quality", l_material[1], l_thickness[1], l_profile[1], l_quality[1], l_speed[1]); this.UpdateRun();}, this.contentContainer);
 		l_speed = createInput_Infield("Speed", 1000, "width:120px;margin:0px;", () => {this.updateCutProfile("Speed", l_material[1], l_thickness[1], l_profile[1], l_quality[1], l_speed[1]); this.UpdateRun();}, this.contentContainer, false, 10, {postfix: " mm/min"});
 		l_totalTime = createInput_Infield("Total Time", 0, "width:80px;margin:0px;", () => {this.updateCutProfile("Speed", l_material[1], l_thickness[1], l_profile[1], l_quality[1], l_speed[1]); this.UpdateRun();}, this.contentContainer, false, 10, {postfix: " min"});
+		[...(options.isCustom ? [] : [l_pathLength, l_numberShapes]), l_speed, l_totalTime].forEach(field => CalculatedField.add(field));
+		CalculatedField.add([l_material, l_thickness, l_profile, l_quality], {hasBadge: false});
 
 		let l_deleteRowBtn = createButton("X", "background-color:red;width:30px;margin:0px;", () => {
 			for(let i = 0; i < this.runRows.length; i++) {
@@ -498,6 +504,8 @@ class Router extends SubMenu {
 		let addedRow = this.l_cuttingTable.addRow(l_pathLength[0], l_numberShapes[0], l_material[0], l_thickness[0], l_profile[0], l_quality[0], l_speed[0], l_totalTime[0], l_deleteRowBtn);
 		let rowMeta = {
 			index: this.runRowIndex,
+			/** which of the rows that are made again with every change it is */
+			kind: options.isCustom ? null : options.profile,
 			items: [l_pathLength, l_numberShapes, l_material, l_thickness, l_profile, l_quality, l_speed, l_totalTime, l_deleteRowBtn],
 			rowElement: addedRow,
 			allowAutoDetection: true,
@@ -533,7 +541,7 @@ class Router extends SubMenu {
 			dropdownSetSelectedValue(l_quality[1], options.quality);
 			this.updateCutProfile("Quality", l_material[1], l_thickness[1], l_profile[1], l_quality[1], l_speed[1]);
 		}
-		if(options.speed != null) $(l_speed[1]).val(options.speed);
+		if(options.speed != null) CalculatedField.of(l_speed).set(options.speed);
 		if(options.material == null && options.profile != null && options.quality != null && options.speed != null) this.updateCutProfile("Material", l_material[1], l_thickness[1], l_profile[1], l_quality[1], l_speed[1]);
 
 		rowMeta.suppressAutoDetectionFlag = false;
@@ -551,6 +559,8 @@ class Router extends SubMenu {
 			l_quality[1].selectedIndex = -1;
 		}
 
+		this.#putTyped(rowMeta);
+
 		if(options.isCustom === true) {
 			addedRow.id = "customRow";
 			addedRow.style.backgroundColor = "yellow";
@@ -561,6 +571,45 @@ class Router extends SubMenu {
 		this.Update();
 
 		return addedRow;
+	}
+
+	/** What the user typed or chose in the rows that are made again with every change: kind of row -> one for each of its fields, null if it isn't theirs */
+	#typedRows = {};
+	get typedRows() {
+		this.#keepTyped();
+		return this.#typedRows;
+	}
+	set typedRows(value) {
+		this.#typedRows = value;
+		this.runRows.forEach(row => this.#putTyped(row));
+		this.UpdateRun();
+	}
+
+	#keepTyped() {
+		this.runRows.filter(({kind}) => kind).forEach(({kind, items}) => {
+			const typed = items.slice(0, 8).map(item => CalculatedField.of(item)?.isManual ? item[1].value : null);
+			if(typed.some(value => value !== null)) this.#typedRows[kind] = typed;
+			else delete this.#typedRows[kind];
+		});
+	}
+
+	#putTyped({kind, items}) {
+		const typed = this.#typedRows[kind];
+		if(!typed) return;
+		if(typed[2] !== null) {
+			//in this order, because each one decides what the next can be
+			["Material", "Thickness", "Profile", "Quality"].forEach((name, i) => {
+				const field = items[i + 2][1];
+				if(!this.fieldHasOption(field, typed[i + 2])) return;
+				dropdownSetSelectedValue(field, typed[i + 2]);
+				this.updateCutProfile(name, ...items.slice(2, 7).map(([, input]) => input));
+			});
+			CalculatedField.of(items[2]).setManual();
+		}
+		[0, 1, 6, 7].filter(i => typed[i] !== null).forEach(i => {
+			CalculatedField.of(items[i]).setManual();
+			items[i][1].value = typed[i];
+		});
 	}
 
 	deleteRunRows(...rowIndexesToDelete) {
@@ -608,8 +657,9 @@ class Router extends SubMenu {
 	};
 
 	UpdateRun() {
+		CalculatedField.of(this.l_runTime).isOn = this.l_usePaths[1].checked;
 		if(this.l_usePaths[1].checked) {
-			this.runTime = 0;
+			let runTime = 0;
 			for(let i = 0; i < this.runRows.length; i++) {
 				let pathLength = mmToM(parseFloat(this.runRows[i].items[0][1].value));
 				let numberShapes = parseFloat(this.runRows[i].items[1][1].value);
@@ -626,11 +676,11 @@ class Router extends SubMenu {
 					timeMin = pathLength / cutSpeed + numberShapes * this.perShapeTime;
 				}
 
-				$(this.runRows[i].items[7][1]).val(roundNumber(timeMin, 2));
-
-				this.runTime += timeMin;
+				const totalTime = CalculatedField.of(this.runRows[i].items[7]);
+				totalTime.set(roundNumber(timeMin, 2));
+				runTime += totalTime.valueOr(timeMin);
 			}
-			this.runTime = roundNumber(this.runTime, 2);
+			CalculatedField.of(this.l_runTime).set(roundNumber(runTime, 2));
 		}
 	}
 
@@ -663,16 +713,16 @@ class Router extends SubMenu {
 			setOptions(thicknessField, this.getProfileOptions("Thickness", materialField, thicknessField, profileField, qualityField, speedField));
 			setOptions(profileField, this.getProfileOptions("Profile", materialField, thicknessField, profileField, qualityField, speedField));
 			setOptions(qualityField, this.getProfileOptions("Quality", materialField, thicknessField, profileField, qualityField, speedField));
-			speedField.value = this.getProfileOptions("Speed", materialField, thicknessField, profileField, qualityField, speedField);
+			CalculatedField.of(speedField).set(this.getProfileOptions("Speed", materialField, thicknessField, profileField, qualityField, speedField));
 		} if(requestFrom == "Thickness") {
 			setOptions(profileField, this.getProfileOptions("Profile", materialField, thicknessField, profileField, qualityField, speedField));
 			setOptions(qualityField, this.getProfileOptions("Quality", materialField, thicknessField, profileField, qualityField, speedField));
-			speedField.value = this.getProfileOptions("Speed", materialField, thicknessField, profileField, qualityField, speedField);
+			CalculatedField.of(speedField).set(this.getProfileOptions("Speed", materialField, thicknessField, profileField, qualityField, speedField));
 		} if(requestFrom == "Profile") {
 			setOptions(qualityField, this.getProfileOptions("Quality", materialField, thicknessField, profileField, qualityField, speedField));
-			speedField.value = this.getProfileOptions("Speed", materialField, thicknessField, profileField, qualityField, speedField);
+			CalculatedField.of(speedField).set(this.getProfileOptions("Speed", materialField, thicknessField, profileField, qualityField, speedField));
 		} if(requestFrom == "Quality") {
-			speedField.value = this.getProfileOptions("Speed", materialField, thicknessField, profileField, qualityField, speedField);
+			CalculatedField.of(speedField).set(this.getProfileOptions("Speed", materialField, thicknessField, profileField, qualityField, speedField));
 		} if(requestFrom == "Speed") {
 		}
 	};

@@ -208,7 +208,7 @@ class PartCard {
     }
 }
 
-/** Template, after the products in Panel Signs and 3D Letters: a ring of the ready-made products, like Add below the quote's own products. A click opens it too. */
+/** Template, after the products in Panel Signs and 3D Letters: a ring of the ready-made products, like Add below the quote's own products. It only opens on a hold (user rule). */
 class TemplateRing extends ProductRing {
     #templates;
     #onPick;
@@ -221,12 +221,10 @@ class TemplateRing extends ProductRing {
      * @param {() => void} onPick value is the one picked
      */
     constructor(parent, templates, onPick) {
-        super(parent, {label: "Template", face: "<b>+</b>", tip: "Hold (or click): add a ready-made product"});
+        super(parent, {label: "Template", face: "<b>+</b>", tip: "Hold: add a ready-made product"});
         this.#templates = templates;
         this.#onPick = onPick;
     }
-
-    onQuickClick() {this.open();}
 
     getChoices() {
         return this.#templates.map(({name, img, label, icon, symbol}) => ({label, icon, symbol, tip: name, picture: {src: img, name}, press: () => {

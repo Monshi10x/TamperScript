@@ -110,7 +110,8 @@ class Painting extends Material {
             createText("=", "width:30px;height:50px;font-size:32px;color:blue;", f_totalContainer);
             setFieldDisabled(true, this.#f_litresPerSquareMetrePerCoat[1], this.#f_litresPerSquareMetrePerCoat[0]);
 
-            this.#f_litres = createInput_Infield("Litres", this.#defaultLitres.as("litres"), "width:25%;", () => {this.UpdateFromFields({updateLitresField: false});}, f_totalContainer, false, 0.1, {postfix: "L"});
+            this.#f_litres = createInput_Infield("Litres", this.#defaultLitres.as("litres"), "width:25%;", () => {this.UpdateFromFields();}, f_totalContainer, false, 0.1, {postfix: "L"});
+            CalculatedField.add(this.#f_litres);
 
             makeFieldGroup("Checkbox", this.#f_useLitresFormula[1], true, this.#f_litresFormulas[0]);
             /*
@@ -129,12 +130,12 @@ class Painting extends Material {
 
       /*
       Inherited*/
-      UpdateFromFields(options = {updateLitresField: true}) {
+      UpdateFromFields() {
             super.UpdateFromFields();
 
             this.UpdateFromInheritedData();
 
-            if(options.updateLitresField) this.UpdateLitres();
+            this.UpdateLitres();
 
             this.UpdateOutput();
             this.UpdateDataForSubscribers();
@@ -196,7 +197,7 @@ class Painting extends Material {
             });
 
             $(this.#f_areaToPaint[1]).val(calculatedArea);
-            $(this.#f_litres[1]).val(zeroIfNaNNullBlank(this.#f_litresPerSquareMetrePerCoat[1].value) * zeroIfNaNNullBlank(this.#f_numberCoats[1].value) * calculatedArea);
+            CalculatedField.of(this.#f_litres).set(zeroIfNaNNullBlank(this.#f_litresPerSquareMetrePerCoat[1].value) * zeroIfNaNNullBlank(this.#f_numberCoats[1].value) * calculatedArea);
       }
 
       UpdateOutput() {

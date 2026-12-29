@@ -202,6 +202,7 @@ class MenuStateSerializer {
                         value
                   };
                   if(files) itemState.files = files;
+                  if(CalculatedField.of(field)?.isManual) itemState.manual = true;
                   state.push(itemState);
             }
             return state;
@@ -312,6 +313,7 @@ class MenuStateSerializer {
                         if(!hasKeptPaths || matches.length === 1) field = matches[0] ?? null;
                   }
                   if(!field) continue;
+                  if(item.manual) CalculatedField.of(field)?.setManual();
                   if(field.type === "checkbox" || field.type === "radio") {
                         field.checked = !!item.value;
                   } else if(field.type === "file") {

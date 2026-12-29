@@ -122,7 +122,7 @@ class AppTaping extends Material {
 
             this.#production = new Production(f_container_production, null, function() { }, this.sizeClass);
             this.#production.showContainerDiv = true;
-            this.#production.productionTime = 20;
+            this.#production.calculateTime(20);
             this.#production.headerName = "App Taping Production";
             this.#production.required = true;
             this.#production.showRequiredCkb = false;
@@ -211,7 +211,7 @@ class AppTaping extends Material {
       }
 
       UpdateProductionTimes() {
-            this.#production.productionTime = this.machineSetupTime + this.machineRunTime;
+            this.#production.calculateTime(this.machineSetupTime + this.machineRunTime);
       }
 
       UpdateOutput() {

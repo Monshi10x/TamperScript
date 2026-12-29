@@ -103,6 +103,7 @@ class Finishing extends Material {
 
             this.#standOffRequired = createCheckbox_Infield("Stand-off", false, "width:30%;min-width:150px;margin-right:65%", () => {this.UpdateStandoffQty(); this.UpdateFromFields();}, f_container_standOff, true);
             this.#standOffQty = createInput_Infield("Qty per Product", null, "width:25%;min-width:110px;margin-left:40px;display:none;margin-right:400px;", () => {this.UpdateFromFields();}, f_container_standOff, false, 1);
+            CalculatedField.add(this.#standOffQty);
 
             this.#standOffHelperBtn = createIconButton("https://cdn.gorilladash.com/images/media/6195615/signarama-australia-searching-63ad3d8672602.png", "Visualiser", "width:calc(100% - 20px);margin-right:55%;height:40px;display:none;background-color:" + COLOUR.Orange + ";", () => {
 
@@ -158,6 +159,7 @@ class Finishing extends Material {
 
             this.#eyeletsRequired = createCheckbox_Infield("Eyelets", false, "width:30%;min-width:150px;margin-right:65%", () => {this.UpdateFromFields();}, f_container_eyelets, true);
             this.#eyeletsQty = createInput_Infield("Qty per Product", null, "width:25%;min-width:110px;margin-left:40px;display:none;margin-right:400px;", () => {this.UpdateFromFields();}, f_container_eyelets, false, 1);
+            CalculatedField.add(this.#eyeletsQty);
             this.#eyeletsHelper;
             this.#eyeletsHelperBtn = createIconButton("https://cdn.gorilladash.com/images/media/6195615/signarama-australia-searching-63ad3d8672602.png", "Visualiser", "width:calc(100% - 20px);margin-right:55%;height:40px;display:none;background-color:" + COLOUR.Orange + ";", () => {
                   this.#eyeletsHelper = new ModalStandoffHelper2("Eyelets Helper", 100, () => {
@@ -242,7 +244,7 @@ class Finishing extends Material {
             this.#production = new Production(f_container_production, null, function() { }, this.sizeClass);
             this.#production.showContainerDiv = true;
             this.#production.headerName = "Finishing Production";
-            this.#production.productionTime = 0;
+            this.#production.calculateTime(0);
             this.#production.required = true;
             this.#production.showRequiredCkb = false;
             this.#production.requiredName = "Production Time";
@@ -395,11 +397,11 @@ class Finishing extends Material {
       }
 
       UpdateStandoffQty() {
-            this.#standOffQty[1].value = this.getCalcQty("standoff");
+            CalculatedField.of(this.#standOffQty).set(this.getCalcQty("standoff"));
       }
 
       UpdateEyeletQty() {
-            this.#eyeletsQty[1].value = this.getCalcQty("eyelet");
+            CalculatedField.of(this.#eyeletsQty).set(this.getCalcQty("eyelet"));
       }
 
       UpdateProduction() {
@@ -416,7 +418,7 @@ class Finishing extends Material {
             if(this.#customRequired[1].checked) {
                   productionMins += zeroIfNaNNullBlank(this.#custom_productionEach[1].value) * zeroIfNaNNullBlank(this.#customQty[1].value);
             }
-            this.#production.productionTime = productionMins;
+            this.#production.calculateTime(productionMins);
       }
 
 

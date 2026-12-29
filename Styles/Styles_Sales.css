@@ -1063,7 +1063,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-svgfile {
   --ts-field: #343437; --ts-soft: #3b3b3e; --ts-border: rgba(255,255,255,.12); --ts-control-border: #000; --ts-muted: #b5b5b9;
   --ts-primary: #245bc2; --ts-primary-border: #5d92f6; --ts-soft-shadow: inset 0 1px 2px rgba(255,255,255,.5), 0 0 1px rgba(0,0,0,.5), 0 3px 6px rgba(0,0,0,.4);
-  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px; align-items: start; box-sizing: border-box;
+  display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; align-items: start; box-sizing: border-box;
   background: #1b1b1d; border-radius: 10px; padding: 10px; color: #fff; font-family: inherit;
 }
 .ts-svgfile > * { float: none !important; margin: 0 !important; width: auto !important; min-width: 0; box-sizing: border-box; }
@@ -1091,6 +1091,13 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-svgfile .ts-infield select option { background: var(--ts-field); color: #fff; }
 .ts-svgfile > .ts-status { color: var(--ts-muted) !important; font-size: 11px !important; align-self: center; padding: 0 2px !important; height: auto !important; }
 .ts-svgfile > .ts-status:empty { display: none; }
+.ts-svgfile > .ts-blank { order: 1; }
+.ts-svgfile > .ts-infield { order: 2; }
+.ts-svgfile > .ts-status { order: 3; grid-column: span 2; }
+.ts-svgfile > .ts-viewrow { order: 4; }
+.ts-svgfile > .ts-blank { display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 12px; background: var(--ts-field); border: 1px solid var(--ts-control-border); border-radius: 8px; box-shadow: var(--ts-soft-shadow); color: #fff; font: 600 12.5px/1 inherit; cursor: pointer; transition: background .15s; }
+.ts-svgfile > .ts-blank:hover { background: var(--ts-soft); }
+.ts-svgfile > .ts-blank > svg { width: 17px; height: 17px; }
 .ts-svgfile .ts-viewrow { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 .ts-svgfile .ts-viewrow:not(:has(> .ts-viewbtn:not([style*="display: none"]))) { display: none; }
 .ts-svgfile .ts-viewbtn { display: flex; align-items: center; justify-content: center; gap: 8px; height: 42px; margin: 0; padding: 0 12px; cursor: pointer;
@@ -1955,6 +1962,12 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-darkmenu .pc-delete { --pc-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6'/%3E%3C/svg%3E"); }
 /* Product details, Size and SVG cutfile have their fields beside the name */
 .ts-darkmenu.ts-lightboxmenu .pc-card.lb-form > div:has(> p + input) { order: 4; flex: 1 1 88px; margin: 8px 0 9px !important; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form:has(> .cf-field) > div:has(> p + input) { flex: 1 1 70px; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form > .cf-field:has(> p + input) { flex-grow: 1.55; }
+/* room for the figure: the unit goes while the arrows show */
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form > .cf-field > p + input:has(~ p):not([type="checkbox"]) { padding: 0 28px 0 26px !important; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form > .cf-field > input + p { right: 8px; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form > .cf-field:is(:hover, :focus-within) > input + p { opacity: 0; }
 .ts-darkmenu .pc-card > div:has(> p + input)[style*="display: none"] { display: none !important; }
 .ts-darkmenu .pc-card:has(> div > p + input) > .pc-summary { display: none; }
 .ts-darkmenu .pc-card > button:not([class]), .ts-darkmenu .pc-card > button[class=""] { order: 5; display: grid; place-items: center; flex: none; float: none !important; width: auto !important; min-width: 34px; height: 34px !important; min-height: 0 !important; margin: 22px 0 9px !important; padding: 0 9px !important; background: #2c2c2f !important; border: 1px solid #000 !important; border-radius: 7px; box-shadow: var(--ld-shadow) !important; color: #fff !important; font: 600 12px/1 Manrope, Inter, "Segoe UI", Arial, sans-serif !important; cursor: pointer; }
@@ -1992,6 +2005,24 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-darkmenu .pc-card .pc-group > p:first-child { grid-column: 1 / -1; }
 .ts-darkmenu .pc-card .pc-group:has(> div:last-child:nth-child(3)) { grid-template-columns: auto auto auto minmax(0,1fr); gap: 18px; }
 .ts-darkmenu .pc-card .pc-group:has(> div:last-child:nth-child(3)) > p:first-child { grid-column: auto; }
+/* Folded: one row, with a button for each side that shows the fold on a little sheet (the same in the Join Helper) */
+.ts-darkmenu .pc-card .pc-group.pc-fold, .tsDarkModal .cd-borrowed > .pc-fold { display: flex !important; flex-wrap: wrap; align-items: flex-end; gap: 9px 8px; }
+.ts-darkmenu .pc-card .pc-group.pc-fold:not(:has(> div:first-child > input:checked)) { padding: 0 !important; background: none !important; border-color: transparent !important; }
+.ts-darkmenu .pc-card .pc-fold > div:first-child { margin-right: 14px !important; padding: 8px 0 9px !important; }
+.ts-darkmenu .pc-card .pc-fold > div:has(> p + input) { flex: 0 1 150px; margin-right: 14px !important; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form .pc-fold > div[data-side], .tsDarkModal .cd-borrowed > .pc-fold > div[data-side] { display: flex; align-self: flex-end !important; align-items: center; justify-content: center; gap: 8px; flex: 1 1 76px; max-width: 116px; height: 34px !important; min-height: 0 !important; margin: 0 !important; padding: 0 10px !important; background: #343437 !important; border: 1px solid #000 !important; border-radius: 7px !important; box-shadow: inset 0 1px 2px rgba(255,255,255,.5), 0 3px 6px rgba(0,0,0,.4) !important; cursor: pointer; }
+.pc-fold > div[data-side][style*="display: none"], .ts-darkmenu .pc-card .pc-fold > div[style*="display: none"], .tsDarkModal .cd-borrowed > .pc-fold > div[style*="display: none"] { display: none !important; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form .pc-fold > div[data-side]:has(> input:checked), .tsDarkModal .cd-borrowed > .pc-fold > div[data-side]:has(> input:checked) { background: #253c60 !important; border-color: #78a2ee !important; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form .pc-fold > div[data-side] > p, .tsDarkModal .cd-borrowed > .pc-fold > div[data-side] > p { float: none !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; color: #fff !important; font-size: 12px !important; font-weight: 600; line-height: 1; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form .pc-fold > div[data-side] > input[type="checkbox"], .tsDarkModal .cd-borrowed > .pc-fold > div[data-side] > input[type="checkbox"] { flex: none; float: none !important; width: 17px !important; height: 14px !important; margin: 0 !important; background: none !important; border: 1px solid #a3a3ab; border-radius: 2px; box-shadow: none; pointer-events: none; }
+.ts-darkmenu .pc-fold > div[data-side] > input[type="checkbox"]::after, .tsDarkModal .pc-fold > div[data-side] > input[type="checkbox"]::after { display: none !important; }
+.pc-fold > div[data-side="top"] > input { border-top: 4px solid #fff !important; }
+.pc-fold > div[data-side="left"] > input { border-left: 4px solid #fff !important; }
+.pc-fold > div[data-side="right"] > input { border-right: 4px solid #fff !important; }
+.pc-fold > div[data-side="bottom"] > input { border-bottom: 4px solid #fff !important; }
+.tsDarkModal .cd-borrowed > .pc-fold[data-cd-heading]::before { flex: 0 0 100%; margin-bottom: 0; }
+.tsDarkModal .cd-borrowed > .pc-fold > div:not([data-side]) { flex: 1 1 40%; margin: 0 !important; }
+
 /* tick boxes with a picture under them (SVG cutfile's methods), and the Flip one's little sheet */
 .ts-darkmenu.ts-lightboxmenu .pc-card.lb-form div:has(> input[type="checkbox"] + p + img) { align-self: stretch; padding: 9px 10px !important; background: #151516 !important; border: 1px solid #353538 !important; border-radius: 8px !important; }
 .ts-darkmenu.ts-lightboxmenu .pc-card.lb-form div:has(> input[type="checkbox"] + p + img):has(> input:checked) { background: #1c2a42 !important; border-color: #6190e4 !important; }
@@ -2051,6 +2082,12 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* buttons in a section */
 .ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card :is(.ts-sectionbody, .ts-boxbody, .pc-group) > button { display: flex; align-items: center; justify-content: center; gap: 7px; float: none !important; width: auto !important; min-width: 0; height: 34px !important; min-height: 0 !important; margin: 0 !important; padding: 0 12px !important; background: var(--ld-field) !important; border: 1px solid #000 !important; border-radius: 7px; box-shadow: var(--ld-shadow) !important; color: #fff !important; font: 600 12px/1.2 Manrope, Inter, "Segoe UI", Arial, sans-serif !important; cursor: pointer; }
 
+/* Nest: blue, and pulsing while its layout hasn't been saved */
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card .pc-group > button.pc-nest { background: #245bc2 !important; box-shadow: inset 0 1px 2px #b9d0ff, 0 3px 6px rgba(0,0,0,.4) !important; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card .pc-group > button.pc-nest:hover { background: #2c68d6 !important; }
+.ts-darkmenu .pc-nest.pc-nestnow { animation: pcNestPulse 1.5s ease-out infinite; }
+@keyframes pcNestPulse { 0% { outline: 0 solid rgba(120,168,255,.95); outline-offset: 0; } 75%, 100% { outline: 9px solid rgba(120,168,255,0); outline-offset: 0; } }
+
 /* the cutting methods: the whole width, as their tables need it */
 .ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card .ts-section:has(> .ts-sectionbody > .pc-workcard + .pc-workcard) { grid-template-columns: minmax(0,1fr); gap: 8px; }
 .ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card .ts-sectionbody:has(> .pc-workcard + .pc-workcard) { grid-column: 1; gap: 6px; }
@@ -2091,6 +2128,56 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .pc-modal > .modalContainerFooter > button { float: none !important; min-width: 100px; height: 36px !important; min-height: 0 !important; margin: 0 !important; padding: 0 14px !important; background: var(--ld-field) !important; border: 1px solid #000 !important; border-radius: 8px; box-shadow: var(--ld-shadow) !important; color: #fff !important; font: 650 12.5px/1 Manrope, Inter, "Segoe UI", Arial, sans-serif !important; cursor: pointer; }
 .pc-modal > .modalContainerFooter > button:hover { background: var(--ld-hover) !important; }
 .pc-modal > .modalContainerFooter > button:first-child:not(:only-child) { background: #245bc2 !important; }
+
+/* ===== What can be typed in, is worked out or can be switched: the same in every dark menu and window (v10.858, user's request) ===== */
+/* typed in: sunk, as on the quote. Dropdowns and buttons are raised */
+.ts-darkmenu, .tsDarkModal { --t-well: #09090a; --cf-back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11'/%3E%3C/svg%3E"); --t-sunk: inset 0 2px 5px rgba(0,0,0,.9), inset 0 0 0 1px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.16); }
+.ts-darkmenu.ts-darkmenu :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"]), textarea):not(:disabled, [readonly]),
+.tsDarkModal.tsDarkModal :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"]), textarea):not(:disabled, [readonly], .cd-borrowed *),
+.tsDarkModal .cd-borrowed div:has(> p + input:not([type="checkbox"], :disabled)) { background-color: var(--t-well) !important; box-shadow: var(--t-sunk) !important; }
+/* while typing: a shadow instead of an outline */
+.ts-darkmenu.ts-darkmenu :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"]), textarea):not(:disabled, [readonly]):focus,
+.tsDarkModal.tsDarkModal :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"]), textarea):not(:disabled, [readonly], .cd-borrowed *):focus { outline: none !important; border-color: #7b7b83 !important; box-shadow: var(--t-sunk), 0 6px 16px 3px rgba(0,0,0,.85) !important; }
+
+/* worked out (CalculatedField.js): arrows that turn now and then. The user's own value: an amber arrow that puts the worked-out one back */
+.cf-field > div:has(> svg) { display: none !important; }
+/* changed from what it started with: a grey arrow back. Not on a figure that can't be typed in */
+.ts-darkmenu div:has(> p + input:disabled) > div:has(> svg) { display: none !important; }
+.ts-darkmenu div:has(> p + input) > div:has(> svg) { width: 18px; height: 18px; cursor: pointer; }
+.ts-darkmenu div:has(> p + input) > div > svg:not(.mc-icon) { display: none; }
+.ts-darkmenu div:has(> p + input) > div:has(> svg)::before { content: ""; position: absolute; inset: 2px; background: #b9b9c1; -webkit-mask: var(--cf-back) center / contain no-repeat; mask: var(--cf-back) center / contain no-repeat; }
+.ts-darkmenu div:has(> p + input) > div:has(> svg):hover::before { background: #fff; }
+.tsDarkModal .cd-borrowed div:has(> p + input) > div > svg path { fill: #b9b9c1 !important; }
+.cf-badge { position: absolute; left: 6px; bottom: 8px; z-index: 1; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; color: #82b4ff; }
+.cf-badge[hidden], .cf-field:has(> :is(input, select):disabled) > .cf-badge { display: none; }
+.cf-badge > svg { width: 13px; height: 13px; }
+.cf-badge[data-state="auto"] { cursor: help; }
+.cf-badge[data-state="auto"] > svg { animation: cfTurn 5s cubic-bezier(.45,0,.25,1) infinite; }
+.cf-badge[data-state="manual"] { background: #3a2c08; border: 1px solid #a88a12; color: #ffd60a; cursor: pointer; }
+.cf-badge[data-state="manual"]:hover { background: #ffd60a; color: #17171a; }
+.cf-badge[data-state="manual"]:hover > svg { transform: scale(1.12); }
+@keyframes cfTurn { 0%, 55% { transform: none; } 100% { transform: rotate(360deg); } }
+td > .cf-field > .cf-badge { left: 2px; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form td > .cf-field > p + input:not([type="checkbox"]) { padding-left: 23px !important; }
+
+/* tick boxes, switches and buttons that stay in: they answer the mouse before they're pressed */
+.ts-darkmenu :is(input[type="checkbox"], input[type="radio"], .mc-switch > i, .mc-switch > i::before), .tsDarkModal .cd-inspector input[type="checkbox"] { transition: background-color .15s, border-color .15s, box-shadow .15s, transform .15s; }
+.ts-darkmenu :is(input[type="checkbox"], input[type="radio"]):not(:disabled):hover, .ts-darkmenu :is(label, div):has(> :is(input[type="checkbox"], input[type="radio"]):not(:disabled)):hover > input,
+.tsDarkModal .cd-inspector :is(label, div):has(> input[type="checkbox"]:not(:disabled)):hover > input { border-color: #91c9ff !important; box-shadow: 0 0 0 3px rgba(145,201,255,.24), var(--ld-shadow, 0 0 0 transparent) !important; transform: scale(1.1); }
+.ts-darkmenu :is(label, div):has(> input[type="checkbox"]:not(:disabled) + p):hover > p { color: #fff !important; }
+.ts-darkmenu .mc-switch:hover > i { border-color: #a9cbff; box-shadow: 0 0 0 3px rgba(145,201,255,.24); }
+.ts-darkmenu .mc-switch:hover > i::before { transform: translateX(3px); background: #fff; }
+.ts-darkmenu .mc-switch[aria-checked="true"]:hover > i::before { transform: translateX(10px); }
+.ts-darkmenu .mc-switch:hover { color: #fff; }
+.ts-darkmenu :is(button[aria-pressed], .pc-fold > div[data-side], div:has(> input[type="checkbox"] + p + img)), .tsDarkModal .cd-borrowed > .pc-fold > div[data-side] { transition: background-color .15s, border-color .15s, transform .15s, filter .15s; }
+.ts-darkmenu :is(button[aria-pressed]:not(:disabled), .pc-fold > div[data-side], div:has(> input[type="checkbox"]:not(:checked) + p + img)):hover, .tsDarkModal .cd-borrowed > .pc-fold > div[data-side]:hover { border-color: #91c9ff !important; transform: translateY(-2px); filter: brightness(1.14); }
+.ts-darkmenu :is(button[aria-pressed]:not(:disabled), .pc-fold > div[data-side]):active, .tsDarkModal .cd-borrowed > .pc-fold > div[data-side]:active { transform: none; }
+.pc-fold > div[data-side]:hover > input { border-color: #a3a3ab !important; box-shadow: none !important; transform: none !important; }
+.pc-fold > div[data-side="top"]:hover > input { border-top-color: #fff !important; }
+.pc-fold > div[data-side="left"]:hover > input { border-left-color: #fff !important; }
+.pc-fold > div[data-side="right"]:hover > input { border-right-color: #fff !important; }
+.pc-fold > div[data-side="bottom"]:hover > input { border-bottom-color: #fff !important; }
+@media (prefers-reduced-motion: reduce) { .cf-badge > svg, .ts-darkmenu .pc-nest.pc-nestnow { animation: none !important; } }
 
 /* ===== Dark quote page (estimate / order edit page) =====
    Laid out like the user's mock-up, in the same style as the Lightbox menu and the SVG windows. All scoped to .ts-quotedark, which Main.js puts on <html>.

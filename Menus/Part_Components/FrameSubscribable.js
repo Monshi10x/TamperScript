@@ -126,7 +126,7 @@ class FrameSubscribable extends Material {
             const productionContainer = createDivStyle5(null, "Frame Production", this.container)[1];
             this.#f_production = new Production(productionContainer, null, function() { }, null);
             this.#f_production.showContainerDiv = true;
-            this.#f_production.productionTime = 0;
+            this.#f_production.calculateTime(0);
             this.#f_production.headerName = "Frame Production";
             this.#f_production.required = true;
             this.#f_production.showRequiredCkb = false;
@@ -205,9 +205,9 @@ class FrameSubscribable extends Material {
                   totalProductionMins += zeroIfNaNNullBlank(frameEntries[i].productionTimeMins);
                   if(frameEntries[i].productionLabel) headerName = frameEntries[i].productionLabel;
             }
-            this.#f_production.productionTime = roundNumber(totalProductionMins, 2);
+            this.#f_production.calculateTime(roundNumber(totalProductionMins, 2));
             this.#f_production.headerName = headerName;
-            this.#f_production.required = totalProductionMins > 0;
+            this.#f_production.calculateRequired(totalProductionMins > 0);
       }
 
       #renderCutNotes(frameEntries) {

@@ -126,7 +126,7 @@ class LED extends Material {
 
             this.#f_production = new Production(f_container_production, null, function() { }, this.sizeClass);
             this.#f_production.showContainerDiv = true;
-            this.#f_production.productionTime = 20;
+            this.#f_production.calculateTime(20);
             this.#f_production.headerName = "LED Production";
             this.#f_production.required = true;
             this.#f_production.showRequiredCkb = false;
@@ -210,6 +210,7 @@ class LED extends Material {
       }
 
       UpdateQty() {
+            this.setQtyCalculated(this.#f_useQtyFormula[1].checked);
             if(!this.#f_useQtyFormula[1].checked) return;
 
             let area = 0;
@@ -228,11 +229,11 @@ class LED extends Material {
                   });
             });
 
-            $(this.qtyField).val(roundNumberUp(area * zeroIfNaNNullBlank(parseFloat(this.#f_formula[1].selectedOptions[0].value))));
+            this.calculateQty(roundNumberUp(area * zeroIfNaNNullBlank(parseFloat(this.#f_formula[1].selectedOptions[0].value))));
       }
 
       UpdateProductionTimes() {
-            this.#f_production.productionTime = this.qty / zeroIfNaNNullBlank(this.#f_LEDPerHour[1].value) * 60;
+            this.#f_production.calculateTime(this.qty / zeroIfNaNNullBlank(this.#f_LEDPerHour[1].value) * 60);
       }
 
       UpdateOutput() {

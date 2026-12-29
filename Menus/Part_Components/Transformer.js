@@ -59,6 +59,7 @@ class Transformer extends Material {
             this.#f_exactDraw = createInput_Infield("Exact Draw", this.#defaultExactDraw, "width:30%;", () => {this.UpdateFromFields();}, f_container_draw, false, 5, {postfix: "A"});
             setFieldDisabled(true, this.#f_exactDraw[1], this.#f_exactDraw[0]);
             this.#f_requiredDraw = createInput_Infield("Total Draw Required for " + this.#defaultLoadingPercentage + "% Loading", this.#defaultRequiredDraw, "width:30%;", () => {this.UpdateFromFields();}, f_container_draw, false, 5, {postfix: "A"});
+            CalculatedField.add(this.#f_requiredDraw);
 
             /*
             Material*/
@@ -69,6 +70,7 @@ class Transformer extends Material {
             parts.forEach(element => dropdownElements.push([element.Name, "https://sa-led.com/wp-content/uploads/2023/11/BT-1711_12V-300x300.jpg"]));
 
             this.#f_material = createDropdown_Infield_Icons_Search("Transformer", 0, "width:60%;", 50, false, dropdownElements, () => {this.UpdateFromFields();}, f_container_material);
+            CalculatedField.add(this.#f_material, {list: this.#f_material[3]});
 
             /*
             OutputSizes*/
@@ -140,7 +142,7 @@ class Transformer extends Material {
             if(ledQty == 0) return;
 
             $(this.#f_exactDraw[1]).val(roundNumber(this.amperage(ledQty, ledWattage, ledVoltage, 100), 2));
-            $(this.#f_requiredDraw[1]).val(roundNumber(this.amperage(ledQty, ledWattage, ledVoltage, this.#defaultLoadingPercentage), 2));
+            CalculatedField.of(this.#f_requiredDraw).set(roundNumber(this.amperage(ledQty, ledWattage, ledVoltage, this.#defaultLoadingPercentage), 2));
       }
 
       UpdateQty() {
@@ -162,18 +164,15 @@ class Transformer extends Material {
 
             if(ledQty == 0) return;
 
-            let orderedList = getCheapestTransformersInOrder(this.amperage(ledQty, ledWattage, ledVoltage, this.#defaultLoadingPercentage), 0, false, ledVoltage);
-            console.log(orderedList);
-
-            let transformerQty = orderedList[0].i_totalComputedQuantity;
-            let transformerName = orderedList[0].name;
-
-            $(this.qtyField).val(transformerQty);
-
+            const requiredDraw = CalculatedField.of(this.#f_requiredDraw).valueOr(this.amperage(ledQty, ledWattage, ledVoltage, this.#defaultLoadingPercentage));
+            const cheapest = getCheapestTransformersInOrder(requiredDraw, 0, false, ledVoltage)[0], calculatedName = CalculatedField.of(this.#f_material);
             this.#f_material[6]();//pause callback
-            $(this.#f_material[4]).val(transformerName).change();
-            $(this.#f_material[1]).val(transformerName).change();
+            if(cheapest) calculatedName.set(cheapest.name, {hasChange: true});
             this.#f_material[7]();//resume callback
+            //as many as it takes of the one that's in there, which can be the user's own choice
+            const chosen = calculatedName.isManual ? TransformerLookup.find(({name}) => name === this.#f_material[1].value) : null;
+            const qty = chosen ? Math.ceil(requiredDraw / chosen.amp) : cheapest?.i_totalComputedQuantity;
+            if(qty !== undefined) this.calculateQty(qty);
       }
 
       UpdateOutput() {

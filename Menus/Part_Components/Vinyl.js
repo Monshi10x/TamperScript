@@ -237,7 +237,7 @@ class Vinyl extends Material {      /*
 
             this.#f_production = new Production(f_container_production, null, function() { }, this.sizeClass);
             this.#f_production.showContainerDiv = true;
-            this.#f_production.productionTime = 20;
+            this.#f_production.calculateTime(20);
             this.#f_production.headerName = "Printer Production";
             this.#f_production.required = true;
             this.#f_production.showRequiredCkb = false;
@@ -415,7 +415,7 @@ class Vinyl extends Material {      /*
       }
 
       UpdateProductionTimes() {
-            this.#f_production.productionTime = this.machineTotalTime;
+            this.#f_production.calculateTime(this.machineTotalTime);
       }
 
       UpdateDataForSubscribers() {
