@@ -9,7 +9,7 @@ class SaledProductsMenu extends LHSMenuWindow {
       show() {
             super.show();
             //built on first open, so it adds nothing to the page's startup time
-            if(!this.saledProducts) this.saledProducts = new SaledProducts(this.fillDarkPage("SA-LED products", '<div class="sled"></div>').querySelector(".sled"));
+            if(!this.saledProducts) this.saledProducts = new SaledProducts(this.fillDarkPage('<div class="sled"></div>').querySelector(".sled"));
             this.saledProducts.registerDropListener();
       }
 

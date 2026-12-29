@@ -402,7 +402,7 @@ A vertical tool bar appears on the left of Create Estimate (Step 2) and Quick Pr
 | **Admin** | Script configuration. **Do not change anything here.** |
 
 ### 4.1 Common pattern for the component-based tools (Panel Signs, 3D Letters)
-1. Open the tool and pick a template from **Add a template** (pictures; type in Search to narrow them down). **Group cards** can be Per Product / Per Type / Per Type2.
+1. Open the tool and click (or hold) the round blue **Template** button below the products, then pick one from the ring; pointing at one shows its picture. **Group cards** can be Per Product / Per Type / Per Type2.
 2. A **Product 1** card appears with a card for each component (Product details, Size, Sheet, Vinyl, Laminate, Hand trimming, Print mounting, Artwork, Install, …), each with its own colour. Beside its name a card says what it uses (material or time) and, after "from", which cards it takes its sizes from. **Add component** adds more. The buttons at the right: subscriptions (link), Expanded View, open / close (arrow) and delete.
 3. Fill **PRODUCT DETAILS**: Qty, **Product Location**, Product Name.
    - **Gotcha:** Product Name is **pre-filled** with the template name (e.g. "ACM Panel Sign", "3D Fabricated Nonlit Letters") even when it looks empty in screenshots. If you click and type, your text gets inserted into the middle ("ACM PaTEST ACM Signnel Sign"). Select all (Ctrl+A) before typing, or leave the default and only fill Location.

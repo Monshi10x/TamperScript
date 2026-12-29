@@ -85,7 +85,7 @@ class MenuMap extends LHSMenuWindow {
       }
 
       CreateGUI() {
-            const form = this.addDarkForm("Travel");
+            const form = this.addDarkForm();
             this.#f_workspace = document.createElement("div");
             this.#f_workspace.className = "ld-workspace";
             form.before(this.#f_workspace);

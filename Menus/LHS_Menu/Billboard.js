@@ -82,7 +82,6 @@ class BillboardMenu extends LHSMenuWindow {
       #build() {
             const page = this.getPage(0), form = document.createElement("div"), update = () => this.UpdateFromFields();
             form.className = "lb-form";
-            page.insertAdjacentHTML("beforeend", '<header class="ld-pageheader lb-pageheader"><div><div class="ld-breadcrumb">Quick Price / Billboard</div><h1>Post and panel sign</h1></div><button type="button" class="ld-smallbtn">Step-by-step</button></header>');
             page.append(form);
 
             this.#isUpdating = true;//until every part is there
@@ -113,7 +112,7 @@ class BillboardMenu extends LHSMenuWindow {
             this.UpdateFromFields();
 
             this.#guide = new MenuGuide(this, steps, {fieldsClass: "lb-form", onFieldsReturned: () => this.#syncCards()});
-            page.querySelector(".lb-pageheader > button").addEventListener("click", () => this.#guide.open());
+            this.setTitleButton("Step-by-step", () => this.#guide.open());
             if(!LHSMenuWindow.isRestoring) this.#guide.open();
       }
 

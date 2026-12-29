@@ -38,7 +38,7 @@ class MenuPOS extends LHSMenuWindow {
       }
 
       CreateGUI() {
-            const form = this.addDarkForm("Point of sale");
+            const form = this.addDarkForm();
             let container = MenuCard.addRow(MenuCard.add(form, "Type", "box"));
 
             this.#f_typeDropdown = createDropdown_Infield_Icons_Search("Type", 0, null, 100, false, [

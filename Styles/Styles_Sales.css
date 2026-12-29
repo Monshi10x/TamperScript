@@ -1163,15 +1163,14 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
       width: 28px !important; min-height: 26px !important; height: 26px; flex-shrink: 0; font-size: 12px; line-height: 1; }
 .ts-darkmenu .ld-head > button:hover { background-color: var(--ld-hover) !important; color: #fff !important; }
 .ts-darkmenu .ld-head > button:last-child:hover { background-color: #aa3138 !important; }
+.ts-darkmenu .ld-head > button.ld-titlebutton { width: auto !important; padding: 0 10px !important; background-color: #2c2c2f !important; border: 1px solid #000; box-shadow: inset 0 1px 2px rgba(255,255,255,.4) !important; font: 600 11.5px/1 Manrope, Inter, "Segoe UI", Arial, sans-serif; white-space: nowrap; cursor: pointer; }
+.ts-darkmenu[style*="width: 150px"] .ld-titlebutton { display: none; } /* minimised */
 .ts-darkmenu .ld-page { background-color: var(--ld-background) !important; cursor: default !important; container-type: inline-size; scrollbar-width: thin; scrollbar-color: #4a4a4f transparent; }
 
-.ts-darkmenu h1, .ts-darkmenu h2, .ts-darkmenu h3 { margin: 0; padding: 0; border: 0; background: none; color: #fff; font-family: inherit; text-transform: none; text-shadow: none; }
-.ts-darkmenu h1 { font-size: 21px; line-height: 1.2; font-weight: 650; letter-spacing: -.45px; }
+.ts-darkmenu h2, .ts-darkmenu h3 { margin: 0; padding: 0; border: 0; background: none; color: #fff; font-family: inherit; text-transform: none; text-shadow: none; }
 .ts-darkmenu h2 { font-size: 15px; line-height: 1.25; font-weight: 650; letter-spacing: -.25px; }
 .ts-darkmenu h3 { font-size: 13px; line-height: 1.45; font-weight: 700; }
 .ts-darkmenu .ld-main { min-height: 100%; min-width: 0; display: flex; flex-direction: column; padding: 16px; gap: 14px; }
-.ts-darkmenu .ld-pageheader { padding: 0 2px; }
-.ts-darkmenu .ld-breadcrumb { font-size: 11px; color: var(--ld-muted); margin-bottom: 4px; }
 .ts-darkmenu .ld-workspace { display: grid; grid-template-columns: minmax(0,1.09fr) minmax(0,1fr); gap: 12px; align-items: stretch; min-width: 0; flex: 1; }
 .ts-darkmenu .ld-section, .ts-darkmenu .ld-results { background: var(--ld-card); border: 1px solid #000; border-radius: 11px; box-shadow: var(--ld-cardshadow); min-width: 0; }
 .ts-darkmenu .ld-form { display: grid; gap: 11px; align-content: start; min-width: 0; }
@@ -1365,7 +1364,6 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
    never overridden while it is "none". ----- */
 .ts-lightboxmenu .lb-page { container-type: inline-size; background-color: var(--ld-background) !important; cursor: default !important; padding: 16px !important; scrollbar-width: thin; scrollbar-color: #4a4a4f transparent; }
 .ts-lightboxmenu .lb-page:not([style*="display: none"]) { display: flex !important; flex-wrap: wrap; gap: 14px 12px; align-items: flex-start; align-content: flex-start; }
-.ts-lightboxmenu .lb-page > .ld-pageheader { flex: 0 0 100%; }
 .ts-lightboxmenu .lb-form { flex: 1.09 1 min(420px, 100%); min-width: 0; display: grid; grid-template-columns: minmax(0,1fr); gap: 11px; }
 .ts-lightboxmenu .lb-preview { flex: 1 1 min(420px, 100%); position: sticky; top: 0; }
 .ts-lightboxmenu .lb-preview .ld-resultcanvas { flex: none; height: 310px; }
@@ -1385,7 +1383,6 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-lightboxmenu .lb-split { display: grid; gap: 9px; padding: 10px; background: #151516; border: 1px solid #353538; border-radius: 8px; min-width: 0; }
 .ts-lightboxmenu .lb-lookup { display: grid; gap: 9px; padding: 4px 10px; background: #151516; border: 1px solid #353538; border-radius: 8px; min-width: 0; }
 .ts-lightboxmenu .lb-lookup .lb-row { padding-bottom: 10px; }
-.ts-lightboxmenu .lb-pageheader { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
 .ts-lightboxmenu .lb-splithead { display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 600; color: #fff; }
 .ts-lightboxmenu .lb-splithead > .mc-switch { margin-left: auto; }
 .ts-lightboxmenu .lb-splitcount { font-size: 11px; font-weight: 400; color: #d1d1d5; white-space: nowrap; }
@@ -1548,6 +1545,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-darkmenu .TDropdown-search:focus-visible { outline: 0; }
 .ts-darkmenu .TDropdown-item { padding: 6px 8px; border-radius: 6px; color: #fff; font-size: 13px; }
 .ts-darkmenu .TDropdown-item:hover { background: var(--ld-hover); }
+.ts-darkmenu .TDropdown-item > .mc-icon { flex: none; width: 17px; height: 17px; color: #c9d3e2; }
 .ts-darkmenu .TDropdown-item img { width: 54px; height: 42px; background: #fff; border-radius: 5px; }
 
 /* SA-LED */
@@ -1639,11 +1637,12 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 
 /* ===== Vehicle menu (VehicleTemplate.js): the Lightbox menu's styles for the fields, the SVG windows' (.tsDarkModal, cd-*) for the drawing, and these ===== */
 :is(.ts-vehiclemenu, .ts-windowmenu) .ld-page { overflow: hidden !important; }
-:is(.ts-vehiclemenu, .ts-windowmenu) .ld-page:not([style*="display: none"]) { display: grid !important; grid-template: auto minmax(0,1fr) / minmax(0,1fr) minmax(0,1.12fr); gap: 13px 12px; padding: 16px 16px 14px !important; }
-.ts-vehiclemenu .ld-page[data-layout="horizontal"]:not([style*="display: none"]) { grid-template: auto minmax(0,1fr) minmax(0,1.12fr) / minmax(0,1fr); }
-:is(.ts-vehiclemenu, .ts-windowmenu) .ld-pageheader { grid-column: 1 / -1; }
-.ts-vehiclemenu .ld-pageheader .mc-iconbtn { width: 31px; height: 29px; }
-.ts-vehiclemenu .ld-pageheader .mc-iconbtn[aria-pressed="true"] { background: #255bc0; border-color: #6190e4; }
+:is(.ts-vehiclemenu, .ts-windowmenu) .ld-page:not([style*="display: none"]) { display: grid !important; grid-template: minmax(0,1fr) / minmax(0,1fr) minmax(0,1.12fr); gap: 13px 12px; padding: 16px 16px 14px !important; }
+.ts-vehiclemenu .ld-page[data-layout="horizontal"]:not([style*="display: none"]) { grid-template: minmax(0,1fr) minmax(0,1.12fr) / minmax(0,1fr); }
+.vm-drawing .vm-layouts { display: flex; gap: 5px; margin-left: auto; }
+.vm-drawing .vm-layouts > .cd-button { display: grid; place-items: center; min-height: 29px; padding: 4px; }
+.vm-drawing .vm-layouts svg { width: 16px; height: 16px; }
+.vm-drawing .vm-layouts > .cd-button[aria-pressed="true"] { background: #253c60; border-color: #78a2ee; }
 :is(.ts-vehiclemenu, .ts-windowmenu) .vm-pane { container-type: inline-size; min-width: 0; min-height: 0; margin: -2px; padding: 2px 8px 16px 2px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #4a4a4f transparent; }
 /* the graphics: lines between them, not boxes, and each has its drawing's colour down its side */
 .ts-vehiclemenu .vm-rows:empty::before { content: "Add graphics with the buttons on the drawing."; display: block; padding: 14px 12px; color: var(--ld-muted); text-align: center; }
@@ -1868,18 +1867,28 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* ===== Panel Signs and 3D Letters: the component cards (PartCard.js) =====
    The cards are built by their own classes with inline styles, hence the !important. Their fields are the Lightbox menu's .lb-form ones, above. Inline display is what
    hides things, so it's never overridden while it is "none". .pc-modal is a small window with the same look (Expanded view, Subscriptions, Settings...). */
-.ts-buildmenu .bm-page { padding: 16px !important; }
-.ts-buildmenu .bm-heading { display: flex; align-items: flex-end; gap: 7px; }
-.ts-buildmenu .bm-heading > div:first-child { margin-right: auto; }
-.ts-buildmenu .bm-heading > .mc-iconbtn { width: 31px; height: 31px; }
-.ts-buildmenu .bm-toolbar { grid-template-columns: minmax(0,1fr) 170px; align-items: stretch; margin: 14px 0; padding: 12px 13px; background: var(--ld-card); border: 1px solid #000; border-radius: 11px; box-shadow: var(--ld-cardshadow); }
-.ts-buildmenu .bm-toolbar .TCardPicker-field { height: 51px; }
-.TCardPicker-dark.TCardPicker-pictures .TCardPicker-grid { grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap: 8px; }
-.TCardPicker-dark.TCardPicker-pictures .TCardPicker-card { display: grid; gap: 6px; padding: 6px; background: #252528; border: 1px solid #000; border-radius: 9px; box-shadow: inset 0 1px 2px rgba(255,255,255,.35); content-visibility: visible; }
-.TCardPicker-dark.TCardPicker-pictures .TCardPicker-card:is(:hover, :focus-visible) { background: #3b3b3e; }
-.TCardPicker-dark.TCardPicker-pictures .TCardPicker-image { display: block; height: 92px; border: 0; border-radius: 5px; background: #fff; overflow: hidden; }
-.TCardPicker-dark.TCardPicker-pictures .TCardPicker-image img { width: 100%; height: 100%; object-fit: cover; }
-.TCardPicker-dark.TCardPicker-pictures .TCardPicker-name { padding: 0 3px 2px; font-size: 12.5px; font-weight: 600; }
+.ts-buildmenu .bm-page { padding: 14px 16px 0 !important; }
+.ts-buildmenu .bm-page:not([style*="display: none"]) { display: flex !important; flex-direction: column; }
+.ts-buildmenu .bm-page > * { flex: none; }
+.ts-buildmenu .bm-toolbar { display: flex; align-items: center; gap: 7px; margin-bottom: 13px; }
+.ts-buildmenu .bm-toolbar > .mc-iconbtn { width: 31px; height: 31px; }
+.ts-buildmenu.ts-lightboxmenu .bm-toolbar.lb-form > div:has(> select) { display: flex; align-items: center; gap: 9px; margin-right: auto !important; }
+.ts-buildmenu.ts-lightboxmenu .bm-toolbar.lb-form > div > p:first-child { margin: 0 !important; }
+.ts-buildmenu.ts-lightboxmenu .bm-toolbar.lb-form > div > select { width: 136px !important; height: 31px !important; line-height: normal !important; }
+
+/* Template (TemplateRing): the ring of the quote's Add, whose other rules are in the dark quote page. It keeps room for the whole ring round it */
+.ts-buildmenu .bm-add { position: relative; z-index: 5; order: 2; display: grid; place-items: center; margin-top: 150px; padding-bottom: 150px; }
+.ts-buildmenu .bm-page:has(> :is(.ts-box, .ts-section)) > .bm-add { margin-top: 6px; }
+.ts-buildmenu .addRing { position: relative; width: 60px; height: 60px; }
+.ts-buildmenu .addRing > .addRingBtn, .ts-buildmenu .addRingItem > .addRingChoice { box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 60px; height: 60px; margin: 0; padding: 0; border: 1px solid #000; border-radius: 50%; box-shadow: var(--ld-shadow); color: #fff; font: 600 9px/1 Manrope, Inter, "Segoe UI", Arial, sans-serif; text-align: center; cursor: pointer; }
+.ts-buildmenu .addRing > .addRingBtn { position: relative; z-index: 32; padding-bottom: 3px; background: #245bc2; box-shadow: inset 0 1px 2px #b9d0ff, 0 0 1px rgba(0,0,0,.5), 0 3px 6px rgba(0,0,0,.4); font-size: 10.5px; font-weight: 650; touch-action: none; user-select: none; }
+.ts-buildmenu .addRing > .addRingBtn:hover { filter: brightness(1.1); }
+.ts-buildmenu .addRingItem > .addRingChoice { gap: 3px; background: var(--ld-field); letter-spacing: -.1px; white-space: pre-line; }
+.ts-buildmenu .addRingItem:hover > .addRingChoice, .ts-buildmenu .addRingChoice:focus-visible { background: #245bc2; }
+.ts-buildmenu .addRingPicture { position: absolute; left: calc(175px - var(--x)); top: calc(30px - var(--y)); display: none; gap: 6px; width: 176px; padding: 6px 6px 8px; transform: translateY(-50%); background: #202022; border: 1px solid #000; border-radius: 10px; box-shadow: inset 0 1px 2px rgba(255,255,255,.4), 0 8px 22px rgba(0,0,0,.6); color: #fff; font-size: 12px; font-weight: 600; line-height: 1.3; text-align: center; pointer-events: none; }
+.ts-buildmenu .addRingPicture.addRingPictureLeft { left: auto; right: calc(175px + var(--x)); }
+.ts-buildmenu .addRingPicture > img { width: 100%; height: 104px; background: #fff; border-radius: 6px; object-fit: cover; }
+.ts-buildmenu .addRingMenu.open > .addRingItem:hover > .addRingPicture { display: grid; }
 
 /* a product (or a type) and its cards; inside a card, a cutting method */
 .ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-box { display: block !important; float: none !important; width: auto !important; max-height: none !important; margin: 0 0 14px !important; background: #131315 !important; border: 1px solid #000; border-radius: 11px; box-shadow: var(--ld-cardshadow) !important; color: #fff; }
@@ -1902,11 +1911,10 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-darkmenu:is(.ts-buildmenu, .pc-modal) :is(.ts-boxhead > button:not(.pc-min, .pc-pop, .pc-delete), .bm-page > .ts-section > .ts-sectionbody > button):hover { background: var(--ld-hover) !important; }
 .ts-darkmenu:is(.ts-buildmenu, .pc-modal) .bm-page > .ts-section > .ts-sectionbody > button + .pc-card { margin-top: 8px !important; }
 
-/* a card. The stripe is the colour the other cards show for it */
+/* a card. The bar down its side is the colour the other cards show for it */
 .ts-darkmenu .pc-card { position: relative; display: flex !important; flex-wrap: wrap; align-items: center; gap: 0 9px; float: none !important; width: auto !important; max-height: none !important; min-height: 46px !important; margin: 0 !important; padding: 0 9px 0 13px !important; overflow: visible !important;
-      background: var(--ld-card) !important; border: 1px solid #000 !important; border-radius: 9px; box-shadow: inset 0 1px 2px rgba(255,255,255,.4), 0 3px 6px rgba(0,0,0,.35) !important; color: #fff; font: 13px/1.45 Manrope, Inter, "Segoe UI", Arial, sans-serif; cursor: default; }
+      background: linear-gradient(90deg, var(--pc-colour) 5px, var(--ld-card) 5px) !important; border: 1px solid #000 !important; border-radius: 9px; box-shadow: inset 0 1px 2px rgba(255,255,255,.4), 0 3px 6px rgba(0,0,0,.35) !important; color: #fff; font: 13px/1.45 Manrope, Inter, "Segoe UI", Arial, sans-serif; cursor: default; }
 .ts-darkmenu .pc-card + .pc-card { margin-top: 8px !important; }
-.ts-darkmenu .pc-card::before { content: ""; position: absolute; top: 7px; left: 5px; width: 4px; height: 31px; background: var(--pc-colour); border-radius: 3px; }
 .ts-darkmenu .pc-closed { cursor: pointer; }
 .ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-closed > .ts-section { display: none !important; }
 .ts-darkmenu .pc-card > .sortableHandle { width: 14px !important; height: 44px !important; background: none !important; cursor: grab; order: 1; }
@@ -1918,9 +1926,10 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* its own text goes on being the saved name, in capitals; data-name is the one shown */
 .ts-darkmenu .pc-card > .pc-name { order: 3; flex: 0 0 auto; float: none !important; width: auto !important; min-width: 104px; height: auto !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; font-size: 0 !important; line-height: 1.3 !important; text-align: left !important; }
 .ts-darkmenu .pc-card > .pc-name::after { content: attr(data-name); color: #fff; font-size: 14px; font-weight: 650; letter-spacing: -.13px; }
-.ts-darkmenu .pc-summary { order: 4; flex: 1 1 0; min-width: 0; overflow: hidden; color: #b2b2b9; font-size: 12px; line-height: 40px; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.ts-darkmenu .pc-card > .mc-icon { order: 2; width: 18px; height: 18px; margin-left: 3px; color: #c9d3e2; pointer-events: none; }
+.ts-darkmenu .pc-summary { order: 4; flex: 1 1 0; min-width: 0; overflow: clip; overflow-clip-margin: 18px; color: #b2b2b9; font-size: 12px; line-height: 40px; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
 .ts-darkmenu .pc-card > .pc-needs { order: 5; float: none !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 3px 10px; background: #2a0c0f !important; border: 1px solid #f00; border-radius: 20px; color: #ff7b75 !important; font-size: 11.5px !important; font-weight: 700; line-height: 1.4 !important; }
-.ts-darkmenu .pc-summary.mc-missing { color: #f00; font-weight: 700; }
+.ts-darkmenu .pc-summary:not(:has(.mc-missing)) { overflow: hidden; }
 /* what it takes its sizes from */
 .ts-darkmenu .pc-card > .pc-from { order: 6; display: flex; align-items: center; gap: 5px; float: none !important; width: auto !important; height: auto !important; max-width: 42%; background: none !important; overflow: hidden; }
 .ts-darkmenu .pc-from:not(:empty)::before { content: "from"; color: #8f8f96; font-size: 11px; }
@@ -2056,7 +2065,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 
 /* a narrow window: the sections' names go over their fields */
 @container (max-width: 640px) {
-      .ts-darkmenu .pc-card > .pc-summary:not(.mc-missing), .ts-darkmenu .pc-from:not(:empty)::before { display: none; }
+      .ts-darkmenu .pc-card > .pc-summary:not(:has(.mc-missing)), .ts-darkmenu .pc-from:not(:empty)::before { display: none; }
+      .ts-buildmenu .addRingMenu.open > .addRingItem:hover > .addRingPicture { display: none; }
       .ts-darkmenu .pc-card > .pc-from { margin-left: auto; max-width: 34%; }
       .ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card .ts-section { grid-template-columns: minmax(0,1fr); gap: 7px; }
       .ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card .ts-sectionbody { grid-column: 1; }

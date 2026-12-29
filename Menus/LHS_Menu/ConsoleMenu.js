@@ -13,7 +13,7 @@ class ConsoleMenu extends LHSMenuWindow {
 
     show() {
         super.show();
-        if(this.#shown === null) this.fillDarkPage("Console", '<div class="ld-messages"></div>');
+        if(this.#shown === null) this.fillDarkPage('<div class="ld-messages"></div>');
         this.tick();
     }
 

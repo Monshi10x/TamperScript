@@ -69,7 +69,7 @@ class CapralMenu extends LHSMenuWindow {
       }
 
       createGUI() {
-            const form = this.addDarkForm("Capral aluminium");
+            const form = this.addDarkForm();
 
             const filters = MenuCard.add(form, "Filters", "sliders");
             filters.parentElement.classList.add("cp-filters");

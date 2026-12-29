@@ -21,7 +21,7 @@ class CreditSurchargeMenu extends LHSMenuWindow {
             this.catchEnter();
 
             const rowHtml = (key, label) => `<div class="ld-previewrow"><span>${label}</span><strong data-out="${key}"></strong></div>`;
-            this.#page = this.fillDarkPage("Card surcharge", `
+            this.#page = this.fillDarkPage(`
                   <div class="ld-section ld-total"><span>Amount to take (inc GST)</span><strong data-out="toTake"></strong><em data-out="surchargeNote"></em></div>
                   <div class="ld-section" data-title="Order (inc GST)" data-icon="quantity">
                         ${rowHtml("balance", "Balance due")}

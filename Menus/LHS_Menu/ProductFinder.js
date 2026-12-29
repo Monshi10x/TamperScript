@@ -11,7 +11,7 @@ class ProductFinder extends LHSMenuWindow {
 
     show() {
         super.show();
-        const page = this.fillDarkPage("Find a product", '<div class="ld-find"></div>');
+        const page = this.fillDarkPage('<div class="ld-find"></div>');
         const list = page.querySelector(".ld-find");
 
         document.querySelectorAll("input[id^='productDescription']").forEach((nameField, i) => {

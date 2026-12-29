@@ -75,6 +75,7 @@ class TDropdown {
                         img.src = opt.img;
                         item.appendChild(img);
                   }
+                  if(opt.icon) item.insertAdjacentHTML('beforeend', opt.icon); //an svg
 
                   const text = document.createElement('span');
                   text.innerText = opt.label;

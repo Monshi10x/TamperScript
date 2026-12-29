@@ -1360,6 +1360,7 @@ class ProductRing {
 	 * @param {Array<{text: string, isChosen: boolean}>} [choice.kinds] listed beside it
 	 * @param {(kindIndex?: number) => void} choice.press called without a kind when the round button itself is pressed
 	 * @param {boolean} [choice.needsKind] the round button only shows the list
+	 * @param {{src: string, name: string}} [choice.picture] shown beside it while it's pointed at
 	 */
 	#createItem(choice, angle, index) {
 		let item = document.createElement("div");
@@ -1389,6 +1390,15 @@ class ProductRing {
 			choice.press();
 		});
 		item.appendChild(button);
+		if(choice.picture) {
+			let picture = document.createElement("div"), image = document.createElement("img");
+			picture.className = "addRingPicture" + (Math.cos(angle) < -.01 ? " addRingPictureLeft" : "");
+			image.src = choice.picture.src;
+			image.alt = "";
+			image.loading = "lazy";
+			picture.append(image, choice.picture.name);
+			item.appendChild(picture);
+		}
 		if(!choice.kinds) return item;
 
 		let kinds = document.createElement("div");

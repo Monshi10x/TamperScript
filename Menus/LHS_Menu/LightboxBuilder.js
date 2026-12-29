@@ -110,7 +110,6 @@ class LightboxMenu extends LHSMenuWindow {
 
         var lightboxContentContainer = document.createElement('div');
         lightboxContentContainer.className = "lb-form";
-        page.insertAdjacentHTML("beforeend", '<header class="ld-pageheader lb-pageheader"><div><div class="ld-breadcrumb">Quick Price / Lightbox</div><h1>Lightbox</h1></div><button type="button" class="ld-smallbtn">Step-by-step</button></header>');
         page.appendChild(lightboxContentContainer);
 
         var distanceToOutsideBox = 0;
@@ -1156,7 +1155,7 @@ class LightboxMenu extends LHSMenuWindow {
         lightboxUpdate();
 
         this._guide = new MenuGuide(this, guideSteps, {fieldsClass: "lb-form", onFieldsReturned: () => this._syncCards()});
-        page.querySelector(".lb-pageheader > button").addEventListener("click", () => this._guide.open());
+        this.setTitleButton("Step-by-step", () => this._guide.open());
         if(!LHSMenuWindow.isRestoring) this._guide.open();
 
         //this.interval = setInterval(() => {this.tick();}, 1000 / 2);

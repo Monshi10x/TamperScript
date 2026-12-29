@@ -3,7 +3,6 @@ class AreaMenu extends SizeListMenu {
 
     get columns() {return [{key: "width", label: "Width (mm)"}, {key: "height", label: "Height (mm)"}, {key: "qty", label: "Qty", value: "1"}];}
 
-    get pageTitle() {return "Area";}
 
     calculate(rows) {
         const sqm = rows.reduce((total, row) => total + (row.width / 1000) * (row.height / 1000) * row.qty, 0);

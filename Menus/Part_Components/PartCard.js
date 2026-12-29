@@ -10,6 +10,31 @@ class PartCard {
     /** some cards' colours are too dark to be seen here: card's colour -> the one shown */
     static get #COLOURS() {return {[COLOUR.Black]: "#9a9aa3", [COLOUR.DarkGrey]: "#b98a5a", [COLOUR.DarkBlue]: "#4d74ff"};}
 
+    /** component's class name -> a MenuCard icon's name, or the inside of an svg (Lucide's, or drawn like them) */
+    static #ICONS = {
+        ProductDetails: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/>',
+        Size: '<rect x="8" y="3" width="13" height="13" rx="1"/><path d="M3 3v13M1.5 3h3M1.5 16h3M8 21h13M8 19.500v3M21 19.500v3"/>',
+        SVGCutfile: '<circle cx="19" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><path d="M5 17A12 12 0 0 1 17 5"/>',
+        Coil: '<circle cx="11" cy="11" r="8"/><circle cx="11" cy="11" r="4.5"/><circle cx="11" cy="11" r="1"/><path d="M11 19h11"/>',
+        Sheet: '<path d="M7.5 4H22l-5.5 13H2zM2 17v3h14.500L22 7V4"/>',
+        FrameSubscribable: "frame",
+        LED: "light",
+        Transformer: "power",
+        Painting: "paint",
+        DirectPrint: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
+        Vinyl: '<ellipse cx="6" cy="6.5" rx="3" ry="4"/><path d="M6 2.500h12c1.7 0 3 1.8 3 4V21H9V6.500M18 10.500H9"/>',
+        Laminate: "layers",
+        AppTaping: '<circle cx="10" cy="10" r="7.5"/><circle cx="10" cy="10" r="3"/><path d="M10 17.500h11l-1.5 2 1.5 2H10"/>',
+        HandTrimming: '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.1 8.1 12 12M20 4 8.1 15.900M14.8 14.8 20 20"/>',
+        PrintMounting: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.100a2 2 0 0 0-2.8 0L6 21"/>',
+        Finishing: '<rect width="20" height="15" x="2" y="4.5" rx="1.5"/><circle cx="6" cy="8.5" r="1"/><circle cx="18" cy="8.5" r="1"/><circle cx="6" cy="15.5" r="1"/><circle cx="18" cy="15.5" r="1"/>',
+        ProductionSubscribable: "manufacture",
+        ArtworkSubscribable: "artwork",
+        InstallSubscribable: "install"
+    };
+    /** @param {string} className a component's */
+    static iconHtml(className) {return ProductRing.iconHtml(PartCard.#ICONS[className]);}
+
     /** card's element -> {item, syncs} */
     static #cards = new WeakMap();
     static #frame = 0;
@@ -28,6 +53,7 @@ class PartCard {
         const summary = document.createElement("span");
         summary.className = "pc-summary";
         card.append(summary);
+        card.insertAdjacentHTML("beforeend", PartCard.iconHtml(item.constructor.name));
         PartCard.#cards.set(card, {item, summary, syncs});
         //jQuery's, because the fields' arrows only fire jQuery events
         $(card).on("change keyup click", () => PartCard.refreshSoon());
@@ -36,27 +62,26 @@ class PartCard {
     }
 
     /**
-     * The top of a menu of cards: its title, the template picker, how the cards are grouped, open / close all and the settings
+     * What's always in a menu of cards: how they're grouped, open / close all and the settings at the top, and the round Template button after the products
      * @param {LHSMenuWindow} menu a dark one
-     * @param {{title: string, templates: [string, string][], onTemplate: () => void, onViewMode: () => void, onOpenAll: () => void, onCloseAll: () => void, onSettings: () => void}} options
-     * @returns {{templates: TCardPicker, viewMode: [HTMLElement, HTMLSelectElement]}}
+     * @param {{templates: object[], onTemplate: () => void, onViewMode: () => void, onOpenAll: () => void, onCloseAll: () => void, onSettings: () => void}} options
+     * @returns {{templates: TemplateRing, viewMode: [HTMLElement, HTMLSelectElement]}}
      */
-    static addToolbar(menu, {title, templates, onTemplate, onViewMode, onOpenAll, onCloseAll, onSettings}) {
+    static addToolbar(menu, {templates, onTemplate, onViewMode, onOpenAll, onCloseAll, onSettings}) {
         menu.container.classList.add("ts-lightboxmenu", "ts-buildmenu");
         const page = menu.getPage(0);
         page.classList.add("bm-page");
-        const heading = document.createElement("div");
-        heading.className = "ld-pageheader bm-heading";
-        heading.innerHTML = `<div><div class="ld-breadcrumb">Quick Price / ${title}</div><h1>${title}</h1></div>
-            <button type="button" class="ld-smallbtn">Open all</button><button type="button" class="ld-smallbtn">Close all</button>
-            <button type="button" class="mc-iconbtn" title="Settings" aria-label="Settings">${MenuCard.iconHtml("sliders")}</button>`;
-        heading.querySelectorAll("button").forEach((button, i) => button.addEventListener("click", [onOpenAll, onCloseAll, onSettings][i]));
-        const row = document.createElement("div");
-        row.className = "bm-toolbar lb-form";
-        page.append(heading, row);
-        const picker = new TCardPicker({label: "Add a template", options: templates, parent: row, isDark: true, hasPictures: true, onChange: () => onTemplate()});
-        const viewMode = createDropdown_Infield("Group cards", 1, "", [createDropdownOption("Per Type", "Per Type"), createDropdownOption("Per Product", "Per Product"), createDropdownOption("Per Type2", "Per Type2")], () => onViewMode(), row);
-        return {templates: picker, viewMode};
+        const bar = document.createElement("div");
+        bar.className = "bm-toolbar lb-form";
+        page.append(bar);
+        const viewMode = createDropdown_Infield("Group cards", 1, "", [createDropdownOption("Per Type", "Per Type"), createDropdownOption("Per Product", "Per Product"), createDropdownOption("Per Type2", "Per Type2")], () => onViewMode(), bar);
+        bar.insertAdjacentHTML("beforeend", `<button type="button" class="ld-smallbtn">Open all</button><button type="button" class="ld-smallbtn">Close all</button>
+            <button type="button" class="mc-iconbtn" title="Settings" aria-label="Settings">${MenuCard.iconHtml("sliders")}</button>`);
+        bar.querySelectorAll(":scope > button").forEach((button, i) => button.addEventListener("click", [onOpenAll, onCloseAll, onSettings][i]));
+        const add = document.createElement("div");
+        add.className = "bm-add";
+        page.append(add);
+        return {templates: new TemplateRing(add, templates, onTemplate), viewMode};
     }
 
     /**
@@ -74,7 +99,7 @@ class PartCard {
         remove.addEventListener("click", onDelete);
         const list = new TDropdown({
             label: "Add component",
-            options: classTypes.map(({name, DISPLAY_NAME}) => ({label: PartCard.sentence(DISPLAY_NAME), value: name})),
+            options: classTypes.map(({name, DISPLAY_NAME}) => ({label: PartCard.sentence(DISPLAY_NAME), value: name, icon: PartCard.iconHtml(name)})),
             onChange: (name) => {
                 if(!name) return;
                 onAdd(classTypes.find(classType => classType.name === name));
@@ -108,21 +133,22 @@ class PartCard {
         const name = PartCard.nameOf(item), label = item.typeLabel;
         if(label.dataset.name !== name) label.dataset.name = name;
         syncs.forEach(sync => sync());
-        const {text, isMissing} = PartCard.#summaryOf(card, item);
-        if(summary.dataset.text === text) return;
-        summary.dataset.text = summary.title = text;
-        summary.replaceChildren(text);
-        summary.classList.toggle("mc-missing", !!isMissing);
-        if(isMissing) summary.insertAdjacentHTML("afterbegin", '<i class="mc-ripple" aria-hidden="true"></i>');
+        const parts = PartCard.#summaryOf(card), text = parts.map(part => part.textContent ?? part).join(" · ");
+        if(summary.title === text) return;
+        summary.title = text;
+        summary.replaceChildren(...parts.flatMap((part, i) => i ? [" · ", part] : [part]));
     }
 
-    /** What the card uses, so that a closed one can still be read: its material, or else its time. A time that has to be typed in and hasn't been is red, as in the other menus */
-    static #summaryOf(card, item) {
+    /**
+     * What the card uses, so that a closed one can still be read: its material, or else its time, in its work card's own words ("Time not entered" is red there)
+     * @returns {(string|HTMLElement)[]}
+     */
+    static #summaryOf(card) {
         const material = card.querySelector(".ts-sectionbody > div > p:first-child + div:has(+ button)");
-        if(material) return {text: material.textContent.trim()};
+        if(material) return [material.textContent.trim()];
         const parts = [...card.querySelectorAll(".pc-work .mc-card:not(.mc-excluded) .mc-summary > span")];
-        if(!parts.length && card.querySelector(".pc-work .mc-excluded")) return {text: "Not included"};
-        return {text: parts.map(({textContent}) => textContent).join(" · "), isMissing: parts.some(part => part.classList.contains("mc-missing"))};
+        if(!parts.length && card.querySelector(".pc-work .mc-excluded")) return ["Not included"];
+        return parts.map(part => part.cloneNode(true));
     }
 
     /** Puts a section in the other menus' kind of card. @returns {(() => void)[]} what keeps its heading right */
@@ -179,5 +205,48 @@ class PartCard {
             if(event.key === "Enter") event.stopPropagation();
         });
         return modal;
+    }
+}
+
+/** Template, after the products in Panel Signs and 3D Letters: a ring of the ready-made products, like Add below the quote's own products. A click opens it too. */
+class TemplateRing extends ProductRing {
+    #templates;
+    #onPick;
+    /** the last one picked */
+    value = "";
+
+    /**
+     * @param {HTMLElement} parent
+     * @param {{name: string, img: string, label: string, icon?: string, symbol?: string}[]} templates clockwise from the top. label = its short name, in two lines at most
+     * @param {() => void} onPick value is the one picked
+     */
+    constructor(parent, templates, onPick) {
+        super(parent, {label: "Template", face: "<b>+</b>", tip: "Hold (or click): add a ready-made product"});
+        this.#templates = templates;
+        this.#onPick = onPick;
+    }
+
+    onQuickClick() {this.open();}
+
+    getChoices() {
+        return this.#templates.map(({name, img, label, icon, symbol}) => ({label, icon, symbol, tip: name, picture: {src: img, name}, press: () => {
+            this.value = name;
+            this.#onPick();
+        }}));
+    }
+
+    open() {
+        super.open();
+        //not before the mouse is let go: moving the ring under it would pick something
+        window.addEventListener("pointerup", () => setTimeout(() => this.#showWhole()), {once: true});
+    }
+
+    /** scrolls the menu so that none of the ring is cut off */
+    #showWhole() {
+        const ring = this.footer.querySelector(".addRingMenu"), page = this.footer.closest(".ld-page");
+        if(!ring) return;
+        const REACH = 142, {top} = ring.getBoundingClientRect(), view = page.getBoundingClientRect();
+        if(top + REACH > view.bottom) page.scrollBy({top: top + REACH - view.bottom, behavior: "smooth"});
+        else if(top - REACH < view.top) page.scrollBy({top: top - REACH - view.top, behavior: "smooth"});
     }
 }

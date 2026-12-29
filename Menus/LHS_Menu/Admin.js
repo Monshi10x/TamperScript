@@ -24,7 +24,7 @@ class AdminPanel extends LHSMenuWindow {
         super.show();
         const fieldHtml = (key, label, value) => `<div class="ld-field"><label class="ld-fieldlabel" for="ts-admin-${key}">${label}</label><span class="ld-num ld-plain">
             <input id="ts-admin-${key}" type="number" step="any" data-minimum="${key}" value="${value}" autocomplete="off"><span class="ld-numunit">$</span></span></div>`;
-        this.#page = this.fillDarkPage("Admin", `
+        this.#page = this.fillDarkPage(`
             <div class="ld-section" data-title="Password" data-icon="lock">
                 <span class="ld-num ld-textfield"><input id="ts-admin-password" type="password" autocomplete="one-time-code" aria-label="Password"></span>
             </div>

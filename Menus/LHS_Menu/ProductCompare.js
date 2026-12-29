@@ -25,7 +25,7 @@ class ProductCompareMenu extends LHSMenuWindow {
 
         const sizeHtml = (key, label) => `<div class="ld-field"><label class="ld-fieldlabel" for="ts-compare-${key}">${label}</label>
             <span class="ld-num"><input id="ts-compare-${key}" type="number" min="0" step="any" autocomplete="off" value="100"><span class="ld-numunit" style="right:12px">mm</span></span></div>`;
-        this.#page = this.fillDarkPage("Compare materials", `
+        this.#page = this.fillDarkPage(`
             <div class="ld-comparehead">
                 <div class="ld-section ld-row">${sizeHtml("width", "Width")}${sizeHtml("height", "Height")}</div>
                 <div class="ld-section ld-total"><span>Total difference</span><strong></strong></div>

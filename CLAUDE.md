@@ -227,11 +227,12 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - The new fields sit **after** the existing ones in their containers, so saved menu states still restore by DOM path. Keep it that way.
 
 ## LED menu (Menus/LHS_Menu/LEDBuilder.js)
-- Dark window, built once on first `show()`; its CSS is `.ts-darkmenu` in `Styles_Sales.css` (shared with the Lightbox menu), all scoped to the window. Find, Area, Length, Console, Admin and Compare have the look too (v10.838, user's request), through `useDarkLook({hasFooter})`, `fillDarkPage(title, html)` and `catchEnter(onEnter)` on `LHSMenuWindow`.
+- Dark window, built once on first `show()`; its CSS is `.ts-darkmenu` in `Styles_Sales.css` (shared with the Lightbox menu), all scoped to the window. Find, Area, Length, Console, Admin and Compare have the look too (v10.838, user's request), through `useDarkLook({hasFooter})`, `fillDarkPage(html)` and `catchEnter(onEnter)` on `LHSMenuWindow`.
   - `SizeListMenu` (CombinedLnm.js) is the base of Area and Length. It only takes a part drop that came from its own button.
+  - **No heading on the page (user rule, v10.856):** the window's title bar already has the name. A button that belongs to the whole menu goes there with `setTitleButton(text, onClick)` (Step-by-step); the Vehicle menu's two layout buttons are on its drawing's bar.
   - Compare's material lists are `TCardPicker` with `isDark`, a plain list of names. The wording it stores in the part notes and product summary is unchanged.
 - **Travel, Capral, SA-LED, POS, Surcharge and Window have it too (v10.848, user's request).** Panel Signs and 3D Letters have their own section below.
-  - Menus of standard `*_Infield` fields (Travel, POS) use `addDarkForm(title)` on `LHSMenuWindow`, which gives a `.lb-form`: the Lightbox menu's field styles only work inside one. Fill it with `MenuCard.add(form, title, icon)` and `MenuCard.addRow(body, columns)`.
+  - Menus of standard `*_Infield` fields (Travel, POS) use `addDarkForm()` on `LHSMenuWindow`, which gives a `.lb-form`: the Lightbox menu's field styles only work inside one. Fill it with `MenuCard.add(form, title, icon)` and `MenuCard.addRow(body, columns)`.
   - `LHSMenuWindow.openPopUp({title, path, html, buttons})` is the small dark window over the page (Dump remaining travel, a Capral product).
   - Travel stops Enter on the way up instead of using `catchEnter`, because Google's address list needs it first.
   - Only Window is saved with the quote (from v10.851, see its own section), so the others' fields can move freely.
@@ -296,6 +297,9 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 
 ## Panel Signs and 3D Letters (Menus/LHS_Menu/PanelSigns.js, Menu3D.js; new look in v10.855, user's request)
 - **`Menus/Part_Components/PartCard.js`** has all of the look, for both menus: `addToolbar`, `productButtons`, `darkModal` for their small windows, and `dress(item)`, which must be called on every card **straight after it's made**, before anything is assigned to it or restored into it. The CSS is the "Panel Signs and 3D Letters" section (`.pc-*`, `.bm-*`, `.ts-section`, `.ts-box`), just before the dark quote page.
+- **Template (v10.856, user's request)** is a round button after the products: `TemplateRing` in PartCard.js, on the quote's `ProductRing`, opened by a click or a hold. A template is `{name, label, icon or symbol, img}` in `quickTemplates`; its picture shows beside the ring (`picture` on a ring choice). The ring's `#MainContent` rules don't reach the menus, so the CSS section has its own copies.
+- **Icons:** one per component in `PartCard.#ICONS`, by class name, for the card and the Add component list. A new component needs one there.
+- The colour bar down a card's side is part of the card's background, so it's the full height and follows the round corners (user rule). `.pc-summary` clips with `overflow-clip-margin`, or the red rings are cut off.
 - The cards still build themselves with `createDivStyle5`, `Table` and the `*_Infield` fields. Those only got class names (`ts-section*`, `ts-box*`, `pc-*`), and CSS does the rest, so a new card or field gets the look by itself. For a box of fields that belong together use the class `pc-group`.
 - **Saved menus restore by each field's place in its card.** Never put an element before or between a card's fields; the card's summary is a `<span>` at its end. Production, Install and Artwork sections are moved into the Lightbox menu's cards (`WorkCards`), after `keepPaths`. Router, Laser and Supplier keep their contents and only get that heading and switch.
 - The type label's text stays in capitals, because it's saved and `isPounce` reads it; `data-name` is the name shown.

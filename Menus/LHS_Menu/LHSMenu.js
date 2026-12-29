@@ -114,22 +114,33 @@ class LHSMenuWindow {
         this.footer.hidden = !hasFooter;
     }
 
-    /** Fills the first page of a dark window, under its heading. @returns {HTMLElement} the page */
-    fillDarkPage(title, html) {
+    /** Fills the first page of a dark window. It has no heading of its own: the window's title bar is enough (user rule). @returns {HTMLElement} the page */
+    fillDarkPage(html) {
         const page = this.getPage(0);
-        page.innerHTML = `<div class="ld-main"><div class="ld-pageheader"><div class="ld-breadcrumb">Quick Price / ${this.#windowTitle}</div><h1>${title}</h1></div>${html}</div>`;
+        page.innerHTML = `<div class="ld-main">${html}</div>`;
         return page;
+    }
+
+    /** Puts a button in the title bar, or replaces the one that's there */
+    setTitleButton(text, onClick) {
+        this.header.querySelector(".ld-titlebutton")?.remove();
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "ld-titlebutton";
+        button.textContent = text;
+        button.addEventListener("click", onClick);
+        this.header.querySelector("p").after(button);
     }
 
     /**
      * For a dark window with the standard *_Infield fields, which are only restyled inside this form (.lb-form in Styles_Sales.css). Fill it with MenuCard.add.
-     * @returns {HTMLElement} the form, on the first page under its heading
+     * @returns {HTMLElement} the form, on the first page
      */
-    addDarkForm(title) {
+    addDarkForm() {
         this.container.classList.add("ts-lightboxmenu");
         const form = document.createElement("div");
         form.className = "lb-form";
-        this.fillDarkPage(title, "").querySelector(".ld-main").append(form);
+        this.fillDarkPage("").querySelector(".ld-main").append(form);
         return form;
     }
 

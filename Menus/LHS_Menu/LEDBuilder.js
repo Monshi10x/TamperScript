@@ -731,7 +731,6 @@ class LEDMenu extends LHSMenuWindow {
         page.classList.add("ld-page");
         page.innerHTML = `
             <div class="ld-main">
-                <div class="ld-pageheader"><div class="ld-breadcrumb">Quick Price / LED</div><h1>LEDs</h1></div>
                 <div class="ld-workspace">
                     <div class="ld-form">
                         <div class="ld-section" data-title="Box dimensions" data-icon="box">

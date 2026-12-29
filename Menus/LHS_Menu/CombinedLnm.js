@@ -19,8 +19,6 @@ class SizeListMenu extends LHSMenuWindow {
     /** @returns {{key: string, label: string, value?: string}[]} */
     get columns() {return [];}
 
-    get pageTitle() {return "";}
-
     /**
      * @param {object[]} rows the filled in ones, {[column key]: number}
      * @returns {{headline: string, detail: string, partText: string}} partText goes in the part's notes
@@ -33,7 +31,7 @@ class SizeListMenu extends LHSMenuWindow {
     show() {
         super.show();
         const labels = this.columns.map(column => `<span>${column.label}</span>`).join("");
-        this.#page = this.fillDarkPage(this.pageTitle, `
+        this.#page = this.fillDarkPage(`
             <div class="ld-section ld-total"><span>Total</span><strong data-out="headline"></strong><em data-out="detail"></em></div>
             <div class="ld-section ld-sizes" style="--ld-columns:${this.columns.length}">
                 <div class="ld-sizerow ld-sizelabels">${labels}</div>
@@ -124,7 +122,6 @@ class LnmMenu extends SizeListMenu {
 
     get columns() {return [{key: "length", label: "Length (mm)"}, {key: "qty", label: "Qty", value: "1"}];}
 
-    get pageTitle() {return "Linear metres";}
 
     calculate(rows) {
         const lengthMm = roundNumber(rows.reduce((total, row) => total + row.length * row.qty, 0), 2);

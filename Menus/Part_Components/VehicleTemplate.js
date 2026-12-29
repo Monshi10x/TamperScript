@@ -310,8 +310,9 @@ class VehicleMenu extends LHSMenuWindow {
             };
 
             this.#layOutCards(workCards);
-            page.prepend(this.#makePageHeader());
-            page.append(this.#makeDrawing());
+            const drawing = this.#makeDrawing();
+            drawing.querySelector(".vm-shown").append(this.#makeLayoutButtons());
+            page.append(drawing);
             this.#initDragZoom(this.#canvasContainer);
             this.#initLayers();
             this.#applyLayout();
@@ -368,15 +369,14 @@ class VehicleMenu extends LHSMenuWindow {
 
       // ----- the drawing -----
 
-      #makePageHeader() {
-            const header = document.createElement("header"), layouts = header.appendChild(document.createElement("div"));
-            header.className = "ld-pageheader lb-pageheader";
-            header.insertAdjacentHTML("afterbegin", '<div><div class="ld-breadcrumb">Quick Price / Vehicle</div><h1>Vehicle graphics</h1></div>');
-            layouts.className = "ld-viewbuttons";
+      /** whether the drawing goes beside the form or below it */
+      #makeLayoutButtons() {
+            const layouts = document.createElement("div");
+            layouts.className = "vm-layouts";
             layouts.setAttribute("role", "group");
             layouts.setAttribute("aria-label", "Where the drawing goes");
             this.#layoutButtons = [["vertical", "Drawing beside", "M12 4v16"], ["horizontal", "Drawing below", "M3 12h18"]].map(([layout, label, line]) => {
-                  const button = VehicleMenu.#makeButton("mc-iconbtn", label, () => {
+                  const button = VehicleMenu.#makeButton("cd-button cd-iconbtn", label, () => {
                         this.#layoutOrientation = layout;
                         this.#applyLayout();
                         this.#fitDrawing();
@@ -387,7 +387,7 @@ class VehicleMenu extends LHSMenuWindow {
                   layouts.append(button);
                   return button;
             });
-            return header;
+            return layouts;
       }
 
       /** the drawing in the SVG windows' look: what's shown over it, the Add buttons floating on it, and the zoom under it */

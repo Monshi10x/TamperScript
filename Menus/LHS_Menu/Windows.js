@@ -75,7 +75,6 @@ class WindowMenu extends LHSMenuWindow {
         pane.replaceChildren(form);
         form.className = "lb-form";
         page.replaceChildren(pane);
-        page.insertAdjacentHTML("afterbegin", '<header class="ld-pageheader"><div class="ld-breadcrumb">Quick Price / Window</div><h1>Window graphics</h1></header>');
 
         const body = MenuCard.add(form, "Windows", "frame", {canCollapse: false}), card = body.parentElement;
         body.innerHTML = `
