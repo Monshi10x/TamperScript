@@ -1865,6 +1865,223 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .qc-panel .qc-copy:hover { background: #326bd5; }
 .qc-tab { position: fixed; z-index: 90; top: 63px; right: 0; padding: 13px 8px; border-right: 0; border-radius: 8px 0 0 8px; writing-mode: vertical-rl; }
 
+/* ===== Panel Signs and 3D Letters: the component cards (PartCard.js) =====
+   The cards are built by their own classes with inline styles, hence the !important. Their fields are the Lightbox menu's .lb-form ones, above. Inline display is what
+   hides things, so it's never overridden while it is "none". .pc-modal is a small window with the same look (Expanded view, Subscriptions, Settings...). */
+.ts-buildmenu .bm-page { padding: 16px !important; }
+.ts-buildmenu .bm-heading { display: flex; align-items: flex-end; gap: 7px; }
+.ts-buildmenu .bm-heading > div:first-child { margin-right: auto; }
+.ts-buildmenu .bm-heading > .mc-iconbtn { width: 31px; height: 31px; }
+.ts-buildmenu .bm-toolbar { grid-template-columns: minmax(0,1fr) 170px; align-items: stretch; margin: 14px 0; padding: 12px 13px; background: var(--ld-card); border: 1px solid #000; border-radius: 11px; box-shadow: var(--ld-cardshadow); }
+.ts-buildmenu .bm-toolbar .TCardPicker-field { height: 51px; }
+.TCardPicker-dark.TCardPicker-pictures .TCardPicker-grid { grid-template-columns: repeat(auto-fill, minmax(150px,1fr)); gap: 8px; }
+.TCardPicker-dark.TCardPicker-pictures .TCardPicker-card { display: grid; gap: 6px; padding: 6px; background: #252528; border: 1px solid #000; border-radius: 9px; box-shadow: inset 0 1px 2px rgba(255,255,255,.35); content-visibility: visible; }
+.TCardPicker-dark.TCardPicker-pictures .TCardPicker-card:is(:hover, :focus-visible) { background: #3b3b3e; }
+.TCardPicker-dark.TCardPicker-pictures .TCardPicker-image { display: block; height: 92px; border: 0; border-radius: 5px; background: #fff; overflow: hidden; }
+.TCardPicker-dark.TCardPicker-pictures .TCardPicker-image img { width: 100%; height: 100%; object-fit: cover; }
+.TCardPicker-dark.TCardPicker-pictures .TCardPicker-name { padding: 0 3px 2px; font-size: 12.5px; font-weight: 600; }
+
+/* a product (or a type) and its cards; inside a card, a cutting method */
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-box { display: block !important; float: none !important; width: auto !important; max-height: none !important; margin: 0 0 14px !important; background: #131315 !important; border: 1px solid #000; border-radius: 11px; box-shadow: var(--ld-cardshadow) !important; color: #fff; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-box[style*="display: none"] { display: none !important; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-boxhead { display: flex; align-items: center; gap: 7px; height: auto !important; min-height: 48px; padding: 8px 10px 8px 14px; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-boxtitle { flex: 1 1 0; float: none !important; width: auto !important; min-width: 60px; height: auto !important; background: none !important; border: 0 !important; font-size: 15px !important; font-weight: 650; line-height: 1.3 !important; text-align: left !important; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-boxhead > * { order: 2; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-boxhead > .ts-boxtitle { order: 1; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-boxhead > .pc-min { order: 4; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-boxhead > .pc-delete { order: 5; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-boxhead > .TDropdown-wrapper { width: 210px; height: 32px; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-boxhead .TDropdown-display { height: 32px; padding: 0 26px 0 11px; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-boxhead .TDropdown-wrapper > .TDropdown-label { top: 0; color: #fff; font-size: 12px; font-weight: 600; line-height: 31px; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-boxhead .TDropdown-text { display: none; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-boxbody { max-height: none !important; overflow: visible !important; padding: 0 10px 10px; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .bm-page > .ts-section { order: 0; margin: 0 0 14px !important; padding: 12px 10px 12px 0 !important; background: #131315 !important; border: 1px solid #000 !important; border-radius: 11px; box-shadow: var(--ld-cardshadow) !important; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .bm-page > .ts-section > .ts-sectionbody { display: block; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .bm-page > .ts-section > .ts-sectionhead { padding-left: 24px !important; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) :is(.ts-boxhead > button:not(.pc-min, .pc-pop, .pc-delete), .bm-page > .ts-section > .ts-sectionbody > button) { display: flex; align-items: center; justify-content: center; float: none !important; width: auto !important; min-width: 62px; height: 30px !important; min-height: 0 !important; margin: 0 !important; padding: 0 12px !important; background: var(--ld-field) !important; border: 1px solid #000 !important; border-radius: 7px; box-shadow: var(--ld-shadow) !important; color: #fff !important; font: 600 12px/1 Manrope, Inter, "Segoe UI", Arial, sans-serif !important; cursor: pointer; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) :is(.ts-boxhead > button:not(.pc-min, .pc-pop, .pc-delete), .bm-page > .ts-section > .ts-sectionbody > button):hover { background: var(--ld-hover) !important; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .bm-page > .ts-section > .ts-sectionbody > button + .pc-card { margin-top: 8px !important; }
+
+/* a card. The stripe is the colour the other cards show for it */
+.ts-darkmenu .pc-card { position: relative; display: flex !important; flex-wrap: wrap; align-items: center; gap: 0 9px; float: none !important; width: auto !important; max-height: none !important; min-height: 46px !important; margin: 0 !important; padding: 0 9px 0 13px !important; overflow: visible !important;
+      background: var(--ld-card) !important; border: 1px solid #000 !important; border-radius: 9px; box-shadow: inset 0 1px 2px rgba(255,255,255,.4), 0 3px 6px rgba(0,0,0,.35) !important; color: #fff; font: 13px/1.45 Manrope, Inter, "Segoe UI", Arial, sans-serif; cursor: default; }
+.ts-darkmenu .pc-card + .pc-card { margin-top: 8px !important; }
+.ts-darkmenu .pc-card::before { content: ""; position: absolute; top: 7px; left: 5px; width: 4px; height: 31px; background: var(--pc-colour); border-radius: 3px; }
+.ts-darkmenu .pc-closed { cursor: pointer; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-closed > .ts-section { display: none !important; }
+.ts-darkmenu .pc-card > .sortableHandle { width: 14px !important; height: 44px !important; background: none !important; cursor: grab; order: 1; }
+.ts-darkmenu .pc-card > .sortableHandle > div { display: none; }
+.ts-darkmenu .pc-card > .sortableHandle::before { content: ""; display: block; width: 100%; height: 100%; background: radial-gradient(circle, #8a8a92 1.2px, transparent 1.6px) center / 6px 6px; clip-path: inset(13px 1px); }
+.ts-darkmenu .pc-card > .sortableHandle:hover::before { filter: brightness(1.6); }
+.ts-darkmenu .pc-card > .pc-no { order: 2; flex: none; float: none !important; width: 24px !important; height: 24px !important; min-height: 0 !important; margin: 0 -2px 0 0 !important; padding: 0 !important; background: #29292b !important; border: 1px solid #000 !important; border-radius: 6px; box-shadow: inset 0 1px 2px rgba(255,255,255,.4) !important; color: #d0d0d3 !important; font: 600 11px/22px Manrope, Inter, "Segoe UI", Arial, sans-serif !important; }
+.ts-darkmenu .pc-card > .pc-no:hover { background: var(--ld-hover) !important; color: #fff !important; }
+/* its own text goes on being the saved name, in capitals; data-name is the one shown */
+.ts-darkmenu .pc-card > .pc-name { order: 3; flex: 0 0 auto; float: none !important; width: auto !important; min-width: 104px; height: auto !important; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; font-size: 0 !important; line-height: 1.3 !important; text-align: left !important; }
+.ts-darkmenu .pc-card > .pc-name::after { content: attr(data-name); color: #fff; font-size: 14px; font-weight: 650; letter-spacing: -.13px; }
+.ts-darkmenu .pc-summary { order: 4; flex: 1 1 0; min-width: 0; overflow: hidden; color: #b2b2b9; font-size: 12px; line-height: 40px; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.ts-darkmenu .pc-card > .pc-needs { order: 5; float: none !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 3px 10px; background: #2a0c0f !important; border: 1px solid #f00; border-radius: 20px; color: #ff7b75 !important; font-size: 11.5px !important; font-weight: 700; line-height: 1.4 !important; }
+.ts-darkmenu .pc-summary.mc-missing { color: #f00; font-weight: 700; }
+/* what it takes its sizes from */
+.ts-darkmenu .pc-card > .pc-from { order: 6; display: flex; align-items: center; gap: 5px; float: none !important; width: auto !important; height: auto !important; max-width: 42%; background: none !important; overflow: hidden; }
+.ts-darkmenu .pc-from:not(:empty)::before { content: "from"; color: #8f8f96; font-size: 11px; }
+.ts-darkmenu .pc-from > span { display: flex; align-items: center; gap: 5px; min-width: 0; padding: 2px 8px 2px 6px; overflow: hidden; background: #29292b; border: 1px solid #000; border-radius: 6px; color: #e1e1e4; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.ts-darkmenu .pc-from > span::before { content: ""; flex: none; width: 7px; height: 7px; background: var(--pc-colour); border-radius: 50%; }
+.ts-darkmenu .pc-card > .TNode { position: relative; order: 7; flex: none; float: none !important; width: 26px !important; height: 26px !important; margin: 0 !important; background: #2c2c2f !important; border: 1px solid #000; border-radius: 50%; box-shadow: var(--ld-shadow); --pc-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='3.4'/%3E%3Ccircle cx='4.5' cy='5' r='2'/%3E%3Ccircle cx='19.5' cy='5' r='2'/%3E%3Ccircle cx='12' cy='21' r='2'/%3E%3Cpath d='m6 6.500 3.500 3.200M18 6.500l-3.500 3.200M12 15.500V19'/%3E%3C/svg%3E"); }
+.ts-darkmenu .pc-card > .TNode:hover { background: var(--ld-hover) !important; }
+.ts-darkmenu .pc-card > .pc-subs { order: 8; }
+.ts-darkmenu .pc-card > .pc-pop { order: 9; }
+.ts-darkmenu .pc-card > .pc-min { order: 10; }
+.ts-darkmenu .pc-card > .pc-delete { order: 11; }
+/* small icon buttons */
+.ts-darkmenu :is(.pc-subs, .pc-pop, .pc-min, .pc-delete) { position: relative; display: block; flex: none; float: none !important; width: 27px !important; min-width: 0; height: 27px !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: #2c2c2f !important; border: 1px solid #000 !important; border-radius: 6px; box-shadow: var(--ld-shadow) !important; color: transparent !important; font-size: 0 !important; cursor: pointer; }
+.ts-darkmenu :is(.pc-subs, .pc-pop, .pc-min, .pc-delete) > * { display: none !important; }
+.ts-darkmenu :is(.pc-subs, .pc-pop, .pc-min, .pc-delete, .TNode)::after { content: ""; position: absolute; inset: 0; margin: auto; width: 14px; height: 14px; background: #e8e8ec; -webkit-mask: var(--pc-icon) center / contain no-repeat; mask: var(--pc-icon) center / contain no-repeat; }
+.ts-darkmenu :is(.pc-subs, .pc-pop, .pc-min):hover { background: var(--ld-hover) !important; }
+.ts-darkmenu .pc-delete:hover { background: #aa3138 !important; }
+.ts-darkmenu .pc-pop:disabled { opacity: .4; }
+.ts-darkmenu .pc-subs { --pc-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.8-1.7'/%3E%3C/svg%3E"); }
+.ts-darkmenu .pc-pop { --pc-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7'/%3E%3C/svg%3E"); }
+.ts-darkmenu .pc-min { --pc-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 15 6-6 6 6'/%3E%3C/svg%3E"); }
+.ts-darkmenu :is(.pc-closed > .pc-min, .pc-min[data-minimized-state="minimized"])::after { transform: rotate(180deg); }
+.ts-darkmenu .pc-delete { --pc-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6'/%3E%3C/svg%3E"); }
+/* Product details, Size and SVG cutfile have their fields beside the name */
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form > div:has(> p + input) { order: 4; flex: 1 1 88px; margin: 8px 0 9px !important; }
+.ts-darkmenu .pc-card > div:has(> p + input)[style*="display: none"] { display: none !important; }
+.ts-darkmenu .pc-card:has(> div > p + input) > .pc-summary { display: none; }
+.ts-darkmenu .pc-card > button:not([class]), .ts-darkmenu .pc-card > button[class=""] { order: 5; display: grid; place-items: center; flex: none; float: none !important; width: auto !important; min-width: 34px; height: 34px !important; min-height: 0 !important; margin: 22px 0 9px !important; padding: 0 9px !important; background: #2c2c2f !important; border: 1px solid #000 !important; border-radius: 7px; box-shadow: var(--ld-shadow) !important; color: #fff !important; font: 600 12px/1 Manrope, Inter, "Segoe UI", Arial, sans-serif !important; cursor: pointer; }
+.ts-darkmenu .pc-card > button:not([class]):hover { background: var(--ld-hover) !important; }
+
+/* a section of a card: its name on the left, its fields in three columns */
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-section { order: 20; flex: 0 0 100%; display: grid !important; grid-template-columns: 112px minmax(0,1fr); float: none !important; width: auto !important; min-width: 0; min-height: 0 !important; max-height: none !important; margin: 0 !important; padding: 11px 0 !important; background: none !important; border: 0 !important; border-top: 1px solid rgba(255,255,255,.07) !important; box-shadow: none !important; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-section[style*="display: none"] { display: none !important; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionhead { display: block !important; float: none !important; width: auto !important; height: auto !important; padding: 0 10px 0 15px !important; background: none !important; text-align: left !important; cursor: pointer; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionhead > span { position: relative; display: block !important; color: var(--ld-label); font-size: 12px; font-weight: 600; line-height: 1.35; word-break: normal !important; overflow-wrap: anywhere; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionhead > span::before { content: ""; position: absolute; top: 5px; left: -13px; width: 5px; height: 5px; border: solid #9a9aa3; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-section:has(> .ts-sectionbody[style*="display: none"]) > .ts-sectionhead > span::before { transform: rotate(-45deg); }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionhead:hover > span { color: #fff; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionarrow { display: none !important; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionbody { grid-column: 2; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 11px 9px; align-items: end; float: none !important; width: auto !important; min-width: 0; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionbody > * { min-width: 0; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionbody > .ts-section { order: 0; grid-column: 1 / -1; grid-template-columns: 84px minmax(0,1fr); padding: 0 !important; border: 0 !important; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionbody > .ts-section > .ts-sectionhead { align-self: center; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionbody > :is(.pc-workcard, table, hr, textarea, p) { grid-column: 1 / -1; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionbody > p[style*="width: 30%"] { grid-column: auto; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionbody > div:has(> p:first-child + div + button) { grid-column: span 2; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionbody > div:has(> p:first-child + div + button):is([style*="width: calc(100%"], [style*="width: 95%"]) { grid-column: 1 / -1; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionbody:not(:has(> :nth-child(5))):has(> :nth-child(4)):not(:has(> :is(.ts-section, .pc-group, table, p, hr))) { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) :is(.ts-sectionbody, .ts-boxbody) > p { float: none !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; color: #e1e1e4 !important; font-size: 12px !important; font-weight: 600; line-height: 1.4; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionbody hr { width: 100% !important; height: 1px !important; margin: 0 !important; background: rgba(255,255,255,.07) !important; border: 0 !important; }
+.ts-darkmenu .pc-debug { order: 9; display: block; float: none !important; width: 100% !important; height: 30px; min-height: 30px !important; margin: 0 !important; padding: 6px 10px; background: #101012 !important; border: 1px solid #333338 !important; border-radius: 7px; box-shadow: none !important; color: #85858c; font: 11px/1.4 ui-monospace, Consolas, monospace; resize: vertical; scrollbar-width: thin; }
+/* something x something = something */
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionbody:has(> div:first-child + p + div + p + div:last-child) { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr); }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionbody:has(> div:first-child + p + div + p + div:last-child) > p { grid-column: auto; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionbody:has(> div:first-child + p + div + p + div:last-child) > p { line-height: 34px; }
+/* fields that belong together: how it's joined, the folded sides, nesting */
+.ts-darkmenu .pc-card .pc-group { grid-column: 1 / -1; display: grid !important; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 9px; align-items: end; float: none !important; width: auto !important; margin: 0 !important; padding: 9px 11px !important; background: #151516 !important; border: 1px solid #353538 !important; border-radius: 8px; box-shadow: none !important; }
+.ts-darkmenu .pc-card .pc-group[style*="display: none"] { display: none !important; }
+.ts-darkmenu .pc-card .pc-group > p { float: none !important; width: auto !important; height: auto !important; margin: 0 !important; padding: 0 !important; color: #e1e1e4 !important; font-size: 12px !important; font-weight: 600; line-height: 1.4; }
+.ts-darkmenu .pc-card .pc-group > p:first-child { grid-column: 1 / -1; }
+.ts-darkmenu .pc-card .pc-group:has(> div:last-child:nth-child(3)) { grid-template-columns: auto auto auto minmax(0,1fr); gap: 18px; }
+.ts-darkmenu .pc-card .pc-group:has(> div:last-child:nth-child(3)) > p:first-child { grid-column: auto; }
+/* tick boxes with a picture under them (SVG cutfile's methods), and the Flip one's little sheet */
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form div:has(> input[type="checkbox"] + p + img) { align-self: stretch; padding: 9px 10px !important; background: #151516 !important; border: 1px solid #353538 !important; border-radius: 8px !important; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form div:has(> input[type="checkbox"] + p + img):has(> input:checked) { background: #1c2a42 !important; border-color: #6190e4 !important; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form div:has(> img) > input + p { min-height: 34px; white-space: normal; }
+.ts-darkmenu .pc-card input[type="checkbox"] + p + img { float: none !important; display: block; width: 100% !important; margin-top: 8px; padding: 8px !important; background: #fff; border-radius: 6px; }
+.ts-darkmenu .pc-card .sheetFlipDiagram { position: absolute; top: 50%; left: 62px; float: none !important; min-height: 0 !important; margin: 0 !important; transform: translateY(-50%); background: #d9d9de !important; border: 0; border-radius: 2px; box-shadow: none !important; zoom: .8; }
+.ts-darkmenu .pc-card .ts-svgfile { padding: 0 !important; background: none !important; border: 0; box-shadow: none; }
+/* a figure that's worked out: flat, as it can't be typed in */
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form p + :is(input:not([type="checkbox"]), select):disabled { background: #101012 !important; border-color: #333338 !important; box-shadow: none !important; color: var(--ld-label) !important; opacity: 1; }
+
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form div:has(> p:first-child + div + button) > button + div { width: min(610px, calc(100vw - 90px)) !important; z-index: 60 !important; }
+
+/* the Visualiser is the blue one, as the other menus' 3D viewer is */
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card .ts-sectionbody.ts-sectionbody > button:not(.x):has(> img) { position: relative; grid-column: 1 / -1; background: #245bc2 !important; box-shadow: inset 0 1px 2px #b9d0ff, 0 3px 6px rgba(0,0,0,.4) !important; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card .ts-sectionbody.ts-sectionbody > button:not(.x):has(> img):hover { filter: brightness(1.1); }
+.ts-darkmenu .pc-card .ts-sectionbody > button > img { position: static !important; float: none !important; width: 18px !important; height: 18px !important; margin: 0 !important; padding: 0 !important; object-fit: contain; }
+.ts-darkmenu .pc-card .ts-sectionbody > button > :not(img) { float: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; }
+
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) :is(.ts-sectionbody, .ts-boxbody, .pc-group) > button:not([style*="display: none"]) { display: flex !important; }
+
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card :is(.ts-sectionbody, .ts-boxbody, .pc-group) > button:hover { background: var(--ld-hover) !important; }
+.ts-darkmenu .pc-card textarea:not(.pc-debug, .ts-textarea) { grid-column: 1 / -1; float: none !important; width: 100% !important; margin: 0 !important; padding: 9px 11px; background: #101012 !important; border: 1px solid #333338 !important; border-radius: 7px; box-shadow: none !important; color: #d0d0d3 !important; font: 12px/1.45 ui-monospace, Consolas, monospace; scrollbar-width: thin; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-sectionbody > .pc-preview { grid-column: 1 / -1; float: none !important; margin: 0 !important; }
+.ts-darkmenu .pc-card .pc-preview > div { color: #d0d0d3 !important; }
+/* a long label takes the lines it needs, and a warning under one (Charge Full Sheet) can be read */
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form input[type="checkbox"] + p { white-space: normal; }
+.ts-darkmenu .ts-sectionbody > div:has(> input[type="checkbox"] + p)[style*="width: calc(100%"] { grid-column: 2 / -1; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form div:has(> input[type="checkbox"] + p + span[style*="display: block"]) { grid-column: 1 / -1; padding: 9px 40px 9px 11px !important; border-radius: 7px; outline-offset: 0 !important; }
+.ts-darkmenu .pc-card input[type="checkbox"] + p + span + span { margin: 5px 0 0 24px !important; color: #ffd60a !important; }
+
+/* its Production, Install or Artwork card is enough of a heading */
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-work { grid-template-columns: minmax(0,1fr); padding: 0 !important; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-work > .ts-sectionhead { display: none !important; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-work > .ts-sectionbody { grid-column: 1; }
+.ts-darkmenu .pc-card .pc-workcard { padding: 6px 8px 6px 11px; background: #151517; border: 1px solid #353538; border-radius: 8px; box-shadow: none; }
+.ts-darkmenu .pc-card .pc-workcard .mc-body { padding-bottom: 6px; }
+.ts-darkmenu .pc-card .pc-work .pc-workcard { padding: 10px 0 11px; background: none; border: 0; border-radius: 0; }
+.ts-darkmenu .pc-card .pc-work .pc-workcard .mc-body { padding-bottom: 0; }
+/* it's the card around it that closes; its code still hides it when the method isn't used */
+.ts-darkmenu .pc-card .mc-body > .ts-boxbody { display: grid !important; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 11px 9px; padding: 0 !important; }
+.ts-darkmenu .pc-card .mc-body > .ts-boxbody > :is(.ts-section, table, p, hr) { grid-column: 1 / -1; }
+
+/* tables: a heading line over rows that can only be read */
+.ts-darkmenu :is(.pc-card, .modalContainerBody) table { display: block; float: none !important; width: auto !important; margin: 0 !important; background: none !important; border: 0; color: #fff; }
+.ts-darkmenu :is(.pc-card, .modalContainerBody) .ts-sectionbody > table { align-self: start; }
+.ts-darkmenu :is(.pc-card, .modalContainerBody) table table { display: table; width: 100% !important; }
+.ts-darkmenu :is(.pc-card, .modalContainerBody) table > div { width: 100% !important; min-height: 0 !important; overflow-y: auto !important; scrollbar-width: thin; }
+.ts-darkmenu :is(.pc-card, .modalContainerBody) tr { background: none !important; }
+.ts-darkmenu :is(.pc-card, .modalContainerBody) th { padding: 0 9px 5px; background: none !important; outline: 0 !important; color: var(--ld-muted); font: 500 11px/1.3 Manrope, Inter, "Segoe UI", Arial, sans-serif !important; text-align: left; }
+.ts-darkmenu :is(.pc-card, .modalContainerBody) td { padding: 6px 9px !important; background-color: #141416; outline: 1px solid #333338 !important; color: #fff !important; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.ts-darkmenu :is(.pc-card, .modalContainerBody) td[style*="background-color: white"] { background-color: #141416 !important; }
+.ts-darkmenu :is(.pc-card, .modalContainerBody) td[style*="rgb(0, 161, 255)"] { background-color: #1d3f78 !important; }
+.ts-darkmenu :is(.pc-card, .modalContainerBody) td[style*="background-color: red"] { background-color: #7c1a20 !important; }
+.ts-darkmenu :is(.pc-card, .modalContainerBody) tr:has(> td:nth-child(8) p) > td { padding: 6px 4px !important; }
+.ts-darkmenu :is(.pc-card, .modalContainerBody) td > p { margin: 0 !important; color: inherit !important; }
+
+/* buttons in a section */
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card :is(.ts-sectionbody, .ts-boxbody, .pc-group) > button { display: flex; align-items: center; justify-content: center; gap: 7px; float: none !important; width: auto !important; min-width: 0; height: 34px !important; min-height: 0 !important; margin: 0 !important; padding: 0 12px !important; background: var(--ld-field) !important; border: 1px solid #000 !important; border-radius: 7px; box-shadow: var(--ld-shadow) !important; color: #fff !important; font: 600 12px/1.2 Manrope, Inter, "Segoe UI", Arial, sans-serif !important; cursor: pointer; }
+
+/* the cutting methods: the whole width, as their tables need it */
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card .ts-section:has(> .ts-sectionbody > .pc-workcard + .pc-workcard) { grid-template-columns: minmax(0,1fr); gap: 8px; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card .ts-sectionbody:has(> .pc-workcard + .pc-workcard) { grid-column: 1; gap: 6px; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-workcard .ts-section { grid-template-columns: 68px minmax(0,1fr); padding: 0 !important; border: 0 !important; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form td p:first-child { display: none !important; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form td p + select { min-width: 60px !important; padding: 0 19px 0 7px !important; background-position: right 7px center !important; font-size: 12px !important; text-align-last: left; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form td p + input:not([type="checkbox"]) { min-width: 40px !important; padding: 0 7px !important; font-size: 12px !important; text-align: left !important; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form td p + input:has(~ p):not([type="checkbox"]) { min-width: 88px !important; padding-right: 46px !important; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form td input + p { right: 7px; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form td div:has(> p + input) > button { display: none; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card td > button { width: 28px !important; min-width: 0; height: 28px !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: #2c2c2f !important; border: 1px solid #000 !important; border-radius: 6px; box-shadow: var(--ld-shadow) !important; color: #fff !important; }
+
+/* a narrow window: the sections' names go over their fields */
+@container (max-width: 640px) {
+      .ts-darkmenu .pc-card > .pc-summary:not(.mc-missing), .ts-darkmenu .pc-from:not(:empty)::before { display: none; }
+      .ts-darkmenu .pc-card > .pc-from { margin-left: auto; max-width: 34%; }
+      .ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card .ts-section { grid-template-columns: minmax(0,1fr); gap: 7px; }
+      .ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card .ts-sectionbody { grid-column: 1; }
+      .ts-darkmenu .pc-card .pc-group:has(> div:last-child:nth-child(3)) { grid-template-columns: minmax(0,1fr); gap: 9px; }
+}
+
+/* windows */
+.ts-darkmenu.pc-modal { border-radius: 12px; box-shadow: 0 0 0 1px #000, inset 0 1px 2px rgba(255,255,255,.4), 0 20px 60px rgba(0,0,0,.7) !important; display: flex; flex-direction: column; overflow: hidden; color: #fff; }
+.pc-modal > .modalContainerHeader { flex: none; height: auto !important; padding: 13px 16px 11px !important; background: var(--ld-chrome) !important; border-bottom: 1px solid var(--ld-edge); color: #fff !important; font: 650 15px/1.3 Manrope, Inter, "Segoe UI", Arial, sans-serif !important; text-align: left !important; }
+.pc-modal > .modalContainerBody { container-type: inline-size; flex: 1 1 auto; align-content: start; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 14px 16px !important; background: var(--ld-background) !important; scrollbar-width: thin; scrollbar-color: #4a4a4f transparent; }
+.pc-modal > .modalContainerBody:not(:has(> .pc-card, > .ts-box, > table)) { display: grid !important; gap: 12px; }
+.pc-modal > .modalContainerBody > hr { display: none !important; }
+.pc-modal > .modalContainerBody td input[type="checkbox"]:disabled { opacity: .3; }
+/* the common sizes: the one that's picked is blue */
+.pc-modal > .modalContainerBody:has(> div[data-selected]) { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px !important; }
+.pc-modal > .modalContainerBody > div[data-selected] { float: none !important; width: auto !important; height: 34px !important; margin: 0 !important; background: var(--ld-field) !important; border: 1px solid #000; border-radius: 7px !important; box-shadow: var(--ld-shadow) !important; color: #fff !important; font-size: 12.5px !important; font-weight: 600; line-height: 32px !important; }
+.pc-modal > .modalContainerBody > div[data-selected]:hover { background: var(--ld-hover) !important; }
+.pc-modal > .modalContainerBody > div[data-selected="true"] { background: #255bc0 !important; border-color: #6190e4; }
+/* what's left behind while a card is in the Expanded view */
+.ts-buildmenu .ts-boxbody > div:not([class]) { background: #1b1b1d !important; border-radius: 9px; }
+.pc-modal > .modalContainerFooter { position: static !important; flex: none; display: flex !important; flex-direction: row-reverse; gap: 9px; height: auto !important; padding: 11px 16px; background: var(--ld-chrome) !important; border-top: 1px solid var(--ld-edge); }
+.pc-modal > .modalContainerFooter > button { float: none !important; min-width: 100px; height: 36px !important; min-height: 0 !important; margin: 0 !important; padding: 0 14px !important; background: var(--ld-field) !important; border: 1px solid #000 !important; border-radius: 8px; box-shadow: var(--ld-shadow) !important; color: #fff !important; font: 650 12.5px/1 Manrope, Inter, "Segoe UI", Arial, sans-serif !important; cursor: pointer; }
+.pc-modal > .modalContainerFooter > button:hover { background: var(--ld-hover) !important; }
+.pc-modal > .modalContainerFooter > button:first-child:not(:only-child) { background: #245bc2 !important; }
+
 /* ===== Dark quote page (estimate / order edit page) =====
    Laid out like the user's mock-up, in the same style as the Lightbox menu and the SVG windows. All scoped to .ts-quotedark, which Main.js puts on <html>.
    Corebridge's own controls are restyled in place: nothing is moved or replaced, because its code (and ours) finds them by id, class and position.

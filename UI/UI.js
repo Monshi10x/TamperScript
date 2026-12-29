@@ -138,6 +138,12 @@ function createDivStyle5(overrideCssStyles, headingText, parentObjectToAppendTo)
     let f_arrow = document.createElement("span");
     let f_contentContainer = document.createElement("div");
 
+    //for the dark cards (.ts-section* in Styles_Sales.css)
+    f_div.className = "ts-section";
+    f_headingTextWrapper.className = "ts-sectionhead";
+    f_headingTextWrapper2.className = "ts-sectionarrow";
+    f_contentContainer.className = "ts-sectionbody";
+
     f_div.style = STYLE.Div5 + ";min-height:30px;background-color:" + COLOUR.MediumGrey + ";";
     f_div.style.cssText += overrideCssStyles;
 
@@ -863,6 +869,9 @@ function createDropdown_Infield_Icons_Search(text, selectedIndex, overrideCssSty
         $(searchBar[1]).focus();
         dropdownContainer.style.top = containerDiv.getBoundingClientRect().y + containerDiv.getBoundingClientRect().height + 0 + "px";
         dropdownContainer.style.left = containerDiv.getBoundingClientRect().x + "px";
+        //over the field when it would run off the bottom of the window and there's more room up there
+        const field = containerDiv.getBoundingClientRect(), list = dropdownContainer.getBoundingClientRect();
+        if(list.bottom > window.innerHeight && field.top > window.innerHeight - field.bottom) dropdownContainer.style.top = Math.max(0, field.top - list.height) + "px";
         //resetSearches();
         hideCustom();
         //dropdownBody.style.top = containerDiv.getBoundingClientRect().y + containerDiv.getBoundingClientRect().height + 50 + "px";

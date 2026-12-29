@@ -402,30 +402,30 @@ A vertical tool bar appears on the left of Create Estimate (Step 2) and Quick Pr
 | **Admin** | Script configuration. **Do not change anything here.** |
 
 ### 4.1 Common pattern for the component-based tools (Panel Signs, 3D Letters)
-1. Open the tool and pick a template from **Add Quick Template Product** (the list is searchable: click ▼, type in Search). **View Mode** can be Per Product / Per Type / Per Type2.
-2. A **PRODUCT 1** card appears with colour-coded component rows (PRODUCT DETAILS, SIZE, SHEET, VINYL, LAMINATE, HAND TRIMMING, PRINT MOUNTING, ARTWORK, INSTALL, …). **Add Component** adds more. Each row has subscriptions, an expand button (opens "Expanded View"), copy and delete.
+1. Open the tool and pick a template from **Add a template** (pictures; type in Search to narrow them down). **Group cards** can be Per Product / Per Type / Per Type2.
+2. A **Product 1** card appears with a card for each component (Product details, Size, Sheet, Vinyl, Laminate, Hand trimming, Print mounting, Artwork, Install, …), each with its own colour. Beside its name a card says what it uses (material or time) and, after "from", which cards it takes its sizes from. **Add component** adds more. The buttons at the right: subscriptions (link), Expanded View, open / close (arrow) and delete.
 3. Fill **PRODUCT DETAILS**: Qty, **Product Location**, Product Name.
    - **Gotcha:** Product Name is **pre-filled** with the template name (e.g. "ACM Panel Sign", "3D Fabricated Nonlit Letters") even when it looks empty in screenshots. If you click and type, your text gets inserted into the middle ("ACM PaTEST ACM Signnel Sign"). Select all (Ctrl+A) before typing, or leave the default and only fill Location.
 4. Fill **SIZE** (Qty, Width mm, Height mm; there's an A4… preset button and a ⚙) or the **SVG CUTFILE** row.
 5. Red **"Requires Your Input!"** badges mark components that need manual values (e.g. Laser Weld Production time). Expand them and fill them in.
-6. Expand components to check defaults. Material selectors are searchable dropdowns. Each production block has Required ☑, Qty, Total-or-Each, Mins/Hours/Days (8h), and ☰ Modifiers. Keep production and install blocks on **Each** (time per item); don't switch them to Total.
-7. Click **Create Product ▶** (bottom of window). The script then builds the CoreBridge product part by part, which **takes 30–90 seconds**. Don't click elsewhere until the Parts Total stops changing. You'll see "Save Part" buttons flash while it works.
+6. Open components to check defaults. Material selectors are searchable dropdowns. Production, Install and Artwork have an **Included** switch and m / h / D boxes, with Qty and Total or each behind **Advanced**. **Install starts at 0 minutes** (red "Time not entered" until a time is typed), at 1 person $135/h or 2 people $270/h. Keep production and install blocks on **Each** (time per item); don't switch them to Total.
+7. Click **Create product** (bottom of window). In Panel Signs, **Drag onto product to populate** adds the parts and wording to a product that's already on the quote instead. The script then builds the CoreBridge product part by part, which **takes 30–90 seconds**. Don't click elsewhere until the Parts Total stops changing. You'll see "Save Part" buttons flash while it works.
 8. Check the result in the estimate: part list, quantities, total. Fix the product name, location and category if needed.
 9. **A part can get stuck unsaved.** If a "Waiting for a process to finish to save part" toast stays up and one part still shows its PART PROPERTIES form at **$0**, scroll to it and click its **Save Part**. In testing, the ACM sheet of a framed panel was left at $0 until this was done.
 
 ### 4.2 Extra components (Add Component)
 Once a template is added in **Panel Signs** or **3D Letters**, the **Add Component** dropdown (top right of the PRODUCT card, searchable) can add more rows to that product:
-`ProductDetails, Size, SVGCutfile, Coil, Sheet, FrameSubscribable, LED, Transformer, Painting, Vinyl, Laminate, AppTaping, HandTrimming, PrintMounting, Finishing, ProductionSubscribable, ArtworkSubscribable, InstallSubscribable`.
+`Product details, Size, SVG cutfile, Coil, Sheet, Frame, LED, Transformer, Painting, Direct print, Vinyl, Laminate, App tape, Hand trimming, Print mounting, Finishing, Production, Artwork, Install`.
 - **More sizes / panels:** add another **Size** (and a **Sheet**, Vinyl and so on subscribed to it) for a second panel size in the same product. Or use the SIZE row's Qty for identical panels.
-- **Frame (FrameSubscribable):** subscribe it to the SIZE row, then open its expanded view (❏): Overall Qty; Inherited Sizes; Frame Setup: **Material Type** Steel / Aluminium, **Section** (RHS Steel Gal 25×25×1.6 up to 200×100×4, plus Painted 150×50×4; defaults to the heavy **100×100×3**, so pick the real section), Flip Section, Verticals, Horizontals, Frame Pieces X/Y, **Corner Type** Mitred 45 / Butt Weld, **Join Preference** Verticals / Horizontals Full Length; Stats (face, depth, wall, total length, welding time); Visualiser; **WELDING** production block; Cut Notes. Test: 2440×1220 ACM panel + frame in RHS 100×100×3 → frame 7320 mm **$876.57** + welding 27 min $60.75. The whole product came to $1,693.76.
+- **Frame:** subscribe it to the SIZE row, then open its expanded view (❏): Overall Qty; Inherited Sizes; Frame Setup: **Material Type** Steel / Aluminium, **Section** (RHS Steel Gal 25×25×1.6 up to 200×100×4, plus Painted 150×50×4; defaults to the heavy **100×100×3**, so pick the real section), Flip Section, Verticals, Horizontals, Frame Pieces X/Y, **Corner Type** Mitred 45 / Butt Weld, **Join Preference** Verticals / Horizontals Full Length; Stats (face, depth, wall, total length, welding time); Visualiser; **WELDING** production block; Cut Notes. Test: 2440×1220 ACM panel + frame in RHS 100×100×3 → frame 7320 mm **$876.57** + welding 27 min $60.75. The whole product came to $1,693.76.
 - **Vinyl, Laminate, AppTaping, HandTrimming, PrintMounting, Finishing:** add print layers to a template that lacks them (e.g. vinyl on a blank panel).
 - **Coil / LED / Transformer:** returns and illumination, as used by the 3D templates.
 - **Painting:** 2Pac or Valspar painting by area.
-- **ProductionSubscribable / ArtworkSubscribable / InstallSubscribable:** extra labour blocks (e.g. a second install visit, or extra fabrication time).
-- Each row has ⋮⋮ (drag to reorder), ❏ (expanded view), copy and delete (red bin).
+- **Production / Artwork / Install:** extra labour blocks (e.g. a second install visit, or extra fabrication time).
+- Drag a card by the dots at its left to reorder it.
 
 ### 4.3 Subscriptions (how components feed each other)
-Every component row has a **Subscriptions** button. It opens **Manage Subscriptions**: a table of every other component with a **Subscribed** tick and a note ("Cannot subscribe to self", "Is a subscriber"). A component that **subscribes** to another **takes its size or quantity from it**. So changing the SIZE row resizes the sheet, then the vinyl, laminate, trimming and install.
+Every component card has a **subscriptions** button (the link icon; or drag from its round connector to another card's). It opens **Manage Subscriptions**: a table of every other component with a **Subscribed** tick and a note ("Cannot subscribe to self", "Is a subscriber"). A component that **subscribes** to another **takes its size or quantity from it**. So changing the SIZE row resizes the sheet, then the vinyl, laminate, trimming and install.
 
 Panel Signs → ACM (default tree):
 ```
@@ -500,7 +500,7 @@ New menu from script v10.851, layers from v10.852 (not yet tested on a live quot
 3. **Belly bands and part coverage:** the graphic starts at the window's full size. Click it on the drawing, then drag its top and bottom edges in, or type **H** and **Up** (from the bottom of the glass). The window's own size doesn't change. Double-click for one pane only. **Full size** puts it back.
 4. **Layers:** pick another graphic beside the drawing and click a pane or drag over part of it. It goes **on top** of what's there, and **both are charged** (e.g. vinyl on frosting). The layers are listed under the window, the top one first, and show a peeled corner. If they shouldn't overlap, use **Cut out underneath**.
 5. **Production** and **Installation** times come from the sizes until you type over them. **Always enter your own install time** (never trust the automatic one). Artwork needs a time, or its Included switch turned off. There's no setup/travel here: use the Travel menu.
-6. **Create Product** (everything in one, with an `@` heading part for each type) or **Create a Product per Graphic Type**. The saved part's **Reload Menu** brings the whole menu back.
+6. **Create Product** (everything in one, with an `@` heading part for each type) or **Create a Product per Graphic Type**. **Drag onto product to populate** adds the parts and wording to a product that's already on the quote, after its own. The saved part's **Reload Menu** brings the whole menu back.
 
 **From a photo or sketch of measures (agents):** click **From a photo or SVG**, put an SVG in the box (`#window-svg`), check the preview and the notes, then **Use these windows**. To write the SVG yourself:
 - 1 unit = 1 mm. One `<g data-window="Front door" data-qty="1">` for each window, or bank of windows with only mullions between them.
@@ -1010,7 +1010,7 @@ Gaps to fix by hand:
    - Lightboxes → **Lightbox**; LED modules → **LED**
    - Post & panel / billboards → **Billboard** (add footing, production and the real leg length)
    - Customer wants an upgrade option (long-term laminate, 3M vinyl) → **Compare** (No Influence to show it as an option, Price Influence to add it)
-   - Panel with a steel or aluminium frame → **Panel Signs** + Add Component **FrameSubscribable**
+   - Panel with a steel or aluminium frame → **Panel Signs** + Add component **Frame**
    - Vehicles → **Vehicles**
    - Bought-in print / promo → **POS**
    - Simple stock items (A-frames, flags, pull-up banners, frames, corflute faces) → **+ Add Quick Product**

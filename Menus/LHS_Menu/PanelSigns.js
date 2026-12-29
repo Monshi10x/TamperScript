@@ -9,7 +9,6 @@ class MenuPanelSigns extends LHSMenuWindow {
 
 	/** @QuickTemplate */
 	#addQuickTemplateBtn;
-	#createProductBtn;
 	/**
 	 * @Size
 	 */
@@ -120,35 +119,30 @@ class MenuPanelSigns extends LHSMenuWindow {
 
 		document.addEventListener("loadedPredefinedParts", () => {
 			Material.removeGroupMaterialCheckboxesOutsideSettings();
-			/*
-			ToggleOpen */
-			let toggleOpenBtn = createButton("Open All", "width:20%;height:40px;margin:0px;", () => {this.#toggleAllOpen();}, this.page1);
-			/*
-			ToggleClosed */
-			let toggleClosedBtn = createButton("Close All", "width:20%;height:40px;margin:0px;", () => {this.#toggleAllClosed();}, this.page1);
-
-			//picture cards in 2+ columns (TCardPicker); picking one adds that template
-			this.#addQuickTemplateBtn = new TCardPicker({
-				label: "Add Quick Template Product",
-				options: this.quickTemplates,
-				//40px like the old field (its 40px min-height won over height:35px) and the Open All / Close All buttons
-				style: "width:40%;height:40px;margin:0px;",
-				parent: this.page1,
-				onChange: () => {this.#addQuickTemplate();}
+			const {templates, viewMode} = PartCard.addToolbar(this, {
+				title: "Panel signs",
+				templates: this.quickTemplates,
+				onTemplate: () => this.#addQuickTemplate(),
+				onViewMode: () => this.#updateViewMode(),
+				onOpenAll: () => this.#toggleAllOpen(),
+				onCloseAll: () => this.#toggleAllClosed(),
+				onSettings: () => this.#openSettingsModal()
 			});
-
-			this.#viewMode = createDropdown_Infield('View Mode', 1, "width:calc(20% - 42px);height:35px;margin:0px;box-sizing:border-box;", [createDropdownOption("Per Type", "Per Type"), createDropdownOption("Per Product", "Per Product"), createDropdownOption("Per Type2", "Per Type2")], () => {this.#updateViewMode();}, this.page1);
-
-			let settingsButton = createButton("", "width:40px;height:35px;margin:0px;font-size:20px;box-sizing:border-box;", () => {this.#openSettingsModal();}, this.page1);
-			settingsButton.innerHTML = "&#9881";
+			this.#addQuickTemplateBtn = templates;
+			this.#viewMode = viewMode;
 		});
 
-		this.#createProductBtn = createButton("Create Product   " + "\u25BA", "width:50%;margin:0px;", () => {this.CreateProduct(this);});
-		this.footer.appendChild(this.#createProductBtn);
+		this.useDarkLook();
+		//otherwise what's typed only counts once the field is left
+		this.catchEnter(field => field.dispatchEvent(new Event("change", {bubbles: true})));
+		this.footer.innerHTML = `
+			<button type="button" class="ld-action ld-primary">${MenuCard.iconHtml("plus")}Create product</button>
+			<button type="button" class="ld-action ld-drag">${MenuCard.iconHtml("grip")}Drag onto product to populate</button>`;
+		const [createButton, dragButton] = this.footer.children;
+		createButton.addEventListener("click", () => this.CreateProduct(this));
+		dragButton.addEventListener("click", () => Toast.notify("Drag this button onto a product to add these parts to it.", 4000, {position: "top-right"}));
 		//drag over an existing quote product: the parts go into it instead of a new product
-		let populateProductBtn = createButton("Drag and Drop over Product to Populate", "width:50%;margin:0px;cursor:grab;", () => { }, null);
-		ProductDropTarget.makeDraggable(populateProductBtn, (productNo) => this.PopulateProduct(productNo));
-		this.footer.appendChild(populateProductBtn);
+		ProductDropTarget.makeDraggable(dragButton, (productNo) => this.PopulateProduct(productNo));
 	}
 
 	getSerializationMenuType() {
@@ -221,7 +215,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 			const classType = classLookup[itemData.className];
 			if(!classType) continue;
 
-			const newItem = new classType(this.page1, this);
+			const newItem = PartCard.dress(new classType(this.page1, this));
 			if(Number.isFinite(itemData.productNumber)) {
 				newItem.productNumber = itemData.productNumber;
 				maxProductNumber = Math.max(maxProductNumber, itemData.productNumber);
@@ -339,7 +333,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 		Material.removeGroupMaterialCheckboxesOutsideSettings();
 		let modal = new Modal("Settings", () => { });
 		modal.removeOnHide = true;
-		modal.setContainerSize(500, 500);
+		PartCard.darkModal(modal, {width: 460, height: 210});
 		let groupMaterialDuringPartCreation = createCheckbox_Infield("Group material during part creation", Material.groupMaterialDuringPartCreation, "width:450px;", () => {
 			Material.groupMaterialDuringPartCreation = groupMaterialDuringPartCreation[1].checked;
 		}, modal.getBodyElement());
@@ -773,7 +767,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 		},
 		itemUpdateOnCompletion: true
 	}) {
-		let newItem = new classType(container, this, options);
+		let newItem = PartCard.dress(new classType(container, this, options));
 		newItem.productNumber = this.#getProductNumber();
 
 		Object.assign(newItem, options.propertiesToAssign);
@@ -807,7 +801,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 	}
 
 	#addBlank(classType, container, options = {productNumber: null}) {
-		let newItem = new classType(container, this);
+		let newItem = PartCard.dress(new classType(container, this));
 		if(options.productNumber != null) newItem.productNumber = options.productNumber;
 
 		this.#allMaterials.push(newItem);
@@ -856,7 +850,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 
 	#toggleAllOpen() {
 		for(let i = 0; i < this.#containers.length; i++) {
-			this.#containers[i].Maximize();
+			this.#containers[i].Maximize?.();
 		}
 		for(let i = 0; i < this.#productContainers.length; i++) {
 			this.#productContainers[i].Maximize();
@@ -865,7 +859,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 
 	#toggleAllClosed() {
 		for(let i = 0; i < this.#containers.length; i++) {
-			this.#containers[i].Minimize();
+			this.#containers[i].Minimize?.();
 		}
 		for(let i = 0; i < this.#productContainers.length; i++) {
 			this.#productContainers[i].Minimize();
@@ -884,7 +878,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 			this.#containers = [/*ProductDetails, Size, SVGCutfile, Sheet, Vinyl, Laminate, Coil, AppTaping, HandTrimming, PrintMounting, Finishing, ProductionSubscribable, ArtworkSubscribable, InstallSubscribable */];
 
 			for(let i = 0; i < this.#creationOrder.length; i++) {
-				let UIContainer = new UIContainerType3("", this.#creationOrder[i].DISPLAY_NAME, this.page1);
+				let UIContainer = new UIContainerType3("", PartCard.sentence(this.#creationOrder[i].DISPLAY_NAME), this.page1);
 
 				this.#containers.push(UIContainer);
 				let addBtn = createButton("Add +", "width:100px;min-height:30px;margin:0px;border:0px;", () => {
@@ -920,30 +914,15 @@ class MenuPanelSigns extends LHSMenuWindow {
 			for(let i = 0; i < uniqueProductNumbers.length; i++) {
 				let currentProductNumber = uniqueProductNumbers[i];
 				//create product container
-				let newProductContainer = new UIContainerType3("max-height:450px;", "PRODUCT " + uniqueProductNumbers[i], this.page1);
+				let newProductContainer = new UIContainerType3("max-height:450px;", "Product " + uniqueProductNumbers[i], this.page1);
 				newProductContainer.contentContainer.style.cssText += "max-height:10000px;";
 				newProductContainer.container.style.cssText += "max-height:10000px;";
 				this.#productContainers.push(newProductContainer);
 
-				newProductContainer.addHeadingButtons(createButton("x", "width:30px;height:30px;margin:0px;border:none;padding:2px;min-height:30px;float:right;background-color:" + COLOUR.Red + ";", () => {
-					this.DeleteProduct(currentProductNumber);
-				}, null));
-
-				const dropdown = new TDropdown({
-					label: 'Add Component',
-					defaultValue: '',
-					options:
-						this.#creationOrder.map((item) => {
-							return {label: item.name, value: item.name, img: 'https://raw.githubusercontent.com/Monshi10x/TamperScript/refs/heads/main/Images/Icon-Component.svg'};
-						}),
-					parent: null,
-					onChange: (val) => {
-						if(val != "") {
-							this.#addBlank(this.#creationOrder.filter((item) => item.name == val)[0], newProductContainer.contentContainer, {productNumber: uniqueProductNumbers[i]});
-						}
-					}
-				});
-				newProductContainer.addHeadingButtons(dropdown.wrapper);
+				newProductContainer.addHeadingButtons(...PartCard.productButtons(this.#creationOrder, {
+					onAdd: (classType) => this.#addBlank(classType, newProductContainer.contentContainer, {productNumber: currentProductNumber}),
+					onDelete: () => this.DeleteProduct(currentProductNumber)
+				}));
 
 				//add items to it
 				for(let j = 0; j < this.#allMaterials.length; j++) {
@@ -971,7 +950,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 
 			for(let i = 0; i < this.#creationOrder.length; i++) {
 				let UIContainer = new Object();
-				let d = createDivStyle5("", this.#creationOrder[i].DISPLAY_NAME, this.page1);
+				let d = createDivStyle5("", PartCard.sentence(this.#creationOrder[i].DISPLAY_NAME), this.page1);
 				UIContainer.container = d[0];
 				UIContainer.contentContainer = d[1];
 				this.#containers.push(UIContainer);

@@ -709,6 +709,7 @@ class Sheet extends Material {
             Folded*/
             let f_container_folded = createDivStyle5(null, "Folded", this.container)[1];
             this.#f_foldSideContainer = document.createElement('div');
+            this.#f_foldSideContainer.className = "pc-group";
 
             this.#isFolded = createCheckbox_Infield("Is Folded", false, "width:calc(50% - 20px);margin:10px;", () => {
                   if(this.#isFolded[1].checked) {
@@ -761,6 +762,7 @@ class Sheet extends Material {
             }, f_container_joins, true);
 
             let methodContainer = createDivStyle4("width:calc(50% - 20px);", f_container_joins);
+            methodContainer.className = "pc-group";
             let useMethod1 = (this.currentJoinMethod == "Use Full Sheets + End Offcut");
             let methodText = createText("Join Method", null, methodContainer);
             this.#method1 = createCheckbox_Infield("Even Joins", !useMethod1, "min-width:250px", () => {this.updateJoinMethod(); this.UpdateFromFields();}, methodContainer, false);

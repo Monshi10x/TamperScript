@@ -9,6 +9,9 @@ class SubMenu extends SubscriptionManager {
       #UNIQUEID;
       #showIDInContainer = false;
       get UNIQUEID() {return this.#UNIQUEID;}
+      /** its container's element -> the SubMenu */
+      static #byElement = new WeakMap();
+      static of(element) {return SubMenu.#byElement.get(element);}
       get ID() {return this.UNIQUEID;};
 
       constructor(parentContainer, canvasCtx, updateFunction, headerText, options = {
@@ -24,6 +27,7 @@ class SubMenu extends SubscriptionManager {
             this.#UNIQUEID = headerText + "-" + generateUniqueID();
 
             this.#container = new UIContainerType3(null, this.#headerText, this.#parentContainer);
+            SubMenu.#byElement.set(this.#container.container, this);
 
             if(this.#showIDInContainer) {
                   let label = createLabel(this.UNIQUEID, "width:100%", this.contentContainer);

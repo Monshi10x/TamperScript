@@ -245,9 +245,12 @@ class Size extends SubscriptionManager {
                   });
                   modal.removeOnHide = true;
                   modal.value = this.productNumber;
+                  PartCard.darkModal(modal, {width: 340, height: 190});
             }, this.#container);
+            this.#productNumberLabel.classList.add("pc-no");
 
             this.#typeLabel = createText(this.#Type, "height:40px;margin:0px;background-color:" + this.#backgroundColor + ";width:150px;font-size:10px;color:" + this.#textColor + ";text-align:center;line-height:30px;position:relative;border:1px solid " + this.#backgroundColor + ";", this.#container);
+            this.#typeLabel.classList.add("pc-name");
 
             this.#f_subscriptionNode = new TNode(this.#container,
                   {
@@ -290,7 +293,8 @@ class Size extends SubscriptionManager {
             let settingsButton = createButton("", "width:40px;height:40px;margin:0px;margin-left:5px;margin-right:10px;font-size:20px;", () => {
                   this.#openSettingsModal();
             }, this.#container);
-            settingsButton.innerHTML = "&#9881";
+            settingsButton.innerHTML = MenuCard.iconHtml("sliders");
+            settingsButton.title = "Settings";
 
             this.#setting_IncludeSizeInDescription = createCheckbox_Infield("Include Size(s) In Description", false, "width: 450px;", () => {
                   this.#includeSizeInDescription = this.#setting_IncludeSizeInDescription[1].checked;
@@ -300,6 +304,7 @@ class Size extends SubscriptionManager {
             });
 
             this.#deleteBtn = createIconButton(GM_getResourceURL("Icon_Bin"), "", "display: block; float: right; width: 35px;height:40px; border:none;padding:0px; color:white;min-height: 20px; margin: 0px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;background-color:" + COLOUR.Red + ";", () => {this.Delete();});
+            this.#deleteBtn.classList.add("pc-delete");
             this.#container.appendChild(this.#deleteBtn);
 
             this.UpdateDataForSubscribers();
@@ -345,12 +350,13 @@ class Size extends SubscriptionManager {
                   }
             }, false);
             modal.removeOnHide = true;
+            PartCard.darkModal(modal, {width: 520, height: 420});
       }
 
       #openSettingsModal() {
             let modal = new Modal("Settings", () => { });
             modal.removeOnHide = true;
-            modal.setContainerSize(500, 500);
+            PartCard.darkModal(modal, {width: 460, height: 240});
             modal.addBodyElement(this.#setting_IncludeSizeInDescription[0]);
             modal.addBodyElement(this.#setting_IncludeDepth[0]);
             modal.addFooterElement(createButton("Ok", "width:100px;float:right;", () => {modal.hide();}));

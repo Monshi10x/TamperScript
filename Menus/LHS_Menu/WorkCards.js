@@ -1,5 +1,6 @@
 /**
  * The Production (or Welding production), Installation and Artwork cards of a dark menu (Lightbox, Billboard, Vehicle): a time row each, with the rest behind Advanced.
+ * productionCard, installCard and artworkCard make one card each (Panel Signs and 3D Letters, through PartCard).
  * A menu that only has an install uses prepareInstall and installCard (Window), and one that only has a rate uses rateButtons (Travel).
  * Make it before MenuStateSerializer.keepPaths, and call layOut after: that moves the Production, Install and Artwork sections' own fields into the cards.
  * Styles: .mc-*, .lb-crew* and .lb-lookup in Styles_Sales.css.
@@ -51,20 +52,9 @@ class WorkCards {
      */
     layOut(each, {production: {title, what, icon} = {title: "Welding production", what: "Welding", icon: "welding"}} = {}) {
         const production = this.#production, install = this.#install, artwork = this.#artwork;
-        const weldCard = MenuCard.fromSubMenu(production, title, icon);
-        const weldTimes = MenuCard.timeRow(production.timeFields, what);
-        weldCard.querySelector(".mc-body").append(weldTimes);
-        weldCard.classList.add("lb-card");
-
+        const {card: weldCard, times: weldTimes, syncs: weldSyncs} = WorkCards.productionCard(production, {title, what, icon});
         const {card: installCard, fields: installFields, syncs: installSyncs} = WorkCards.installCard(install, this.#hasRates);
-
-        const artCard = MenuCard.fromSubMenu(artwork, "Artwork", "artwork");
-        artCard.classList.add("lb-card");
-        const artTimes = MenuCard.timeRow(artwork.timeFields, "Artwork");
-        artCard.querySelector(".mc-body").append(artTimes);
-
-        production.advanced.fields.filter(field => field.querySelector("p").textContent === "Total or Each").forEach(field => WorkCards.#relabel(field, "Total or each"));
-        WorkCards.#relabel(artwork.advanced.fields[0], "Create in new product");
+        const {card: artCard, times: artTimes, syncs: artSyncs} = WorkCards.artworkCard(artwork);
 
         const switchOf = (card) => card.querySelector(".mc-switch");
         const timeProblem = (subMenu) => subMenu.required && !subMenu.isOutsourced && WorkCards.#timeOf(subMenu).isMissing ? "Enter a time, switch it to Excluded, or skip this step." : null;
@@ -75,14 +65,39 @@ class WorkCards {
                 {title: "Installation", hint: "Who's going, and for how long.", icon: "install", fields: installFields, switchButton: switchOf(installCard), problem: () => timeProblem(install)},
                 {title: "Artwork time", icon: "artwork", fields: [artTimes], switchButton: switchOf(artCard), problem: () => timeProblem(artwork)}
             ],
-            syncs: [
-                MenuCard.addAdvanced(weldCard, production.advanced),
-                MenuCard.addAdvanced(artCard, artwork.advanced),
-                MenuCard.addSummary(weldCard, () => [WorkCards.#timeOf(production)]),
-                MenuCard.addSummary(artCard, () => [WorkCards.#timeOf(artwork)]),
-                ...installSyncs
-            ]
+            syncs: [...weldSyncs, ...artSyncs, ...installSyncs]
         };
+    }
+
+    /**
+     * A Production section as a card: a time row, with the rest behind Advanced.
+     * @param {Production} production
+     * @param {{title: string, what?: string, icon?: string, isTimeNeeded?: boolean}} options isTimeNeeded = false: no red warning while there's no time, because it's worked out
+     * @returns {{card: HTMLElement, times: HTMLElement, syncs: ((options?: {openIfChanged?: boolean}) => void)[]}}
+     */
+    static productionCard(production, {title, what = title, icon = "manufacture", isTimeNeeded = true}) {
+        const card = MenuCard.fromSubMenu(production, title, icon);
+        const times = MenuCard.timeRow(production.timeFields, what);
+        card.querySelector(".mc-body").append(times);
+        card.classList.add("lb-card");
+        production.advanced.fields.filter(field => field.querySelector("p").textContent === "Total or Each").forEach(field => WorkCards.#relabel(field, "Total or each"));
+        return {card, times, syncs: [
+            MenuCard.addAdvanced(card, production.advanced),
+            MenuCard.addSummary(card, () => {
+                const time = WorkCards.#timeOf(production);
+                return [time.isMissing && !isTimeNeeded ? {text: "No time yet"} : time];
+            })
+        ]};
+    }
+
+    /** An Artwork section as a card. @param {Artwork} artwork @returns the same as productionCard */
+    static artworkCard(artwork) {
+        const card = MenuCard.fromSubMenu(artwork, "Artwork", "artwork");
+        card.classList.add("lb-card");
+        const times = MenuCard.timeRow(artwork.timeFields, "Artwork");
+        card.querySelector(".mc-body").append(times);
+        WorkCards.#relabel(artwork.advanced.fields[0], "Create in new product");
+        return {card, times, syncs: [MenuCard.addAdvanced(card, artwork.advanced), MenuCard.addSummary(card, () => [WorkCards.#timeOf(artwork)])]};
     }
 
     static #relabel(field, text) {field.querySelector("p").textContent = text;}
@@ -105,7 +120,10 @@ class WorkCards {
         //these boxes' own headings (heading, arrow, content) aren't needed: the card's is enough
         [timeBox, quickLookupBox].forEach(([box, content]) => {
             box.replaceChildren(content);
-            [box, content].forEach(element => element.removeAttribute("style"));
+            [box, content].forEach(element => {
+                element.removeAttribute("style");
+                element.removeAttribute("class");
+            });
         });
         //the tick and what it fills in, in a box of their own
         const lookup = document.createElement("div");

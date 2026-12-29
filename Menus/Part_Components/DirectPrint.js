@@ -362,6 +362,7 @@ class DirectPrint extends Material {
             this.#f_allowRotation = createCheckbox_Infield("Allow Rotation", true, "width:30%;", update, f_container_nesting);
             this.#f_nestSummary = createText("-", "width:calc(100% - 20px);height:auto;margin:10px;white-space:pre-wrap;", f_container_nesting);
             this.#f_preview = document.createElement("div");
+            this.#f_preview.className = "pc-preview";
             this.#f_preview.style = "float:left;width:calc(100% - 20px);margin:10px;";
             f_container_nesting.appendChild(this.#f_preview);
             this.#f_rowTable = new Table(f_container_nesting, "100%", 20, 250);

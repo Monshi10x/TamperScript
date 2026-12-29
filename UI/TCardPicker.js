@@ -1,7 +1,7 @@
 /**
  * A dropdown-style field that opens a panel of picture cards (image with its name underneath) in 2+ columns,
  * with a search box. Atlas description-card edges (CSS: .TCardPicker-* in Styles_Sales.css).
- * With isDark it's the dark menus' look, as a plain list of names.
+ * With isDark it's the dark menus' look, as a plain list of names unless it hasPictures.
  *
  * @example new TCardPicker({label: "Add Quick Template Product", options: [{label, img}], parent, onChange: (value) => {...}})
  */
@@ -27,10 +27,10 @@ class TCardPicker {
       #onReposition = () => this.#position();
 
       /**
-       * @param {{label: string, options: ({label: string, value?: string, img?: string} | [string, string])[], parent?: HTMLElement, style?: string, isDark?: boolean, onChange?: (value: string) => void}} options
+       * @param {{label: string, options: ({label: string, value?: string, img?: string} | [string, string])[], parent?: HTMLElement, style?: string, isDark?: boolean, hasPictures?: boolean, onChange?: (value: string) => void}} options
        *        options also takes the [text, imageUrl] pairs the icon dropdowns use
        */
-      constructor({label, options = [], parent = null, style = "", isDark = false, onChange = null} = {}) {
+      constructor({label, options = [], parent = null, style = "", isDark = false, hasPictures = !isDark, onChange = null} = {}) {
             this.#options = options.map(option => Array.isArray(option) ?
                   {label: option[0], value: option[0], img: option[1] || ""} :
                   {label: option.label, value: option.value ?? option.label, img: option.img || ""});
@@ -54,7 +54,7 @@ class TCardPicker {
 
             //the panel lives on <body> (fixed), so the menu's overflow can't clip it
             this.panel = document.createElement("div");
-            this.panel.className = "TCardPicker-panel" + (isDark ? " TCardPicker-dark" : "");
+            this.panel.className = "TCardPicker-panel" + (isDark ? " TCardPicker-dark" : "") + (isDark && hasPictures ? " TCardPicker-pictures" : "");
             this.panel.style.display = "none";
             this.#search = document.createElement("input");
             this.#search.className = "TCardPicker-search";

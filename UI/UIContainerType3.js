@@ -34,6 +34,7 @@ class UIContainerType3 {
 
             /**@Container */
             this.#container = document.createElement("div");
+            this.#container.className = "ts-box";
             this.#container.style = STYLE.Div3;
             this.#container.style.cssText += "display:flex;flex-direction:column;";
             this.#container.style.cssText += overrideCssStyles;
@@ -43,6 +44,7 @@ class UIContainerType3 {
 
             /**@HeadingContainer */
             this.#headingContainer = document.createElement("div");
+            this.#headingContainer.className = "ts-boxhead";
             this.#headingContainer.style = "width:100%;height:" + this.#headingContainer_Height + "px;box-sizing:border-box;";
             this.#container.appendChild(this.#headingContainer);
 
@@ -50,6 +52,7 @@ class UIContainerType3 {
             if(headingText !== null) {
                   this.#headingText = document.createElement("h3");
                   this.#headingText.innerText = headingText;
+                  this.#headingText.className = "ts-boxtitle";
                   this.#headingText.style = "float: left; height: 30px; margin: 0px 0px 0px 0px; background-color: " + COLOUR.DarkGrey + "; width: calc(100% - " + (this.#minimizeBtn_Width + this.#popOutBtn_Width) + "px); box-sizing: border-box; padding: 0px; font-size: 14px; color: white; text-align: center; line-height: 30px; border: 1px solid " + COLOUR.DarkGrey + ";";
                   this.#headingContainer.appendChild(this.#headingText);
             }
@@ -57,12 +60,14 @@ class UIContainerType3 {
             /**@MinimizeBtn */
             this.#minimizeBtn = createButton("-", "display: block; float: right; width: " + this.#minimizeBtn_Width + "px;height:" + this.#minimizeBtn_Height + "px; border:none;padding:2px; color:white;min-height: 20px; margin: 0px 0px 0px 0px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;background-color:" + COLOUR.LightBlue + ";", () => {this.toggleMinimize();});
             this.#minimizeBtn.id = "minimizeBtn";
+            this.#minimizeBtn.classList.add("pc-min");
             this.#minimizeBtn.dataset.minimizedState = "maximized";
             this.#headingContainer.appendChild(this.#minimizeBtn);
 
             /**@PopOutBtn */
             this.#popOutBtn = createButton("\u274F", "display: block; float: right; width: " + this.#popOutBtn_Width + "px;height:" + this.#popOutBtn_Height + "px; border:none;padding:2px; color:white;min-height: 20px; margin: 0px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;background-color:" + COLOUR.DarkBlue + ";", () => {
                   setFieldDisabled(true, this.#popOutBtn);
+                  const isDark = !!this.#container.closest(".ts-darkmenu");
                   this.onPopOut();
                   this.#popOutModal = new ModalProductPopOut("Expanded View", () => {
                         setFieldDisabled(false, this.#popOutBtn);
@@ -70,10 +75,13 @@ class UIContainerType3 {
                         this.callbackOverridable();
                   }, this.#container);
                   this.#popOutModal.whenClosedReturnBorrowed = this.whenClosedReturnBorrowed;
+                  if(isDark) PartCard.darkModal(this.#popOutModal);
             }, this.#headingContainer);
+            this.#popOutBtn.classList.add("pc-pop");
 
             /**@ContentContainer */
             this.#contentContainer = document.createElement("div");
+            this.#contentContainer.className = "ts-boxbody";
             this.#contentContainer.style = "width:100%;max-height:calc(100% - 30px);overflow-y:scroll;display:block;position: relative;";
             this.#container.appendChild(this.#contentContainer);
       }

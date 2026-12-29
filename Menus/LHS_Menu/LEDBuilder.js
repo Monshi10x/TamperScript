@@ -566,6 +566,7 @@ class MenuCard {
         subMenu.container.headingContainer.remove();
         spare.remove();
         card.removeAttribute("style");
+        card.classList.remove("ts-box");
         MenuCard.addHeading(card, title, icon);
         spare.removeAttribute("style");
         spare.hidden = true;

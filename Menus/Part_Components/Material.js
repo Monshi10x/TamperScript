@@ -119,9 +119,12 @@ class Material extends SubscriptionManager {
                   });
                   modal.removeOnHide = true;
                   modal.value = this.productNumber;
+                  PartCard.darkModal(modal, {width: 340, height: 190});
             }, this.#f_container);
+            this.#f_productNumberLabel.classList.add("pc-no");
 
             this.#f_typeLabel = createText(this.Type, "height:40px;margin:0px;background-color:" + this.backgroundColor + ";width:150px;font-size:10px;color:" + this.textColor + ";text-align:center;line-height:30px;border:1px solid " + this.backgroundColor + ";", this.#f_container);
+            this.#f_typeLabel.classList.add("pc-name");
             this.#f_typeLabel.addEventListener("click", () => {
                   if(this.#isMinimized == true) this.onPopOut();
             });
@@ -154,8 +157,11 @@ class Material extends SubscriptionManager {
             Subscriptions */
             this.#f_subscriptionsModal = createIconButton("https://cdn.gorilladash.com/images/media/6144522/signarama-australia-noun-multiple-assign-2848055-635d23b3b3f2b.png", "Subscriptions",
                   "width: 150px; height: 40px; margin: 0px;margin-left:0px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;background-color:" + COLOUR.DarkGrey, () => {this.OpenSubscriptionsModal();}, this.#f_container);
+            this.#f_subscriptionsModal.classList.add("pc-subs");
+            this.#f_subscriptionsModal.title = "Choose which cards this one takes its sizes from";
 
             this.#f_subscriptionsContainer = document.createElement("div");
+            this.#f_subscriptionsContainer.className = "pc-from";
             this.#f_subscriptionsContainer.style = "height:40px;width:20%;background-color:white;box-sizing:border-box;float:left;margin:0px;";
             this.#f_subscriptionsContainer.addEventListener("click", (e) => {
                   if(e.target == this.#f_subscriptionsContainer && this.#isMinimized == true) this.onPopOut();
@@ -163,6 +169,7 @@ class Material extends SubscriptionManager {
             this.#f_container.appendChild(this.#f_subscriptionsContainer);
 
             this.#f_requiresInputTag = createToken("Requires Your Input!", false, "background-color:red;color:white;pointer-events:none", this.#f_container);
+            this.#f_requiresInputTag[0].classList.add("pc-needs");
             this.showRequiresInputTag(false);
 
             $(this.#f_container).hover(function() {
@@ -172,14 +179,17 @@ class Material extends SubscriptionManager {
             });
 
             this.#f_deleteBtn = createIconButton(GM_getResourceURL("Icon_Bin"), "", "display: block; float: right; width: 35px;height:40px; border:none;padding:0px;color:white;min-height: 20px; margin: 0px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;background-color:" + COLOUR.Red + ";", () => {this.Delete();});
+            this.#f_deleteBtn.classList.add("pc-delete");
             this.#f_container.appendChild(this.#f_deleteBtn);
 
             this.#f_minimizeBtn = createButton("-", "display: block; float: right; width: 35px;height:40px; border:none;padding:2px; color:white;min-height: 20px; margin: 0px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;background-color:" + COLOUR.LightBlue + ";", () => {this.toggleMinimize();});
+            this.#f_minimizeBtn.classList.add("pc-min");
             this.#f_container.appendChild(this.#f_minimizeBtn);
 
             this.#f_popOutBtn = createButton("\u274F", "display: block; float: right; width: 35px;height:40px; border:none;padding:2px; color:white;min-height: 20px; margin: 0px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;background-color:" + COLOUR.DarkBlue + ";", () => {
                   this.onPopOut();
             }, this.#f_container);
+            this.#f_popOutBtn.classList.add("pc-pop");
 
             if(this.#showIDInContainer) createLabel(this.ID, "width:100%", this.#f_container);
 
@@ -187,6 +197,7 @@ class Material extends SubscriptionManager {
 
 
             this.#f_debugTextArea = createTextarea("DEBUG", "", "width:90%;", () => { }, this.#f_overallQtyContainer);
+            this.#f_debugTextArea.classList.add("pc-debug");
             if(!this.DEBUG_SHOW) $(this.#f_debugTextArea).hide();
 
             this.#f_qty = createInput_Infield("Qty", 1, "width:20%", () => {this.UpdateFromFields();}, this.#f_overallQtyContainer, true, 1);
@@ -200,6 +211,7 @@ class Material extends SubscriptionManager {
 
             this.UpdateSubscribedLabel();
             this.UpdateDebug();
+            PartCard.refreshSoon();
       }
 
       UpdateDebug() {
@@ -220,22 +232,18 @@ class Material extends SubscriptionManager {
       }
 
       OpenSubscriptionsModal() {
-            new ModalManageSubscriptions2("Manage Subscriptions", () => {
+            PartCard.darkModal(new ModalManageSubscriptions2("Manage Subscriptions", () => {
                   this.UpdateFromFields();
-            }, this, this.#f_lhsMenuWindow);
+            }, this, this.#f_lhsMenuWindow), {width: 620, height: 560});
       }
 
       UpdateSubscribedLabel() {
             removeAllChildrenFromParent(this.#f_subscriptionsContainer);
             for(let i = 0; i < this.subscriptions.length; i++) {
-                  let subscription_colour = this.subscriptions[i].backgroundColor;
-
-                  let subSlot = document.createElement("div");
-                  subSlot.style = "width:20px;position:relative;height:100%;box-sizing: border-box;background-color: " + subscription_colour + ";float:left;margin-left:2px;";
-                  subSlot.title = this.subscriptions[i].Type + " " + this.subscriptions[i].productNumber;
-
-                  let subSlotText = createText(this.subscriptions[i].productNumber, "width:100%;height:100%;padding:2px;padding-top:10px;box-sizing: border-box;color: " + this.subscriptions[i].textColor, subSlot);
-
+                  const subSlot = document.createElement("span"), name = PartCard.nameOf(this.subscriptions[i]);
+                  subSlot.style.setProperty("--pc-colour", PartCard.colourOf(this.subscriptions[i]));
+                  subSlot.textContent = name;
+                  subSlot.title = "Takes its sizes from " + name + " (product " + this.subscriptions[i].productNumber + ")";
                   this.#f_subscriptionsContainer.appendChild(subSlot);
             }
       }
@@ -262,12 +270,14 @@ class Material extends SubscriptionManager {
       Maximize() {
             this.#isMinimized = false;
             this.#f_container.style.maxHeight = "10000px";
+            this.#f_container.classList.remove("pc-closed");
             this.#f_minimizeBtn.innerText = "-";
       }
 
       Minimize() {
             this.#isMinimized = true;
             this.#f_container.style.maxHeight = "44px";
+            this.#f_container.classList.add("pc-closed");
             this.#f_minimizeBtn.innerText = "▭";
       }
 
@@ -277,6 +287,7 @@ class Material extends SubscriptionManager {
             this.#f_popOutModal = new ModalProductPopOut("Expanded View", () => {
                   this.onPopOutLeave();
             }, this.#f_container);
+            PartCard.darkModal(this.#f_popOutModal);
 
             setFieldDisabled(true, this.#f_popOutBtn);
 

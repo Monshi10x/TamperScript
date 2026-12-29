@@ -227,10 +227,10 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - The new fields sit **after** the existing ones in their containers, so saved menu states still restore by DOM path. Keep it that way.
 
 ## LED menu (Menus/LHS_Menu/LEDBuilder.js)
-- Dark window, built once on first `show()`; its CSS is `.ts-darkmenu` in `Styles_Sales.css` (shared with the Lightbox menu), all scoped to the window. Find, Area, Length, Console, Admin and Compare have the look too (v10.838, user's request), through `useDarkLook({hasFooter})`, `fillDarkPage(title, html)` and `catchEnter(onEnter)` on `LHSMenuWindow`; use those for the menus still in the old look.
+- Dark window, built once on first `show()`; its CSS is `.ts-darkmenu` in `Styles_Sales.css` (shared with the Lightbox menu), all scoped to the window. Find, Area, Length, Console, Admin and Compare have the look too (v10.838, user's request), through `useDarkLook({hasFooter})`, `fillDarkPage(title, html)` and `catchEnter(onEnter)` on `LHSMenuWindow`.
   - `SizeListMenu` (CombinedLnm.js) is the base of Area and Length. It only takes a part drop that came from its own button.
   - Compare's material lists are `TCardPicker` with `isDark`, a plain list of names. The wording it stores in the part notes and product summary is unchanged.
-- **Travel, Capral, SA-LED, POS, Surcharge and Window have it too (v10.848, user's request).** 3D Letters and Panel Signs are still in the old look.
+- **Travel, Capral, SA-LED, POS, Surcharge and Window have it too (v10.848, user's request).** Panel Signs and 3D Letters have their own section below.
   - Menus of standard `*_Infield` fields (Travel, POS) use `addDarkForm(title)` on `LHSMenuWindow`, which gives a `.lb-form`: the Lightbox menu's field styles only work inside one. Fill it with `MenuCard.add(form, title, icon)` and `MenuCard.addRow(body, columns)`.
   - `LHSMenuWindow.openPopUp({title, path, html, buttons})` is the small dark window over the page (Dump remaining travel, a Capral product).
   - Travel stops Enter on the way up instead of using `catchEnter`, because Google's address list needs it first.
@@ -261,7 +261,7 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - The form is rebuilt on every `show()`. `lightboxState` also saves `faceType`, applied after the depth because the depth decides which face types are allowed.
 - **Drag onto product to populate** (same as the LED menu, `ProductDropTarget`) adds the parts after the product's own ones and keeps its name, summary and quantity. The parts are per box, so it warns when the product's quantity differs from the menu's Total Quantity. Parts already ticked in that product are unticked first, because `GroupParts` groups every ticked part.
 
-- A new Installation starts at 0 minutes here (user rule); `Install`'s constructor leaves 30 in it (its unticked Quick Lookup), and the other menus still start there.
+- A new Installation starts at 0 minutes here (user rule); `Install`'s constructor leaves 30 in it (its unticked Quick Lookup), so anything that shows an install calls `WorkCards.prepareInstall`.
 - **ACM Push-through / Intracut** (user rule): the box is created without a face, and the face is made in the 3D menu, so there's a yellow reminder, the drawings show no face, and the old vinyl ticks are hidden (never used, kept for the saved paths).
 - **Split into pieces** (`Modal/LightboxSplit.js`, sizes only; fields at the end of Box dimensions). Max Piece Length suggests equal pieces, which are filled in again whenever the box, direction or maximum changes; sizes typed over them must add up or nothing is created. Only for boxes made in-house. Rules from the user:
   - Pieces have open ends. The extrusion and LED panel are cut at a join; the face, capping, banner and sailtrack run across it. Split along the width or the height, not both.
@@ -293,6 +293,16 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - **Zoom:** a wheel step never counts from less than a share of the whole sign's distance (`#ZOOM.least`), so zooming in doesn't slow to a stop at a surface. It's the same zoom as the Lightbox viewer: it goes by the sign, never the lawn or trees (near the horizon the lawn is 200 m away, and one notch flew past the sign). The near plane comes from `#clearance` (distance to the nearest thing drawn), so nothing in view is cut. While the grass is solid the camera stays above it.
 - `Modal/BillboardShapes.js` has the screws, caps and trees. `BillboardPerson.js` is the worker (1.75 m, for scale): a generated 268 KB file made from MakeHuman's CC0 body, skin and clothes, recoloured in hi-vis. Don't edit its strings by hand (the script that made them isn't in the repo). The trees stand round the sign and are in the reflections too.
 - The grass slider fades the ground to show the footings. The scene draws only on demand and frees its WebGL view when the menu or viewer closes.
+
+## Panel Signs and 3D Letters (Menus/LHS_Menu/PanelSigns.js, Menu3D.js; new look in v10.855, user's request)
+- **`Menus/Part_Components/PartCard.js`** has all of the look, for both menus: `addToolbar`, `productButtons`, `darkModal` for their small windows, and `dress(item)`, which must be called on every card **straight after it's made**, before anything is assigned to it or restored into it. The CSS is the "Panel Signs and 3D Letters" section (`.pc-*`, `.bm-*`, `.ts-section`, `.ts-box`), just before the dark quote page.
+- The cards still build themselves with `createDivStyle5`, `Table` and the `*_Infield` fields. Those only got class names (`ts-section*`, `ts-box*`, `pc-*`), and CSS does the rest, so a new card or field gets the look by itself. For a box of fields that belong together use the class `pc-group`.
+- **Saved menus restore by each field's place in its card.** Never put an element before or between a card's fields; the card's summary is a `<span>` at its end. Production, Install and Artwork sections are moved into the Lightbox menu's cards (`WorkCards`), after `keepPaths`. Router, Laser and Supplier keep their contents and only get that heading and switch.
+- The type label's text stays in capitals, because it's saved and `isPounce` reads it; `data-name` is the name shown.
+- Every card shows what it uses beside its name, and "from" which cards it takes its sizes, in those cards' colours. `PartCard.refreshSoon()` brings all that up to date and runs once a frame at most; `Material.UpdateFromFields` calls it.
+- An install starts at 0 minutes with a red "Time not entered", and only offers our two rates (the user's Lightbox rules). It was 30 minutes before.
+- Checked by comparing with v10.853: the same parts from all 17 templates, and the same from menus saved by the old version.
+- Old problem, not fixed: subscribing a card to one that takes its own sizes from it through a third (Sheet to Laminate) loops for ever and freezes the page. Only the direct case is refused.
 
 ## Vehicle menu (Menus/Part_Components/VehicleTemplate.js, new look in v10.850)
 - Cards on the left like the Lightbox menu's; the drawing on the right in the SVG windows' look, by reusing their styles: `.vm-drawing` and the right-click window (`.vm-options`) have the class `tsDarkModal`, and share its `--cd-*` colours. `.vm-*` is its own.

@@ -153,9 +153,12 @@ class SVGCutfile extends SubscriptionManager {
                   });
                   modal.removeOnHide = true;
                   modal.value = this.productNumber;
+                  PartCard.darkModal(modal, {width: 340, height: 190});
             }, this.#f_container);
+            this.#f_productNumberLabel.classList.add("pc-no");
 
             this.#f_typeLabel = createText(this.#Type, "height:40px;margin:0px;background-color:" + this.#backgroundColor + ";width:150px;font-size:10px;color:" + this.#textColor + ";text-align:center;line-height:30px;position:relative;border:1px solid " + this.#backgroundColor + ";", this.#f_container);
+            this.#f_typeLabel.classList.add("pc-name");
 
             this.#f_subscriptionNode = new TNode(this.#f_container,
                   {
@@ -193,9 +196,11 @@ class SVGCutfile extends SubscriptionManager {
             let settingsButton = createButton("", "width:40px;height:40px;margin:0px;margin-left:5px;margin-right:10px;font-size:20px;", () => {
                   this.#openSettingsModal();
             }, this.#f_container);
-            settingsButton.innerHTML = "&#9881";
+            settingsButton.innerHTML = MenuCard.iconHtml("sliders");
+            settingsButton.title = "Settings";
 
             this.#f_deleteBtn = createIconButton(GM_getResourceURL("Icon_Bin"), "", "display: block; float: right; width: 35px;height:40px; border:none;padding:0px; color:white;min-height: 20px; margin: 0px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;background-color:" + COLOUR.Red + ";", () => {this.Delete();}, this.#f_container);
+            this.#f_deleteBtn.classList.add("pc-delete");
 
             let f_container_fileChooser = createDivStyle5(null, "File", this.#f_container)[1];
 
@@ -314,6 +319,7 @@ class SVGCutfile extends SubscriptionManager {
       #buildNestSettings(parent) {
             const saved = NestEngineClient.loadSettings();
             this.#f_nestContainer = createDiv("width:calc(100% - 20px);margin:5px 10px;", null, parent);
+            this.#f_nestContainer.className = "pc-group";
             createText("Nesting (Method 3)", "width:100%;font-size:12px;font-weight:bold;", this.#f_nestContainer);
             this.#f_nestSpacing = createInput_Infield("Gap Between Parts", saved.spacing, "width:120px;", () => {this.UpdateFromFields();}, this.#f_nestContainer, true, 1, {postfix: "mm"});
             this.#f_nestMargin = createInput_Infield("Sheet Margin", saved.margin, "width:110px;", () => {this.UpdateFromFields();}, this.#f_nestContainer, true, 1, {postfix: "mm"});
@@ -821,7 +827,7 @@ class SVGCutfile extends SubscriptionManager {
       #openSettingsModal() {
             let modal = new Modal("Settings", () => { });
             modal.removeOnHide = true;
-            modal.setContainerSize(500, 500);
+            PartCard.darkModal(modal, {width: 460, height: 240});
             modal.addBodyElement(this.#f_setting_IncludeSizeInDescription[0]);
             modal.addFooterElement(createButton("Ok", "width:100px;float:right;", () => {modal.hide();}));
       }

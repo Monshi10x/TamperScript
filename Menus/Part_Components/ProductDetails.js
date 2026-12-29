@@ -108,9 +108,12 @@ class ProductDetails extends SubscriptionManager {
                   });
                   modal.removeOnHide = true;
                   modal.value = this.productNumber;
+                  PartCard.darkModal(modal, {width: 340, height: 190});
             }, this.#container);
+            this.#productNumberLabel.classList.add("pc-no");
 
             this.#typeLabel = createText(this.#Type, "height:40px;margin:0px;background-color:" + this.#backgroundColor + ";width:150px;font-size:10px;color:" + this.#textColor + ";text-align:center;line-height:30px;position:relative;border:1px solid " + this.#backgroundColor + ";", this.#container);
+            this.#typeLabel.classList.add("pc-name");
 
             this.#qty = createInput_Infield("Qty", 1, "width:80px;margin:0px 5px;box-shadow:none;box-sizing: border-box;", () => {this.UpdateFromFields();}, this.#container, true, 1);
 
@@ -120,6 +123,7 @@ class ProductDetails extends SubscriptionManager {
             this.#productNameField[1].placeholder = "i.e. ACM Panel";
 
             this.#deleteBtn = createIconButton(GM_getResourceURL("Icon_Bin"), "", "display: block; float: right; width: 35px;height:40px; border:none;padding:0px;color:white;min-height: 20px; margin: 0px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;background-color:" + COLOUR.Red + ";", () => {this.Delete();});
+            this.#deleteBtn.classList.add("pc-delete");
             this.#container.appendChild(this.#deleteBtn);
 
             this.UpdateDataForSubscribers();
