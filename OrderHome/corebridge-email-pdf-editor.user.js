@@ -509,7 +509,9 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
       ['notes', 'terms'].forEach((k) => tail[k].push(...toLines(part[k]).filter((l) => l.text)));
     });
     if (!q.items.length) fail('no products were found');
-    q.items.forEach((it, i) => { if (+it.no !== i + 1) fail('product ' + (i + 1) + ' is missing or out of order'); describe(q, it, it.lines.length ? unwrap(it.lines, descW).filter((l) => !isRule(l.text)) : []); });
+    // the offer line and the rules round it stand alone: they're as wide as the box, so they'd look like one wrapped paragraph
+    const flow = (ls, w) => { const out = []; let part = []; const flush = () => { if (part.length) out.push(...unwrap(part, w)); part = []; }; ls.forEach((l) => { if (isRule(l.text)) flush(); else if (DISC.test(l.text) || GREY.test(l.text)) { flush(); part = [l]; flush(); } else part.push(l); }); flush(); return out; };
+    q.items.forEach((it, i) => { if (+it.no !== i + 1) fail('product ' + (i + 1) + ' is missing or out of order'); describe(q, it, flow(it.lines, descW)); });
     addUp(q);
 
     // --- payment notes and terms
