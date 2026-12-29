@@ -2,7 +2,8 @@ const fs = require('fs');
 
 // e.g. node ReplaceGithubwithLocal.js work
 // Command-line argument: 'work' or 'home'
-// Writes the local-disk copy of each board header (GitHub URLs -> local file paths).
+// Writes that PC's local-disk copy of each board header (GitHub URLs -> local file paths).
+// 'work' writes the _Work files, 'home' the _Home file. Neither touches the other's.
 const mode = process.argv[2];
 
 if(!mode || !['work', 'home'].includes(mode)) {
@@ -11,10 +12,15 @@ if(!mode || !['work', 'home'].includes(mode)) {
 }
 
 // [input (GitHub URLs), output (local paths)]
-const headers = [
-      ['TamperStartDesign.js', 'TamperStartDesign_Work.js'],
-      ['TamperStartProduction.js', 'TamperStartProduction_Work.js'],
-];
+const headers = {
+      work: [
+            ['TamperStartDesign.js', 'TamperStartDesign_Work.js'],
+            ['TamperStartProduction.js', 'TamperStartProduction_Work.js'],
+      ],
+      home: [
+            ['TamperStartDesign.js', 'TamperStartDesign_Home.js'],
+      ],
+}[mode];
 
 const baseGitHubUrl = 'https://github.com/Monshi10x/TamperScript/raw/main/';
 const baseLocalPath_Work = 'file://C:\\Users\\Tristan PC\\Documents\\TamperScript\\';
@@ -31,7 +37,10 @@ for(const [inputFile, outputFile] of headers) {
       let count = 0;
       const replaced = content.replace(gitHubUrlPattern, (match, rest) => {
             count++;
-            return (baseLocalPath + rest).replace(/\//g, '\\');
+            // The update links must name the local copy itself, or Tampermonkey updates it to the GitHub version.
+            const file = rest === inputFile ? outputFile : rest;
+            const path = baseLocalPath + file.replace(/\//g, '\\');
+            return mode === 'work' ? path.replace(/\//g, '\\') : path; // the home files keep file://
       });
 
       if(count === 0) {
