@@ -308,6 +308,11 @@ class MenuCard {
         posts: '<path d="M6 3v18M18 3v18M3 21h18M6 5h12M6 11h12"/>',
         frame: '<rect width="18" height="14" x="3" y="5" rx="1"/><path d="M12 5v14M3 12h18"/>',
         ground: '<path d="M2 9h20M9 2v7M15 2v7M7 9v9a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2V9M4 9l-2 3M22 12l-2-3"/>',
+        coins: '<circle cx="12" cy="12" r="9"/><path d="M15 9.2A2.8 2.8 0 0 0 12.3 8h-.8a2 2 0 0 0 0 4h1a2 2 0 0 1 0 4h-.8A2.8 2.8 0 0 1 9 14.8M12 6v2M12 16v2"/>',
+        link: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.8 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.8-1.7"/>',
+        pin: '<path d="M20 10c0 5-5.5 10.2-7.4 11.8a1 1 0 0 1-1.2 0C9.5 20.2 4 15 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+        truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.7a1 1 0 0 0-.2-.6l-3.5-4.3a1 1 0 0 0-.8-.4H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+        fuel: '<path d="M3 22h12M4 9h10M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V9.8a2 2 0 0 0-.6-1.4L18 5"/>',
         upload: '<path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>',
         arrow: '<path d="m6 9 6 6 6-6"/>',
         sliders: '<path d="M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"/>',
@@ -350,6 +355,24 @@ class MenuCard {
         });
         head.appendChild(arrow);
         MenuCard.setCollapsed(card, false);
+    }
+
+    /** Adds an empty card to a dark menu's form. @returns {HTMLElement} its body, for the fields */
+    static add(form, title, icon, options) {
+        const card = document.createElement("div");
+        card.className = "lb-card";
+        form.append(card);
+        MenuCard.addHeading(card, title, icon, options);
+        return card.querySelector(".mc-body");
+    }
+
+    /** Adds a row of fields to a card. @param {number} [columns] @returns {HTMLElement} */
+    static addRow(body, columns = 2) {
+        const row = document.createElement("div");
+        row.className = "lb-row";
+        row.style.gridTemplateColumns = "repeat(" + columns + ", minmax(0,1fr))";
+        body.append(row);
+        return row;
     }
 
     static setCollapsed(card, isCollapsed) {

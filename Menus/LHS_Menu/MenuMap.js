@@ -6,15 +6,11 @@ class MenuMap extends LHSMenuWindow {
       SHOW_DEBUG = true;
 
       //FIELDS
-      #f_qty;
-      #f_page1;
-      #f_createProductBtn;
+      #f_workspace;
       #f_truckPackingAndSetupTime;
       #f_searchField;
       #f_setInstallBtn;
       #f_mapContainer;
-      #f_timeContainer;
-      #f_searchContainer;
       #f_travelDistanceMeters;
       #f_travelTimeMins;
       #f_createParts_DivideEqually;
@@ -22,11 +18,9 @@ class MenuMap extends LHSMenuWindow {
       #f_numberOfMobilisations;
       #f_travelRate;
       #f_mobilisationContainer;
-      #f_settingsContainer;
       #f_setting_excludeEWPs;
       #f_setting_excludeArtwork;
       #f_setting_addToSpecificProductsOnly;
-      #f_fuelContainer;
       #f_addFuel;
       #f_fuelUsagePer100km;
       #f_fuelSummary;
@@ -74,7 +68,10 @@ class MenuMap extends LHSMenuWindow {
       constructor(width, height, ID, windowTitle) {
             super(width, height, ID, windowTitle);
             this.addPages(1);
-            this.#f_page1 = this.getPage(0);
+            this.useDarkLook();
+            this.container.classList.add("ts-travelmenu");
+            //Corebridge's own shortcut for Enter moves the quote on. Stopped on the way up, not down (catchEnter): Google's address list needs it first
+            ["keydown", "keypress", "keyup"].forEach(type => this.container.addEventListener(type, event => {if(event.key === "Enter") event.stopPropagation();}));
 
             this.CreateGUI();
 
@@ -86,47 +83,54 @@ class MenuMap extends LHSMenuWindow {
       }
 
       CreateGUI() {
-            //this.clearPages(0);
+            const form = this.addDarkForm("Travel");
+            this.#f_workspace = document.createElement("div");
+            this.#f_workspace.className = "ld-workspace";
+            form.before(this.#f_workspace);
+            this.#f_workspace.append(form);
+
             ///SEARCH
-            this.#f_searchContainer = createDivStyle5(null, "Search", this.#f_page1)[1];
+            const addressBody = MenuCard.add(form, "Install address", "pin");
+            const searchRow = document.createElement("div");
+            searchRow.className = "tm-search";
+            addressBody.append(searchRow);
+            this.#f_searchField = createInput_Infield("Search", null, null, async () => { }, searchRow, false, null);
 
-            this.#f_searchField = createInput_Infield("Search", null, "width:calc(100% - 16px);", async () => { }, this.#f_searchContainer, false, null);
-            this.#f_searchField[1].style.cssText += "width:100%;";
-
-            this.#f_setInstallBtn = createButton("Set As Install Address", null, async () => {
-                  await this.onsetOrderInstallAddress();
-            }, this.#f_searchContainer);
+            this.#f_setInstallBtn = MenuMap.#makeButton("Set as install address", "ld-smallbtn", () => this.onsetOrderInstallAddress());
+            searchRow.append(this.#f_setInstallBtn);
 
             ///TIMES
-            this.#f_timeContainer = createDivStyle5(null, "Times", this.#f_page1)[1];
-
-            this.#f_travelDistanceMeters = createInput_Infield("Distance To", 0, "width:200px;", () => { }, this.#f_timeContainer, false, 1, {postfix: "km"});
+            const timesRow = MenuCard.addRow(addressBody);
+            this.#f_travelDistanceMeters = createInput_Infield("Distance there", 0, null, () => { }, timesRow, false, 1, {postfix: "km"});
             setFieldDisabled(true, this.#f_travelDistanceMeters[1], this.#f_travelDistanceMeters[0]);
 
-            this.#f_travelTimeMins = createInput_Infield("Travel Time To", 0, "width:200px;", () => { }, this.#f_timeContainer, false, 1, {postfix: "mins"});
+            this.#f_travelTimeMins = createInput_Infield("Travel time there", 0, null, () => { }, timesRow, false, 1, {postfix: "mins"});
             setFieldDisabled(true, this.#f_travelTimeMins[1], this.#f_travelTimeMins[0]);
 
             ///MOBILISATION
-            this.#f_mobilisationContainer = createDivStyle5(null, "Mobilisation", this.#f_page1)[1];
+            this.#f_mobilisationContainer = MenuCard.addRow(MenuCard.add(form, "Mobilisation", "truck"));
 
-            this.#f_truckPackingAndSetupTime = createInput_Infield("Truck Packing And Setup Time", 30, "width:200px;", () => { }, this.#f_mobilisationContainer, false, 5, {postfix: "mins"});
+            this.#f_truckPackingAndSetupTime = createInput_Infield("Truck packing and setup", 30, null, () => { }, this.#f_mobilisationContainer, false, 5, {postfix: "mins"});
 
-            this.#f_numberOfMobilisations = createInput_Infield("Number of Mobilisations", 1, "width:200px;", () => {this.updateFuelSummary();}, this.#f_mobilisationContainer, false, 1, {postfix: ""});
+            this.#f_numberOfMobilisations = createInput_Infield("Number of mobilisations", 1, null, () => {this.updateFuelSummary();}, this.#f_mobilisationContainer, false, 1, {postfix: ""});
 
             ///FUEL (added/updated with travel)
-            this.#f_fuelContainer = createDivStyle5(null, "Fuel", this.#f_page1)[1];
+            const fuelBody = MenuCard.add(form, "Fuel", "fuel");
+            const fuelRow = MenuCard.addRow(fuelBody);
 
-            this.#f_addFuel = createCheckbox_Infield("Add Fuel (" + MenuMap.FUEL_PART_NAME + ")", MenuMap.#readSetting("travelFuel_addFuel", true), "width:220px;", () => {
+            this.#f_addFuel = createCheckbox_Infield("Add " + MenuMap.FUEL_PART_NAME, MenuMap.#readSetting("travelFuel_addFuel", true), null, () => {
                   MenuMap.#saveSetting("travelFuel_addFuel", this.#f_addFuel[1].checked);
                   this.updateFuelSummary();
-            }, this.#f_fuelContainer);
+            }, fuelRow);
 
-            this.#f_fuelUsagePer100km = createInput_Infield("Fuel Usage (Ford Ranger 3.2L)", MenuMap.#readSetting("travelFuel_usagePer100km", MenuMap.DEFAULT_FUEL_USAGE_PER_100KM), "width:220px;", () => {
+            this.#f_fuelUsagePer100km = createInput_Infield("Fuel usage (Ford Ranger 3.2L)", MenuMap.#readSetting("travelFuel_usagePer100km", MenuMap.DEFAULT_FUEL_USAGE_PER_100KM), null, () => {
                   MenuMap.#saveSetting("travelFuel_usagePer100km", this.fuelUsagePer100km);
                   this.updateFuelSummary();
-            }, this.#f_fuelContainer, false, 0.5, {postfix: "L/100km"});
+            }, fuelRow, false, 0.5, {postfix: "L/100km"});
 
-            this.#f_fuelSummary = createText("", "width:calc(100% - 20px);margin:5px 10px;font-size:12px;", this.#f_fuelContainer);
+            this.#f_fuelSummary = document.createElement("small");
+            this.#f_fuelSummary.className = "lb-note";
+            fuelBody.append(this.#f_fuelSummary);
             this.updateFuelSummary();
 
             document.addEventListener("loadedPredefinedModifiers", (e) => {
@@ -135,46 +139,51 @@ class MenuMap extends LHSMenuWindow {
                   modifierOptions.forEach((element) => {
                         dropdownOptions.push(createDropdownOption(element.Name, element.Name));
                   });
-                  this.#f_travelRate = createDropdown_Infield("Travel Rate", 5, null, dropdownOptions, () => { }, this.#f_mobilisationContainer);
+                  this.#f_travelRate = createDropdown_Infield("Travel rate", 5, null, dropdownOptions, () => { }, this.#f_mobilisationContainer);
             });
 
             ///SETTINGS
-            this.#f_settingsContainer = createDivStyle5(null, "Settings", this.#f_page1)[1];
+            const settingsBody = MenuCard.add(form, "Which products", "sliders");
+            const excludeRow = MenuCard.addRow(settingsBody);
+            this.#f_setting_excludeEWPs = createCheckbox_Infield("Exclude EWPs", true, null, () => { }, excludeRow);
+            this.#f_setting_excludeArtwork = createCheckbox_Infield("Exclude artwork", true, null, () => { }, excludeRow);
 
-            this.#f_setting_excludeEWPs = createCheckbox_Infield("Exclude EWPs", true, "width:20%;", () => { }, this.#f_settingsContainer);
-            this.#f_setting_excludeArtwork = createCheckbox_Infield("Exclude Artwork", true, "width:20%;", () => { }, this.#f_settingsContainer);
-
-            this.#f_setting_addToSpecificProductsOnly = createTextarea("Add To Specific Products Only (separate by comma) i.e. 1,3,5", "", "", () => { });
-            this.#f_settingsContainer.appendChild(this.#f_setting_addToSpecificProductsOnly);
-
-            ///CREATE
-            this.#f_createParts_DivideEqually = createButton('Create -> Split Equally', "margin:0px;width:50%", async () => {
-                  await this.Create("Split Equally");
-            });
-            this.footer.appendChild(this.#f_createParts_DivideEqually);
-
-            this.#f_createParts_DivideBy$Percentage = createButton('Create -> Divide By $ Percentage', "margin:0px;width:50%", async () => {
-                  await this.Create("Divide By $ Percentage");
-            });
-            this.footer.appendChild(this.#f_createParts_DivideBy$Percentage);
+            this.#f_setting_addToSpecificProductsOnly = createTextarea("Only these products, e.g. 1,3,5 (empty = all of them)", "", null, () => { }, settingsBody);
+            this.#f_setting_addToSpecificProductsOnly.setAttribute("aria-label", "Add to these products only");
 
             ///DUMP REMAINING TRAVEL (items added after the customer agreed the travel: only these items change)
-            this.#f_dumpItems = createInput_Infield("Item No(s) for remaining travel, e.g. 6,7 or 6-8", "", "float:left;width:calc(40% - 10px);margin:5px;box-sizing:border-box;", null, this.footer, false, null);
-            this.#f_dumpItems[1].style.cssText += "width:100%;";
+            const dumpRow = document.createElement("div");
+            dumpRow.className = "lb-form tm-dump";
+            this.#f_dumpItems = createInput_Infield("Item no(s) for remaining travel, e.g. 6,7 or 6-8", "", null, null, dumpRow, false, null);
             this.#f_dumpItems[1].addEventListener("keydown", async (event) => {
                   if(event.key === "Enter") await this.openDumpRemainingTravel();
             });
-            this.#f_dumpRemainingTravelBtn = createButton("Dump Remaining Travel Into Item(s)", "margin:5px;width:calc(60% - 10px);background-color:" + COLOUR.Orange + ";border-color:" + COLOUR.Orange + ";", async () => {
-                  await this.openDumpRemainingTravel();
-            }, this.footer);
+            this.#f_dumpRemainingTravelBtn = MenuMap.#makeButton("Dump remaining travel into item(s)", "ld-action", () => this.openDumpRemainingTravel());
+            dumpRow.append(this.#f_dumpRemainingTravelBtn);
+
+            ///CREATE
+            this.#f_createParts_DivideEqually = MenuMap.#makeButton("Create, split equally", "ld-action ld-primary", () => this.Create("Split Equally"));
+            this.#f_createParts_DivideBy$Percentage = MenuMap.#makeButton("Create, split by $ percentage", "ld-action ld-primary", () => this.Create("Divide By $ Percentage"));
+            this.footer.append(dumpRow, this.#f_createParts_DivideEqually, this.#f_createParts_DivideBy$Percentage);
+      }
+
+      static #makeButton(text, className, onClick) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = className;
+            button.textContent = text;
+            button.addEventListener("click", onClick);
+            return button;
       }
 
       onGoogleMapHasLoaded() {
-            this.#f_mapContainer = createDivStyle5(null, "Map", this.#f_page1)[1];
+            this.#f_mapContainer = document.createElement("div");
+            this.#f_mapContainer.className = "ld-results tm-map";
+            this.#f_workspace.append(this.#f_mapContainer);
 
             GoogleMap.borrowGoogleMap(this.#f_mapContainer);
 
-            googleMapContainer.style.cssText += "width:calc(100%);height:600px;";
+            googleMapContainer.style.cssText += "width:100%;height:100%;";
 
       }
 
@@ -686,53 +695,36 @@ class MenuMap extends LHSMenuWindow {
       }
 
       #showDumpModal(items, figures) {
-            const modal = new Modal("Dump Remaining Travel Into Item(s)", () => { });
-            modal.removeOnHide = true;
-            modal.setContainerSize(760, Math.min(window.innerHeight - 220, 260 + items.length * 32));
-
-            const body = modal.getBodyElement();
             const even = MenuMap.splitMinutes(figures.remainingMins, items, "even");
             const dollar = MenuMap.splitMinutes(figures.remainingMins, items, "dollar");
             const allZero = items.every(item => !(item.value > 0));
-
-            createText("The trip needs " + roundNumber(figures.requiredMins, 2) + " mins of travel and the quote has " + roundNumber(figures.quoteMins, 2)
-                  + " mins, so " + roundNumber(figures.remainingMins, 2) + " mins are missing. They're added to the item(s) below only: travel on every other item is left as it is.",
-                  "width:calc(100% - 20px);margin:10px;font-size:13px;", body);
-
-            const table = document.createElement("table");
-            table.style = "width:calc(100% - 20px);margin:0px 10px;border-collapse:collapse;font-size:13px;color:#000;";
-            const cell = (row, text, isHeader, extra = "") => {
-                  const td = document.createElement(isHeader ? "th" : "td");
-                  td.innerText = text;
-                  td.style = "border:1px solid #bbb;padding:4px 6px;text-align:" + (isHeader ? "center" : "left") + ";" + (isHeader ? "background-color:" + COLOUR.LightBlue + ";" : "") + extra;
-                  row.appendChild(td);
-            };
-            const header = table.insertRow();
-            ["Item", "Product", "Value excl. travel", "Travel now", "+ Split Evenly", "+ By $ Percentage"].forEach(text => cell(header, text, true));
-            items.forEach((item, i) => {
-                  const row = table.insertRow();
-                  cell(row, "#" + item.productNo, false);
-                  cell(row, item.name, false, "max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;");
-                  cell(row, "$" + roundNumber(item.value, 2).toFixed(2), false, "text-align:right;");
-                  cell(row, roundNumber(item.travelMins, 2) + " mins", false, "text-align:right;" + (item.travelMins > 0 ? "color:" + COLOUR.Orange + ";font-weight:bold;" : ""));
-                  cell(row, even[i] + " mins", false, "text-align:right;");
-                  cell(row, dollar[i] + " mins", false, "text-align:right;");
-            });
-            body.appendChild(table);
 
             const notes = [];
             if(items.some(item => item.travelMins > 0)) notes.push("Items that already have travel keep it: the new minutes are added on top of their " + MenuMap.TRAVEL_PART_DESCRIPTION + " part (or a new one is added).");
             if(allZero) notes.push("None of these items has a value yet, so By $ Percentage splits evenly.");
             notes.push("Fuel isn't changed. Using Create later re-splits travel across the whole quote.");
-            createText(notes.join(" "), "width:calc(100% - 20px);margin:10px;font-size:12px;color:#444;", body);
 
-            const apply = async (mins) => {
-                  modal.hide();
-                  await this.#dumpTravel(items, mins);
-            };
-            modal.addFooterElement(createButton("Split Evenly", "width:180px;margin:7px 10px;", () => apply(even)));
-            modal.addFooterElement(createButton("Split By $ Percentage", "width:200px;margin:7px 10px;", () => apply(dollar)));
-            modal.addFooterElement(createButton("Cancel", "width:120px;margin:7px 10px;float:right;background-color:" + COLOUR.Orange + ";border-color:" + COLOUR.Orange + ";", () => modal.hide()));
+            const {body} = LHSMenuWindow.openPopUp({
+                  title: "Dump remaining travel",
+                  path: "Travel",
+                  html: `<p>The trip needs ${roundNumber(figures.requiredMins, 2)} mins of travel and the quote has ${roundNumber(figures.quoteMins, 2)} mins, so
+                        <b>${roundNumber(figures.remainingMins, 2)} mins</b> are missing. They're added to the item(s) below only: travel on every other item is left as it is.</p>
+                        <div class="lp-tablebox"><table><thead><tr><th>Item</th><th>Product</th><th>Value excl. travel</th><th>Travel now</th><th>+ Split evenly</th><th>+ By $ percentage</th></tr></thead><tbody></tbody></table></div>
+                        <p class="lp-note"></p>`,
+                  buttons: [
+                        {text: "Cancel"},
+                        {text: "Split by $ percentage", isMain: true, onClick: () => this.#dumpTravel(items, dollar)},
+                        {text: "Split evenly", isMain: true, onClick: () => this.#dumpTravel(items, even)}
+                  ]
+            });
+            body.querySelector(".lp-note").textContent = notes.join(" ");
+            const table = body.querySelector("tbody");
+            items.forEach((item, i) => {
+                  const row = table.insertRow();
+                  ["#" + item.productNo, item.name, "$" + roundNumber(item.value, 2).toFixed(2), roundNumber(item.travelMins, 2) + " mins", even[i] + " mins", dollar[i] + " mins"].forEach(text => {row.insertCell().textContent = text;});
+                  row.cells[1].title = item.name;
+                  row.cells[3].classList.toggle("lp-warn", item.travelMins > 0);
+            });
       }
 
       /** Adds each item's minutes to its TRAVEL [Automatic] part, adding the part (Install - IH, this menu's travel rate) if it has none */

@@ -1,7 +1,6 @@
 class MenuPOS extends LHSMenuWindow {
 
       //VARIABLES
-      #page1;
 
       //FIELDS
       #f_qty;
@@ -21,14 +20,15 @@ class MenuPOS extends LHSMenuWindow {
       #f_isPanelProduct;
       #f_thickness;
       #f_markup;
-      #f_createProductBtn;
       #f_sides;
       #artwork;
 
       constructor(width, height, ID, windowTitle) {
             super(width, height, ID, windowTitle);
             this.addPages(1);
-            this.#page1 = this.getPage(0);
+            this.useDarkLook();
+            this.catchEnter();
+            this.container.classList.add("ts-posmenu");
 
             this.CreateGUI();
       }
@@ -38,9 +38,8 @@ class MenuPOS extends LHSMenuWindow {
       }
 
       CreateGUI() {
-            this.clearPages(0);
-
-            let container = createDivStyle5(null, "Type", this.#page1)[1];
+            const form = this.addDarkForm("Point of sale");
+            let container = MenuCard.addRow(MenuCard.add(form, "Type", "box"));
 
             this.#f_typeDropdown = createDropdown_Infield_Icons_Search("Type", 0, null, 100, false, [
                   ["Business Cards", "https://orders.ibscards.com.au/assets/images/Products/5400.png"],
@@ -55,7 +54,7 @@ class MenuPOS extends LHSMenuWindow {
                   this.togglePanelProducts(this.#f_isPanelProduct[1].checked);
             }, container);
 
-            let container2 = createDivStyle5(null, "Cost", this.#page1)[1];
+            let container2 = MenuCard.addRow(MenuCard.add(form, "Cost", "coins"), 3);
 
             this.#f_qty = createInput_Infield("Quantity", null, null, () => {
                   this.#f_costForQty[2].innerText = "Cost (for " + this.#f_qty[1].value + ") +GST";
@@ -65,7 +64,8 @@ class MenuPOS extends LHSMenuWindow {
 
             this.#f_markup = createInput_Infield("Markup", 2, null, () => { }, container2, true, 1);
 
-            let container3 = createDivStyle5(null, "Specs", this.#page1)[1];
+            const specs = MenuCard.add(form, "Specs", "sliders");
+            let container3 = MenuCard.addRow(specs, 3);
 
             this.#f_dimensions = createDropdown_Infield_Icons_Search("Dimensions", 0, null, 10, true, [
                   ["DL (210x99)", "#ffffff"],
@@ -92,41 +92,55 @@ class MenuPOS extends LHSMenuWindow {
             this.#f_width = createInput_Infield("Width", null, "display:none;", () => { }, container3, true, 1, {postfix: "mm"});
             this.#f_height = createInput_Infield("Height", null, "display:none;", () => { }, container3, true, 1, {postfix: "mm"});
 
-            this.#f_thickness = createInput_Infield("Thickness", null, "display:none;margin-right: 60%;", () => { }, container3, true, 1, {postfix: "mm"});
+            this.#f_thickness = createInput_Infield("Thickness", null, "display:none;", () => { }, container3, true, 1, {postfix: "mm"});
 
-            this.#f_gsmDropdown = createDropdown_Infield_Icons_Search("GSM", 0, "margin-right:60%;", 10, true, [
+            this.#f_gsmDropdown = createDropdown_Infield_Icons_Search("GSM", 0, null, 10, true, [
                   ["115", "#ffffff"],
                   ["150", "#ffffff"],
                   ["250", "#ffffff"],
                   ["350", "#ffffff"],
                   ["420", "#ffffff"]], () => { }, container3, true);
 
-            this.#f_finishDropdown = createDropdown_Infield_Icons_Search("Finish", 0, "margin-right:60%;", 10, true, [
+            this.#f_finishDropdown = createDropdown_Infield_Icons_Search("Finish", 0, null, 10, true, [
                   ["Gloss", "#ffffff"],
                   ["Silk/Matte", "#ffffff"],
                   ["Matte", "#ffffff"]], () => { }, container3, true);
 
-            this.#f_sides = createDropdown_Infield_Icons_Search("Sides", 0, "margin-right:60%;", 10, true, [
+            this.#f_sides = createDropdown_Infield_Icons_Search("Sides", 0, null, 10, true, [
                   ["Single Sided", "Single Sided"],
                   ["Double Sided", "Double Sided"]], () => { }, container3, true);
 
-            this.#f_extras = createTextarea("Other Extras", null, "margin-right:60%;", () => { }, container3);
+            this.#f_extras = createTextarea("Other extras", null, null, () => { }, specs);
 
-            let container4 = createDivStyle5(null, "Links", this.#page1)[1];
+            const links = document.createElement("div");
+            links.className = "ps-links";
+            MenuCard.add(form, "Suppliers", "link").append(links);
 
-            this.#f_link_IBS = createLink("float:left;display:block;background-color:" + COLOUR.Blue + ";text-decoration: none;padding:10px;margin:5px;", "IBS", "https://orders.ibscards.com.au/member/dashboard", "new window", container4);
-            this.#f_link_EasySigns = createLink("float:left;display:block;background-color:" + COLOUR.Blue + ";text-decoration: none;padding:10px;margin:5px;", "Easy Signs", "https://www.easysigns.com.au/", "new window", container4);
-            this.#f_link_InhousePrint = createLink("float:left;display:block;background-color:" + COLOUR.Blue + ";text-decoration: none;padding:10px;margin:5px;", "Inhouse Print", "https://inhouseprint.com.au/", "new window", container4);
-            this.#f_link_DisplayMe = createLink("float:left;display:block;background-color:" + COLOUR.Blue + ";text-decoration: none;padding:10px;margin:5px;", "DisplayMe", "https://www.displayme.com.au/", "new window", container4);
-            this.#f_link_SlimlineWarehouse = createLink("float:left;display:block;background-color:" + COLOUR.Blue + ";text-decoration: none;padding:10px;margin:5px;", "Slimline Warehouse", "https://www.slimlinewarehouse.com.au/", "new window", container4);
+            this.#f_link_IBS = MenuPOS.#addLink(links, "IBS", "https://orders.ibscards.com.au/member/dashboard");
+            this.#f_link_EasySigns = MenuPOS.#addLink(links, "Easy Signs", "https://www.easysigns.com.au/");
+            this.#f_link_InhousePrint = MenuPOS.#addLink(links, "Inhouse Print", "https://inhouseprint.com.au/");
+            this.#f_link_DisplayMe = MenuPOS.#addLink(links, "DisplayMe", "https://www.displayme.com.au/");
+            this.#f_link_SlimlineWarehouse = MenuPOS.#addLink(links, "Slimline Warehouse", "https://www.slimlinewarehouse.com.au/");
 
-            let container5 = createDivStyle5(null, "Artwork", this.#page1)[1];
-            this.#artwork = new Artwork(container5, null, null);
+            this.#artwork = new Artwork(form, null, null);
+            const artworkCard = MenuCard.fromSubMenu(this.#artwork, "Artwork", "artwork");
+            artworkCard.classList.add("lb-card");
+            artworkCard.querySelector(".mc-body").append(MenuCard.timeRow(this.#artwork.timeFields, "Artwork"));
+            MenuCard.addAdvanced(artworkCard, this.#artwork.advanced);
 
-            this.#f_createProductBtn = createButton('Create Product', "margin:0px;width:100%", async () => {
-                  await this.Create();
-            });
-            this.footer.appendChild(this.#f_createProductBtn);
+            this.footer.innerHTML = '<button type="button" class="ld-action ld-primary">Create Product</button>';
+            this.footer.querySelector("button").addEventListener("click", () => this.Create());
+      }
+
+      /** A button that opens a supplier's website in its own window */
+      static #addLink(parent, text, url) {
+            const link = createLink("", text, url, "new window", parent);
+            link.removeAttribute("style");
+            link.className = "ld-smallbtn";
+            link.tabIndex = 0;
+            link.setAttribute("role", "button");
+            link.addEventListener("keydown", event => {if(event.key === " ") {event.preventDefault(); link.click();}});
+            return link;
       }
 
       togglePanelProducts(show = true) {

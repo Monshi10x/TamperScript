@@ -122,14 +122,71 @@ class LHSMenuWindow {
     }
 
     /**
-     * Corebridge's own shortcut for Enter moves the quote on a step, so in this window it's caught before Corebridge sees it. On a button it still presses it.
+     * For a dark window with the standard *_Infield fields, which are only restyled inside this form (.lb-form in Styles_Sales.css). Fill it with MenuCard.add.
+     * @returns {HTMLElement} the form, on the first page under its heading
+     */
+    addDarkForm(title) {
+        this.container.classList.add("ts-lightboxmenu");
+        const form = document.createElement("div");
+        form.className = "lb-form";
+        this.fillDarkPage(title, "").querySelector(".ld-main").append(form);
+        return form;
+    }
+
+    /**
+     * A small dark window over the page, for one use: it's removed once closed.
+     * @param {object} options
+     * @param {string} options.path the small text over the title
+     * @param {string} options.html what's in it. Escape anything that isn't ours
+     * @param {{text: string, isMain?: boolean, onClick?: () => void}[]} options.buttons each closes it first
+     * @returns {{modal: Modal, body: HTMLElement}}
+     */
+    static openPopUp({title, path, html, buttons, width = 760}) {
+        const modal = new Modal(title, null);
+        modal.removeOnHide = true;
+        modal.shouldHideOnEnterKeyPress = false;
+        modal.container.classList.add("tsDarkModal", "mp-modal", "lp-modal");
+        modal.container.style.width = "min(" + width + "px, calc(100% - 40px))";
+        modal.container.style.height = "auto";
+        modal.container.style.minHeight = "0px";
+        const body = modal.getBodyElement();
+        body.innerHTML = `
+            <div class="cd-top"><div class="mp-titles"><div class="cd-path"></div><h1></h1></div><button type="button" class="cd-button cd-iconbtn cd-close" title="Close" aria-label="Close">\u00d7</button></div>
+            <div class="lp-content">${html}</div>
+            <div class="mp-footer lp-buttons"></div>`;
+        body.querySelector(".cd-path").textContent = path;
+        body.querySelector("h1").textContent = title;
+        body.querySelector(".cd-close").addEventListener("click", () => modal.hide());
+        buttons.forEach(({text, isMain, onClick}) => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "cd-button" + (isMain ? " lp-main" : "");
+            button.textContent = text;
+            button.addEventListener("click", () => {
+                modal.hide();
+                onClick?.();
+            });
+            body.querySelector(".lp-buttons").append(button);
+        });
+        //Corebridge listens for Enter on the whole page: it goes to the next step, or saves the quote
+        ["keydown", "keypress", "keyup"].forEach(type => modal.modalOpaqueBackground.addEventListener(type, event => {
+            if(event.key !== "Enter" && event.key !== "Escape") return;
+            event.stopPropagation();
+            if(event.key === "Escape" && type === "keyup") modal.hide();
+        }));
+        body.querySelector(".cd-close").focus();
+        return {modal, body};
+    }
+
+    /**
+     * Corebridge's own shortcut for Enter moves the quote on a step, so in this window it's caught before Corebridge sees it. It still presses a button or link, and starts a new line in a text box.
      * @param {(field: HTMLElement) => void} [onEnter] what it does in a field instead
      */
     catchEnter(onEnter = () => { }) {
         ["keydown", "keypress", "keyup"].forEach(type => window.addEventListener(type, event => {
             if(event.key !== "Enter" || !this.container.contains(event.target)) return;
             event.stopImmediatePropagation();
-            if(event.target.closest("button")) return;
+            if(event.target.closest("button, a, textarea")) return;
             event.preventDefault();
             if(type === "keydown" && !event.repeat) onEnter(event.target);
         }, true));
@@ -551,7 +608,7 @@ async function initLHSMenu() {
     menu_PanelSigns = new MenuPanelSigns("900px", windowHeight, "PanelSignsMenu", "Panel Signs");
     menu_Charts = new ChartMenu("900px", "700px", "ChartsMenu", "Charts");
     menu_POS = new MenuPOS("900px", windowHeight, "MenuPOS", "POS");
-    menu_Travel = new MenuMap("900px", windowHeight, "MenuMap", "Map");
+    menu_Travel = new MenuMap("1000px", windowHeight, "MenuMap", "Travel");
     //Ordered Vinyls is disabled: the Spandex shop it read from is no longer active (the class is kept in OrderedVinyls.js)
     //menu_OrderedVinyls = new OrderedVinyls("900px", windowHeight, "OrderedVinyls", "Ordered Vinyls");
     menu_Capral = new CapralMenu("1000px", windowHeight, "CapralMenu", "Capral");

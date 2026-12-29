@@ -1467,6 +1467,162 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* beside a labelled field: level with its box */
 .ts-lightboxmenu .lb-form :is(.lb-row, .mc-advpanel) > div:has(> input[type="checkbox"] + p) { padding: 8px 0 9px !important; align-self: end; }
 
+/* ----- Travel, Capral, SA-LED, POS, Surcharge and Window (v10.848). Travel, POS and Window hold standard *_Infield fields, so they use the Lightbox menu's .lb-form above ----- */
+.ts-darkmenu .ld-main > .lb-form { flex: none; }
+.ts-darkmenu .ld-section > .mc-body > .ld-previewrow { font-size: 13px; }
+/* a figure that's worked out: flat, as it can't be typed in */
+:is(.ts-travelmenu, .ts-windowmenu) .lb-form p + input:not([type="checkbox"]):disabled { background: #101012 !important; border-color: #333338 !important; box-shadow: none !important; color: var(--ld-label) !important; opacity: 1; }
+:is(.ts-travelmenu, .ts-posmenu) .lb-form textarea { display: block; float: none !important; width: 100% !important; min-height: 58px !important; margin: 0 !important; padding: 9px 11px; background: var(--ld-field) !important; border: 1px solid var(--ld-control) !important; border-radius: 7px; box-shadow: var(--ld-shadow) !important; color: #fff; font: inherit; resize: vertical; }
+:is(.ts-travelmenu, .ts-posmenu) .lb-form textarea::placeholder { color: #c3c3c6; opacity: 1; }
+:is(.ts-travelmenu, .ts-posmenu) .lb-form textarea:hover { border-color: #d7d7db !important; }
+
+/* Surcharge */
+.ts-darkmenu .cs-take { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+
+/* POS: the colour squares beside its dropdowns' choices say nothing */
+.ts-posmenu .ps-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.ts-posmenu .ps-links > a.ld-smallbtn { display: flex; align-items: center; padding: 5px 12px; color: #fff; text-decoration: none; }
+.ts-posmenu .lb-form div:has(> #optionText) > div { display: none !important; }
+.ts-posmenu .lb-form div:has(> #optionText) > img { width: 62px !important; height: 40px !important; margin: 5px 8px !important; object-fit: contain; background: #fff; border-radius: 5px; }
+.ts-posmenu .lb-form div:has(> #optionText) > img[src=""] { visibility: hidden; }
+.ts-posmenu .lb-form #optionText { height: auto !important; padding: 0 10px !important; line-height: 32px !important; }
+.ts-posmenu .lb-form img + #optionText { line-height: 50px !important; }
+
+/* Window */
+.ts-windowmenu .wm-rows { display: grid; gap: 11px; }
+.ts-windowmenu .wm-rows:empty::before { content: "Add a window graphic to start."; padding: 26px 12px; color: var(--ld-muted); text-align: center; }
+.ts-windowmenu .lb-form > .ld-add, .ts-windowmenu .mc-body > .ld-add { width: fit-content; margin: 0; }
+.ts-windowmenu .wm-sizes { display: grid; gap: 9px; }
+.ts-windowmenu .wm-size { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)) 27px; gap: 8px; align-items: end; }
+.ts-windowmenu .wm-size > .mc-iconbtn { margin-bottom: 3px; }
+/* a part of its row, so not a box in a box */
+.ts-windowmenu .wm-artwork { padding: 11px 0 0; border-top: 1px solid var(--ld-edge); background: none; box-shadow: none; }
+/* minutes that are worked out until they're unlocked. Then what was worked out shows underneath */
+.ts-windowmenu .lb-form .wm-calculated { align-self: start; }
+.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated:not(:has(> p:first-child + input:disabled)) { padding-bottom: 19px !important; }
+.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated > p:first-child + input:disabled ~ :is(p, input) { display: none !important; }
+.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated > p:first-child + input { padding-right: 40px !important; }
+.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated > input + p { bottom: 0; right: auto; left: 1px; height: 15px !important; font-size: 11px !important; line-height: 15px !important; }
+.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated > p + input:last-of-type { position: absolute !important; bottom: 0; left: 66px; width: calc(100% - 66px) !important; height: 15px !important; padding: 0 !important; background: none !important; border: 0 !important; color: var(--ld-muted) !important; font-size: 11px !important; line-height: 15px !important; text-align: left !important; }
+.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated > button { position: absolute; top: auto !important; right: 4px !important; bottom: 4px !important; width: 27px !important; min-width: 0 !important; height: 26px !important; max-height: none !important; background: none !important; border: 0 !important; border-radius: 5px; opacity: 1; }
+.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated > p:first-child + input:not(:disabled) ~ button { bottom: 23px !important; }
+.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated > button::after { width: 15px; height: 15px; border: 0; transform: none; background: #f5b942; -webkit-mask: var(--wm-lock) center / contain no-repeat; mask: var(--wm-lock) center / contain no-repeat;
+      --wm-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 9.9-1'/%3E%3C/svg%3E"); }
+.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated > p:first-child + input:disabled ~ button::after { background: #d0d0d3;
+      --wm-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E"); }
+
+/* Travel */
+.ts-travelmenu .ld-workspace > .lb-form { align-content: start; }
+.ts-travelmenu .tm-search { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: end; }
+.ts-travelmenu .tm-search > button { min-height: 34px; padding: 5px 11px; }
+.ts-travelmenu.ts-lightboxmenu .lb-form .tm-search p + input:not([type="checkbox"]) { padding: 0 12px !important; text-align: left !important; }
+.ts-travelmenu .lb-form input:disabled ~ div { display: none !important; } /* the reset arrow */
+.ts-travelmenu .tm-map { position: sticky; top: 0; align-self: start; height: min(620px, calc(100vh - 270px)); padding: 7px; }
+.ts-travelmenu .tm-map > * { flex: 1; border-radius: 7px; }
+.ts-travelmenu .tm-dump { flex: 0 0 100%; grid-template-columns: minmax(0,1fr) auto; gap: 9px; align-items: end; padding-bottom: 11px; border-bottom: 1px solid var(--ld-edge); }
+.ts-travelmenu .tm-dump > .ld-action { min-height: 34px; padding: 5px 14px; }
+
+/* Capral */
+.ts-capralmenu .cp-filters { position: sticky; top: 0; z-index: 5; }
+.ts-capralmenu .cp-dropdowns { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px,1fr)); gap: 8px; }
+.ts-capralmenu .cp-status { display: flex; align-items: center; gap: 8px; color: var(--ld-muted); font-size: 12px; }
+.ts-capralmenu .cp-status > span { flex: 1 1 0; min-width: 0; }
+.ts-capralmenu .cp-progress { display: flex; align-items: center; gap: 10px; color: var(--ld-label); font-size: 12px; }
+.ts-capralmenu .cp-progress > div { flex: 1; height: 6px; overflow: hidden; background: #0a0a0b; border-radius: 6px; }
+.ts-capralmenu .cp-progress i { display: block; width: 0; height: 100%; background: #5d92f6; border-radius: 6px; transition: width .2s ease; }
+.ts-capralmenu .cp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px,1fr)); gap: 11px; }
+.ts-capralmenu .cp-card { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 10px; background: var(--ld-card); border: 1px solid #000; border-radius: 11px; box-shadow: var(--ld-cardshadow); cursor: pointer; }
+.ts-capralmenu .cp-card:hover { background: #242427; }
+.cp-image { display: block; width: 100%; height: 130px; object-fit: contain; background: #fff; border-radius: 7px; }
+.ts-capralmenu .cp-cardhead { display: flex; align-items: flex-start; gap: 8px; }
+.ts-capralmenu .cp-title { flex: 1; min-width: 0; color: #fff; font-size: 13px; font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.ts-capralmenu .cp-drag { display: flex; align-items: center; gap: 4px; min-height: 27px; padding: 3px 9px 3px 5px; background: #245bc2; cursor: grab; }
+.ts-capralmenu .cp-drag:hover { background: #2f6bdc; }
+.ts-capralmenu .cp-drag > .mc-icon { width: 13px; height: 13px; }
+.ts-capralmenu .cp-name { color: var(--ld-muted); font-size: 12px; overflow-wrap: anywhere; }
+.ts-capralmenu .cp-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+.ts-capralmenu .cp-pill { display: flex; align-items: baseline; gap: 5px; padding: 2px 8px; background: #29292c; border-radius: 6px; font-size: 12px; }
+.ts-capralmenu .cp-pill > span { color: var(--ld-muted); font-size: 10.5px; }
+.ts-capralmenu .cp-pill > strong { color: #e8e8ec; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ts-capralmenu .cp-pill.cp-main { background: #26334b; }
+.ts-capralmenu .cp-pill.cp-main > strong { color: #fff; }
+.ts-capralmenu .cp-price { margin-top: auto; color: #fff; font-size: 13.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ts-capralmenu .cp-badge { color: var(--ld-muted); font-size: 11px; }
+/* TDropdown: a raised box with its name on top, like TCardPicker */
+.ts-darkmenu .TDropdown-wrapper { float: none; width: 100%; min-width: 0; height: 46px; }
+.ts-darkmenu .TDropdown-display { height: 46px; padding: 18px 26px 4px 11px; background: var(--ld-field); border: 1px solid #000; border-radius: 8px; box-shadow: var(--ld-shadow); }
+.ts-darkmenu .TDropdown-wrapper:is(:hover, .open) > .TDropdown-display { background: var(--ld-hover); }
+.ts-darkmenu .TDropdown-display:focus { outline: none; }
+.ts-darkmenu .TDropdown-display:focus-visible { outline: 2px solid #91c9ff; outline-offset: 2px; }
+.ts-darkmenu .TDropdown-wrapper > .TDropdown-label, .ts-darkmenu .TDropdown-wrapper:is(.open, .dropdownSelected) > .TDropdown-label { top: 6px; left: 11px; padding: 0; background: none; border: 0; color: var(--ld-muted); font-size: 11px; line-height: 1.2; }
+.ts-darkmenu .TDropdown-text { overflow: hidden; color: #fff; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.ts-darkmenu .TDropdown-text.noneSelected { color: var(--ld-muted); font-weight: 400; }
+.ts-darkmenu .TDropdown-display > img { display: none; }
+.ts-darkmenu .TDropdown-arrow { color: #e1e1e4; font-size: 8px; }
+.ts-darkmenu .TDropdown-reset { top: 5px; right: 6px; width: 17px; height: 15px; background: none; color: var(--ld-label); line-height: 15px; }
+.ts-darkmenu .TDropdown-reset:hover { background: #505054; color: #fff; }
+.ts-darkmenu .TDropdown-wrapper.dropdownSelected .TDropdown-arrow { top: 72%; }
+.ts-darkmenu .TDropdown-list { top: calc(100% + 5px); width: max(100%, 190px); padding: 0 6px 6px; background: #171719; border: 1px solid #000; border-radius: 10px; box-shadow: inset 0 1px 2px rgba(255,255,255,.5), 0 14px 40px rgba(0,0,0,.65); scrollbar-width: thin; scrollbar-color: #5a5a60 transparent; }
+.ts-darkmenu .TDropdown-search { position: sticky; top: 0; z-index: 1; margin: 0 0 4px; padding: 11px 8px 9px; background: #171719; border: 0; border-bottom: 1px solid #3a3a3f; box-shadow: none; color: #fff; font: inherit; }
+.ts-darkmenu .TDropdown-search:focus-visible { outline: 0; }
+.ts-darkmenu .TDropdown-item { padding: 6px 8px; border-radius: 6px; color: #fff; font-size: 13px; }
+.ts-darkmenu .TDropdown-item:hover { background: var(--ld-hover); }
+.ts-darkmenu .TDropdown-item img { width: 54px; height: 42px; background: #fff; border-radius: 5px; }
+
+/* SA-LED */
+.ts-darkmenu .sled { display: grid; gap: 14px; min-width: 0; }
+.ts-darkmenu .sledBar { display: flex; flex-wrap: wrap; gap: 9px; align-items: end; margin-bottom: 11px; }
+.ts-darkmenu .sledBar > .ld-smallbtn { min-height: 34px; padding: 5px 11px; }
+.ts-darkmenu .sledSearch { flex: 1 1 260px; }
+.ts-darkmenu .sledCategory, .ts-darkmenu .sledBasis { flex: 0 1 215px; }
+.ts-darkmenu .sledSmall { flex: 0 0 92px; }
+.ts-darkmenu .sledStatus { color: var(--ld-muted); font-size: 12px; }
+.ts-darkmenu .sledGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap: 11px; }
+.ts-darkmenu .sledCard { display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: var(--ld-card); border: 1px solid #000; border-radius: 11px; box-shadow: var(--ld-cardshadow); }
+.ts-darkmenu .sledCard[draggable="true"] { cursor: grab; }
+.ts-darkmenu .sledPhoto { display: flex; align-items: center; justify-content: center; height: 118px; margin: 7px 7px 0; overflow: hidden; background: #101012; border-radius: 7px; color: #88888d; font-size: 12px; }
+.ts-darkmenu .sledPhoto img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.ts-darkmenu .sledMore { display: flex; justify-content: center; padding: 14px; }
+.ts-darkmenu .sledBody { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 10px; }
+.ts-darkmenu .sledName { color: #fff; font-size: 13px; font-weight: 650; line-height: 1.3; }
+.ts-darkmenu .sledMeta { color: var(--ld-muted); font-size: 11.5px; }
+.ts-darkmenu .sledPrice { color: #fff; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ts-darkmenu .sledOut { color: #ff9b9b; }
+.ts-darkmenu .sledIn { color: #8fe3a8; }
+.ts-darkmenu .sledRow { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 6px; }
+.ts-darkmenu .sledRow > .ld-num { width: 62px; }
+.ts-darkmenu .sledRow .ld-num input { height: 31px; }
+.ts-darkmenu .sledAdd { min-width: 54px; background: #245bc2; }
+.ts-darkmenu .sledAdd:hover { background: #2f6bdc; }
+.ts-darkmenu .sled a { color: #a9c9ff; font-size: 12px; }
+.ts-darkmenu .sled table { width: 100%; border-collapse: collapse; color: #e8e8ec; font-size: 12px; }
+.ts-darkmenu .sled :is(th, td) { padding: 7px 6px; background: none; border: 0; border-bottom: 1px solid var(--ld-edge); text-align: left; vertical-align: top; }
+.ts-darkmenu .sled th { color: var(--ld-label); font-weight: 600; }
+.ts-darkmenu .sled :is(td, th).num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ts-darkmenu .sledUp { color: #ff9b9b; font-weight: 700; }
+.ts-darkmenu .sledDown { color: #8fe3a8; font-weight: 700; }
+
+/* the small windows they open over the page (LHSMenuWindow.openPopUp) */
+.lp-modal .lp-content { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; gap: 13px; padding: 16px 20px; color: #e8e8ec; scrollbar-width: thin; scrollbar-color: #505054 transparent; }
+.lp-modal .lp-note { color: #b5b5b9; font-size: 12px; }
+.lp-modal .lp-tablebox { overflow: auto; background: #1b1b1d; border: 1px solid #000; border-radius: 10px; box-shadow: var(--cd-card-shadow); }
+.lp-modal table { width: 100%; border-collapse: collapse; color: #fff; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.lp-modal :is(th, td) { padding: 8px 10px; background: none; border: 0; border-bottom: 1px solid rgba(255,255,255,.08); text-align: right; white-space: nowrap; }
+.lp-modal tbody tr:last-child td { border-bottom: 0; }
+.lp-modal th { color: #d0d0d3; font-weight: 600; }
+.lp-modal :is(th, td):nth-child(-n + 2) { text-align: left; }
+.lp-modal td:nth-child(2) { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+.lp-modal .lp-warn { color: #f5b942; font-weight: 650; }
+.lp-modal .lp-list { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 6px 16px; margin: 0; }
+.lp-modal .lp-list dt { margin: 0; color: #b5b5b9; font-weight: 500; }
+.lp-modal .lp-list dd { margin: 0; color: #fff; overflow-wrap: anywhere; }
+.lp-modal pre { max-height: 300px; margin: 0; padding: 11px; overflow: auto; background: #101012; border: 1px solid #333338; border-radius: 8px; color: #c8c8cd; font: 11.5px/1.5 Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lp-modal .cp-image { height: 200px; }
+.lp-modal .lp-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.lp-modal .lp-buttons > .cd-button { min-height: 38px; padding: 7px 16px; font-size: 13px; }
+.lp-modal .lp-buttons > .lp-main { background: var(--cd-primary); }
+.lp-modal .lp-buttons > .lp-main:hover { background: #2f6bdc; }
+
 /* ===== Part rows: Edit, Clone, Copy, Update, SVG, delete and the open/close arrow, matching the dark menus and visualisers =====
    CSS only, so they never flash as something else. The words are still there for screen readers; partInfoTick adds the tooltips.
    :where() keeps the shared rules weak enough for the single buttons' own rules below to win.

@@ -2,12 +2,14 @@ class SaledProductsMenu extends LHSMenuWindow {
       constructor(width, height, ID, windowTitle) {
             super(width, height, ID, windowTitle);
             this.addPages(1);
+            this.useDarkLook({hasFooter: false});
+            this.catchEnter();
       }
 
       show() {
             super.show();
             //built on first open, so it adds nothing to the page's startup time
-            if(!this.saledProducts) this.saledProducts = new SaledProducts(this.getPage(0));
+            if(!this.saledProducts) this.saledProducts = new SaledProducts(this.fillDarkPage("SA-LED products", '<div class="sled"></div>').querySelector(".sled"));
             this.saledProducts.registerDropListener();
       }
 
@@ -23,7 +25,7 @@ class SaledProductsMenu extends LHSMenuWindow {
  *   (the branch checked out on this computer, then main), not a @resource: Tampermonkey hands every resource to the script on every
  *   page load.
  * - Live prices: SA-LED's public WooCommerce Store API, one small request per product.
- * All prices are ex GST.
+ * All prices are ex GST. Styles: .sled* in Styles_Sales.css, with the dark menus' own .ld-* parts.
  */
 class SaledProducts {
       static API_URL = "https://sa-led.com/wp-json/wc/store/v1/products/";
@@ -50,14 +52,13 @@ class SaledProducts {
             this.photoRefusals = 0;
             this.photosWork = false;
 
-            this.injectStyles();
             this.loadCatalogue();
       }
 
       /* --------------------- catalogue --------------------- */
 
       async loadCatalogue() {
-            this.parent.innerHTML = '<div class="sled"><div class="sledStatus">Loading the SA-LED catalogue…</div></div>';
+            this.parent.innerHTML = '<div class="sledStatus">Loading the SA-LED catalogue…</div>';
             const failures = [];
             for(const branch of this.getCatalogueBranches()) {
                   try {
@@ -95,7 +96,7 @@ class SaledProducts {
       }
 
       showFilePicker(message) {
-            this.parent.innerHTML = `<div class="sled"><div class="sledStatus">${this.escape(message)}</div><div class="sledBar"><button type="button">Try again</button><input type="file" accept=".json"></div></div>`;
+            this.parent.innerHTML = `<div class="sledStatus">${this.escape(message)}</div><div class="sledBar"><button type="button" class="ld-smallbtn">Try again</button><input type="file" accept=".json"></div>`;
             this.parent.querySelector("button").addEventListener("click", () => this.loadCatalogue());
             this.parent.querySelector("input").addEventListener("change", async (event) => {
                   try {
@@ -174,58 +175,26 @@ class SaledProducts {
 
       /* --------------------- UI --------------------- */
 
-      injectStyles() {
-            GM_addStyle(`
-.sled{padding:12px;font-family:system-ui,Segoe UI,Arial,sans-serif;color:#e8eef6;cursor:default;box-sizing:border-box;}
-.sled *{box-sizing:border-box;}
-.sledBar{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:8px;}
-.sledBar label{font-size:11px;color:#b5b5b9;display:flex;flex-direction:column;gap:3px;}
-.sled input,.sled select{height:34px;margin:0;padding:4px 8px;border-radius:8px;border:1px solid #808086;background:#343437;color:#e8eef6;font-size:13px;}
-.sled input[type=checkbox]{height:18px;width:18px;}
-.sledSearch{flex:1 1 240px;}.sledSearch input{width:100%;}
-.sled button{height:34px;padding:0 12px;border-radius:8px;border:1px solid #5d92f6;background:#245bc2;color:#fff;font-weight:700;cursor:pointer;font-size:12px;}
-.sled button:hover{background:#2f6bdc;}.sled button:disabled{opacity:.5;cursor:wait;}
-.sledStatus{font-size:12px;color:#b5b5b9;margin:6px 0 10px;}
-.sledGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;}
-.sledCard{background:#2a2a2d;border:1px solid rgba(255,255,255,.12);border-radius:10px;overflow:hidden;display:flex;flex-direction:column;}
-.sledPhoto{height:120px;display:flex;align-items:center;justify-content:center;background:#343437;color:#b5b5b9;font-size:12px;}
-.sledPhoto img{width:100%;height:100%;object-fit:contain;background:#fff;}
-.sledMore{display:flex;justify-content:center;padding:14px;}
-.sledBody{padding:9px;display:flex;flex-direction:column;gap:5px;flex:1;}
-.sledName{font-size:12px;font-weight:700;line-height:1.3;}
-.sledMeta{font-size:11px;color:#b5b5b9;}
-.sledPrice{font-size:15px;font-weight:800;}
-.sledOut{color:#ff9b9b;}.sledIn{color:#8fe3a8;}
-.sledRow{display:flex;gap:6px;align-items:center;margin-top:auto;}
-.sledRow input{width:56px;}.sledRow a{color:#8ab8ff;font-size:12px;}
-.sled table{width:100%;border-collapse:collapse;font-size:12px;color:#e8eef6;}
-.sled th,.sled td{padding:6px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left;vertical-align:top;}
-.sled td.num,.sled th.num{text-align:right;white-space:nowrap;}
-.sledUp{color:#ff9b9b;font-weight:700;}.sledDown{color:#8fe3a8;font-weight:700;}`);
-      }
-
       buildUI() {
             const categories = [...new Set(this.products.map((p) => p.category))].sort();
-            const root = document.createElement("div");
-            root.className = "sled";
+            const root = this.parent;
             root.innerHTML = `
-<div class="sledBar">
-  <label class="sledSearch">Search name, item code, specs<input data-ui="query" type="search" placeholder="e.g. 12V 6500K 1.08W, wago, SA 913"></label>
-  <label>Category<select data-ui="category"><option value="">All</option>${categories.map((c) => `<option>${this.escape(c)}</option>`).join("")}</select></label>
-  <label>In stock only<input data-ui="stock" type="checkbox"></label>
+<div class="ld-section">
+  <div class="sledBar">
+    <div class="ld-field sledSearch"><label class="ld-fieldlabel" for="ts-saled-query">Search name, item code, specs</label><span class="ld-num ld-textfield"><input id="ts-saled-query" data-ui="query" type="search" placeholder="e.g. 12V 6500K 1.08W, wago, SA 913"></span></div>
+    <div class="ld-field sledCategory"><label class="ld-fieldlabel" for="ts-saled-category">Category</label><span class="ld-select"><select id="ts-saled-category" data-ui="category"><option value="">All</option>${categories.map((c) => `<option>${this.escape(c)}</option>`).join("")}</select></span></div>
+    <label class="ld-check"><input data-ui="stock" type="checkbox">In stock only</label>
+  </div>
+  <div class="sledBar">
+    <div class="ld-field sledBasis"><label class="ld-fieldlabel" for="ts-saled-basis">Cost parts by</label><span class="ld-select"><select id="ts-saled-basis" data-ui="basis"><option value="pack">Pack / roll / length as sold</option><option value="unit">Single module / metre</option></select></span></div>
+    <div class="ld-field sledSmall"><label class="ld-fieldlabel" for="ts-saled-markup">Markup x</label><span class="ld-num ld-plain"><input id="ts-saled-markup" data-ui="markup" type="number" step="0.1" min="0.1"></span></div>
+    <div class="ld-field sledSmall"><label class="ld-fieldlabel" for="ts-saled-product">Add to product</label><span class="ld-num ld-plain"><input id="ts-saled-product" data-ui="productNo" type="number" min="1" placeholder="last"></span></div>
+    <button type="button" class="ld-smallbtn" data-ui="checkQuote">Check SA-LED parts on this quote</button>
+    <button type="button" class="ld-smallbtn" data-ui="checkStock">Check CoreBridge part costs</button>
+  </div>
+  <div class="sledStatus" data-ui="status"></div>
 </div>
-<div class="sledBar">
-  <label>Cost parts by<select data-ui="basis"><option value="pack">Pack / roll / length as sold</option><option value="unit">Single module / metre</option></select></label>
-  <label>Markup x<input data-ui="markup" type="number" step="0.1" min="0.1" style="width:80px"></label>
-  <label>Add to product no.<input data-ui="productNo" type="number" min="1" placeholder="last" style="width:90px"></label>
-  <button type="button" data-ui="checkQuote">Check SA-LED parts on this quote</button>
-  <button type="button" data-ui="checkStock">Check CoreBridge part costs</button>
-</div>
-<div class="sledStatus" data-ui="status"></div>
 <div data-ui="results"></div>`;
-            this.parent.appendChild(root);
-            //Enter is Corebridge's own shortcut for the next step (and saves the quote on Step 3), so keep it in here
-            root.addEventListener("keydown", (event) => {if(event.key === "Enter") event.stopPropagation();});
             this.ui = {};
             root.querySelectorAll("[data-ui]").forEach((el) => {this.ui[el.dataset.ui] = el;});
 
@@ -304,7 +273,7 @@ class SaledProducts {
 
       moreButtonHtml(foundCount) {
             const left = foundCount - this.shownCount;
-            return left > 0 ? `<div class="sledMore"><button type="button" data-more>Show ${Math.min(left, SaledProducts.PAGE_SIZE)} more</button></div>` : "";
+            return left > 0 ? `<div class="sledMore"><button type="button" class="ld-smallbtn" data-more>Show ${Math.min(left, SaledProducts.PAGE_SIZE)} more</button></div>` : "";
       }
 
       getListStatus(foundCount, shownCount) {
@@ -370,7 +339,7 @@ class SaledProducts {
 <div class="sledPrice">${price}</div>
 ${other ? `<div class="sledMeta">${other}</div>` : ""}${bulk ? `<div class="sledMeta">Bulk: ${bulk}</div>` : ""}
 <div class="sledMeta ${p.inStock ? "sledIn" : "sledOut"}">${p.inStock ? "In stock" : "Out of stock"} (${this.escape(this.catalogue.fetchedAt)})</div>
-<div class="sledRow"><input type="number" min="1" value="1" title="Qty (${isUnit ? this.escape(p.packUnit) + "s" : "packs"})">${p.price ? `<button type="button" data-add="${p.id}">Add</button>` : ""}<a href="${this.escape(p.url)}" target="_blank" rel="noopener">Open</a></div>
+<div class="sledRow"><span class="ld-num ld-plain"><input type="number" min="1" value="1" title="Qty (${isUnit ? this.escape(p.packUnit) + "s" : "packs"})"></span>${p.price ? `<button type="button" class="ld-smallbtn sledAdd" data-add="${p.id}">Add</button>` : ""}<a href="${this.escape(p.url)}" target="_blank" rel="noopener">Open</a></div>
 </div></div>`;
       }
 
@@ -537,11 +506,11 @@ ${other ? `<div class="sledMeta">${other}</div>` : ""}${bulk ? `<div class="sled
             if(!anyLoaded && refusals > 0) {
                   this.setStatus("SA-LED's website is refusing price checks right now, so nothing was compared. Try again later. Nothing was changed.");
             } else this.setStatus(`${rows.length} parts checked, ${changed} differ by more than 2%` + (failed ? `, ${failed} couldn't be checked` : "") + ". Nothing was changed.");
-            this.ui.results.innerHTML = `<table><thead><tr><th>Part</th><th>SA-LED item</th><th class="num">Your cost</th><th class="num">SA-LED now</th><th class="num">Change</th>${hasSell ? '<th class="num">Sell</th><th class="num">Markup now</th>' : ""}<th>Stock</th></tr></thead><tbody>${rows.map((row) => {
+            this.ui.results.innerHTML = `<div class="ld-section"><table><thead><tr><th>Part</th><th>SA-LED item</th><th class="num">Your cost</th><th class="num">SA-LED now</th><th class="num">Change</th>${hasSell ? '<th class="num">Sell</th><th class="num">Markup now</th>' : ""}<th>Stock</th></tr></thead><tbody>${rows.map((row) => {
                   const percent = change(row) * 100;
                   const style = percent > 2 ? "sledUp" : percent < -2 ? "sledDown" : "";
                   const markup = row.sell / row.now;
-                  return `<tr><td>${this.escape(row.where)}</td><td>${row.url ? `<a style="color:#8ab8ff" target="_blank" rel="noopener" href="${this.escape(row.url)}">${this.escape(row.name)}</a>` : this.escape(row.name)}</td><td class="num">${this.money(row.cost)}</td><td class="num">${row.error ? this.escape(row.error) : this.money(row.now)}</td><td class="num ${style}">${row.error ? "" : (percent > 0 ? "+" : "") + percent.toFixed(0) + "%"}</td>${hasSell ? `<td class="num">${this.money(row.sell)}</td><td class="num ${markup < 1 ? "sledUp" : ""}">${row.error ? "" : markup.toFixed(2) + "x"}</td>` : ""}<td>${row.error ? "" : row.inStock ? "In stock" : '<span class="sledOut">Out</span>'}</td></tr>`;
-            }).join("")}</tbody></table>`;
+                  return `<tr><td>${this.escape(row.where)}</td><td>${row.url ? `<a target="_blank" rel="noopener" href="${this.escape(row.url)}">${this.escape(row.name)}</a>` : this.escape(row.name)}</td><td class="num">${this.money(row.cost)}</td><td class="num">${row.error ? this.escape(row.error) : this.money(row.now)}</td><td class="num ${style}">${row.error ? "" : (percent > 0 ? "+" : "") + percent.toFixed(0) + "%"}</td>${hasSell ? `<td class="num">${this.money(row.sell)}</td><td class="num ${markup < 1 ? "sledUp" : ""}">${row.error ? "" : markup.toFixed(2) + "x"}</td>` : ""}<td>${row.error ? "" : row.inStock ? "In stock" : '<span class="sledOut">Out</span>'}</td></tr>`;
+            }).join("")}</tbody></table></div>`;
       }
 }

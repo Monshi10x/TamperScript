@@ -11,121 +11,118 @@ class WindowMenu extends LHSMenuWindow {
     constructor(width, height, ID, windowTitle) {
         super(width, height, ID, windowTitle);
         this.addPages(1);
-        this.doesTick = false;
+        this.useDarkLook();
+        this.catchEnter();
+        this.container.classList.add("ts-windowmenu");
     }
 
     show() {
         super.show();
 
-        var page = this.getPage(0);
-        var footer = this.footer;
-
-        while(page.hasChildNodes()) {page.removeChild(page.lastChild);}
-        while(footer.hasChildNodes()) {footer.removeChild(footer.lastChild);}
-
+        this.clearFooter();
+        this.#rows = []; //or each row would get the artwork of one from the last time this was open
         this.createContent();
     }
 
     createContent() {
-        var page = this.getPage(0);
-        var footer = this.footer;
-        let thisClass = this;
-        var windowContainer_addBtn = createButton("Add Row", "margin-top:6px", addRow);
+        const page = this.getPage(0);
+        const footer = this.footer;
+        const thisClass = this;
+        const form = this.addDarkForm("Window graphics");
+
+        const rowsContainer = document.createElement("div");
+        rowsContainer.className = "wm-rows";
+        const addRowButton = WindowMenu.#makeButton("Add window graphic", "plus", addRow);
+        form.append(rowsContainer, addRowButton);
+
+        function numberRows() {
+            rowsContainer.querySelectorAll(".wm-row > .mc-head h3").forEach((heading, i) => {heading.textContent = "Window graphic " + (i + 1);});
+        }
 
         function addRow() {
-            let uniqueRowID = "ROW-" + generateUniqueID();
+            const uniqueRowID = "ROW-" + generateUniqueID();
 
-            var row = document.createElement('div');
-            row.style = STYLE.BillboardMenus;
+            const row = document.createElement("div");
+            row.className = "lb-card wm-row";
             row.id = "windowField_Row";
-            windowContainer_rowsContainer.appendChild(row);
+            rowsContainer.appendChild(row);
+            MenuCard.addHeading(row, "Window graphic", "frame");
+            const body = row.querySelector(".mc-body");
 
-            var deleteRowButton = createButton("X", "float:left;width:10%;margin-left:90%;background-color:" + COLOUR.Red, () => {
-                console.log(thisClass.#rows);
-                for(let i = 0; i < thisClass.#rows.length; i++) {
-                    if(thisClass.#rows[i].uniqueID === uniqueRowID) {
-                        thisClass.#rows.splice(i, 1);
-                        break;
-                    }
-                }
-                console.log(thisClass.#rows);
-                $(row).remove();
-            });
-            row.appendChild(deleteRowButton);
+            row.querySelector(".mc-arrow").before(WindowMenu.#makeRemoveButton("Remove this window graphic", () => {
+                thisClass.#rows = thisClass.#rows.filter(other => other.uniqueID !== uniqueRowID);
+                row.remove();
+                numberRows();
+            }));
 
-            var vinylType = createDropdown_Infield("Type", 0, "width:47%",
+            const types = MenuCard.addRow(body);
+            const vinylType = createDropdown_Infield("Type", 0, null,
                 [createDropdownOption("Whiteback", "Whiteback"),
                 createDropdownOption("Greyback", "Greyback"),
                 createDropdownOption("Oneway Vision (Laminated)", "Oneway Vision (Laminated)"),
                 createDropdownOption("Oneway Vision (Un-Laminated)", "Oneway Vision (Un-Laminated)"),
                 createDropdownOption("Whiteback Reverse (Inside Apply)", "Whiteback Reverse (Inside Apply)"),
                 createDropdownOption("Frosting (Blank)", "Frosting (Blank)"),
-                createDropdownOption("Frosting (Printed)", "Frosting (Printed)")], updateCalculatedFields, row);
+                createDropdownOption("Frosting (Printed)", "Frosting (Printed)")], updateCalculatedFields, types);
             vinylType[1].id = "windowField_VinylType";
-            var cuttingType = createDropdown_Infield("Cutting Type", 0, "width:47%",
+            const cuttingType = createDropdown_Infield("Cutting type", 0, null,
                 [createDropdownOption("Rectangular", "Rectangular"),
                 createDropdownOption("Circular or Plotted 1-piece", "Circular or Plotted 1-piece"),
-                createDropdownOption("Cut Lettering or Intracut", "Cut Lettering or Intracut")], updateCalculatedFields, row);
+                createDropdownOption("Cut Lettering or Intracut", "Cut Lettering or Intracut")], updateCalculatedFields, types);
             cuttingType[1].id = "windowField_CuttingType";
 
-            var production = createInputCalculated_Infield("Production (1 Person $135/h)", 0, "width:47%", null, true, row);
+            const sizes = document.createElement("div");
+            sizes.className = "wm-sizes";
+            body.append(sizes, WindowMenu.#makeButton("Add size", "plus", addSizeGroup));
+
+            const times = MenuCard.addRow(body);
+            const production = createInputCalculated_Infield("Production mins (1 person, $135/h)", 0, null, null, true, times);
             production[1].id = "windowField_Production";
-            var install = createInputCalculated_Infield("Install (2 Person $270/h)", 0, "width:47%", null, true, row);
+            const install = createInputCalculated_Infield("Install mins (2 people, $270/h)", 0, null, null, true, times);
             install[1].id = "windowField_Install";
+            [production, install].forEach(([container]) => container.classList.add("wm-calculated"));
 
-            var setup = createCheckbox_Infield("Include Setup/Travel", false, "width:47%;margin-right:47%;", function() {
-                if(setup[1].checked) {
-                    travelMinutes[0].style.display = "block";
-                    travelRate[0].style.display = "block";
-                } else {
-                    travelMinutes[0].style.display = "none";
-                    travelRate[0].style.display = "none";
-                }
-            }, row);
+            const travel = MenuCard.addRow(body, 3);
+            const setup = createCheckbox_Infield("Include setup/travel", false, null, () => {
+                [travelMinutes, travelRate].forEach(([container]) => {container.style.display = setup[1].checked ? "block" : "none";});
+            }, travel);
             setup[1].id = "windowField_Setup";
-            var travelMinutes = createInput_Infield('Travel Minutes', null, "margin-left:50px;width:100px;display:none", null, row, false, 10);
+            const travelMinutes = createInput_Infield("Travel minutes", null, "display:none;", null, travel, false, 10);
             travelMinutes[1].id = "windowField_TravelMinutes";
+            const travelRate = createDropdown_Infield("Travel rate", null, "display:none;", (getModifierDropdown_Name_Price_Cost("Travel IH (ea)") ?? []).map(({Name}) => createDropdownOption(Name, Name)), () => { }, travel);
+            travelRate[1].id = "windowField_TravelRate";
 
-            var travelRate = createDropdown_Infield("Travel Rate", 1, null, [], () => { }, row);
-            travelRate[1].id;
-            let dropdownOptions = [];
-            let modifierOptions = getModifierDropdown_Name_Price_Cost("Travel IH (ea)");
-            modifierOptions.forEach((element) => {
-                dropdownOptions.push(createDropdownOption(element.Name, element.Name));
+            const artwork = new Artwork(body, null, function() { });
+            const artworkCard = MenuCard.fromSubMenu(artwork, "Artwork", "artwork");
+            artworkCard.classList.add("wm-artwork");
+            artworkCard.querySelector(".mc-body").append(MenuCard.timeRow(artwork.timeFields, "Artwork"));
+            MenuCard.addAdvanced(artworkCard, artwork.advanced);
+            MenuCard.addSummary(artworkCard, () => [MenuCard.timeSummary(...artwork.timeFields.map(([, input]) => input.value))]);
+
+            thisClass.#rows.push({
+                uniqueID: uniqueRowID,
+                artworkObject: artwork
             });
-            if(dropdownOptions != null) {
-                dropdownOptions.forEach((item) => {
-                    travelRate[1].add(item);
-                });
-            }
-
-            let artwork = new Artwork(row, null, function() { });
-
-            var addSizeGroupButton = createButton("+", "width:96%", addSizeGroup);
-            row.appendChild(addSizeGroupButton);
 
             addSizeGroup();
-            function addSizeGroup() {
-                var qty = createInput_Infield("Quantity", null, "width:25%", updateCalculatedFields, row, true, 1);
-                qty[1].id = "windowField_Qty";
-                var width = createInput_Infield("Width", null, "width:25%", updateCalculatedFields, row, true, 100);
-                width[1].id = "windowField_Width";
-                var height = createInput_Infield("Height", null, "width:25%", updateCalculatedFields, row, true, 100);
-                height[1].id = "windowField_Height";
-                var deleteButton = createButton("X", "width:10%;", deleteThisGroup);
-                row.appendChild(deleteButton);
+            const updateSummary = MenuCard.addSummary(row, () => [{text: vinylType[1].value}, {text: WindowMenu.#getSqm(row) + " m²"}]);
+            numberRows();
 
-                function deleteThisGroup() {
-                    $(qty).remove();
-                    $(width).remove();
-                    $(height).remove();
-                    $(deleteButton).remove();
+            function addSizeGroup() {
+                const size = document.createElement("div");
+                size.className = "wm-size";
+                sizes.append(size);
+                createInput_Infield("Quantity", null, null, updateCalculatedFields, size, true, 1)[1].id = "windowField_Qty";
+                createInput_Infield("Width", null, null, updateCalculatedFields, size, true, 100, {postfix: "mm"})[1].id = "windowField_Width";
+                createInput_Infield("Height", null, null, updateCalculatedFields, size, true, 100, {postfix: "mm"})[1].id = "windowField_Height";
+                size.append(WindowMenu.#makeRemoveButton("Remove this size", () => {
+                    size.remove();
                     updateCalculatedFields();
-                }
+                    updateSummary();
+                }));
             }
 
             function updateCalculatedFields() {
-                console.log(row);
                 var productionTime = 0;
                 var installTime = 0;
                 var quantitys = row.querySelectorAll("#windowField_Qty");
@@ -144,19 +141,8 @@ class WindowMenu extends LHSMenuWindow {
                 $(production[2]).val(productionTime).change();
                 $(install[2]).val(installTime).change();
             }
-
-            thisClass.#rows.push({
-                uniqueID: uniqueRowID,
-                artworkObject: artwork
-            });
-            console.log(thisClass.#rows);
         }
 
-        var windowContainer_rowsContainer = document.createElement("div");
-        windowContainer_rowsContainer.style = "background-color:white;margin-top:5px;margin-left:0px;margin-right:0px;margin-bottom:0px;min-height:500px;width:98%;padding:5px;float:left;display:block;color:white;cursor: pointer;border-style:none;overflow-y:none;background-color:" + COLOUR.MediumGrey + ";";
-
-        var createProductsButton = createButton("Create Multiple Products", "width:50%;margin:0px;", function() {create(true);});
-        var createProductsButton2 = createButton("Create Merged Product", "width:50%;margin:0px;", function() {create(false);});
         async function create(multipleProductsTF) {
             thisClass.minimize();
             var rows = page.querySelectorAll("#windowField_Row");
@@ -338,23 +324,46 @@ class WindowMenu extends LHSMenuWindow {
             Toast.notify("Done.", 3000, {position: "top-right"});
         }
 
-        page.appendChild(windowContainer_addBtn);
-        page.appendChild(windowContainer_rowsContainer);
-        footer.appendChild(createProductsButton);
-        footer.appendChild(createProductsButton2);
+        footer.innerHTML = `
+            <button type="button" class="ld-action ld-primary" title="A product for each window graphic">Create Multiple Products</button>
+            <button type="button" class="ld-action" title="One product with every window graphic in it">Create Merged Product</button>`;
+        footer.querySelectorAll("button").forEach((button, i) => button.addEventListener("click", () => create(i === 0)));
+    }
+
+    /** The square metres of all its sizes that are filled in */
+    static #getSqm(row) {
+        const sqm = [...row.querySelectorAll(".wm-size")].reduce((total, size) => {
+            const [qty, width, height] = ["Qty", "Width", "Height"].map(name => zeroIfNaNNullBlank(size.querySelector("#windowField_" + name).value));
+            return total + qty * width * height / 1000000;
+        }, 0);
+        return roundNumber(sqm, 2);
+    }
+
+    static #makeButton(text, icon, onClick) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "ld-smallbtn ld-add";
+        button.innerHTML = MenuCard.iconHtml(icon);
+        button.append(text);
+        button.addEventListener("click", () => onClick());
+        return button;
+    }
+
+    static #makeRemoveButton(label, onClick) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "mc-iconbtn";
+        button.title = "Remove";
+        button.setAttribute("aria-label", label);
+        button.innerHTML = MenuCard.iconHtml("cross");
+        button.addEventListener("click", onClick);
+        return button;
     }
 
     hide() {
         super.hide();
     }
 
-    tick() {
-        this.tickUpdate();
-    }
-
-    tickUpdate() {
-
-    }
 }
 
 

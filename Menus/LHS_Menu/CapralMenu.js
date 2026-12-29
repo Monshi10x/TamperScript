@@ -1,12 +1,10 @@
 class CapralMenu extends LHSMenuWindow {
 
-      #page;
       #statusText;
       #productGrid;
+      #loadingProgress;
       #loadingProgressFill;
       #loadingProgressText;
-      #loadingSpinner;
-      #reloadButton;
       #categoryDropdown;
       #categoryDropdownContainer;
       #filterDropdowns = [];
@@ -46,7 +44,9 @@ class CapralMenu extends LHSMenuWindow {
       constructor(width, height, ID, windowTitle) {
             super(width, height, ID, windowTitle);
             this.addPages(1);
-            this.#page = this.getPage(0);
+            this.useDarkLook({hasFooter: false});
+            this.catchEnter();
+            this.container.classList.add("ts-capralmenu");
 
             this.createGUI();
       }
@@ -69,64 +69,48 @@ class CapralMenu extends LHSMenuWindow {
       }
 
       createGUI() {
-            this.clearPages(0);
+            const form = this.addDarkForm("Capral aluminium");
 
-            const controls = document.createElement("div");
-            controls.className = "capral-controls";
-            controls.style = "display:flex;flex-wrap:wrap;gap:10px;padding:10px;align-items:center;background-color:#f6f8fb;position:sticky;top:0;z-index:5;border-bottom:1px solid #c5d9ff;";
+            const filters = MenuCard.add(form, "Filters", "sliders");
+            filters.parentElement.classList.add("cp-filters");
 
             this.#categoryDropdownContainer = document.createElement("div");
-            this.#categoryDropdownContainer.className = "capral-category-dropdown";
-            this.#categoryDropdownContainer.style = "display:flex;align-items:center;gap:10px;";
-            controls.appendChild(this.#categoryDropdownContainer);
-
+            this.#categoryDropdownContainer.className = "cp-category";
+            filters.append(this.#categoryDropdownContainer);
             this.buildCategoryDropdown([{label: "All categories (loading…)", value: "all", img: ""}], "all");
             this.setCategoryDropdownDisabled(true);
 
             this.#filterDropdownContainer = document.createElement("div");
-            this.#filterDropdownContainer.style = "display:flex;flex-wrap:wrap;gap:10px;align-items:center;width:100%;";
-            const filterWrapper = createDivStyle5("margin:0;width:100%;", "Filters", controls);
-            filterWrapper[1].appendChild(this.#filterDropdownContainer);
+            this.#filterDropdownContainer.className = "cp-dropdowns";
+            filters.append(this.#filterDropdownContainer);
             this.buildFilterDropdowns();
 
-            this.#reloadButton = createButton("Reload", "margin:0;padding:8px 12px;min-width:100px;background-color:#1f5ca8;color:white;border:0;float:none;width:auto;", () => {
-                  this.loadAllCategories(true);
+            const bottomRow = document.createElement("div");
+            bottomRow.className = "cp-status";
+            this.#statusText = document.createElement("span");
+            this.#statusText.textContent = "Load Capral products to begin.";
+            const [resetButton, reloadButton] = ["Reset filters", "Reload"].map(text => {
+                  const button = document.createElement("button");
+                  button.type = "button";
+                  button.className = "ld-smallbtn";
+                  button.textContent = text;
+                  return button;
             });
-            controls.appendChild(this.#reloadButton);
+            resetButton.addEventListener("click", () => this.resetFilters());
+            reloadButton.addEventListener("click", () => this.loadAllCategories(true));
+            bottomRow.append(this.#statusText, resetButton, reloadButton);
 
-            const resetFiltersButton = createButton("Reset Filters", "margin:0;padding:8px 12px;min-width:120px;background-color:#1f5ca8;color:white;border:0;float:none;width:auto;", () => {
-                  this.resetFilters();
-            });
-            controls.appendChild(resetFiltersButton);
-
-            this.#statusText = createText("Load Capral products to begin.", "flex:1 1 100%;padding:8px 10px;color:#0e335f;background-color:#e8f2ff;border:1px solid #c5d9ff;border-radius:4px;box-sizing:border-box;");
-            controls.appendChild(this.#statusText);
-
-            this.#page.appendChild(controls);
-
-            const dropdownStyle = document.createElement("style");
-            dropdownStyle.textContent = ".capral-category-dropdown .TDropdown-item img { width: 100px; height: 100px; }";
-            this.#page.appendChild(dropdownStyle);
-
-            const loadingRow = document.createElement("div");
-            loadingRow.style = "display:flex;align-items:center;gap:10px;width:100%;";
-
-            this.#loadingProgressText = document.createElement("div");
-            this.#loadingProgressText.style = "font-size:12px;font-weight:bold;color:#0e335f;";
-            loadingRow.appendChild(this.#loadingProgressText);
-
-            const progressBar = document.createElement("div");
-            progressBar.style = "flex:1;height:8px;background:#c5d9ff;border-radius:999px;overflow:hidden;";
-            this.#loadingProgressFill = document.createElement("div");
-            this.#loadingProgressFill.style = "height:100%;width:0%;background:#1f5ca8;";
-            progressBar.appendChild(this.#loadingProgressFill);
-            loadingRow.appendChild(progressBar);
-
-            controls.appendChild(loadingRow);
+            this.#loadingProgress = document.createElement("div");
+            this.#loadingProgress.className = "cp-progress";
+            this.#loadingProgress.hidden = true;
+            this.#loadingProgress.innerHTML = "<span></span><div><i></i></div>";
+            this.#loadingProgressText = this.#loadingProgress.querySelector("span");
+            this.#loadingProgressFill = this.#loadingProgress.querySelector("i");
+            filters.append(bottomRow, this.#loadingProgress);
 
             this.#productGrid = document.createElement("div");
-            this.#productGrid.style = "display:grid;grid-template-columns:repeat(auto-fill, minmax(250px, 1fr));gap:10px;padding:10px;box-sizing:border-box;overflow-y:auto;background-color:white;color:black;";
-            this.#page.appendChild(this.#productGrid);
+            this.#productGrid.className = "cp-grid";
+            form.append(this.#productGrid);
       }
 
       async loadAllCategories(forceReload = false) {
@@ -144,7 +128,7 @@ class CapralMenu extends LHSMenuWindow {
             this.setCategoryDropdownDisabled(true);
             this.buildFilterDropdowns();
             this.updateStatus("Scanning Capral categories " + this.#CAPRAL_CATEGORY_MIN + "-" + this.#CAPRAL_CATEGORY_MAX + "…");
-            this.showLoadingOverlay();
+            this.showLoadingProgress(true);
 
             const failedCategories = [];
             const totalCategories = this.#CAPRAL_CATEGORY_MAX - this.#CAPRAL_CATEGORY_MIN + 1;
@@ -171,7 +155,7 @@ class CapralMenu extends LHSMenuWindow {
             this.setCategoryDropdownDisabled(this.#productsByCategory.size === 0);
             this.buildCategoryDropdown(this.buildCategoryOptions(), "all");
             this.updateFilterDropdowns();
-            this.hideLoadingOverlay();
+            this.showLoadingProgress(false);
 
             if(this.#productsByCategory.size === 0) {
                   this.updateStatus("No Capral products were returned. Check your connection or try again" + (failedCategories.length ? " (failed categories: " + failedCategories.join(", ") + ")" : "") + ".");
@@ -308,9 +292,8 @@ class CapralMenu extends LHSMenuWindow {
       renderCards(category, products) {
             for(const product of products) {
                   const card = document.createElement("div");
-                  card.className = "capral-card";
+                  card.className = "cp-card";
                   card.dataset.category = String(category);
-                  card.style = "display:flex;flex-direction:column;gap:6px;background:linear-gradient(135deg,#f7fbff,#eef4ff);border:1px solid #c5d9ff;border-left:4px solid #1f5ca8;border-radius:6px;padding:10px;cursor:pointer;box-shadow:rgb(0 0 0 / 10%) 0px 2px 6px;";
 
                   const imageUrl = this.extractImageUrl(product);
                   if(imageUrl) {
@@ -319,14 +302,18 @@ class CapralMenu extends LHSMenuWindow {
                   }
 
                   const headerRow = document.createElement("div");
-                  headerRow.style = "display:flex;align-items:center;gap:6px;";
+                  headerRow.className = "cp-cardhead";
 
                   const description = document.createElement("div");
                   description.innerText = product.description || "N/A";
-                  description.style = "font-weight:bold;color:#0e335f;font-size:14px;flex:1;";
+                  description.className = "cp-title";
                   headerRow.appendChild(description);
 
-                  const dragButton = createButton("Drag", "margin:0;padding:4px 8px;min-width:auto;float:none;font-size:11px;background-color:#1f5ca8;color:white;border:0;", () => { });
+                  const dragButton = document.createElement("button");
+                  dragButton.type = "button";
+                  dragButton.className = "ld-smallbtn cp-drag";
+                  dragButton.title = "Drag onto a product to add it as a part";
+                  dragButton.innerHTML = MenuCard.iconHtml("grip") + "Drag";
                   dragButton.draggable = true;
                   dragButton.addEventListener("dragstart", (event) => {
                         this.#draggedProduct = product;
@@ -339,7 +326,7 @@ class CapralMenu extends LHSMenuWindow {
 
                   const name = document.createElement("div");
                   name.innerText = product.name || product.title || "Unnamed product";
-                  name.style = "color:#2d3a4a;font-size:12px;";
+                  name.className = "cp-name";
                   card.appendChild(name);
 
                   const dimensionPills = this.createDimensionPills(product);
@@ -350,12 +337,12 @@ class CapralMenu extends LHSMenuWindow {
                   const price = document.createElement("div");
                   const variantPrices = this.extractVariantPrices(product);
                   price.innerText = "Cost: " + (variantPrices.length ? this.formatPrices(variantPrices) : "N/A");
-                  price.style = "color:#1f5ca8;font-weight:bold;font-size:12px;";
+                  price.className = "cp-price";
                   card.appendChild(price);
 
                   const categoryBadge = document.createElement("div");
                   categoryBadge.innerText = "Category " + category;
-                  categoryBadge.style = "align-self:flex-start;background:#1f5ca8;color:white;padding:2px 6px;border-radius:4px;font-size:11px;";
+                  categoryBadge.className = "cp-badge";
                   card.appendChild(categoryBadge);
 
                   card.onclick = () => this.showProductModal(product, category);
@@ -390,37 +377,31 @@ class CapralMenu extends LHSMenuWindow {
       }
 
       showProductModal(product, category) {
-            const modal = new Modal("Capral • " + (product.name || "Product") + " (Cat " + category + ")");
-            modal.removeOnHide = true;
-            const body = modal.getBodyElement();
-            while(body.firstChild) {
-                  body.removeChild(body.firstChild);
-            }
+            const {body} = LHSMenuWindow.openPopUp({
+                  title: product.name || "Product",
+                  path: "Capral / Category " + category,
+                  html: '<dl class="lp-list"></dl><pre></pre>',
+                  buttons: [{text: "Close"}]
+            });
 
             const imageUrl = this.extractImageUrl(product);
-            if(imageUrl) {
-                  const image = this.createCardImage(imageUrl, product.name || product.title || "Capral product image");
-                  image.style.cssText += "max-height:220px;object-fit:contain;";
-                  body.appendChild(image);
-            }
+            if(imageUrl) body.querySelector(".lp-content").prepend(this.createCardImage(imageUrl, product.name || product.title || "Capral product image"));
 
-            const summary = document.createElement("div");
-            summary.style = "padding:10px;color:#0e335f;";
             const variantPrices = this.extractVariantPrices(product);
-            summary.innerHTML = "<b>Name:</b> " + (product.name || "N/A") + "<br>" +
-                  "<b>Type:</b> " + (product.type || product.product_type || "N/A") + "<br>" +
-                  "<b>Category:</b> " + category + "<br>" +
-                  "<b>Cost:</b> " + (variantPrices.length ? this.formatPrices(variantPrices) : "N/A") + "<br>" +
-                  "<b>SKU:</b> " + (product.sku || (product.variants && product.variants[0] ? product.variants[0].sku || "N/A" : "N/A"));
-            body.appendChild(summary);
-
-            const detail = document.createElement("pre");
-            detail.style = "background:#f6f8fb;border:1px solid #c5d9ff;border-radius:6px;padding:10px;overflow:auto;white-space:pre-wrap;word-break:break-word;";
-            detail.textContent = JSON.stringify(product, null, 2);
-            body.appendChild(detail);
-
-            const closeBtn = createButton("Close", "margin:10px;background-color:#1f5ca8;color:white;border:0;padding:8px 12px;float:none;width:auto;", () => modal.hide());
-            modal.addFooterElement(closeBtn);
+            const list = body.querySelector("dl");
+            Object.entries({
+                  Name: product.name || "N/A",
+                  Type: product.type || product.product_type || "N/A",
+                  Category: category,
+                  Cost: variantPrices.length ? this.formatPrices(variantPrices) : "N/A",
+                  SKU: product.sku || (product.variants && product.variants[0] ? product.variants[0].sku || "N/A" : "N/A")
+            }).forEach(([label, text]) => {
+                  const term = document.createElement("dt"), detail = document.createElement("dd");
+                  term.textContent = label;
+                  detail.textContent = text;
+                  list.append(term, detail);
+            });
+            body.querySelector("pre").textContent = JSON.stringify(product, null, 2);
       }
 
       extractImageUrl(product) {
@@ -478,21 +459,19 @@ class CapralMenu extends LHSMenuWindow {
             });
 
             const wrapper = document.createElement("div");
-            wrapper.style = "display:flex;flex-wrap:wrap;gap:6px;";
+            wrapper.className = "cp-pills";
 
             for(const field of dimensionFields) {
                   const labelText = this.getDimensionLabel(field.name);
                   const isPrimary = ["A", "B", "T", "RADIUS", "LENGTH", "WIDTH", "HEIGHT", "COATING_DESC"].includes(labelText);
                   const pill = document.createElement("div");
-                  pill.style = "display:flex;flex-direction:column;gap:2px;background:" + (isPrimary ? "#1f5ca8" : "#e8f2ff") + ";border:1px solid " + (isPrimary ? "#1f5ca8" : "#c5d9ff") + ";border-radius:999px;padding:4px 10px;";
+                  pill.className = "cp-pill" + (isPrimary ? " cp-main" : "");
 
-                  const label = document.createElement("div");
+                  const label = document.createElement("span");
                   label.innerText = labelText;
-                  label.style = "font-size:10px;color:" + (isPrimary ? "#e8f2ff" : "#1f5ca8") + ";text-transform:uppercase;letter-spacing:0.4px;";
 
-                  const value = document.createElement("div");
+                  const value = document.createElement("strong");
                   value.innerText = this.formatDimensionValue(field.value);
-                  value.style = "font-size:12px;color:" + (isPrimary ? "#ffffff" : "#0e335f") + ";font-weight:bold;";
 
                   pill.appendChild(label);
                   pill.appendChild(value);
@@ -587,7 +566,6 @@ class CapralMenu extends LHSMenuWindow {
                         }
                   });
                   dropdown.setValue(hasCurrentValue ? currentValue : "");
-                  dropdown.element.style.width = "200px";
                   nextDropdowns.push({label: label, dropdown: dropdown});
             }
 
@@ -697,7 +675,7 @@ class CapralMenu extends LHSMenuWindow {
                   cachedImage = document.createElement("img");
                   cachedImage.src = url;
                   cachedImage.loading = "lazy";
-                  cachedImage.style = "width:100%;height:140px;object-fit:cover;border-radius:4px;border:1px solid #c5d9ff;background-color:white;";
+                  cachedImage.className = "cp-image";
                   cachedImage.alt = altText;
                   this.#imageCache.set(url, cachedImage);
             }
@@ -735,13 +713,9 @@ class CapralMenu extends LHSMenuWindow {
             return base.includes("(Capral)") ? base : base + " (Capral)";
       }
 
-      showLoadingOverlay() {
+      showLoadingProgress(isLoading) {
             this.updateLoadingProgress(0, 1);
-            if(this.#loadingSpinner) {
-                  this.#loadingSpinner.Delete();
-            }
-            this.#loadingSpinner = new Loader(this.#statusText);
-            this.#loadingSpinner.setSize(40);
+            this.#loadingProgress.hidden = !isLoading;
       }
 
       updateLoadingProgress(current, total) {
@@ -750,13 +724,6 @@ class CapralMenu extends LHSMenuWindow {
             const percent = Math.round((current / safeTotal) * 100);
             this.#loadingProgressFill.style.width = percent + "%";
             this.#loadingProgressText.innerText = "Loaded " + current + " of " + safeTotal + " categories";
-      }
-
-      hideLoadingOverlay() {
-            if(this.#loadingSpinner) {
-                  this.#loadingSpinner.Delete();
-                  this.#loadingSpinner = null;
-            }
       }
 
       buildPartNotes(product) {
