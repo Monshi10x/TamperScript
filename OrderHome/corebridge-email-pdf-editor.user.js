@@ -391,14 +391,10 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     return out;
   }
 
-  // ---------- reading: the quote ----------
-  const LABELS = [['date', /^(created|created date|date|quote date|estimate date|created on|date created)$/i], ['terms', /^(payment )?terms$/i], ['desc', /^(description|job name|job description)$/i],
-    ['bill', /^(bill|billed|invoice) to( address)?$/i], ['ship', /^(pick ?up( at| from)?|ship(ping)? to|deliver(y|ed)?( to| at| address)?|install(ation)?( at| address)?)$/i],
-    ['req', /^(requested by|order contact|attention|contact)$/i], ['sales', /^sales ?(person|rep|representative)$/i], ['po', /^(p\.?o\.?|purchase order|customer po)( number| no\.?| ?#)?$/i]];
-  const labelOf = (t) => { const s = t.replace(/\s*:\s*$/, '').trim(); const m = LABELS.find(([, re]) => re.test(s)); return m && { key: m[0], text: s }; };
+  // ---------- reading: the quote or invoice ----------
   const MONEY = /^\(?-?\$?\(?-?[\d,]+\.\d{2,4}\)?$/, QTY = /^[\d,]+(\.\d+)?$/;
   const val = (t) => { const n = parseFloat(t.replace(/[^\d.]/g, '')); return /^\(|-/.test(t) ? -n : n; };
-  const PAGE_NO = /^page:?\s*\d+(\s*(of|\/)\s*\d+)?$|^\d+\s*(of|\/)\s*\d+$/i, NUMBER = /^((?:QT|EST)-?\d{3,}\S*)$/i, INVOICE = /^(INV-?\d{3,}\S*)$/i;
+  const NUMBER = /^(?:QT|EST|INV)-?\d{3,}\S*$/i;
   const DISC = /^(?:SPECIAL OFFER\s*)?(\S+%?\s*OFF)\s*\|?\s*Was\s*\$([\d,]+\.\d\d).*?You save\s*\$([\d,]+\.\d\d)\s*$/i, GREY = /Product Discount/i, RULE = /^[\s_=]{12,}$/;
   const isRule = (t) => RULE.test(t);
 
@@ -427,27 +423,28 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     q.totals.forEach((t) => q.source.push(t.amt));
   }
 
-  // ---------- reading: an invoice (report Invoice_v2_en_US) ----------
-  // Every cell of this report is drawn inside its own clip box, so each piece of text is placed by its box, not by guessing.
-  // The report also holds text nobody can see: a second UNIT PRICE column (white figures under a heading in the heading's
+  // ---------- reading: CoreBridge's reports Estimate_v2_en_US and Invoice_v2_en_US (the same layout) ----------
+  // Every cell of these reports is drawn inside its own clip box, so each piece of text is placed by its box, not by guessing.
+  // They also hold text nobody can see: a second UNIT PRICE column (white figures under a heading in the heading's
   // own grey, always the same as the visible price) and "PO Number:" when there isn't one. That is left out.
-  function readInvoice(pages) {
+  function readPages(pages) {
     const near = (a, b, t = 4) => Math.abs(a - b) < t, white = (r) => Math.min(...r.color) > 0.97, txt = (rs) => rs.map((r) => r.text).join('').replace(/\s+/g, ' ').trim();
     const cell = (rs) => { const l = { y: rs[0].y, runs: rs.slice().sort((a, b) => a.x - b.x) }; finish(l); return l; };
     const odd = (r) => fail('there is text in an unexpected place: "' + r.text.trim().slice(0, 50) + '"');
     pages = pages.map((runs) => runs.filter((r) => !white(r)));
-    if (pages.flat().some((r) => !r.clip)) fail('the invoice layout has changed (text outside its box)');
+    if (pages.flat().some((r) => !r.clip)) fail('the layout has changed (text outside its box)');
     const headLine = toLines(pages[0]).find((l) => /^qty$/i.test(txt(l.runs.filter((r) => /qty/i.test(r.text)))) && l.runs.some((r) => /^amount$/i.test(r.text.trim())));
     if (!headLine) fail('the product table (QTY, UNIT PRICE, AMOUNT) was not found on page 1');
     const headCells = headLine.runs.filter((r) => Math.min(...r.color) < 0.6), H = (re, what) => { const f = headCells.filter((r) => re.test(r.text.trim())); if (f.length !== 1) fail('the ' + what + ' column was not clear'); return f[0].clip; };
     const X = { no: H(/^no\.?$/i, 'NO.'), name: H(/^product summary$/i, 'Product Summary'), qty: H(/^qty$/i, 'QTY'), unit: H(/^unit price$/i, 'UNIT PRICE'), amt: H(/^amount$/i, 'AMOUNT') };
     if (headCells.length !== 5) fail('the product table has a column this script does not know');
-    const q = { kind: 'invoice', items: [], totals: [], notes: [], terms: [], head: {}, extra: [], source: [], valid: null };
+    const q = { kind: 'quote', items: [], totals: [], notes: [], terms: [], head: {}, extra: [], source: [], valid: null };
 
     // --- the heading of page 1
     const top = pages[0].filter((r) => r.y > headLine.y + 3);
-    const num = top.filter((r) => INVOICE.test(r.text.trim())).sort((a, b) => b.size - a.size)[0]; if (!num) fail('the invoice number was not found'); q.number = num.text.trim();
-    const title = top.filter((r) => r.size > num.size && near(r.clip.x, num.clip.x)); q.heading = title.length ? txt(title) : ''; if (!q.heading) fail('the invoice heading was not found');
+    const num = top.filter((r) => NUMBER.test(r.text.trim())).sort((a, b) => b.size - a.size)[0]; if (!num) fail('the quote or invoice number was not found'); q.number = num.text.trim();
+    const inv = /^INV/i.test(q.number); if (inv) q.kind = 'invoice';
+    const title = top.filter((r) => r.size > num.size && near(r.clip.x, num.clip.x)); q.heading = title.length ? txt(title) : ''; if (!q.heading) fail('the heading was not found');
     // one entry per box and line; a box holding "Label:" is followed by its value in the same box or the next one along
     const cells = []; toLines(top.filter((r) => r !== num && !title.includes(r))).forEach((l) => { const by = []; l.runs.forEach((r) => { const c = by.find((o) => near(o.clip.x, r.clip.x, 1) && near(o.clip.w, r.clip.w, 1)); if (c) c.rs.push(r); else by.push({ clip: r.clip, rs: [r] }); }); by.sort((a, b) => a.clip.x - b.clip.x).forEach((c) => cells.push(Object.assign(cell(c.rs), { box: c.clip, line: l }))); });
     const fields = [], inBox = (c, b) => b && near(c.box.x, b.x, 1) && near(c.box.w, b.w, 1);
@@ -468,7 +465,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
       ['ship', /^(pick ?up( at| from)?|ship(ping)?( to| address)?|deliver(y|ed)?( to| at| address)?|install(ation)?( to| at| address)?)$/i], ['req', /^(ordered|requested) by$/i], ['sales', /^sales ?person$/i], ['po', /^po ?(number|#|no\.?)$/i]];
     fields.forEach((f) => {
       const k = KEY.find(([, re]) => re.test(f.label));
-      if (k) { if (q.head[k[0]]) fail('"' + f.label + '" is on the invoice twice'); q.head[k[0]] = { label: f.label, v: f.v, f }; return; }
+      if (k) { if (q.head[k[0]]) fail('"' + f.label + '" is there twice'); q.head[k[0]] = { label: f.label, v: f.v, f }; return; }
       if (PERSON.test(f.label)) { const p = ['req', 'sales'].map((n) => q.head[n]).filter((o) => o && near(o.f.box.x, f.box.x) && o.f.y > f.y).sort((a, b) => a.f.y - b.f.y)[0]; if (!p) fail('"' + f.label + '" is not under a name'); f.v.forEach((t) => { if (!p.v.includes(t)) p.v.push(t); }); return; }
       if (/^abn$/i.test(f.label) && f.v.join('').replace(/\D/g, '') === ASSETS.shop.abn.replace(/\D/g, '')) return; // printed with the payment details
       if (f.v.length) q.extra.push(f.label + ': ' + f.v.join(' '));
@@ -477,17 +474,18 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     q.date = one('date'); q.payTerms = one('terms'); q.title = one('desc'); q.po = one('po');
     if (!/\d{1,2}[\/\- ]\w+[\/\- ]\d{2,4}/.test(q.date)) fail('the created date was not found');
     if (!q.head.bill || !q.head.bill.v.length) fail('the Bill To details were not found');
-    Object.values(q.head).forEach((o) => q.source.push(...o.v)); q.source.push(q.number, q.heading, ...q.extra);
+    Object.values(q.head).forEach((o) => q.source.push(...o.v)); q.source.push(q.number, ...(inv ? [q.heading] : []), ...q.extra);
 
     // --- products, totals, notes and terms: which box is each run in?
     const tail = { notes: [], terms: [] }; let item = null, descW = 0;
     pages.forEach((runs, pi) => {
-      const part = { no: [], name: [], qty: [], unit: [], amt: [], desc: [], label: [], sum: [], notes: [], terms: [] };
+      const part = { no: [], name: [], qty: [], unit: [], amt: [], desc: [], label: [], sum: [], notes: [], terms: [], opts: [], grey: [], sign: [] };
       toLines(runs.filter((r) => r.y < 45)).forEach((l) => { const t = l.text.replace(/\s+/g, ' '); if (!/^(Generated On: [\d\/]+ [\d:]+ ?[AP]M )?Page \d+ of \d+$/i.test(t)) fail('the page footer was not clear: "' + t.slice(0, 60) + '"'); });
       runs.filter((r) => r.y >= 45 && (pi || r.y < headLine.y - 3)).forEach((r) => {
         const c = r.clip, end = c.x + c.w, fig = ['qty', 'unit', 'amt'].find((k) => near(c.x, X[k].x) && near(c.w, X[k].w, 6));
         const k = fig || (near(c.x, X.no.x) && near(c.w, X.no.w, 6) ? 'no' : near(c.x, X.name.x) && end < X.qty.x + 2 ? 'name' : c.x > X.name.x + 6 && c.x < X.name.x + 40 && c.w > 300 && end < X.amt.x + 2 ? 'desc'
-          : c.x < X.name.x - 10 && c.w > 500 ? 'terms' : c.x < X.name.x - 10 && c.w > 280 && end < X.unit.x ? 'notes' : near(c.x, 371, 8) && near(c.w, 106, 12) ? 'label' : near(c.x, 480, 8) && near(c.w, 95, 12) ? 'sum' : null);
+          : c.x < X.name.x - 10 && c.w > 500 ? 'terms' : c.x < X.name.x - 10 && c.w > 280 && end < X.unit.x ? 'notes' : near(c.x, 371, 8) && near(c.w, 106, 12) ? 'label' : near(c.x, 480, 8) && near(c.w, 95, 12) ? 'sum'
+          : near(c.x, X.unit.x - 88, 6) && near(c.w, 118, 12) ? 'opts' : near(c.x, X.unit.x - 88, 6) && near(c.w, 228, 12) ? 'grey' : /^(signature|date):$/i.test(r.text.trim()) && c.w < 80 ? 'sign' : null);
         if (!k) odd(r); part[k].push(r);
       });
       // a product's row: its number's box is as tall as the row, so a name that wraps above and below the number is still in it
@@ -500,10 +498,14 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
         const name = toLines(w.name).reduce((s, l) => s + (!s || /-$/.test(s) ? '' : ' ') + l.text, '');
         return { no: w.no, name, figs, lines: [], options: [], hi: w.hi };
       });
-      const lines = toLines(part.desc).filter((l) => l.text); let n = 0;
+      const lines = toLines(part.desc).filter((l) => l.text), before = item; let n = 0;
       const until = (y) => { while (n < made.length && made[n].hi > y) { item = made[n++]; q.items.push(item); } };
       lines.forEach((l) => { until(l.y); if (!item) fail('there is text above the first product: "' + l.text.slice(0, 50) + '"'); item.lines.push(l); descW = Math.max(descW, l.clip.w); });
-      until(-Infinity);
+      // under the description: OTHER QTY OPTIONS ("x5 @ $339.13 = $1,695.64") and CoreBridge's grey discount line
+      const owner = (l) => { const o = made.filter((m) => m.hi > l.y).pop() || (made.length ? before : item); if (!o) fail('this is not under a product: "' + l.text.slice(0, 50) + '"'); return o; };
+      toLines(part.opts).forEach((l) => { if (/^other qty options:?$/i.test(l.text)) return; const m = l.text.match(/^x ?([\d,]+) ?@ ?(\$[\d,.]+) ?= ?(\$[\d,.]+)$/i); if (!m || !MONEY.test(m[2]) || !MONEY.test(m[3])) fail('this quantity option was not clear: "' + l.text.slice(0, 50) + '"'); owner(l).options.push({ qty: m[1], unit: m[2], amt: m[3] }); });
+      toLines(part.grey).forEach((l) => { if (!GREY.test(l.text)) fail('this line was not clear: "' + l.text.slice(0, 50) + '"'); owner(l).lines.push(l); });
+      until(-Infinity); if (part.sign.length) q.sign = true;
       if ((q.totals.length || tail.notes.length || tail.terms.length) && (part.no.length || part.desc.length)) fail('there are products after the totals');
       toLines([...part.label, ...part.sum]).forEach((l) => { const lab = txt(l.runs.filter((r) => part.label.includes(r))).replace(/\s*:$/, ''), amt = txt(l.runs.filter((r) => part.sum.includes(r))); if (!lab || !MONEY.test(amt)) fail('this line of the totals was not clear: "' + l.text.slice(0, 60) + '"'); q.totals.push({ label: lab, amt }); });
       ['notes', 'terms'].forEach((k) => tail[k].push(...toLines(part[k]).filter((l) => l.text)));
@@ -524,11 +526,12 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
       if (/^BSB\D*[\d -]+$/i.test(t) && digits(t) === S.bsb) return !(has.bsb = true);
       if (/^(ACC|Account)\D*[\d -]+$/i.test(t) && digits(t) === S.account) return !(has.acc = true);
       if (abnLine(l)) return !(has.abn = true);
-      if (/^Please email or fax confirmation of payment to:/i.test(t)) { if (t.includes(S.email)) has.mail = true; return false; }
+      if (/^Please email (or fax )?confirmation of payment to:/i.test(t)) { if (t.includes(S.email)) has.mail = true; return false; }
       if (t === S.email) return !(has.mail = true);
+      const days = !inv && t.match(/^(?:this )?quot(?:e|ation) (?:is )?valid for (?:a period of )?\(?(\d+)\)? days from the date shown\.?$/i); if (days) { q.valid = days[1]; return false; } // the design prints this itself
       return !/^EFT payments can be made to:$/i.test(t);
     });
-    q.bankOk = has.bsb && has.acc && has.abn && has.mail; if (q.payNotes.length) q.payNotes[0].gap = false;
+    q.bankOk = has.bsb && has.acc && has.abn && has.mail; if (!q.bankOk) q.valid = null; // then the notes are printed whole if (q.payNotes.length) q.payNotes[0].gap = false;
     q.source.push(...(q.bankOk ? q.payNotes : q.notes).map((l) => l.text));
     q.terms = blocks(tail.terms).filter((l) => !abnLine(l)); if (!q.terms.length) fail('the terms were not found'); q.source.push(...q.terms.map((l) => l.text));
     return q;
@@ -545,115 +548,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     // a lone unknown sign is a bullet
     pages.flat().forEach((r) => { if (/^\s*\ufffd+\s*$/.test(r.text)) r.text = '• '; });
 
-    if (pages[0].some((r) => INVOICE.test(r.text.trim()))) return readInvoice(pages);
-
-    // --- the table heading gives the columns
-    const heads = pages.map((runs) => toLines(runs).map((l) => { const f = (re) => l.runs.find((r) => re.test(r.text.trim())); return { l, no: f(/^(no\.?|#|item)$/i), name: f(/^(product|product summary|description)$/i), qty: f(/^(qty|quantity)$/i), unit: f(/^unit( price)?$/i), amt: f(/^(amount|total|total price)$/i) }; }).find((h) => h.qty && h.unit && h.amt));
-    if (!heads[0]) fail('the product table (QTY, UNIT PRICE, AMOUNT) was not found on page 1');
-    const H = heads[0], edge = (a, b) => (b.clip && b.clip.x > a.x + a.w - 1 && b.clip.x <= b.x + 1 && b.clip.w < 200 ? b.clip.x : (a.x + a.w + b.x) / 2);
-    const nameHead = H.name || { x: 60, w: 60 }; const X = { unit: edge(H.qty, H.unit), amt: edge(H.unit, H.amt) };
-    X.qty = H.qty.clip && H.qty.clip.w < 150 && H.qty.clip.x > nameHead.x + nameHead.w ? H.qty.clip.x : H.qty.x - 14;
-    const col = (r) => { const c = r.x + r.w / 2; return c < X.qty ? 'name' : c < X.unit ? 'qty' : c < X.amt ? 'unit' : 'amt'; };
-
-    // --- everything above the table on page 1 is the heading; repeats of it on later pages are dropped
-    const headRuns = pages[0].filter((r) => r.y > H.l.y + 3), same = (a, b) => a.text === b.text && Math.abs(a.x - b.x) < 2 && Math.abs(a.y - b.y) < 2;
-    const body = pages.map((runs, i) => {
-      const h = heads[i];
-      return runs.filter((r) => (h ? r.y < h.l.y - 3 && !h.l.runs.includes(r) : !headRuns.some((o) => same(o, r))) && !(i && pages[0].some((o) => o.y < 60 && same(o, r))));
-    });
-    if (heads.slice(1).some((h, i) => h && pages[i + 1].some((r) => r.y > h.l.y + 3 && !headRuns.some((o) => o.text === r.text) && !PAGE_NO.test(r.text.trim())))) fail('page 2 or later has text above the product table');
-    const q = { items: [], totals: [], notes: [], terms: [], head: {}, source: [] };
-
-    // --- heading fields: each piece of text goes to the nearest label to its left or above it
-    let num = null; headRuns.forEach((r) => { const m = r.text.trim().match(NUMBER); if (m && (!num || r.size > num.size)) num = { t: m[1], size: r.size, r }; });
-    if (!num) fail('the quote number was not found'); q.number = num.t;
-    const groups = []; // runs that touch are one piece
-    toLines(headRuns.filter((r) => r !== num.r)).forEach((l) => { let g = null; l.runs.forEach((r) => { if (g && r.x - g.end < r.size * 0.9 && r.x - g.end > -1.5 && !labelOf(g.runs.map((o) => o.text).join(''))) g.runs.push(r); else groups.push((g = { y: l.y, runs: [r] })); g.end = r.x + r.w; }); });
-    const labels = [], rest = [];
-    groups.forEach((g) => { finish(g); const m = g.text.match(/^([^:]{2,24}):\s*(.+)$/), whole = labelOf(g.text), part = m && labelOf(m[1]); if (whole) labels.push({ ...whole, g, v: [] }); else if (part) labels.push({ ...part, g, v: [m[2]], done: true }); else rest.push(g); });
-    if (!labels.length) fail('the Bill To / Salesperson section was not found');
-    const top = Math.max(...labels.map((l) => l.g.y));
-    rest.forEach((g) => {
-      if (/^(quote|quotation|estimate)$/i.test(g.text) || isRule(g.text)) return;
-      let best = null;
-      labels.forEach((L) => {
-        const dy = L.g.y - g.y, dx = g.x - L.g.x; let c = Infinity;
-        if (Math.abs(dy) < 4 && g.x > L.g.end - 1 && g.x - L.g.end < 170) c = (g.x - L.g.end) * 0.2;
-        else if (dy > 0 && dx > -25) c = dy + Math.abs(dx) * 2 + (L.done ? 40 : 0);
-        else if (dy > 0) c = dy + Math.abs(dx) * 4;
-        // right-aligned blocks line up at the end instead
-        if (dy > 0 && Math.abs(g.end - L.g.end) < 4) c = Math.min(c, dy);
-        if (c < Infinity && (!best || c < best.c)) best = { L, c };
-      });
-      if (best && (g.y <= top + 4)) best.L.v.push(g.text); // text above every label is the shop's own address block
-    });
-    labels.forEach((L) => { if (q.head[L.key]) q.head[L.key].v.push(...L.v); else q.head[L.key] = { label: L.text, v: L.v }; });
-    labels.forEach((L) => q.source.push(...L.v)); q.source.push(q.number);
-    const one = (k) => (q.head[k] ? q.head[k].v.join(' ') : '');
-    q.date = one('date'); q.payTerms = one('terms'); q.title = one('desc'); q.po = one('po');
-    if (!/\d{1,2}[\/\- ]\w+[\/\- ]\d{2,4}/.test(q.date)) fail('the created date was not found');
-    if (!q.head.bill || !q.head.bill.v.length) fail('the Bill To details were not found');
-
-    // --- table, then totals, then notes and terms
-    let item = null, inTail = false; const tail = [];
-    const leftOfName = H.no ? (H.no.x + H.no.w + nameHead.x) / 2 : 0; let nameX = null;
-    body.forEach((runs, pi) => {
-      const lines = toLines(runs).filter((l) => l.text && !(PAGE_NO.test(l.text) && (l.y < 60 || l.y > 780)));
-      const isTotal = (l) => { const money = l.runs.filter((r) => MONEY.test(r.text.trim())), lab = l.runs.filter((r) => r.x > X.qty - 110 && !MONEY.test(r.text.trim())); return money.length === 1 && lab.length > 0 && /[a-z]/i.test(lab.map((r) => r.text).join('')); };
-      let from = lines.findIndex((l) => /\bsub ?total\b/i.test(l.text)); 
-      lines.forEach((l, i) => {
-        if (!inTail && from >= 0 && i >= from) inTail = true;
-        const no = l.runs.find((r) => QTY.test(r.text.trim()) && r.x + r.w / 2 < (leftOfName || 60) && r.x < X.qty - 150);
-        const cells = { name: [], qty: [], unit: [], amt: [] };
-        if (!inTail) {
-          l.runs.forEach((r) => { if (r !== no) cells[col(r)].push(r); });
-          const txt = (k) => cells[k].map((r) => r.text).join('').trim(), figures = MONEY.test(txt('amt')) && MONEY.test(txt('unit')) && QTY.test(txt('qty').replace(/\s*(ea|each)$/i, ''));
-          const nm = cells.name.length ? { y: l.y, runs: cells.name } : null; if (nm) finish(nm);
-          const figs = figures && { qty: txt('qty'), unit: txt('unit'), amt: txt('amt') };
-          if (!figures && (txt('qty') || txt('unit') || txt('amt'))) {
-            if (item && nm && cells.unit.length + cells.amt.length + cells.qty.length && nm.runs[0].x > X.qty - 400 && !MONEY.test(txt('amt')) && !MONEY.test(txt('unit'))) finish(Object.assign(nm, { runs: l.runs.filter((r) => r !== no) })); // a wide text line
-            else fail('the figures on this line were not clear: "' + l.text.slice(0, 60) + '"');
-          }
-          if (no) { if (!nm) fail('product ' + no.text.trim() + ' has no name'); if (nameX == null) nameX = nm.x; item = { no: no.text.trim(), lines: [nm], figs: figs || null, options: [], width: X.qty - nm.x - 4 }; q.items.push(item); return; }
-          if (!item) { if (nm || figs) fail('there is text above the first product: "' + l.text.slice(0, 60) + '"'); return; }
-          if (nm && nm.x < nameX - 6 && !figs) { inTail = true; } // back at the page's left edge: the notes
-          else {
-            if (nm && !/^other qty options:?$/i.test(nm.text)) item.lines.push(nm); else if (nm) item.optLabel = nm.text;
-            if (figs) { if (!item.figs) item.figs = figs; else item.options.push(figs); }
-            return;
-          }
-        }
-        // totals sit on the right, notes and terms on the left
-        if (isTotal(l) && !q.termsStarted) {
-          const amt = l.runs.find((r) => MONEY.test(r.text.trim())), near = l.runs.filter((r) => r !== amt && r.x > X.qty - 110 && r.x < amt.x); const lab = { y: l.y, runs: near }; finish(lab);
-          q.totals.push({ label: lab.text.replace(/:$/, ''), amt: amt.text.trim() });
-          const left = l.runs.filter((r) => r !== amt && !near.includes(r)); if (left.length) { const o = { y: l.y, runs: left, page: pi }; finish(o); tail.push(o); }
-        } else { if (/^terms (of|and|&)|^terms:/i.test(l.text)) q.termsStarted = true; l.page = pi; tail.push(l); }
-      });
-    });
-    if (!q.items.length) fail('no products were found');
-
-    // --- products
-    q.items.forEach((it) => {
-      if (!it.figs) fail('product ' + it.no + ' has no price');
-      let ls = unwrap(it.lines, it.width).filter((l) => !isRule(l.text)); it.name = ls[0].text; ls = ls.slice(1);
-      describe(q, it, ls);
-    });
-    addUp(q);
-
-    // --- notes, then terms
-    const clean = (t) => !isRule(t.text) && !/^(customer )?(signature|sign|name|date)?[\s:_]*((date|name)[\s:_]*)?$/i.test(t.text);
-    let ti = tail.findIndex((l) => /^terms (of|and|&)|^terms:/i.test(l.text)); if (ti < 0) ti = tail.length;
-    const blocks = (ls) => (ls.length ? unwrap(ls, Math.max(...ls.map((l) => l.end)) - Math.min(...ls.map((l) => l.x)) + 6) : []);
-    q.notes = blocks(tail.slice(0, ti).filter(clean)); q.terms = blocks(tail.slice(ti).filter(clean));
-    const nt = q.notes.map((l) => l.text).join('\n'), bsb = nt.match(/BSB\D{0,12}(\d{3})[-\s]?(\d{3})/i), acc = nt.match(/(?:Account|Acc|A\/C)(?:ount)?\s*(?:Number|No\.?|#)?\s*:?\s*(\d[\d ]{5,11}\d)/i), days = nt.match(/valid\s+(?:for\s+)?(?:a period of\s+)?(\d+)\s+days/i);
-    q.valid = days ? days[1] : null; q.bankOk = !!(bsb && acc && bsb[1] + bsb[2] === ASSETS.shop.bsb && acc[1].replace(/ /g, '') === ASSETS.shop.account);
-    if (!q.terms.length) fail('the Terms section was not found');
-    // the standard payment steps replace the notes only when the notes hold nothing else
-    if (q.notes.some((l) => !/BSB|account|EFT|bank|transfer|valid|deposit|payment|paying|cash|reference|remittance|ABN|trust|@|^\W*$/i.test(l.text))) q.bankOk = false;
-    if (!q.bankOk) q.source.push(...q.notes.map((l) => l.text));
-    q.source.push(...q.terms.map((l) => l.text));
-    delete q.termsStarted; return q;
+    return readPages(pages);
   }
 
   // ---------- drawing ----------
@@ -762,9 +657,9 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
       const sh = steps.reduce((n, s) => n + 15 + (s.length - 1) * 10.8, 0);
       pay = { h: 26 + sh + 10 + more.length * 11 + 17, draw: (top) => { drawSteps(steps, top + 24); let t = top + 24 + sh; rule(L + 11, L + lw - 11, t + 2); t += 7; more.forEach((l) => { lineOut(l, L + 11, t, 7.9); t += 11; }); put(pg, 'ABN ' + shop.abn, L + 11, t, 7.9); } };
     } else if (q.bankOk) {
-      const dep = q.deposit && val(q.deposit.amt) < val(q.grand.amt) - 0.005 ? 'deposit' : 'full amount';
+      const more = q.payNotes.flatMap((n) => wrap(n.segs, lw - 22, 7.9)), dep = q.deposit && val(q.deposit.amt) < val(q.grand.amt) - 0.005 ? 'deposit' : 'full amount';
       const steps = [['Transfer the ' + dep + ' by EFT', shop.payee, 'BSB ' + shop.bsb + ' | Account ' + shop.account], ['Use ' + number + ' as the payment reference'], ['Email your payment confirmation', shop.email]];
-      pay = { h: 26 + steps.reduce((n, s) => n + 15 + (s.length - 1) * 10.8, 0) + 36, draw: (top) => { const t = drawSteps(steps, top + 24); rule(L + 11, L + lw - 11, t + 2); put(pg, 'Paying cash? Pay in store and quote ' + number + '.', L + 11, t + 7, 7.9); put(pg, 'ABN ' + shop.abn, L + 11, t + 18, 7.9); } };
+      pay = { h: 26 + steps.reduce((n, s) => n + 15 + (s.length - 1) * 10.8, 0) + 36 + more.length * 11, draw: (top) => { const t = drawSteps(steps, top + 24); rule(L + 11, L + lw - 11, t + 2); put(pg, 'Paying cash? Pay in store and quote ' + number + '.', L + 11, t + 7, 7.9); more.forEach((l, i) => lineOut(l, L + 11, t + 18 + i * 11, 7.9)); put(pg, 'ABN ' + shop.abn, L + 11, t + 18 + more.length * 11, 7.9); } };
     } else { const ls = q.notes.flatMap((n) => wrap(n.segs, lw - 22, 7.9)); pay = { h: 32 + ls.length * 11, draw: (top) => ls.forEach((l, i) => lineOut(l, L + 11, top + 24 + i * 11, 7.9)) }; }
     const others = q.below.filter((t) => t !== q.deposit), totH = 8 + q.above.length * 17 + 6 + 38 + (q.deposit ? 29 : 0) + others.length * 17 + 26, bh = Math.max(pay.h, totH);
     if (y + bh > LIMIT) newPage(); if (y + bh > LIMIT) fail('the payment notes are too long for a page');
@@ -794,7 +689,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     info.forEach((it) => { const at = pdf.getPageCount() + 1; textPages('OTHER INFORMATION', it.desc.map((p) => (isHead(p) ? { head: p.text } : p)), 8.8, 12); it.infoPage = at; });
     const madeUp = [[/^terms of payment/i, 'PAYMENT & COLLECTION'], [/^customer['’]?s['’]? acceptance/i, 'CUSTOMER ACCEPTANCE']];
     textPages(inv ? 'INVOICE TERMS' : 'TERMS & ACCEPTANCE', q.terms.map((p) => { if (isHead(p)) return { head: p.text }; const m = madeUp.find(([re]) => re.test(p.text)); return m ? { ...p, head: m[1] } : p; }), 9, 14);
-    if (!inv) { if (y + 125 > LIMIT) newPage(); y += 2; box(L, y, R - L, 96, 8, { fill: C.white, edge: C.line }); put(pg, 'SIGNATURE', L + 14, y + 12, 9, { w: 700, c: C.red }); put(pg, 'DATE', L + 366, y + 12, 9, { w: 700, c: C.red }); rule(L + 14, L + 350, y + 80, C.ink); rule(L + 366, R - 14, y + 80, C.ink); y += 108; } else if (y + 14 > LIMIT) newPage();
+    if (!inv || q.sign) { if (y + 125 > LIMIT) newPage(); y += 2; box(L, y, R - L, 96, 8, { fill: C.white, edge: C.line }); put(pg, 'SIGNATURE', L + 14, y + 12, 9, { w: 700, c: C.red }); put(pg, 'DATE', L + 366, y + 12, 9, { w: 700, c: C.red }); rule(L + 14, L + 350, y + 80, C.ink); rule(L + 366, R - 14, y + 80, C.ink); y += 108; } else if (y + 14 > LIMIT) newPage();
     put(pg, shop.payee + ' / ABN ' + shop.abn, L, y, 8, { c: C.muted });
     later.forEach((fn) => fn(pdf.getPageCount()));
 
