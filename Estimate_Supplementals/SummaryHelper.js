@@ -130,7 +130,7 @@ class ProductSummaryQuickAdd {
 		let isAtLineEnd = after === "" || /^(?:<br>|<\/?(?:div|p|ul|ol|li)\b)/.test(after);
 		if(!isAtLineStart && !isBlock) line = "<br>" + line;
 		if(isBlock) after = after.replace(/^<br>/, "");
-		else if(after === "") line += "<br>"; //ready to type the next line
+		else if(after === "" || after === "<br>") line += "<br>"; //ready to type the next line
 		else if(!isAtLineEnd) after = "<br>" + after;
 
 		if(isBox && after === "") after = "<br>"; //somewhere to type below the box, not in it
