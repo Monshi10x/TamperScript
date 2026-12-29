@@ -902,11 +902,12 @@ function CBRichHtml(ASSETS) {
     const used = new Set(), esc = (t) => t.replace(/[&<>]/g, (c) => '&#' + c.charCodeAt(0) + ';'), line = (l) => '<div>' + l.segs.map((s) => (s.bold ? '<b>' + esc(s.t) + '</b>' : esc(s.t))).join('') + '</div>';
     rows.forEach((r) => { r.doc = parse(r.html || ''); withoutOffer(r.doc); withoutWord(r.doc, r.html || ''); });
     q.items.forEach((it, i) => {
+      const wants = /^\??\s*other information\b/i.test(it.name) ? wide : needed; // those pages have their own layout, with headings
       const lines = it.desc.map((l) => l.text.replace(MARKS, '')), order = rows.map((r, n) => ({ r, n })).filter(({ n }) => !used.has(n)).sort((a, b) => (b.n === i) - (a.n === i));
       let formatted = false, named = false;
       for (const { r, n } of order) {
         if (!same(r.name, it.name)) continue; named = true;
-        if (!needed(r.doc)) { if (n === i) break; continue; }
+        if (!wants(r.doc)) { if (n === i) break; continue; }
         formatted = true;
         const tries = r.doc.querySelector('ol ol, ul ol') ? ['decimal', 'roman', 'alpha'] : ['decimal'];
         for (const inner of tries) {
@@ -916,7 +917,7 @@ function CBRichHtml(ASSETS) {
           }
         }
       }
-      if (!named && rows.some((r) => needed(r.doc))) it.plainWhy = 'it was not found on this page. Refresh the page and try again';
+      if (!named && rows.some((r) => wants(r.doc))) it.plainWhy = 'it was not found on this page. Refresh the page and try again';
       if (formatted) it.plainWhy = "its summary here isn't worded like CoreBridge's PDF. Refresh the page and try again";
     });
   }
@@ -942,7 +943,7 @@ function CBRichHtml(ASSETS) {
     p{margin:0 0 .4em}ul,ol{margin:.2em 0;padding-left:1.5em;list-style:none}li{position:relative}hr{border:0;border-top:1px solid #d9d9dc;margin:.6em 0}
     table{border-spacing:0;font-size:inherit;color:inherit}td,th{vertical-align:top;text-align:left}mark{background:#fff3a3;color:inherit}a{color:#1565c0}
     img,svg{max-width:100%;vertical-align:middle}img{height:auto}blockquote{margin:.3em 0;padding-left:.8em;border-left:2px solid #d9d9dc}sub,sup{font-size:.7em;line-height:0}
-    .cbm-n{position:absolute;right:100%;margin-right:.45em;white-space:nowrap}.cbm-d{position:absolute;left:-.95em;top:.52em;width:.34em;height:.34em;border-radius:50%;background:currentColor}.cbm-o{background:none;border:1px solid currentColor}.cbm-s{border-radius:0}`;
+    .cbm-g{display:block;height:5px}.cbm-g+.cbm-g{display:none}.cbm-n{position:absolute;right:100%;margin-right:.45em;white-space:nowrap}.cbm-d{position:absolute;left:-.95em;top:.52em;width:.34em;height:.34em;border-radius:50%;background:currentColor}.cbm-o{background:none;border:1px solid currentColor}.cbm-s{border-radius:0}`;
   const toData = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
   const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('the picture could not be opened')); i.src = src; });
   const later = (p, ms, why) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(why)), ms))]);
@@ -959,6 +960,10 @@ function CBRichHtml(ASSETS) {
         await later(loadImg(src), 15000, 'too slow'); img.setAttribute('src', src); ['srcset', 'loading', 'sizes'].forEach((a) => img.removeAttribute(a));
       } catch (e) { img.remove(); warn.push('a picture could not be loaded, so it was left out'); }
     }
+    // blank lines are drawn as a small gap, as in the rest of the design
+    const blank = (n) => n && ((n.nodeType === 3 && !n.data.replace(/[\s\u00a0]/g, '')) || (n.nodeType === 1 && /^(DIV|P|SPAN|B|STRONG|I|U)$/.test(n.tagName) && !n.getAttribute('style') && !n.textContent.replace(/[\s\u00a0]/g, '') && !n.querySelector('img,svg,hr,[style]'))), gap = () => { const g = doc.createElement('span'); g.className = 'cbm-g'; return g; };
+    body.querySelectorAll('br').forEach((br) => { let p = br.previousSibling; while (p && p.nodeType === 3 && !p.data.trim()) p = p.previousSibling; const own = !p && blank(br.parentElement) && br.parentElement !== body; if (own) return; if ((p && (p.tagName === 'BR' || p.className === 'cbm-g')) || (p && /^(DIV|P|UL|OL|TABLE|H[1-6])$/.test(p.tagName))) br.replaceWith(gap()); });
+    body.querySelectorAll('div,p').forEach((e) => { if (e.isConnected && blank(e) && (e.querySelector('br') || e.textContent.includes('\u00a0'))) e.replaceWith(gap()); });
     body.querySelectorAll('li').forEach((li) => {
       const ol = li.parentElement.tagName === 'OL', own = [li, li.parentElement].map((e) => (e.style && e.style.listStyleType) || e.getAttribute('type') || '').find(Boolean) || ''; if (own === 'none') return;
       let deep = 0; for (let e = li.parentElement.parentElement; e; e = e.parentElement) if (/^(UL|OL)$/.test(e.tagName)) deep++;
