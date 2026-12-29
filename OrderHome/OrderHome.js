@@ -283,7 +283,8 @@ class OrderHome {
 
             if(isEmailWindow && overlay) {
                   if(!this.#emailModalIsOpen) {
-                        this.#emailModalIsOpen = this.renderTemplatePanel(overlayContainer); //tried again next tick until the window is filled in
+                        this.#emailModalIsOpen = true; //stays true after an error, so it isn't repeated every tick
+                        if(!this.renderTemplatePanel(overlayContainer)) this.#emailModalIsOpen = false; //not filled in yet: tried again next tick
                   }
                   this.applyPendingAutoTemplate();
             } else {
