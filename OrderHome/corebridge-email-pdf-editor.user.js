@@ -433,7 +433,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
   const cell = (rs) => { const l = { y: rs[0].y, runs: rs.slice().sort((a, b) => a.x - b.x) }; finish(l); return l; };
   const odd = (r) => fail('there is text in an unexpected place: "' + r.text.trim().slice(0, 50) + '"');
   // the offer line and the rules round it stand alone: they're as wide as the box, so they'd look like one wrapped paragraph
-  const flow = (ls, w) => { const out = []; let part = []; const flush = () => { if (part.length) out.push(...unwrap(part, w)); part = []; }; ls.forEach((l) => { if (isRule(l.text)) flush(); else if (DISC.test(l.text) || GREY.test(l.text)) { flush(); part = [l]; flush(); } else part.push(l); }); flush(); return out; };
+  const flow = (ls, w) => { const out = []; let part = []; const flush = () => { if (part.length) out.push(...unwrap(part, w)); part = []; }; ls.forEach((l) => { if (isRule(l.text) || /^[_\s]+$/.test(l.text)) flush(); /* a rule, or the end of one that wrapped */ else if (DISC.test(l.text) || GREY.test(l.text)) { flush(); part = [l]; flush(); } else part.push(l); }); flush(); return out; };
   // what a customer type's payment terms mean to the customer (Tristan, 29 Dec 2026)
   const TERMS = { 'cash customer': '50% Deposit | 50% Before Install or Supply' };
 
