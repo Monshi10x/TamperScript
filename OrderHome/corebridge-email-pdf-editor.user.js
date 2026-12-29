@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CoreBridge - Edit & re-attach quote PDF in Email Estimate
 // @namespace    signarama-springwood
-// @version      2.3.0
+// @version      2.4.0
 // @description  In the Email Estimate / Email Invoice window: replaces CoreBridge's fixed PDF with the white Signarama design as the window opens. Figures are copied and checked; if anything is unclear, CoreBridge's own PDF stays attached. Also: number suffix, discount badge, preview, restore. Print Estimate, Print Invoice and Packing Slip open the same design.
 // @match        https://sar10686.corebridge.net/SalesModule/Orders/Order.aspx*
 // @require      https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js#sha256=0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f
@@ -530,7 +530,9 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
 
     // --- payment notes and terms
     const S = ASSETS.shop, digits = (t) => t.replace(/\D/g, ''), blocks = (ls) => (ls.length ? unwrap(ls, Math.max(...ls.map((l) => l.end)) - Math.min(...ls.map((l) => l.x)) + 6) : []).filter((l) => !isRule(l.text));
-    q.notes = blocks(tail.notes); const abnLine = (l) => /^ABN\b/i.test(l.text) && digits(l.text).startsWith(digits(S.abn)) && l.text.includes(S.payee);
+    // no longer printed (Tristan, 29 Dec 2026): cards aren't accepted any more, and who owns the signage until it's paid for
+    const GONE = [/^we (also )?accept\b.*\b(visa|mastercard|amex|credit cards?)\b/i, /^all signage remains the property of signarama springwood until full payment is received\.?$/i];
+    q.notes = blocks(tail.notes).filter((l) => !GONE.some((re) => re.test(l.text))); const abnLine = (l) => /^ABN\b/i.test(l.text) && digits(l.text).startsWith(digits(S.abn)) && l.text.includes(S.payee);
     // the payment steps take the place of exactly these lines, and only when the details match; every other line is kept word for word
     const has = { bsb: false, acc: false, abn: false, mail: false };
     q.payNotes = q.notes.filter((l) => {
@@ -658,7 +660,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     const cw = (R - L - GAP) / 2, V = (k) => (q.head[k] ? q.head[k].v : []);
     const phones = (v) => { const o = []; v.forEach((t) => { const ph = /^[\d\s()+-]{8,}$/.test(t); if (ph && o.length && o[o.length - 1].ph) o[o.length - 1].t += ' / ' + t; else o.push({ t, ph }); }); return o.map((p) => p.t); };
     const bill = V('bill').slice(), req = V('req'); if (req.length && (inv || slip)) { const ph = (t) => /^[\d\s()+-]{8,}$/.test(t); bill.push(...[req.filter((t) => !ph(t)).join(' | '), req.filter(ph).join(' / ')].filter(Boolean)); } else if (req.length) bill.push(req.join(' | '));
-    const cards = [['card', 'PAYMENT TERMS', [q.payTerms || '-', ...(q.extra || [])], true], ['user', 'SALESPERSON', phones(V('sales')), true], ['doc', 'BILL TO', [...bill, ...((inv || slip) && !q.po ? [] : ['PO number: ' + (q.po || '__________')])]], ['pin', (q.head.ship ? q.head.ship.label : 'Pickup at').toUpperCase(), V('ship')]];
+    const cards = [['card', 'PAYMENT TERMS', [...(q.payTerms || '-').split(/\s*\|\s*/).filter(Boolean), ...(q.extra || [])], true], ['user', 'SALESPERSON', phones(V('sales')), true], ['doc', 'BILL TO', [...bill, ...((inv || slip) && !q.po ? [] : ['PO number: ' + (q.po || '__________')])]], ['pin', (q.head.ship ? q.head.ship.label : 'Pickup at').toUpperCase(), V('ship')]];
     if (slip) { cards.splice(0, 2); cards[0][2].push(...q.extra); }
     for (let i = 0; i < cards.length; i += 2) {
       const set = cards.slice(i, i + 2).map(([ic, title, v, big]) => ({ ic, title, rows: v.flatMap((t, n) => { const s = big && !n ? fit(t, cw - 58, 10.5, 700, 9) : 8.3; return wrap(plain(t), cw - 58, s, big && !n ? 700 : 500).map((l) => ({ l, s, c: big && !n ? C.ink : C.text })); }) }));
@@ -670,18 +672,17 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
 
     // --- payment and totals, above the products (Tristan, 29 Dec 2026)
     if (!slip) {
-    const lw = (R - L - GAP) * 0.541, rw = R - L - GAP - lw, rx = L + lw + GAP, shop = ASSETS.shop; let pay;
-    const drawSteps = (steps, t) => { steps.forEach(([a, ...b], i) => { box(L + 11, t - 1.5, 14, 14, 7, { fill: C.pink, edge: C.pinkEdge }); put(pg, String(i + 1), L + 18, t + 0.8, 7.5, { w: 700, c: C.red, align: 'center' }); put(pg, a, L + 33, t, 8.3, { w: 700, c: C.ink }); t += 11; b.forEach((s) => { put(pg, s, L + 33, t, 7.9); t += 10.8; }); t += 4; }); return t; };
-    if (inv && q.bankOk) { // the payment steps, then the invoice's other payment lines word for word
-      const steps = [['Pay by EFT (bank transfer)', shop.payee, 'BSB ' + shop.bsb + ' | Account ' + shop.account], ['Use ' + number + ' as the payment reference'], ['Email your payment confirmation', shop.email]], more = q.payNotes.flatMap((n) => wrap(n.segs, lw - 22, 7.9));
-      const sh = steps.reduce((n, s) => n + 15 + (s.length - 1) * 10.8, 0);
-      pay = { h: 26 + sh + 10 + more.length * 11 + 17, draw: (top) => { drawSteps(steps, top + 24); let t = top + 24 + sh; rule(L + 11, L + lw - 11, t + 2); t += 7; more.forEach((l) => { lineOut(l, L + 11, t, 7.9); t += 11; }); put(pg, 'ABN ' + shop.abn, L + 11, t, 7.9); } };
-    } else if (q.bankOk) {
+    const lw = cw, rw = cw, rx = L + lw + GAP, shop = ASSETS.shop; let pay;
+    // a step's lines are text, or a row of pills: [[label, value], ...]
+    const lineH = (s) => (Array.isArray(s) ? 20 : 10.8), stepsH = (steps) => steps.reduce((n, [, ...b]) => n + 15 + b.reduce((m, s) => m + lineH(s), 0), 0);
+    const pills = (list, x, top) => list.forEach(([k, v]) => { const kw = width(k, 7, 700), pw = kw + width(v, 8.8, 700) + 21; box(x, top + 2, pw, 16, 8, { fill: C.pink, edge: C.pinkEdge }); put(pg, k, x + 8, top + 6.2, 7, { w: 700, c: C.red }); put(pg, v, x + 13 + kw, top + 5, 8.8, { w: 700, c: C.ink }); x += pw + 5; });
+    const drawSteps = (steps, t) => { steps.forEach(([a, ...b], i) => { box(L + 11, t - 1.5, 14, 14, 7, { fill: C.pink, edge: C.pinkEdge }); put(pg, String(i + 1), L + 18, t + 0.8, 7.5, { w: 700, c: C.red, align: 'center' }); put(pg, a, L + 33, t, 8.3, { w: 700, c: C.ink }); t += 11; b.forEach((s) => { if (Array.isArray(s)) pills(s, L + 33, t); else put(pg, s, L + 33, t, 7.9); t += lineH(s); }); t += 4; }); return t; };
+    if (q.bankOk) { // the payment steps, cash, then any other payment line word for word. The ABN is at the end of the terms
       const more = q.payNotes.flatMap((n) => wrap(n.segs, lw - 22, 7.9)), dep = q.deposit && val(q.deposit.amt) < val(q.grand.amt) - 0.005 ? 'deposit' : 'full amount';
-      const steps = [['Transfer the ' + dep + ' by EFT', shop.payee, 'BSB ' + shop.bsb + ' | Account ' + shop.account], ['Use ' + number + ' as the payment reference'], ['Email your payment confirmation', shop.email]];
-      pay = { h: 26 + steps.reduce((n, s) => n + 15 + (s.length - 1) * 10.8, 0) + 36 + more.length * 11, draw: (top) => { const t = drawSteps(steps, top + 24); rule(L + 11, L + lw - 11, t + 2); put(pg, 'Paying cash? Pay in store and quote ' + number + '.', L + 11, t + 7, 7.9); more.forEach((l, i) => lineOut(l, L + 11, t + 18 + i * 11, 7.9)); put(pg, 'ABN ' + shop.abn, L + 11, t + 18 + more.length * 11, 7.9); } };
+      const steps = [[inv ? 'Pay by EFT (bank transfer)' : 'Transfer the ' + dep + ' by EFT', shop.payee, [['BSB', shop.bsb], ['ACC', shop.account]]], ['Use ' + number + ' as the payment reference'], ['Email your payment confirmation', shop.email]];
+      pay = { h: 24 + stepsH(steps) + 25 + more.length * 11, draw: (top) => { const t = drawSteps(steps, top + 24); rule(L + 11, L + lw - 11, t + 2); put(pg, 'We accept cash in-store.', L + 11, t + 8, 7.9); more.forEach((l, i) => lineOut(l, L + 11, t + 19 + i * 11, 7.9)); } };
     } else { const ls = q.notes.flatMap((n) => wrap(n.segs, lw - 22, 7.9)); pay = { h: 32 + ls.length * 11, draw: (top) => ls.forEach((l, i) => lineOut(l, L + 11, top + 24 + i * 11, 7.9)) }; }
-    const others = q.below.filter((t) => t !== q.deposit), totH = 8 + q.above.length * 17 + 6 + 38 + (q.deposit ? 29 : 0) + others.length * 17 + 26, bh = Math.max(pay.h, totH);
+    const others = q.below.filter((t) => t !== q.deposit), totH = 8 + q.above.length * 17 + 6 + 38 + (q.deposit ? 29 : 0) + others.length * 17 + (q.valid ? 26 : 8), bh = Math.max(pay.h, totH);
     if (y + bh > LIMIT + 6) newPage(); if (y + bh > LIMIT + 6) fail('the payment notes are too long for a page');
     box(L, y, lw, bh, 8, { fill: C.white, edge: C.line }); put(pg, 'PAYMENT DETAILS', L + 11, y + 8, 9, { w: 700, c: C.red }); pay.draw(y);
     box(rx, y, rw, bh, 8, { fill: C.white, edge: C.line }); let t = y + 8; const tx = rx + 11, tr = R - 11;
