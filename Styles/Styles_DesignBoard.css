@@ -1741,3 +1741,119 @@
       outline-offset: 2px;
       animation: boardLightProofHold 1s linear both;
 }
+
+/* ===== Slim header (v2.7131, the quote page's v10.836 header) =====
+   The same one 54px bar as the "header: ONE slim bar" part of Styles_Sales.css, with its colours, so change the two together. It's always dark, in the board's
+   light mode too. Scoped to .ts-boardheader, which DesignBoard2 puts on <html>: the production board loads this file as well and keeps Corebridge's header.
+   CSS only. Corebridge's two bars (#Header, #ctl00_RibbonsTabs) stay where they are: the second lies over the first, see-through and letting clicks past it, and
+   its three tools are placed from the user's left edge with an anchor. Our two links show under the logo and the date under the user's name, on hover.
+   The !importants beat Corebridge's a:link rules and inline styles. Icons: Lucide (ISC licence). */
+.ts-boardheader {
+      --q-headerheight: 54px; --q-logowidth: 162px; --q-navpad: 10px;
+      --q-header: #1b1b1d; --q-tabs: #050506; --q-panel: #1b1b1d; --q-control: #343437; --q-soft: #7b808d; --q-partfield: #42444d;
+      --q-label: #dcdde2; --q-ink: #fafafd; --q-link: #a9c9ff; --q-rim: #000;
+      --q-hover: color-mix(in srgb, var(--q-control) 86%, #fff);
+      --q-buttonlight: color-mix(in srgb, var(--q-soft) 60%, #fff); --q-panellight: color-mix(in srgb, #343437 45%, #fff);
+      --q-shadow: inset 0 1px 2px var(--q-buttonlight), 0 0 1px rgba(0,0,0,.5), 0 3px 6px rgba(0,0,0,.4);
+      --q-sunk: inset 0 2px 5px rgba(0,0,0,.9), inset 0 0 0 1px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.16);
+      --q-font: Manrope, Inter, "Segoe UI", Arial, sans-serif;
+      --q-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
+      --qi-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
+      --qi-chart: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20v-6'/%3E%3Cpath d='M10 20V9'/%3E%3Cpath d='M16 20v-8'/%3E%3Cpath d='M22 20V4'/%3E%3C/svg%3E");
+      --qi-help: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+      --qi-folder: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z'/%3E%3C/svg%3E");
+      --qi-user: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/%3E%3Ccircle cx='12' cy='7' r='4'/%3E%3C/svg%3E");
+      --qi-signout: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/%3E%3Cpath d='m16 17 5-5-5-5'/%3E%3Cpath d='M21 12H9'/%3E%3C/svg%3E");
+}
+.ts-boardheader #aspnetForm { padding-top: var(--q-headerheight); } /* the room the second bar used to take */
+.ts-boardheader #Header { box-sizing: border-box; display: flex; align-items: center; height: var(--q-headerheight); padding: 0 14px; background: var(--q-header) !important; border-bottom: 1px solid var(--q-rim);
+      box-shadow: inset 0 1px 2px var(--q-panellight), 0 8px 14px rgba(0,0,0,.6); color-scheme: dark; }
+.ts-boardheader #Header, .ts-boardheader #Header :is(a, span), .ts-boardheader #ctl00_RibbonsTabs a { color: var(--q-ink); font-family: var(--q-font); font-size: 13px; text-decoration: none; }
+.ts-boardheader #ctl00_RibbonsTabs { position: fixed !important; z-index: 2003; top: 0; right: 0; left: calc(var(--q-logowidth) + 32px); display: flex; align-items: center; width: auto; min-width: 0; height: var(--q-headerheight); margin: 0;
+      background: none !important; box-shadow: none; color-scheme: dark; pointer-events: none; }
+.ts-boardheader #ctl00_RibbonsTabs > * { pointer-events: auto; }
+
+/* its icons, in place of Corebridge's */
+.ts-boardheader :is(#hlLogout, #lbMediaRepoModalHeader, #spanUserName, #ctl00_RibbonsTabs .bi-link)::before, .ts-boardheader #Header .ModChooser::after {
+      content: ""; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--qi) center / contain no-repeat; mask: var(--qi) center / contain no-repeat; }
+.ts-boardheader :is(#hlLogout > span, #lbMediaRepoModalHeader > img, #Header .headerIcon, .bi-link > span) { display: none !important; }
+.ts-boardheader #hlLogout { --qi: var(--qi-signout); }
+.ts-boardheader #lbMediaRepoModalHeader { --qi: var(--qi-folder); }
+.ts-boardheader #spanUserName { --qi: var(--qi-user); }
+.ts-boardheader #hlBi { --qi: var(--qi-chart); }
+.ts-boardheader #helpDropDown > li > a { --qi: var(--qi-help); }
+.ts-boardheader #linkGlobalSearch { --qi: var(--qi-search); }
+
+/* the logo. Corebridge's picture is one red on solid white: the filter makes the white clear (the less green, the more solid) and paints the rest red */
+.ts-boardheader #divLeftHeaderSection { position: relative; float: none; flex: none; display: flex; align-items: center; height: 100%; margin: 0; }
+.ts-boardheader #divLeftHeaderSection > br { display: none; }
+.ts-boardheader #tblLogoContainer { height: auto; border-spacing: 0; }
+.ts-boardheader #tblLogoContainer td { padding: 0; }
+.ts-boardheader #Header .companyLogo { display: block; box-sizing: border-box; width: var(--q-logowidth); max-width: none; height: 37px; max-height: none; object-fit: contain; object-position: left center; background: none; filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='f' color-interpolation-filters='sRGB'%3E%3CfeColorMatrix values='0 0 0 0 .86 0 0 0 0 .11 0 0 0 0 .22 0 -1.18 0 1.14 0'/%3E%3C/filter%3E%3C/svg%3E#f"); }
+
+/* the menu, in a sunk track with the open page raised. Its job counts are beside the names, not over their corners */
+.ts-boardheader #divLinksWrapper { position: relative; left: 0; box-sizing: border-box; display: flex; align-items: center; gap: 2px; height: 38px; margin: 0; padding: 0 4px; background: var(--q-tabs); border-radius: 10px; box-shadow: var(--q-sunk); transition: none; }
+.ts-boardheader #ctl00_pnlDesignNav { display: flex; align-items: center; gap: 2px; }
+.ts-boardheader #ctl00_pnlDesignNav > a { box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: 30px; padding: 0 var(--q-navpad); border: 1px solid transparent; border-radius: 7px; color: var(--q-label); font-weight: 500; white-space: nowrap; }
+.ts-boardheader #ctl00_pnlDesignNav > a:hover { background: var(--q-hover); color: #fff; }
+.ts-boardheader #ctl00_pnlDesignNav > a.TopNavSelected { background: var(--q-control); border-color: var(--q-rim); box-shadow: var(--q-shadow); color: #fff; font-weight: 700; }
+.ts-boardheader #ctl00_pnlDesignNav .queueAlert { position: static; box-sizing: border-box; flex: none; min-width: 18px; height: 18px; margin: 0 0 0 6px; padding: 0 5px; background: var(--q-partfield); border: 0; border-radius: 9px; box-shadow: none; color: #fff; font: 600 11.5px/18px var(--q-font); text-align: center; }
+
+/* buttons */
+.ts-boardheader #LogInfoDiv { flex: 1 1 0; display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; min-width: 0; height: 100%; } /* reversed, as they all used to float right */
+.ts-boardheader #LogInfoDiv > :is(a, div) { float: none !important; flex: none; margin: 0 !important; }
+.ts-boardheader #collapsedMenu { display: none; }
+.ts-boardheader #Header :is(#hlLogout, .ModChooser) { box-sizing: border-box; display: flex; align-items: center; justify-content: center; float: none; width: auto; height: 32px; background: var(--q-control) !important; border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); cursor: pointer; transition: background .15s; }
+.ts-boardheader #Header #hlLogout { width: 34px; padding: 0; }
+.ts-boardheader :is(#Header #lbMediaRepoModalHeader, #ctl00_RibbonsTabs .bi-link) { box-sizing: border-box; display: flex; align-items: center; justify-content: center; float: none; width: 32px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 7px; transition: background .15s; }
+.ts-boardheader #Header :is(#hlLogout, #lbMediaRepoModalHeader, #spanUserName):hover, .ts-boardheader #Header .boo:hover .ModChooser, .ts-boardheader #ctl00_RibbonsTabs .bi-link:hover { background: var(--q-hover) !important; color: #fff; }
+.ts-boardheader :is(#Header, #ctl00_RibbonsTabs) a:focus-visible { outline: 2px solid #91c9ff; outline-offset: 1px; }
+
+/* the user, and how many alerts. Corebridge's brackets round the number are bare text, so they go by having no size */
+.ts-boardheader #divWelcomeWrapper { position: relative; display: flex; align-items: center; anchor-name: --q-headeruser; }
+.ts-boardheader #Header #spanUserName { display: flex; align-items: center; gap: 6px; height: 32px; margin: 0; padding: 0 8px; border-radius: 7px; font-size: 0; }
+.ts-boardheader #lbWebHostIndicator { margin: 0; }
+.ts-boardheader #spanUserName::before { color: var(--q-link); }
+.ts-boardheader #CurrentUserLabel { max-width: 110px; overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.ts-boardheader #Header #hlAlertCount { box-sizing: border-box; min-width: 18px; padding: 0 5px; background: var(--q-partfield); border-radius: 9px; font-size: 11.5px; line-height: 18px; text-align: center; }
+
+/* search, sales monitor and help, left of the user */
+.ts-boardheader :is(#linkGlobalSearch, #hlBi, #helpDropDown) { position: fixed; top: calc((var(--q-headerheight) - 32px) / 2); }
+.ts-boardheader #ctl00_RibbonsTabs #linkGlobalSearch { left: calc(anchor(--q-headeruser left, 900px) - 96px); }
+.ts-boardheader #ctl00_RibbonsTabs #hlBi { left: calc(anchor(--q-headeruser left, 900px) - 64px); }
+.ts-boardheader #ctl00_RibbonsTabs #helpDropDown { left: calc(anchor(--q-headeruser left, 900px) - 32px); float: none; }
+.ts-boardheader #helpDropDown > li { padding: 0; }
+
+/* the module: this only runs in the Design module */
+.ts-boardheader #portalChooser { position: relative; border: 0; }
+.ts-boardheader :is(#divPortlListWrapper, #jsddm, #jsddm > li) { float: none; }
+.ts-boardheader #Header .ModChooser { gap: 7px; padding: 0 10px; font-size: 0; }
+.ts-boardheader #Header .ModChooser::before { content: "Design"; width: auto; height: auto; background: none; -webkit-mask: none; mask: none; font-size: 13px; font-weight: 650; line-height: 1; text-transform: none; }
+.ts-boardheader #Header .ModChooser::after { --qi: var(--q-chevron); width: 10px; height: 6px; }
+
+/* everything that opens under the bar */
+.ts-boardheader :is(#divCustomLinksWrapper, #spanDateTimeWrapper, #jsddm ul, #helpDropDown ul) { box-sizing: border-box; float: none; padding: 5px; background: var(--q-panel) !important; border: 1px solid var(--q-rim) !important; border-radius: 10px; box-shadow: inset 0 1px 2px var(--q-panellight), 0 12px 26px rgba(0,0,0,.75); }
+.ts-boardheader #Header :is(#divCustomLinksWrapper, #spanDateTimeWrapper, #jsddm ul), .ts-boardheader #helpDropDown ul { position: absolute; z-index: 6; top: calc(100% + 13px); left: 0; margin: 0; overflow: visible; }
+.ts-boardheader #Header :is(#divCustomLinksWrapper, #spanDateTimeWrapper, #jsddm ul) { visibility: hidden; opacity: 0; transition: opacity .12s, visibility .12s; }
+.ts-boardheader #Header :is(#divLeftHeaderSection:is(:hover, :focus-within) #divCustomLinksWrapper, #spanUserName:hover ~ #spanDateTimeWrapper, .boo:is(:hover, :focus-within) > ul) { visibility: visible; opacity: 1; }
+/* a bridge up to the bar, or they'd close on the way down to them */
+.ts-boardheader :is(#divCustomLinksWrapper, #jsddm ul, #helpDropDown ul)::before { content: ""; position: absolute; right: 0; bottom: 100%; left: 0; height: 16px; }
+.ts-boardheader :is(#divCustomLinksWrapper > a, #jsddm ul a, #helpDropDown ul a) { box-sizing: border-box; display: flex !important; align-items: center; gap: 10px; float: none !important; width: auto !important; height: 33px; min-width: 0; margin: 0 !important; padding: 0 11px !important; background: none; border: 0 !important; border-radius: 6px; color: var(--q-ink) !important; font-weight: 500 !important; text-align: left !important; text-transform: none !important; white-space: nowrap; }
+.ts-boardheader :is(#divCustomLinksWrapper > a, #jsddm ul a, #helpDropDown ul a):hover { background: var(--q-hover) !important; }
+.ts-boardheader #Header #divCustomLinksWrapper { top: calc(100% + 2px); width: 200px; max-width: none; height: auto; }
+.ts-boardheader #Header #spanDateTimeWrapper { right: 0; left: auto; padding: 9px 12px; color: var(--q-label); white-space: nowrap; pointer-events: none; }
+.ts-boardheader #Header #jsddm ul { right: -42px; left: auto; width: 134px; } /* as far right as the sign off button */
+.ts-boardheader #jsddm ul li { display: block !important; float: none !important; width: auto !important; }
+.ts-boardheader #jsddm ul a#ctl00_Header1_hlDesignViewLink { background: var(--q-control); }
+.ts-boardheader #helpDropDown ul { width: max-content; }
+.ts-boardheader #helpDropDown ul a :is(span, i) { margin: 0; color: var(--q-link); font-size: 15px; }
+.ts-boardheader #helpDropDown ul li { float: none; width: auto; border: 0; }
+
+/* under the bar: the board and an opened job use the height it frees */
+.ts-boardheader .boardLightExpandedOverlay { --board-native-header-bottom: var(--q-headerheight); }
+.ts-boardheader body > .x-scrollable { height: calc(100vh - var(--q-headerheight) - 75px) !important; }
+
+/* narrower windows */
+@media (max-width: 1420px) { .ts-boardheader { --q-logowidth: 124px; --q-navpad: 6px; } }
+@media (max-width: 1290px) { .ts-boardheader #CurrentUserLabel { display: none; } }
+@media (max-width: 1230px) { .ts-boardheader { --q-logowidth: 40px; } .ts-boardheader #Header .companyLogo { object-fit: cover; } }

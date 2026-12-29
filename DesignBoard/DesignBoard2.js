@@ -22,6 +22,8 @@
 
       const myCss = GM_getResourceText("IMPORTED_CSS");
       GM_addStyle(myCss);
+      // The quote page's slim one-bar header ("Slim header" in Styles_DesignBoard.css). Only here, not on the production board.
+      document.documentElement.classList.add("ts-boardheader");
 
 })();
 
