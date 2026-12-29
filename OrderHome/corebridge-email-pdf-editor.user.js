@@ -474,6 +474,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     q.date = one('date'); q.payTerms = one('terms'); q.title = one('desc'); q.po = one('po');
     if (!/\d{1,2}[\/\- ]\w+[\/\- ]\d{2,4}/.test(q.date)) fail('the created date was not found');
     if (!q.head.bill || !q.head.bill.v.length) fail('the Bill To details were not found');
+    ['bill', 'ship'].forEach((k) => { const v = q.head[k] && q.head[k].v; if (v && v.length > 2 && /^([A-Z]{2}|Australia)$/.test(v[v.length - 1])) { const c = v.pop(); v[v.length - 1] += ', ' + c; } }); // the country goes on the suburb's line
     Object.values(q.head).forEach((o) => q.source.push(...o.v)); q.source.push(q.number, ...(inv ? [q.heading] : []), ...q.extra);
 
     // --- products, totals, notes and terms: which box is each run in?
@@ -662,7 +663,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
       pay = { h: 26 + steps.reduce((n, s) => n + 15 + (s.length - 1) * 10.8, 0) + 36 + more.length * 11, draw: (top) => { const t = drawSteps(steps, top + 24); rule(L + 11, L + lw - 11, t + 2); put(pg, 'Paying cash? Pay in store and quote ' + number + '.', L + 11, t + 7, 7.9); more.forEach((l, i) => lineOut(l, L + 11, t + 18 + i * 11, 7.9)); put(pg, 'ABN ' + shop.abn, L + 11, t + 18 + more.length * 11, 7.9); } };
     } else { const ls = q.notes.flatMap((n) => wrap(n.segs, lw - 22, 7.9)); pay = { h: 32 + ls.length * 11, draw: (top) => ls.forEach((l, i) => lineOut(l, L + 11, top + 24 + i * 11, 7.9)) }; }
     const others = q.below.filter((t) => t !== q.deposit), totH = 8 + q.above.length * 17 + 6 + 38 + (q.deposit ? 29 : 0) + others.length * 17 + 26, bh = Math.max(pay.h, totH);
-    if (y + bh > LIMIT) newPage(); if (y + bh > LIMIT) fail('the payment notes are too long for a page');
+    if (y + bh > LIMIT + 6) newPage(); if (y + bh > LIMIT + 6) fail('the payment notes are too long for a page');
     box(L, y, lw, bh, 8, { fill: C.white, edge: C.line }); put(pg, 'PAYMENT DETAILS', L + 11, y + 8, 9, { w: 700, c: C.red }); pay.draw(y);
     box(rx, y, rw, bh, 8, { fill: C.white, edge: C.line }); let t = y + 8; const tx = rx + 11, tr = R - 11;
     const nice = (s) => (/^tax(es)?$/i.test(s) ? 'GST' : s);
@@ -677,7 +678,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
       newPage(); const P = s * 1.5, tw = R - L - pad * 2; const heading = () => { pg.drawRectangle({ x: L, y: HT - y - 20.5, width: 4, height: 20.5, color: C.red }); put(pg, title, L + 14, y + 0.5, 17, { w: 800, c: C.ink }); y += 31; }; heading();
       const groups = []; paras.forEach((p) => { if (p.head) groups.push({ title: p.head, ps: [] }); if (p.head && !p.text) return; if (!groups.length) groups.push({ ps: [] }); groups[groups.length - 1].ps.push(p); });
       groups.forEach((g) => {
-        let ls = g.ps.flatMap((p, i) => wrap(p.segs, tw, s).map((l, n) => ({ l, gap: i && !n ? 5 : 0 }))); let hd = g.title; const size = (a) => a.reduce((n, o) => n + P + o.gap, 0);
+        let ls = g.ps.flatMap((p, i) => wrap(p.segs, tw, s).map((l, n) => ({ l, gap: i && !n ? (pad < 12 ? 4 : 5) : 0 }))); let hd = g.title; const size = (a) => a.reduce((n, o) => n + P + o.gap, 0);
         if (hd && !g.madeUp) drawn.push(hd);
         do { const top = pad * 1.5 + (hd ? 15 : 0), room = LIMIT - y - top; let k = ls.length; while (k > 0 && size(ls.slice(0, k)) > room) k--;
           if (k < ls.length && (k < 3 || size(ls) < LIMIT - 105 - top)) { if (y > 105) { newPage(); heading(); continue; } if (k < 1) fail(title + ' is too long for a page'); }
@@ -686,7 +687,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
       });
     };
     const isHead = (p) => p.text.length < 60 && !/[.,]$/.test(p.text) && ((p.text === p.text.toUpperCase() && /[A-Z]{3}/.test(p.text)) || (p.segs.every((g) => g.bold || !g.t.trim())) || /^SWMS and inductions$/i.test(p.text));
-    info.forEach((it) => { const at = pdf.getPageCount() + 1; textPages('OTHER INFORMATION', it.desc.map((p) => (isHead(p) ? { head: p.text } : p)), 8.8, 12); it.infoPage = at; });
+    info.forEach((it) => { const at = pdf.getPageCount() + 1; textPages('OTHER INFORMATION', it.desc.map((p) => (isHead(p) ? { head: p.text } : p)), 8.8, 10); it.infoPage = at; });
     const madeUp = [[/^terms of payment/i, 'PAYMENT & COLLECTION'], [/^customer['’]?s['’]? acceptance/i, 'CUSTOMER ACCEPTANCE']];
     textPages(inv ? 'INVOICE TERMS' : 'TERMS & ACCEPTANCE', q.terms.map((p) => { if (isHead(p)) return { head: p.text }; const m = madeUp.find(([re]) => re.test(p.text)); return m ? { ...p, head: m[1] } : p; }), 9, 14);
     if (!inv || q.sign) { if (y + 125 > LIMIT) newPage(); y += 2; box(L, y, R - L, 96, 8, { fill: C.white, edge: C.line }); put(pg, 'SIGNATURE', L + 14, y + 12, 9, { w: 700, c: C.red }); put(pg, 'DATE', L + 366, y + 12, 9, { w: 700, c: C.red }); rule(L + 14, L + 350, y + 80, C.ink); rule(L + 366, R - 14, y + 80, C.ink); y += 108; } else if (y + 14 > LIMIT) newPage();
