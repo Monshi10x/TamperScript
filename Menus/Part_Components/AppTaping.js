@@ -164,7 +164,7 @@ class AppTaping extends Material {
                         if(dataEntry.QWHD || dataEntry.finalRollSize) {
 
                               if(dataEntry.finalRollSize) {
-                                    let recievedInputSizes = dataEntry.finalRollSize;
+                                    let recievedInputSizes = [].concat(dataEntry.finalRollSize);//Vinyl gives one size, not a list
 
                                     this.#inheritedSizeTable.addRow(recievedInputSizes[0].qty, roundNumber(recievedInputSizes[0].width, 2), roundNumber(recievedInputSizes[0].height, 2));
                               } else {

@@ -62,12 +62,13 @@ class PartCard {
     }
 
     /**
-     * What's always in a menu of cards: how they're grouped, open / close all and the settings at the top, and the round Template button after the products
+     * What's always in a menu of cards: Cards or Map, how the cards are grouped, open / close all and the settings at the top, and the round Template button after the products
      * @param {LHSMenuWindow} menu a dark one
-     * @param {{templates: object[], onTemplate: () => void, onViewMode: () => void, onOpenAll: () => void, onCloseAll: () => void, onSettings: () => void}} options
+     * @param {{templates: object[], onTemplate: () => void, onViewMode: () => void, onOpenAll: () => void, onCloseAll: () => void, onSettings: () => void,
+     *   classTypes: Function[], onAdd: (classType: Function, productNumber: number) => void, onDeleteProduct: (productNumber: number) => void}} options the last three are for the map
      * @returns {{templates: TemplateRing, viewMode: [HTMLElement, HTMLSelectElement]}}
      */
-    static addToolbar(menu, {templates, onTemplate, onViewMode, onOpenAll, onCloseAll, onSettings}) {
+    static addToolbar(menu, {templates, onTemplate, onViewMode, onOpenAll, onCloseAll, onSettings, classTypes, onAdd, onDeleteProduct}) {
         menu.container.classList.add("ts-lightboxmenu", "ts-buildmenu");
         const page = menu.getPage(0);
         page.classList.add("bm-page");
@@ -78,10 +79,35 @@ class PartCard {
         bar.insertAdjacentHTML("beforeend", `<button type="button" class="ld-smallbtn">Open all</button><button type="button" class="ld-smallbtn">Close all</button>
             <button type="button" class="mc-iconbtn" title="Settings" aria-label="Settings">${MenuCard.iconHtml("sliders")}</button>`);
         bar.querySelectorAll(":scope > button").forEach((button, i) => button.addEventListener("click", [onOpenAll, onCloseAll, onSettings][i]));
+        const map = new ComponentMap(menu, {classTypes, onAdd, onDeleteProduct});
+        bar.after(map.element);
+        PartCard.#addViewSwitch(bar, page, map);
         const add = document.createElement("div");
         add.className = "bm-add";
         page.append(add);
         return {templates: new TemplateRing(add, templates, onTemplate), viewMode};
+    }
+
+    /** Cards or Map, whichever was used last on this computer */
+    static #addViewSwitch(bar, page, map) {
+        const KEY = "componentMap_isOn", box = document.createElement("div");
+        box.className = "bm-views";
+        box.setAttribute("role", "group");
+        box.setAttribute("aria-label", "View");
+        box.innerHTML = '<button type="button" class="ld-smallbtn">Cards</button><button type="button" class="ld-smallbtn" title="How the cards are joined, and to join or separate them">Map</button>';
+        bar.prepend(box);
+        const set = isMap => {
+            page.classList.toggle("bm-mapview", isMap);
+            [...box.children].forEach((button, i) => button.setAttribute("aria-pressed", String(!!i === isMap)));
+            map.isOn = isMap;
+        };
+        [...box.children].forEach((button, i) => button.addEventListener("click", () => {
+            set(!!i);
+            GM_setValue(KEY, !!i);
+        }));
+        set(GM_getValue(KEY, false) === true);
+        //its size is only known once the menu is on the page, and it changes with the window
+        new ResizeObserver(() => map.onResize()).observe(map.element);
     }
 
     /**
@@ -125,6 +151,7 @@ class PartCard {
         PartCard.#frame ||= requestAnimationFrame(() => {
             PartCard.#frame = 0;
             document.querySelectorAll(".ts-darkmenu .pc-card").forEach(card => PartCard.#refresh(card));
+            ComponentMap.refreshAll();
         });
     }
 
@@ -149,6 +176,32 @@ class PartCard {
         const parts = [...card.querySelectorAll(".pc-work .mc-card:not(.mc-excluded) .mc-summary > span")];
         if(!parts.length && card.querySelector(".pc-work .mc-excluded")) return ["Not included"];
         return parts.map(part => part.cloneNode(true));
+    }
+
+    /**
+     * What a card is and uses, in a few words, for its node in the map
+     * @returns {(string|HTMLElement)[]}
+     */
+    static describe(item) {
+        const missing = text => {
+            const span = document.createElement("span");
+            span.className = "cm-missing";
+            span.textContent = text;
+            return span;
+        };
+        const copies = item.qty === 1 ? [] : ["x" + item.qty];
+        if(item instanceof ProductDetails) return [item.productName[1].value.trim() || "No name yet", ...copies];
+        if(item instanceof Size) return item.width && item.height ? [item.width + " × " + item.height + " mm", ...copies] : [missing("Size not entered")];
+        if(item instanceof SVGCutfile) {
+            const shapes = item.getNumberOfShapes().outerPaths, size = item.DATA_FOR_SUBSCRIBERS.data?.[0]?.overallSize;
+            return shapes ? [Math.round(size?.width || 0) + " × " + Math.round(size?.height || 0) + " mm", shapes + (shapes === 1 ? " shape" : " shapes"), ...copies] : [missing("No artwork yet")];
+        }
+        //without the parts of its name that every one of them has: "ACM · 2440x1220x3x0.21 Primer/Primer"
+        const parts = PartCard.#summaryOf(item.container).map(part => typeof part !== "string" ? part.classList.contains("mc-missing") ? missing(part.textContent) : part
+            : part.replace(/ - \((sqm|perimeter|lnm|ea)\) - /i, " · ").replace(/^(Vinyl|Laminate|Tape|Coil|LED Module) - /, "").replace(/ \([^()]*\)$/, ""));
+        if(item instanceof LED || item instanceof Transformer) parts.unshift("x" + item.qty);
+        if(getComputedStyle(item.container.querySelector(".pc-needs")).display !== "none") parts.unshift(missing("Needs your input"));
+        return parts;
     }
 
     /** Puts a section in the other menus' kind of card. @returns {(() => void)[]} what keeps its heading right */

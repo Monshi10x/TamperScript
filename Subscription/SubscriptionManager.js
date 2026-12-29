@@ -24,10 +24,14 @@ class SubscriptionManager {
       SubscribeTo(parent) {
             console.table("%cSUBSCRIPTION MANAGER.JS", "background-color:" + COLOUR.Orange + ";color:white;font-weight:bold;", this.constructor.name, " issues Subscription request to ", parent.constructor.name + "(" + parent.ID + ")");
 
+            //going round in a circle, each would update the next for ever
+            if(this.wouldLoop(parent)) return Toast.error("These can't be joined, because they'd take their sizes from each other in a circle.", 5000);
+
             if(!this.isSubscribedTo(parent)) this.#subscriptions.push(parent);
 
             if(!parent.AddSubscriber) return new Error("parent does not contain AddSubscriber method");
-            parent.AddSubscriber(this);
+            //twice would leave one behind when they're separated
+            if(!parent.subscribers.includes(this)) parent.AddSubscriber(this);
             //parent.PushToSubscribers();
             parent.PushToSubscriber(this);
             if(!this.UPDATES_PAUSED) this.UpdateFromFields();
@@ -37,6 +41,11 @@ class SubscriptionManager {
       isSubscribedTo(parent) {
             if(this.subscriptions.includes(parent)) return true;
             return false;
+      }
+
+      /** @returns {boolean} whether parent is this one, or already takes its data from it, directly or through others */
+      wouldLoop(parent) {
+            return parent === this || (parent.subscriptions || []).some(grandparent => this.wouldLoop(grandparent));
       }
 
       ReceiveSubscriptionData(data) {

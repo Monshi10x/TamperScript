@@ -125,7 +125,13 @@ class MenuPanelSigns extends LHSMenuWindow {
 				onViewMode: () => this.#updateViewMode(),
 				onOpenAll: () => this.#toggleAllOpen(),
 				onCloseAll: () => this.#toggleAllClosed(),
-				onSettings: () => this.#openSettingsModal()
+				onSettings: () => this.#openSettingsModal(),
+				classTypes: this.#creationOrder,
+				onAdd: (classType, productNumber) => {
+					this.#addBlank(classType, this.page1, {productNumber});
+					this.#updateViewMode();
+				},
+				onDeleteProduct: productNumber => this.DeleteProduct(productNumber)
 			});
 			this.#addQuickTemplateBtn = templates;
 			this.#viewMode = viewMode;
@@ -161,6 +167,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 				className: item.constructor?.name || "",
 				productNumber: item.productNumber,
 				typeLabel: item.typeLabel?.innerText || item.Type || "",
+				mapPlace: item.mapPlace,
 				itemUiState: await MenuStateSerializer.captureUiState(item.container),
 				itemState: typeof item.getSerializedState === "function" ? item.getSerializedState() : null
 			});
@@ -219,6 +226,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 				newItem.productNumber = itemData.productNumber;
 				maxProductNumber = Math.max(maxProductNumber, itemData.productNumber);
 			}
+			if(itemData.mapPlace) newItem.mapPlace = itemData.mapPlace;
 			if(itemData.typeLabel && newItem.typeLabel) {
 				newItem.typeLabel.innerText = itemData.typeLabel;
 			}
@@ -823,6 +831,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 			}
 		}
 		this.#UpdateFromFields();
+		PartCard.refreshSoon();
 	}
 
 	DeleteProduct(productNumber) {

@@ -1615,8 +1615,7 @@ class Sheet extends Material {
                         if(!this.#matrixSizes[i][0]) continue;
                         let numberRows = this.#matrixSizes[i].length;
                         let numberColumns = this.#matrixSizes[i][0].length;
-                        //the push-through box's sheets are folded for every copy; the others still count one of each size
-                        const copies = this.#useOverallSVGSize ? this.#inheritedSizes[i].qty * this.qty : 1;
+                        const copies = this.#inheritedSizes[i].qty * this.qty;
                         numberShapes += ((foldedTop ? numberColumns : 0) + (foldedLeft ? numberRows : 0) + (foldedRight ? numberRows : 0) + (foldedBottom ? numberColumns : 0)) * copies;
                         /*per row*/for(let j = 0; j < this.#matrixSizes[i].length; j++) {
                               /*per item in row*/for(let k = 0; k < this.#matrixSizes[i][j].length; k++) {

@@ -1897,6 +1897,63 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-buildmenu .addRingPicture > img { width: 162px; height: 108px; background: #fff; border-radius: 6px; object-fit: cover; }
 .ts-buildmenu .addRingMenu.open > .addRingItem:hover > .addRingPicture { display: grid; }
 
+/* Cards or Map, and the Map (ComponentMap.js): the cards as nodes, with a line from the one the sizes come from. The cards stay on the page, hidden */
+.ts-buildmenu .bm-views { display: flex; gap: 0; margin-right: 8px; }
+.ts-buildmenu .bm-views > .ld-smallbtn { min-width: 58px; border-radius: 7px 0 0 7px; }
+.ts-buildmenu .bm-views > .ld-smallbtn + .ld-smallbtn { margin-left: -1px; border-radius: 0 7px 7px 0; }
+.ts-darkmenu.ts-buildmenu .bm-page.bm-mapview > :is(.ts-box, .ts-section):not(.cm-map), .ts-buildmenu.ts-lightboxmenu .bm-mapview > .bm-toolbar.lb-form > :is(div:has(> select), .ld-smallbtn) { display: none !important; }
+.ts-buildmenu .bm-mapview > .bm-toolbar > .mc-iconbtn { margin-left: auto; }
+.ts-buildmenu .bm-page.bm-mapview > .bm-add { margin-top: 12px; }
+.ts-buildmenu .cm-map { display: flex; flex-direction: column; height: calc(100% - 134px); min-height: 330px; overflow: hidden; background: #131315; border: 1px solid #000; border-radius: 11px; box-shadow: var(--ld-cardshadow); color: #fff; font: 13px/1.4 Manrope, Inter, "Segoe UI", Arial, sans-serif; }
+.cm-bar { display: flex; align-items: center; gap: 6px; padding: 8px 10px 8px 14px; border-bottom: 1px solid #000; }
+.cm-bar > .cm-hint { flex: 1 1 0; min-width: 0; overflow: hidden; color: #b2b2b9; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.cm-bar > output { width: 40px; color: #d0d0d3; font-size: 12px; font-variant-numeric: tabular-nums; text-align: center; }
+.ts-darkmenu .cm-bar > .ld-smallbtn { min-width: 31px; }
+.cm-stage { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; background: radial-gradient(circle, #34343a 1.1px, transparent 1.5px) var(--cm-x, 0) var(--cm-y, 0) / var(--cm-dots, 20px) var(--cm-dots, 20px) #0c0c0d; cursor: grab; touch-action: none; user-select: none; }
+.cm-stage.cm-moving { cursor: grabbing; }
+.cm-empty { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: #9a9aa3; font-size: 14px; pointer-events: none; }
+.cm-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.cm-wires { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.cm-line { fill: none; stroke: var(--pc-colour); stroke-width: 2.4; stroke-linecap: round; }
+.cm-hit { fill: none; stroke: transparent; stroke-width: 18; pointer-events: stroke; cursor: pointer; }
+.cm-hot > .cm-line { stroke-width: 4; }
+.cm-joining .cm-line { opacity: .35; }
+.cm-joining .cm-hit { pointer-events: none; }
+.cm-ghost { fill: none; stroke: var(--pc-colour); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 7 7; }
+.cm-product { position: absolute; left: 0; top: 0; background: rgba(27,27,29,.72); border: 1px solid #000; border-radius: 12px; box-shadow: inset 0 1px 2px rgba(255,255,255,.35); }
+/* no z-index on the frame itself, so that its list can lie over the nodes */
+.cm-head { position: absolute; z-index: 4; left: 0; right: 0; top: 0; cursor: grab; }
+.cm-node { position: absolute; z-index: 2; left: 0; top: 0; display: grid; grid-template: 28px 1fr / 28px minmax(0,1fr) auto; gap: 3px 9px; width: 204px; height: 80px; padding: 9px 9px 7px 15px; background: linear-gradient(90deg, var(--pc-colour) 5px, #232326 5px); border: 1px solid #000; border-radius: 9px; box-shadow: inset 0 1px 2px rgba(255,255,255,.4), 0 3px 6px rgba(0,0,0,.35); cursor: grab; touch-action: none; }
+.cm-node:hover { background: linear-gradient(90deg, var(--pc-colour) 5px, #2a2a2e 5px); }
+.cm-node.cm-held { z-index: 3; box-shadow: inset 0 1px 2px rgba(255,255,255,.4), 0 12px 22px rgba(0,0,0,.6); cursor: grabbing; }
+.cm-node > .cm-icon { display: grid; place-items: center; width: 28px; height: 28px; background: color-mix(in srgb, var(--pc-colour) 20%, transparent); border-radius: 7px; color: color-mix(in srgb, var(--pc-colour) 82%, #fff); }
+.cm-node > b { align-self: center; overflow: hidden; font-size: 13.5px; font-weight: 650; letter-spacing: -.13px; text-overflow: ellipsis; white-space: nowrap; }
+.cm-node > .cm-about { grid-area: 2 / 1 / 3 / -1; display: -webkit-box; overflow: hidden; color: #b2b2b9; font-size: 11.5px; line-height: 1.3; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.cm-about .cm-missing { color: #ff5a55; font-weight: 700; }
+.cm-buttons { position: relative; grid-area: 1 / 3; display: flex; align-items: center; }
+/* delete only comes up on the node being pointed at, over the end of a long name */
+.ts-darkmenu .cm-buttons > .pc-delete { position: absolute !important; right: 28px; }
+.ts-darkmenu .cm-node:not(:hover, :focus-within) .pc-delete { opacity: 0; }
+@media (hover: none) { .ts-darkmenu .cm-node .pc-delete { opacity: 1 !important; } }
+.ts-darkmenu .cm-buttons > button { display: grid; place-items: center; width: 24px !important; height: 24px !important; margin: 0 !important; padding: 0 !important; background: #2f2f33 !important; border: 1px solid #000 !important; border-radius: 6px; box-shadow: var(--ld-shadow) !important; color: #e8e8ec; cursor: pointer; }
+.ts-darkmenu .cm-buttons > .cm-edit:hover { background: var(--ld-hover) !important; }
+.ts-darkmenu .cm-buttons > .pc-delete:hover { background: #aa3138 !important; }
+.cm-buttons .mc-icon { width: 14px; height: 14px; }
+/* the dots: the mark is small, what can be caught is not */
+.cm-port { position: absolute; top: 50%; width: 30px; height: 34px; margin-top: -17px; cursor: crosshair; }
+.cm-in { left: -15px; }
+.cm-out { right: -15px; }
+.cm-port::before { content: ""; position: absolute; inset: 0; margin: auto; width: 13px; height: 13px; background: #131315; border: 2.5px solid #9a9aa3; border-radius: 50%; transition: transform .12s; }
+.cm-out::before { background: var(--pc-colour); border-color: #131315; box-shadow: 0 0 0 1.5px var(--pc-colour); }
+.cm-port:hover::before { transform: scale(1.35); }
+.cm-joining, .cm-joining * { cursor: crosshair !important; }
+.cm-joining .cm-node:not(.cm-can) { opacity: .42; }
+.cm-node.cm-can.cm-over { box-shadow: 0 0 0 2px #6fa0ff, 0 6px 14px rgba(0,0,0,.5); }
+.ts-darkmenu .cm-cut { position: absolute; z-index: 3; left: 0; top: 0; display: grid; place-items: center; width: 26px; height: 26px; min-height: 0; margin: 0; padding: 0; background: #aa3138; border: 1px solid #000; border-radius: 50%; box-shadow: inset 0 1px 2px rgba(255,255,255,.55), 0 3px 8px rgba(0,0,0,.6); color: #fff; cursor: pointer; }
+.ts-darkmenu .cm-cut:hover { background: #c93b43; }
+.cm-cut > .mc-icon { width: 14px; height: 14px; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .cm-port::before { transition: none; } }
+
 /* a product (or a type) and its cards; inside a card, a cutting method */
 .ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-box { display: block !important; float: none !important; width: auto !important; max-height: none !important; margin: 0 0 14px !important; background: #131315 !important; border: 1px solid #000; border-radius: 11px; box-shadow: var(--ld-cardshadow) !important; color: #fff; }
 .ts-darkmenu:is(.ts-buildmenu, .pc-modal) .ts-box[style*="display: none"] { display: none !important; }

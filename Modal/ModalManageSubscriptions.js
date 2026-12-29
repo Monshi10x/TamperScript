@@ -98,7 +98,7 @@ class ModalManageSubscriptions2 extends Modal {
             for(let i = 0; i < allAvailableSubscriptionObjects.length; i++) {
                   let isSubscribedToObject = this.materialClass.subscriptions.contains(allAvailableSubscriptionObjects[i]);
                   let isSelf = this.materialClass.ID == allAvailableSubscriptionObjects[i].ID;
-                  let availableSubscriptionIsSubscriber = allAvailableSubscriptionObjects[i].isSubscribedTo(this.materialClass);
+                  let availableSubscriptionIsSubscriber = !isSelf && this.materialClass.wouldLoop(allAvailableSubscriptionObjects[i]);
                   let subscribedCkb = createCheckbox("", isSubscribedToObject, "", () => {
                         if(subscribedCkb.checked) {
                               this.materialClass.SubscribeTo(allAvailableSubscriptionObjects[i]);
