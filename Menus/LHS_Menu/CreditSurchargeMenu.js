@@ -1,5 +1,7 @@
 /** Works out the credit card surcharge on what the customer is paying now, and adds it to the quote as a product. The figures follow the quote while it's open */
 class CreditSurchargeMenu extends LHSMenuWindow {
+      /** Corebridge's quick product. Earlier surcharges are found by this name, so it can't be changed on the quote (lockProductName) */
+      static PRODUCT_NAME = "Credit Card Surcharge - 2.5%";
       static #UPDATE_MS = 500;
       /** button -> how much of the order is being paid */
       static #TAKE = {half: "50%", full: "100%", balance: "Balance due", custom: "Custom amount"};
@@ -35,7 +37,7 @@ class CreditSurchargeMenu extends LHSMenuWindow {
                         ${rowHtml("adjusted", "Paying now")}
                         ${rowHtml("surcharge", "Surcharge, " + this.surchargePercentage + "%")}
                   </div>
-                  <div class="lb-reminder">${MenuCard.iconHtml("warning")}<span>Don't change the name of the product this adds: it's how earlier surcharges are found.</span></div>`);
+                  <div class="lb-reminder">${MenuCard.iconHtml("warning")}<span>The product this adds has its name locked: it's how earlier surcharges are found.</span></div>`);
             this.#page.querySelectorAll("[data-icon]").forEach(card => MenuCard.addHeading(card, card.dataset.title, card.dataset.icon, {canCollapse: false}));
             this.container.classList.add("ts-lightboxmenu");
             this.#customAmount = this.#page.querySelector("#ts-surcharge-custom");
@@ -50,6 +52,18 @@ class CreditSurchargeMenu extends LHSMenuWindow {
 
             this.footer.innerHTML = '<button type="button" class="ld-action ld-primary">Create Product</button>';
             this.footer.querySelector("button").addEventListener("click", () => this.createProduct());
+      }
+
+      /**
+       * Makes a surcharge product's name on the quote read only. Every tick, as Corebridge redraws products.
+       * @param {HTMLElement} productElement
+       * @param {string} name the product's name
+       */
+      static lockProductName(productElement, name) {
+            const field = productElement.querySelector('input[id^="productDescription_"]'), isLocked = name === CreditSurchargeMenu.PRODUCT_NAME;
+            if(!field || field.readOnly === isLocked) return;
+            field.readOnly = isLocked;
+            field.title = isLocked ? "This name is locked: it's how the Card surcharge menu finds earlier surcharges" : "";
       }
 
       get balanceDueIncGst() {
@@ -73,7 +87,7 @@ class CreditSurchargeMenu extends LHSMenuWindow {
       }
 
       get amountToExcludeIncGst() {
-            var productsWithName = getProductsWithName("Credit Card Surcharge - 2.5%");
+            var productsWithName = getProductsWithName(CreditSurchargeMenu.PRODUCT_NAME);
             var amount = 0;
             for(var n = 0; n < productsWithName.length; n++) {
                   amount += getProductPrice(productsWithName[n]);
@@ -130,7 +144,7 @@ class CreditSurchargeMenu extends LHSMenuWindow {
             const surcharge = this.creditSurchargeIncGst; //what's on screen: adding the product moves the order's price
             try {
                   this.minimize();
-                  await AddQuickProduct("Credit Card Surcharge - 2.5%");
+                  await AddQuickProduct(CreditSurchargeMenu.PRODUCT_NAME);
                   const productNo = getNumProducts();
                   await DeletePart(productNo, 1);
                   await q_AddPart_CostPrice(productNo, 0, true, false, 1, surcharge, surcharge, "Credit card surcharge");

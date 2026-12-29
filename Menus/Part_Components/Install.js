@@ -118,8 +118,22 @@ class Install extends SubMenu {
 	get layoutFields() {
 		return {
 			rate: this.#install_InstallRate, timeBox: this.#timeContainer, quickLookup: this.#quickLookup, quickLookupBox: this.#quickLookupContainer,
-			outsourceCost: this.#outsourceCost, outsourceMarkup: this.#outsourceMarkup
+			outsourceCost: this.#outsourceCost, outsourceMarkup: this.#outsourceMarkup, travelRate: this.#install_TravelRate, travelMinutes: this.#install_TravelMinutes
 		};
+	}
+
+	/**
+	 * Corebridge spells the same rate differently from list to list ("Travel 2 Person (Min) $270/h" each, "Travel 2 Persons (Min) $270/h" total), so this goes by its people and price.
+	 * @param {string} name an install or travel rate
+	 * @param {string[]} names the list to look in
+	 * @returns {string|undefined}
+	 */
+	static findSameRate(name, names) {
+		const keyOf = (rate) => {
+			const parts = /(\d) Persons?\b(.*)\$(\d+)\/h/.exec(rate);
+			return parts ? [parts[1], parts[2].includes("Signarama"), parts[3]].join() : rate;
+		};
+		return names.includes(name) ? name : names.find(other => keyOf(other) === keyOf(name));
 	}
 
 	get isOutsourced() {return this.#isOutsourced[1].checked;}
@@ -333,7 +347,7 @@ class Install extends SubMenu {
 					await setInstallTimeMHD(productNo, partIndex, this.installMinutes, this.installHours, this.installDays);
 					await setInstallPartType(productNo, partIndex, this.installRate);
 					await setTravelTimeMHD(productNo, partIndex, this.travelMinutes, this.travelHours, this.travelDays);
-					await setTravelType(productNo, partIndex, this.travelRate);
+					await setTravelType(productNo, partIndex, Install.findSameRate(this.travelRate, (getModifierDropdown_Name_Price_Cost("Travel IH") ?? []).map(({Name}) => Name)) ?? this.travelRate);
 					await savePart(productNo, partIndex);
 				}
 			} else {

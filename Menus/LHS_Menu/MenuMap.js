@@ -139,7 +139,13 @@ class MenuMap extends LHSMenuWindow {
                   modifierOptions.forEach((element) => {
                         dropdownOptions.push(createDropdownOption(element.Name, element.Name));
                   });
-                  this.#f_travelRate = createDropdown_Infield("Travel rate", 5, null, dropdownOptions, () => { }, this.#f_mobilisationContainer);
+                  this.#f_travelRate = createDropdown_Infield("Travel rate", 0, null, dropdownOptions, () => { }, this.#f_mobilisationContainer);
+                  //one or two people, as for an install (user rule). Two unless it's changed
+                  const rates = WorkCards.travelRates(this.#f_travelRate[1]);
+                  if(!rates) return;
+                  dropdownSetSelectedValue(this.#f_travelRate[1], rates.find(({people}) => people === 2).value);
+                  this.#f_mobilisationContainer.prepend(WorkCards.rateButtons(this.#f_travelRate, rates, "People travelling and hourly rate").buttons);
+                  this.#f_mobilisationContainer.style.gridTemplateColumns = "minmax(140px,1.2fr) repeat(2, minmax(0,1fr))";
             });
 
             ///SETTINGS

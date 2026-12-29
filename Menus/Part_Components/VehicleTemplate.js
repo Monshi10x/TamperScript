@@ -27,7 +27,6 @@ function vehicle_cloneRect(rect) {
 }
 
 var VehicleMenu_Template;
-var VehicleMenu_MenuContainer;
 let VehicleMenu_Production;
 let VehicleMenu_TotalQuantity;
 let VehicleMenu_Install;
@@ -62,14 +61,41 @@ class Triangle {
       }
 }
 
+/**
+ * Vehicle graphics: the dark look of the Lightbox menu for the fields, and of the SVG windows (.tsDarkModal, cd-*) for the drawing beside them. Its own styles are .vm-* in Styles_Sales.css.
+ * Saved menus restore most fields by their place in the page, so createContent builds them in the original order, records those places (MenuStateSerializer.keepPaths), and only then
+ * moves them into the cards. The graphics' rows are made again from the saved rects.
+ */
 class VehicleMenu extends LHSMenuWindow {
+      static #SELECTED = "#1d6fe0";
+
+      /** the drawing's Add buttons. The size, materials and colour a new graphic starts with */
+      static get #GRAPHICS() {
+            const panel = {isPanel: true, vinyl: VinylLookup["Air Release"], laminate: LaminateLookup["Gloss"], appTape: "None", colour: "#FF5CFF"};
+            return [
+                  {name: "Vinyl", rect: {w: 600, h: 600, qty: 1, vinyl: VinylLookup["Air Release"], laminate: LaminateLookup["Gloss"], appTape: AppTapeLookup["Medium Tack"], description: "Vinyl", colour: "#FF5A5A"}},
+                  {name: "Oneway", rect: {w: 600, h: 600, qty: 1, vinyl: VinylLookup["Oneway Vehicle"], laminate: LaminateLookup["3m Gloss (Standard)"], appTape: "None", description: "Oneway", colour: "#5EEF7D"}},
+                  {name: "Panel", rect: {...panel, w: 600, h: 600, qty: 1, description: "Panel"}},
+                  {name: "Tray back", rect: {...panel, w: 1800, h: 300, qty: 1, description: "Tray Back Panel"}},
+                  {name: "Tray sides", rect: {...panel, w: 2500, h: 300, qty: 2, description: "Tray Sides Panel"}}
+            ];
+      }
+
+      /** scrolls the fields; kept between openings, as the beacon watches it */
+      #pane = document.createElement("div");
+      #beacon;
+      /** the cards' summaries and Advanced buttons */
+      #syncs = [];
+      #viewButtons = [];
+      #layoutButtons = [];
+      #zoomLabel;
+      /** the drawing's scale when it fits: 100% */
+      #fitScale = 0.3;
       #dragZoomSVG;
       #svgLayers = {};
       #defs;
       #toastPosition = "top-right";
       #layoutOrientation = "vertical";
-      #leftPane;
-      #rightPane;
       #canvasContainer;
       #rowFieldCache = [];
       #isDraggingRect = false;
@@ -114,6 +140,11 @@ class VehicleMenu extends LHSMenuWindow {
             super(width, height, ID, windowTitle);
             this.addPages(1);
             this.doesTick = false;
+            this.useDarkLook();
+            this.catchEnter();
+            this.container.classList.add("ts-lightboxmenu", "ts-vehiclemenu");
+            this.#pane.className = "vm-pane";
+            this.#beacon = new MissingBeacon(this, this.#pane);
       }
 
       getSerializationMenuType() {
@@ -146,6 +177,7 @@ class VehicleMenu extends LHSMenuWindow {
                         return rect;
                   });
             }
+            if(Array.isArray(payload.rects)) this.#makeRows();
             if(Array.isArray(payload.images)) this.#images = JSON.parse(JSON.stringify(payload.images));
             if(payload.productionState && VehicleMenu_Production) {
                   this.#applyProductionState(payload.productionState);
@@ -168,14 +200,12 @@ class VehicleMenu extends LHSMenuWindow {
                         this.#debugLog("onStateRestored:reinitDragZoomFromAsset", {length: firstAsset.data.length});
                         this.#initDragZoom(this.#canvasContainer, firstAsset.data);
                         this.#initLayers();
-                        if(this.#svgLayers.images) this.#svgLayers.images.innerHTML = "";
-                        if(this.#svgLayers.rects) this.#svgLayers.rects.innerHTML = "";
-                        if(this.#svgLayers.measures) this.#svgLayers.measures.innerHTML = "";
-                        if(this.#svgLayers.labels) this.#svgLayers.labels.innerHTML = "";
-                        if(this.#svgLayers.handles) this.#svgLayers.handles.innerHTML = "";
+                        [this.#svgLayers.images, this.#svgLayers.rects, this.#svgLayers.measures, this.#svgLayers.labels, this.#svgLayers.handles].forEach(layer => {if(layer) layer.innerHTML = "";});
                   }
             }
             this.#applyLayout();
+            this.#syncViewButtons();
+            this.#syncCards({openIfChanged: true});
             this.#debugLog("onStateRestored:postLayout", {
                   orientation: this.#layoutOrientation,
                   containerRect: this.#dragZoomSVG?.container?.getBoundingClientRect?.(),
@@ -209,21 +239,7 @@ class VehicleMenu extends LHSMenuWindow {
             }
 
             try {
-                  const hasBackground = !!this.#svgLayers.background?.querySelector("image");
-                  const hasRects = (this.#svgLayers.rects?.childNodes?.length || 0) > 0;
-                  let fitTarget = this.#dragZoomSVG.svgG;
-                  if(hasBackground) fitTarget = this.#svgLayers.background;
-                  else if(hasRects) fitTarget = this.#svgLayers.rects;
-
-                  this.#debugLog("fitCanvasAfterRestore:fit", {
-                        retryCount,
-                        width: containerRect.width,
-                        height: containerRect.height,
-                        hasBackground,
-                        hasRects,
-                        targetId: fitTarget?.id || "svgG"
-                  });
-                  this.#dragZoomSVG.centerAndFitSVGContent(this.#dragZoomSVG.svg, fitTarget, this.#dragZoomSVG.panZoomInstance);
+                  this.#fitDrawing();
             } catch(error) {
                   this.#debugLog("fitCanvasAfterRestore:error", {message: error?.message || error});
             }
@@ -255,316 +271,30 @@ class VehicleMenu extends LHSMenuWindow {
             };
 
             document.removeEventListener('keydown', this.#onKeyDownHandler);
+            this.#backgroundLoadToken++;
+            this.#dragZoomSVG?.Close();
+            this.#dragZoomSVG = null;
 
             super.hide();
       }
 
       createContent() {
             this.#hasRestoredSerializedState = false;
-            const page = this.getPage(0);
-            const footer = this.footer;
-            const buttonContainer = this.buttonContainer;
-            let thisClass = this;
+            this.#suspendZoomRefresh = false;
+            const page = this.getPage(0), pane = this.#pane;
+            pane.replaceChildren();
+            page.replaceChildren(pane);
 
-            while(buttonContainer.hasChildNodes()) {
-                  buttonContainer.removeChild(buttonContainer.lastChild);
-            }
-
-            page.innerHTML = "";
-            page.style.display = "flex";
-            page.style.flexDirection = "row";
-            page.style.width = "100%";
-            page.style.height = "100%";
-
-            const leftPane = document.createElement('div');
-            leftPane.style = "width:50%;height:100%;overflow:auto;padding:10px;box-sizing:border-box;";
-            const rightPane = document.createElement('div');
-            rightPane.style = "width:50%;height:100%;position:relative;overflow:hidden;";
-            this.#leftPane = leftPane;
-            this.#rightPane = rightPane;
-
-            const container = document.createElement('div');
-            container.style = "width:100%;height:100%;display:block;background-color:white;position: relative;";
-            this.#canvasContainer = container;
-
-            const menuContainer = document.createElement('div');
-            menuContainer.style = "display:block; width:60px;background-color:" + COLOUR.Blue + ";height:100%;position:absolute;top:0px;right:0px;";
-            menuContainer.onwheel = function(event) {event.preventDefault();};
-            container.appendChild(menuContainer);
-            VehicleMenu_MenuContainer = menuContainer;
-
-            this.#initDragZoom(container);
-            this.#initLayers();
-
-            const imageSrcs = [];
-            const addDefaultRect = (item) => {
-                  this.#ensureRectDefaults(item);
-                  thisClass.rects.push(item);
-                  VehicleMenu_Template.addRow(item);
-                  this.updateFromTemplateFields();
-                  this.refresh();
-            };
-
-            const addItem = (imageSrc, text, overrideCss, overrideImageCss, callback) => {
-                  const itemContainer = document.createElement('div');
-                  itemContainer.style = "display:block;float:left;width:100%;height:70px;margin:0px;cursor:pointer;background-color:" + COLOUR.Blue + ";padding:0px;border-bottom:1px solid #00b;";
-                  itemContainer.style.cssText += overrideCss || "";
-                  itemContainer.onmouseover = function() {itemContainer.style.backgroundColor = "#333";};
-                  itemContainer.onmouseout = function() {itemContainer.style.backgroundColor = COLOUR.Blue;};
-                  itemContainer.onclick = function() {
-                        if(callback) callback();
-                        deselectSelectorBars(true);
-                        selectorBar.style.backgroundColor = "red";
-                  };
-
-                  const selectorBar = document.createElement('div');
-                  selectorBar.style = "display:block;float:left;width:5px;height:100%;";
-                  selectorBar.id = "selectorBar2";
-                  itemContainer.appendChild(selectorBar);
-
-                  const image = document.createElement('img');
-                  image.src = imageSrc;
-                  image.style = "display:block;float:left;width:35px;height:25px;padding:7.5px 10px;filter:invert(100%);background-size:cover;";
-                  image.style.cssText += overrideImageCss || "";
-                  itemContainer.appendChild(image);
-
-                  const itemText = document.createElement('p');
-                  itemText.innerText = text;
-                  itemText.style = "display:block;float:left;width:90%;height:15px;margin:0px;padding:0px;color:white;font-weight:bold;font-size:12px;text-align: center;";
-                  itemContainer.appendChild(itemText);
-
-                  menuContainer.appendChild(itemContainer);
-            };
-
-            const addFileItem = (imageSrc, text, overrideCss, callback) => {
-                  const itemContainer = document.createElement('div');
-                  itemContainer.style = "display:block;float:left;width:100%;height:70px;margin:0px;cursor:pointer;background-color:" + COLOUR.Blue + ";padding:0px;border-bottom:1px solid #00b;position:relative;";
-                  itemContainer.style.cssText += overrideCss || "";
-                  itemContainer.onmouseover = function() {itemContainer.style.backgroundColor = "#333";};
-                  itemContainer.onmouseout = function() {itemContainer.style.backgroundColor = COLOUR.Blue;};
-                  itemContainer.onclick = function(e) {
-                        e.stopPropagation();
-                        deselectSelectorBars(true);
-                        selectorBar.style.backgroundColor = "red";
-                        $(itemChooseBtn)[0].click();
-                  };
-
-                  const selectorBar = document.createElement('div');
-                  selectorBar.style = "display:block;float:left;width:5px;height:100%;";
-                  selectorBar.id = "selectorBar2";
-                  itemContainer.appendChild(selectorBar);
-
-                  const image = document.createElement('img');
-                  image.src = imageSrc;
-                  image.style = "display:block;float:left;width:35px;height:25px;padding:7.5px 10px;filter:invert(100%);background-size:cover;";
-                  itemContainer.appendChild(image);
-
-                  const itemText = document.createElement('div');
-                  itemText.innerText = text;
-                  itemText.style = "display:block;float:left;width:90%;height:15px;padding:0px;color:white;font-weight:bold;font-size:12px;text-align: center;";
-                  itemContainer.appendChild(itemText);
-
-                  const itemChooseBtn = document.createElement('input');
-                  itemChooseBtn.style = "z-index:1000";
-                  itemChooseBtn.type = "file";
-                  itemChooseBtn.id = "itemChooseBtn";
-                  itemChooseBtn.multiple = true;
-                  itemChooseBtn.style = "display:none";
-                  itemChooseBtn.accept = "image/jpeg, image/png, image/jpg, image/svg+xml";
-                  itemContainer.appendChild(itemChooseBtn);
-
-                  const itemChooseLabel = document.createElement('label');
-                  itemChooseLabel.htmlFor = "itemChooseBtn";
-                  itemChooseLabel.innerText = "Choose";
-                  itemChooseLabel.style = "display:none;background-color: indigo;color: white;padding: 0.5rem;font - family: sans - serif;border - radius: 0.3rem;cursor: pointer;position:absolute;top:0px;left:0px";
-                  itemContainer.appendChild(itemChooseLabel);
-
-                  itemContainer.addEventListener("change", async (e) => {
-                        imageSrcs.length = 0;
-                        if(window.File && window.FileReader && window.FileList && window.Blob) {
-                              const files = e.target.files;
-                              for(let i = 0; i < files.length; i++) {
-                                    if(!files[i].type.match("image")) {
-                                          alert("Not supported format");
-                                          continue;
-                                    }
-                                    const picReader = new FileReader();
-                                    picReader.addEventListener("load", function(event) {
-                                          const picFile = event.target;
-                                          imageSrcs.push("" + picFile.result);
-                                          if(i === files.length - 1 && callback) callback();
-                                    });
-                                    picReader.readAsDataURL(files[i]);
-                              }
-                        } else {
-                              alert("Your browser does not support File API");
-                        }
-                  });
-
-                  menuContainer.appendChild(itemContainer);
-            };
-
-            addItem(ICON.add, "Vinyl", null, null, function() {
-                  addDefaultRect({
-                        x: thisClass.#getCenterPosReal().x - 300,
-                        y: thisClass.#getCenterPosReal().y - 300,
-                        w: 600,
-                        h: 600,
-                        qty: 1,
-                        vinyl: VinylLookup["Air Release"],
-                        laminate: LaminateLookup["Gloss"],
-                        appTape: AppTapeLookup["Medium Tack"],
-                        description: "Vinyl",
-                        colour: "#FF5A5A"
-                  });
-            });
-            addItem(ICON.add, "Oneway", null, null, function() {
-                  addDefaultRect({
-                        x: thisClass.#getCenterPosReal().x - 300,
-                        y: thisClass.#getCenterPosReal().y - 300,
-                        w: 600,
-                        h: 600,
-                        qty: 1,
-                        vinyl: VinylLookup["Oneway Vehicle"],
-                        laminate: LaminateLookup["3m Gloss (Standard)"],
-                        appTape: "None",
-                        description: "Oneway",
-                        colour: "#5EEF7D"
-                  });
-            });
-            addItem(ICON.add, "Panel", null, null, function() {
-                  addDefaultRect({
-                        x: thisClass.#getCenterPosReal().x - 300,
-                        y: thisClass.#getCenterPosReal().y - 300,
-                        w: 600,
-                        h: 600,
-                        qty: 1,
-                        isPanel: true,
-                        vinyl: VinylLookup["Air Release"],
-                        laminate: LaminateLookup["Gloss"],
-                        appTape: "None",
-                        description: "Panel",
-                        colour: "#FF5CFF"
-                  });
-            });
-            addItem(ICON.add, "Tray Back", null, null, function() {
-                  addDefaultRect({
-                        x: thisClass.#getCenterPosReal().x - 300,
-                        y: thisClass.#getCenterPosReal().y - 300,
-                        w: 1800,
-                        h: 300,
-                        qty: 1,
-                        isPanel: true,
-                        vinyl: VinylLookup["Air Release"],
-                        laminate: LaminateLookup["Gloss"],
-                        appTape: "None",
-                        description: "Tray Back Panel",
-                        colour: "#FF5CFF"
-                  });
-            });
-            addItem(ICON.add, "Tray Sides", null, null, function() {
-                  addDefaultRect({
-                        x: thisClass.#getCenterPosReal().x - 300,
-                        y: thisClass.#getCenterPosReal().y - 300,
-                        w: 2500,
-                        h: 300,
-                        qty: 2,
-                        isPanel: true,
-                        vinyl: VinylLookup["Air Release"],
-                        laminate: LaminateLookup["Gloss"],
-                        appTape: "None",
-                        description: "Tray Sides Panel",
-                        colour: "#FF5CFF"
-                  });
-            });
-
-            addFileItem(ICON.add, "Images", null, async () => {
-                  await this.addSkewableImages(null, null, imageSrcs);
-                  this.refresh();
-            });
-
-            addItem(ICON.convert, "SVG Convert", null, null, function() {window.open("https://cloudconvert.com/eps-to-svg", "_blank");});
-
-            addItem(ICON.add, "Copy Template", null, null, function() {
-                  vehicleToast("Template Copied to Clipboard", "success");
-                  saveToClipboard(JSON.stringify(thisClass.rects));
-            });
-
-            const createVehicleProduct = async () => {
-                  thisClass.minimize();
-                  await AddBlankProduct();
-                  const productNo = getNumProducts();
-                  let partNo = 0;
-                  this.#showMeasures = true;
-                  try {measuresCkb[1].checked = true;} catch(e) { }
-                  this.refresh();
-                  partNo = await this.createSerializedStatePart(productNo, partNo, {
-                        payload: {
-                              layoutOrientation: this.#layoutOrientation,
-                              showMeasures: this.#showMeasures,
-                              showQuantity: this.#showQuantity,
-                              showDescription: this.#showDescription,
-                              showBackground: this.#showBackground,
-                              showImages: this.#showImages,
-                              showRectangles: this.#showRectangles,
-                              showHandles: this.#showHandles,
-                              productionState: this.#getProductionState(),
-                              installState: VehicleMenu_Install?.getSerializedState?.() || null,
-                              artworkState: this.#getArtworkState(),
-                              rects: JSON.parse(JSON.stringify(this.rects || [])),
-                              images: JSON.parse(JSON.stringify(this.#images || []))
-                        },
-                        captureAssets: (assets) => {
-                              if(!this.#dragZoomSVG?.unscaledSVGString) return;
-                              const fullSvgMarkup = this.#dragZoomSVG.unscaledSVGString;
-                              const sanitizedSvgMarkup = this.#getSerializedBackgroundSvgMarkup();
-                              const assetRef = MenuStateSerializer.registerAsset(assets, {
-                                    type: "svg",
-                                    mime: "image/svg+xml",
-                                    encoding: "utf8",
-                                    data: sanitizedSvgMarkup || fullSvgMarkup
-                              });
-                              const previewAssetRef = MenuStateSerializer.registerAsset(assets, {
-                                    type: "svg",
-                                    mime: "image/svg+xml",
-                                    encoding: "utf8",
-                                    data: fullSvgMarkup
-                              });
-                              assets.__payload = {assetRefs: [assetRef], previewAssetRef};
-                        }
-                  });
-                  await setProductName(productNo, "Vehicle Graphics");
-                  partNo = await VehicleMenu_Template.Create(productNo, partNo);
-                  partNo = await VehicleMenu_Production.Create(productNo, partNo);
-                  partNo = await VehicleMenu_Install.Create(productNo, partNo);
-                  partNo = await VehicleMenu_Artwork.Create(productNo, partNo);
-                  const pSummary = VehicleMenu_Template.Description() +
-                        VehicleMenu_Production.Description() +
-                        VehicleMenu_Artwork.Description() +
-                        VehicleMenu_Install.Description();
-
-                  await setProductSummary(productNo, pSummary);
-                  vehicleToast("Done.", "success");
-            };
-
-            const measuresCkb = createCheckbox_Infield("Show Measurements", this.#showMeasures, "width: 200px;", () => {this.#showMeasures = measuresCkb[1].checked; this.refresh();}, buttonContainer);
-            const qtyCkb = createCheckbox_Infield("Show Quantity", this.#showQuantity, "width: 150px;", () => {this.#showQuantity = qtyCkb[1].checked; this.refresh();}, buttonContainer);
-            const descriptionCkb = createCheckbox_Infield("Show Description", this.#showDescription, "width: 150px;", () => {this.#showDescription = descriptionCkb[1].checked; this.refresh();}, buttonContainer);
-            const backgroundCkb = createCheckbox_Infield("Show Background", this.#showBackground, "width: 150px;", () => {this.#showBackground = backgroundCkb[1].checked; this.refresh();}, buttonContainer);
-            const imagesCkb = createCheckbox_Infield("Show Images", this.#showImages, "width: 150px;", () => {this.#showImages = imagesCkb[1].checked; this.refresh();}, buttonContainer);
-            const rectanglesCkb = createCheckbox_Infield("Show Rectangles", this.#showRectangles, "width: 150px;", () => {this.#showRectangles = rectanglesCkb[1].checked; this.refresh();}, buttonContainer);
-            const handlesCkb = createCheckbox_Infield("Show Handles", this.#showHandles, "width: 150px;", () => {this.#showHandles = handlesCkb[1].checked; this.refresh();}, buttonContainer);
-            const layoutToggle = createDropdown_Infield("Layout", 0, "width: 150px;", [createDropdownOption("Vertical Split", "vertical"), createDropdownOption("Horizontal Split", "horizontal")], () => {
-                  this.#layoutOrientation = layoutToggle[1].value === "horizontal" ? "horizontal" : "vertical";
-                  this.#applyLayout();
-            }, buttonContainer);
-
-            VehicleMenu_TotalQuantity = new TotalQuantity(leftPane, this.#dragZoomSVG?.svgG, () => {this.updateFromTemplateFields();}, this.#dragZoomSVG);
-            VehicleMenu_Template = new VehicleTemplate(leftPane, this.#dragZoomSVG?.svgG, () => {this.initRects(); this.refresh(); this.initBackground();}, () => {this.updateRectsFromFields();}, (rowNumber) => {this.deleteRect(rowNumber);});
-            VehicleMenu_Production = new Production(leftPane, this.#dragZoomSVG?.svgG, () => { });
+            //the fields, in the original order: see the class comment
+            VehicleMenu_TotalQuantity = new TotalQuantity(pane, null, () => { });
+            VehicleMenu_Template = new VehicleTemplate(pane, null, () => {this.initRects(); this.refresh(); this.initBackground();}, () => {this.updateRectsFromFields();}, (rowNumber) => {this.deleteRect(rowNumber);});
+            VehicleMenu_Production = new Production(pane, null, () => { });
             VehicleMenu_Production.requiredName = "Production";
-            VehicleMenu_Install = new Install(leftPane, this.#dragZoomSVG?.svgG, () => { });
-            VehicleMenu_Artwork = new Artwork(leftPane, this.#dragZoomSVG?.svgG, () => { });
+            VehicleMenu_Install = new Install(pane, null, () => { });
+            VehicleMenu_Artwork = new Artwork(pane, null, () => { });
+            const workCards = new WorkCards({production: VehicleMenu_Production, install: VehicleMenu_Install, artwork: VehicleMenu_Artwork});
+            MenuStateSerializer.keepPaths(this.container);
+
             const originalAddRow = VehicleMenu_Template.addRow.bind(VehicleMenu_Template);
             VehicleMenu_Template.addRow = (item) => {
                   const res = originalAddRow(item);
@@ -575,35 +305,295 @@ class VehicleMenu extends LHSMenuWindow {
             VehicleMenu_Template.deleteRow = (rowN) => {
                   const res = originalDeleteRow(rowN);
                   this.#buildRowCache();
+                  this.#syncCards();
                   return res;
             };
 
-            rightPane.appendChild(container);
-            page.appendChild(leftPane);
-            page.appendChild(rightPane);
+            this.#layOutCards(workCards);
+            page.prepend(this.#makePageHeader());
+            page.append(this.#makeDrawing());
+            this.#initDragZoom(this.#canvasContainer);
+            this.#initLayers();
             this.#applyLayout();
+            this.#syncViewButtons();
 
-            const fieldCreateProduct = createButton('Create Product', 'width:calc(100%);height:35px;margin:0px;display:block;float:right', createVehicleProduct);
-            footer.appendChild(fieldCreateProduct);
+            this.footer.innerHTML = '<button type="button" class="ld-action ld-primary">Create Product</button>';
+            this.footer.querySelector("button").addEventListener("click", () => this.#createProduct());
 
             this.initBackground();
             this.initRects();
             this.refresh();
       }
 
+      // ----- the cards -----
+
+      #layOutCards(workCards) {
+            const template = VehicleMenu_Template, form = document.createElement("div"), quantity = VehicleMenu_TotalQuantity.l_qty;
+            form.className = "lb-form";
+            const vehicle = MenuCard.add(form, "Vehicle", "truck", {canCollapse: false}), relabel = ([container], text) => {container.querySelector("p").textContent = text;};
+            relabel(quantity, "Total quantity");
+            relabel(template.l_standardCustom, "Standard or custom");
+            relabel(template.l_vehicleTypes, "Vehicle type");
+            relabel(template.l_predefinedTemplate, "Template");
+            relabel(template.l_customTemplate, "Custom template");
+            relabel(template.l_wordingSpecific, "Use vinyl specifics in wording");
+            MenuCard.addRow(vehicle).append(quantity[0], template.l_standardCustom[0], template.l_vehicleTypes[0], template.l_predefinedTemplate[0], template.l_customTemplate[0]);
+
+            const graphicsCard = MenuCard.fromSubMenu(template, "Graphics", "layers");
+            graphicsCard.classList.add("lb-card");
+            const wording = document.createElement("div");
+            wording.className = "vm-wording";
+            wording.append(template.l_wordingSpecific[0]);
+            graphicsCard.querySelector(".mc-body").append(template.l_itemsContainer, wording);
+
+            const {cards: work, syncs: workSyncs} = workCards.layOut("vehicle", {production: {title: "Production", what: "Production", icon: "manufacture"}});
+            VehicleMenu_TotalQuantity.container.remove();
+            form.append(graphicsCard, ...work);
+            this.#pane.append(form);
+            this.#beacon.watch(form);
+            this.#syncs = [
+                  MenuCard.addSummary(vehicle.parentElement, () => (template.isStandardTemplate ? [template.l_vehicleTypes, template.l_predefinedTemplate] : [template.l_customTemplate]).map(([, dropdown]) => ({text: dropdown.value}))),
+                  MenuCard.addSummary(graphicsCard, () => {
+                        const sqm = this.rects.reduce((total, {w, h, qty}) => total + w * h * qty / 1000000, 0);
+                        return this.rects.length ? [{text: this.rects.length + (this.rects.length === 1 ? " graphic" : " graphics")}, {text: roundNumber(sqm, 2) + " m\u00b2"}] : [{text: "None yet"}];
+                  }),
+                  ...workSyncs
+            ];
+      }
+
+      #syncCards(options) {
+            this.#syncs.forEach(sync => sync(options));
+            this.#beacon.update();
+      }
+
+      // ----- the drawing -----
+
+      #makePageHeader() {
+            const header = document.createElement("header"), layouts = header.appendChild(document.createElement("div"));
+            header.className = "ld-pageheader lb-pageheader";
+            header.insertAdjacentHTML("afterbegin", '<div><div class="ld-breadcrumb">Quick Price / Vehicle</div><h1>Vehicle graphics</h1></div>');
+            layouts.className = "ld-viewbuttons";
+            layouts.setAttribute("role", "group");
+            layouts.setAttribute("aria-label", "Where the drawing goes");
+            this.#layoutButtons = [["vertical", "Drawing beside", "M12 4v16"], ["horizontal", "Drawing below", "M3 12h18"]].map(([layout, label, line]) => {
+                  const button = VehicleMenu.#makeButton("mc-iconbtn", label, () => {
+                        this.#layoutOrientation = layout;
+                        this.#applyLayout();
+                        this.#fitDrawing();
+                        this.refresh();
+                  });
+                  button.innerHTML = '<svg class="mc-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="18" height="16" x="3" y="4" rx="2"/><path d="' + line + '"/></svg>';
+                  button.dataset.layout = layout;
+                  layouts.append(button);
+                  return button;
+            });
+            return header;
+      }
+
+      /** the drawing in the SVG windows' look: what's shown over it, the Add buttons floating on it, and the zoom under it */
+      #makeDrawing() {
+            const drawing = document.createElement("section");
+            drawing.className = "vm-drawing tsDarkModal cd-lightstage";
+            drawing.setAttribute("aria-label", "Drawing");
+            drawing.innerHTML = `
+                  <div class="vm-shown" role="group" aria-label="Show on the drawing"><span>Show</span></div>
+                  <div class="cd-canvaswrap">
+                        <div class="cd-stage"></div>
+                        <div class="cd-tools vm-tools" role="group" aria-label="Add to the drawing"></div>
+                        <div class="cd-canvasbottom">
+                              <span class="cd-hint"><span class="cd-glyph cd-mouse"></span>Scroll to zoom · Drag to pan · Right-click for options</span>
+                              <div class="cd-zoomcontrols"></div>
+                        </div>
+                  </div>`;
+            this.#canvasContainer = drawing.querySelector(".cd-stage");
+
+            this.#viewButtons = [
+                  ["Measures", () => this.#showMeasures, (isOn) => {this.#showMeasures = isOn;}],
+                  ["Quantity", () => this.#showQuantity, (isOn) => {this.#showQuantity = isOn;}],
+                  ["Names", () => this.#showDescription, (isOn) => {this.#showDescription = isOn;}],
+                  ["Vehicle", () => this.#showBackground, (isOn) => {this.#showBackground = isOn;}],
+                  ["Images", () => this.#showImages, (isOn) => {this.#showImages = isOn;}],
+                  ["Graphics", () => this.#showRectangles, (isOn) => {this.#showRectangles = isOn;}],
+                  ["Handles", () => this.#showHandles, (isOn) => {this.#showHandles = isOn;}]
+            ].map(([text, isShown, setShown]) => {
+                  const button = VehicleMenu.#makeButton("cd-button cd-viewtoggle", "", () => {
+                        setShown(!isShown());
+                        this.#syncViewButtons();
+                        this.refresh();
+                  });
+                  button.textContent = text;
+                  drawing.querySelector(".vm-shown").append(button);
+                  return {button, isShown};
+            });
+
+            const tools = drawing.querySelector(".vm-tools");
+            const addTool = (icon, text, label, onClick) => {
+                  const button = VehicleMenu.#makeButton("cd-tool vm-tool", label, onClick);
+                  button.innerHTML = icon + "<span></span>";
+                  button.querySelector("span").textContent = text;
+                  tools.append(button);
+            };
+            const line = (paths) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + paths + "</svg>";
+            VehicleMenu.#GRAPHICS.forEach(({name, rect}) => {
+                  //its shape, as it'll be drawn
+                  const width = 20, height = Math.max(6, Math.min(16, width * rect.h / rect.w));
+                  const icon = `<svg viewBox="0 0 24 20" aria-hidden="true"><rect x="2" y="${10 - height / 2}" width="${width}" height="${height}" rx="1.5" fill="${rect.colour}" stroke="#fff" stroke-opacity=".55"/></svg>`;
+                  addTool(icon, name, "Add " + name.toLowerCase(), () => this.#addGraphic(rect));
+            });
+            const imageInput = document.createElement("input");
+            imageInput.type = "file";
+            imageInput.multiple = true;
+            imageInput.accept = "image/jpeg, image/png, image/svg+xml";
+            imageInput.hidden = true;
+            imageInput.dataset.serializationSkip = "true";//the images themselves are saved
+            imageInput.addEventListener("change", () => this.#addImageFiles(imageInput));
+            tools.append(imageInput);
+            addTool(line('<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>'), "Images", "Add images", () => imageInput.click());
+            addTool(line('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M9 15l2 2 4-4"/>'), "SVG convert", "Convert an EPS to SVG (opens CloudConvert)", () => window.open("https://cloudconvert.com/eps-to-svg", "_blank"));
+            addTool(line('<rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'), "Copy template", "Copy these graphics as a template", () => {
+                  vehicleToast("Template Copied to Clipboard", "success");
+                  saveToClipboard(JSON.stringify(this.rects));
+            });
+
+            const zoom = drawing.querySelector(".cd-zoomcontrols"), zoomBy = (factor) => {
+                  const {width, height} = this.#dragZoomSVG.svg.getBoundingClientRect();
+                  this.#dragZoomSVG.panZoomInstance.zoomTo(width / 2, height / 2, factor);
+            };
+            const zoomOut = VehicleMenu.#makeButton("cd-button cd-iconbtn", "Zoom out", () => zoomBy(1 / 1.2)), zoomIn = VehicleMenu.#makeButton("cd-button cd-iconbtn", "Zoom in", () => zoomBy(1.2));
+            const fit = VehicleMenu.#makeButton("cd-button", "Fit drawing", () => this.#fitDrawing());
+            zoomOut.textContent = "\u2212";
+            zoomIn.textContent = "+";
+            fit.innerHTML = '<span class="cd-glyph cd-fit"></span> Fit';
+            this.#zoomLabel = document.createElement("span");
+            this.#zoomLabel.className = "cd-zoomlabel";
+            zoom.append(zoomOut, this.#zoomLabel, zoomIn, fit);
+            return drawing;
+      }
+
+      static #makeButton(className, label, onClick) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = className;
+            if(label) {
+                  button.title = label;
+                  button.setAttribute("aria-label", label);
+            }
+            button.addEventListener("click", onClick);
+            return button;
+      }
+
+      #syncViewButtons() {
+            this.#viewButtons.forEach(({button, isShown}) => button.setAttribute("aria-pressed", String(isShown())));
+      }
+
+      /** @param {object} rect one of #GRAPHICS */
+      #addGraphic(rect) {
+            const {x, y} = this.#getCenterPosReal(), item = {x: x - rect.w / 2, y: y - rect.h / 2, ...rect};
+            this.#ensureRectDefaults(item);
+            this.rects.push(item);
+            VehicleMenu_Template.addRow(item);
+            this.updateFromTemplateFields();
+            this.#syncCards();
+            this.refresh();
+      }
+
+      async #addImageFiles(input) {
+            const files = [...input.files].filter(({type}) => type.startsWith("image/"));
+            if(files.length < input.files.length) vehicleToast("Only pictures can be added", "error");
+            input.value = "";//so the same one can be added again
+            const sources = await Promise.all(files.map(file => MenuStateSerializer.readFileAsDataUrl(file)));
+            await this.addSkewableImages(null, null, sources);
+            this.refresh();
+      }
+
+      /** Fits the vehicle, or whatever there is if it has no picture */
+      #fitDrawing() {
+            const {background, rects} = this.#svgLayers, viewer = this.#dragZoomSVG;
+            if(!viewer) return;
+            const target = background?.querySelector("image") ? background : rects?.childNodes.length ? rects : viewer.svgG;
+            viewer.centerAndFitSVGContent(viewer.svg, target, viewer.panZoomInstance);
+            const {scale} = viewer.panZoomInstance.getTransform();
+            if(scale > 0) this.#fitScale = scale;
+            this.#showZoom();
+      }
+
+      #showZoom() {
+            const scale = this.#dragZoomSVG?.panZoomInstance?.getTransform().scale;
+            if(scale > 0 && this.#zoomLabel) setTextIfChanged(this.#zoomLabel, Math.round(scale / this.#fitScale * 100) + "%");
+      }
+
+      // ----- creating it -----
+
+      async #createProduct() {
+            this.minimize();
+            await AddBlankProduct();
+            const productNo = getNumProducts();
+            let partNo = 0;
+            this.#showMeasures = true;
+            this.#syncViewButtons();
+            this.#clearSelections();//the handles would be saved with the drawing
+            this.refresh();
+            partNo = await this.createSerializedStatePart(productNo, partNo, {
+                  payload: {
+                        layoutOrientation: this.#layoutOrientation,
+                        showMeasures: this.#showMeasures,
+                        showQuantity: this.#showQuantity,
+                        showDescription: this.#showDescription,
+                        showBackground: this.#showBackground,
+                        showImages: this.#showImages,
+                        showRectangles: this.#showRectangles,
+                        showHandles: this.#showHandles,
+                        productionState: this.#getProductionState(),
+                        installState: VehicleMenu_Install?.getSerializedState?.() || null,
+                        artworkState: this.#getArtworkState(),
+                        rects: JSON.parse(JSON.stringify(this.rects || [])),
+                        images: JSON.parse(JSON.stringify(this.#images || []))
+                  },
+                  captureAssets: (assets) => {
+                        if(!this.#dragZoomSVG?.unscaledSVGString) return;
+                        const fullSvgMarkup = this.#dragZoomSVG.unscaledSVGString;
+                        const sanitizedSvgMarkup = this.#getSerializedBackgroundSvgMarkup();
+                        const assetRef = MenuStateSerializer.registerAsset(assets, {
+                              type: "svg",
+                              mime: "image/svg+xml",
+                              encoding: "utf8",
+                              data: sanitizedSvgMarkup || fullSvgMarkup
+                        });
+                        const previewAssetRef = MenuStateSerializer.registerAsset(assets, {
+                              type: "svg",
+                              mime: "image/svg+xml",
+                              encoding: "utf8",
+                              data: fullSvgMarkup
+                        });
+                        assets.__payload = {assetRefs: [assetRef], previewAssetRef};
+                  }
+            });
+            await setProductName(productNo, "Vehicle Graphics");
+            partNo = await VehicleMenu_Template.Create(productNo, partNo);
+            partNo = await VehicleMenu_Production.Create(productNo, partNo);
+            partNo = await VehicleMenu_Install.Create(productNo, partNo);
+            await VehicleMenu_TotalQuantity.Create(productNo, partNo);
+            const pSummary = VehicleMenu_Template.Description() +
+                  VehicleMenu_Production.Description() +
+                  VehicleMenu_Artwork.Description() +
+                  VehicleMenu_Install.Description();
+
+            await setProductSummary(productNo, pSummary);
+            //last, as it can make a product of its own
+            await VehicleMenu_Artwork.Create(productNo, partNo);
+            vehicleToast("Done.", "success");
+      }
+
       #initDragZoom(container, optionalSvgMarkup = null) {
             const svgTemplate = optionalSvgMarkup || '<?xml version="1.0" encoding="UTF-8"?><svg id="Layer_1" xmlns="http://www.w3.org/2000/svg" width="8000mm" height="6000mm" viewBox="0 0 8000 6000"><g id="mainGcreatedByT" transform="matrix(1 0 0 1 0 0)"></g></svg>';
 
-            if(this.#dragZoomSVG?.container && this.#dragZoomSVG.container.parentNode === container) {
-                  container.removeChild(this.#dragZoomSVG.container);
-            }
-            this.#dragZoomSVG = new DragZoomSVG("calc(100% - 60px)", "100%", svgTemplate, container, {
+            this.#dragZoomSVG?.Close();
+            this.#dragZoomSVG = new DragZoomSVG("100%", "100%", svgTemplate, container, {
                   convertShapesToPaths: false,
                   scaleStrokeOnScroll: false,
                   scaleFontOnScroll: true,
                   defaultStrokeWidth: 1,
-                  defaultFontSize: 12,
-                  overrideCssStyles: "float:left;"
+                  defaultFontSize: 12
             });
 
             const baseOnZoom = this.#dragZoomSVG.onZoom.bind(this.#dragZoomSVG);
@@ -613,6 +603,12 @@ class VehicleMenu extends LHSMenuWindow {
                   this.refresh();
             };
 
+            const baseOnTransform = this.#dragZoomSVG.onTransform;
+            this.#dragZoomSVG.onTransform = (event) => {
+                  baseOnTransform?.call(this.#dragZoomSVG, event);
+                  this.#showZoom();
+            };
+
             this.#dragZoomSVG.onMouseUpdate = () => { };
 
             this.#dragZoomSVG.container.addEventListener('contextmenu', (event) => this.#handleContextMenu(event));
@@ -620,20 +616,8 @@ class VehicleMenu extends LHSMenuWindow {
       }
 
       #applyLayout() {
-            const page = this.getPage(0);
-            if(this.#layoutOrientation === "horizontal") {
-                  page.style.flexDirection = "column";
-                  this.#leftPane.style.width = "100%";
-                  this.#rightPane.style.width = "100%";
-                  this.#leftPane.style.height = "50%";
-                  this.#rightPane.style.height = "50%";
-            } else {
-                  page.style.flexDirection = "row";
-                  this.#leftPane.style.width = "50%";
-                  this.#rightPane.style.width = "50%";
-                  this.#leftPane.style.height = "100%";
-                  this.#rightPane.style.height = "100%";
-            }
+            this.getPage(0).dataset.layout = this.#layoutOrientation;
+            this.#layoutButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.layout === this.#layoutOrientation)));
       }
 
       #initLayers() {
@@ -693,20 +677,28 @@ class VehicleMenu extends LHSMenuWindow {
                         description: rect.description,
                         colour: rect.colour
                   }));
-                  VehicleMenu_Template.clearRows();
-                  this.rects.forEach((item) => VehicleMenu_Template.addRow(vehicle_cloneRect(item)));
-                  this.updateFromTemplateFields();
+                  this.#makeRows();
 
                   VehicleMenu_Production.required = true;
                   VehicleMenu_Production.productionTime = VehicleMenu_Template.selectedTemplateData.production_time;
                   VehicleMenu_Production.productionTotalEach = VehicleMenu_Template.selectedTemplateData.production_TE;
 
-                  VehicleMenu_Install.installRequired = true;
-                  VehicleMenu_Install.installMinutes = VehicleMenu_Template.selectedTemplateData.install_time;
+                  const [mins, hours, days] = getMHD(VehicleMenu_Template.selectedTemplateData.install_time);
+                  VehicleMenu_Install.installMinutes = mins;
+                  VehicleMenu_Install.installHours = hours;
+                  VehicleMenu_Install.installDays = days;
                   VehicleMenu_Install.installRate = VehicleMenu_Template.selectedTemplateData.install_rate;
                   VehicleMenu_Install.installTotalEach = VehicleMenu_Template.selectedTemplateData.install_TE;
             }
             this.#buildRowCache();
+            this.#syncCards();
+      }
+
+      /** the graphics' rows, from the rects */
+      #makeRows() {
+            VehicleMenu_Template.clearRows();
+            this.rects.forEach((item) => VehicleMenu_Template.addRow(vehicle_cloneRect(item)));
+            this.updateFromTemplateFields();
       }
 
       initBackground() {
@@ -730,7 +722,7 @@ class VehicleMenu extends LHSMenuWindow {
                               preserveAspectRatio: 'none'
                         });
                         this.#svgLayers.background.appendChild(imageEl);
-                        this.#dragZoomSVG.centerAndFitSVGContent();
+                        this.#fitDrawing();
                   };
             }
       }
@@ -794,7 +786,7 @@ class VehicleMenu extends LHSMenuWindow {
 
       #renderRects() {
             const scale = this.#dragZoomSVG.scale || 1;
-            const renderScale = Math.max(scale, 0.2);
+            const renderScale = Math.max(scale, 0.1);
             const handleRadius = 8 / renderScale;
             const textSize = 14 / renderScale;
 
@@ -817,7 +809,7 @@ class VehicleMenu extends LHSMenuWindow {
                         height: rect.h,
                         fill: rect.colour,
                         'fill-opacity': 0.65,
-                        stroke: COLOUR.Black,
+                        stroke: this.#state.activeRectIndex === index ? VehicleMenu.#SELECTED : COLOUR.Black,
                         'stroke-width': 1 / renderScale
                   });
                   rectEl.addEventListener('mousedown', (e) => this.#startRectDrag(e, index, 'center'));
@@ -903,20 +895,19 @@ class VehicleMenu extends LHSMenuWindow {
                         VEHICLE_HANDLE_TYPES.forEach((handleType) => {
                               const pos = this.#getHandlePosition(rect, handleType);
                               const isActive = this.#state.activeRectHandle === handleType;
-                              const baseFill = isActive ? (COLOUR.DarkBlue || '#00008b') : COLOUR.Blue;
+                              const baseFill = isActive ? VehicleMenu.#SELECTED : "#fff";
                               const baseRadius = isActive ? handleRadius * 1.3 : handleRadius;
                               const handle = vehicle_createSvgElement('circle', {
                                     cx: pos.x,
                                     cy: pos.y,
                                     r: baseRadius,
                                     fill: baseFill,
-                                    'fill-opacity': 0.8,
-                                    stroke: COLOUR.Black,
-                                    'stroke-width': 1 / renderScale
+                                    stroke: VehicleMenu.#SELECTED,
+                                    'stroke-width': 1.5 / renderScale
                               });
                               handle.addEventListener('mousedown', (e) => this.#startRectDrag(e, index, handleType));
                               handle.addEventListener('mouseenter', () => {
-                                    handle.setAttribute('fill', COLOUR.DarkBlue || '#0000aa');
+                                    handle.setAttribute('fill', VehicleMenu.#SELECTED);
                                     handle.setAttribute('r', handleRadius * 1.2);
                                     this.#dragZoomSVG.svg.style.cursor = 'grab';
                               });
@@ -933,7 +924,7 @@ class VehicleMenu extends LHSMenuWindow {
 
       #renderImages() {
             const scale = this.#dragZoomSVG.scale || 1;
-            const renderScale = Math.max(scale, 0.2);
+            const renderScale = Math.max(scale, 0.1);
             const handleRadius = 8 / renderScale;
 
             this.#images.forEach((imageObj, imgIndex) => {
@@ -992,19 +983,19 @@ class VehicleMenu extends LHSMenuWindow {
                         VEHICLE_HANDLE_TYPES.forEach((handleType) => {
                               const pos = this.#getImageHandlePosition(imageObj, handleType);
                               const isActive = this.#state.activeImageHandle === handleType;
-                              const baseFill = isActive ? (COLOUR.DarkBlue || '#00008b') : COLOUR.Blue;
+                              const baseFill = isActive ? VehicleMenu.#SELECTED : "#fff";
                               const baseRadius = isActive ? handleRadius * 1.3 : handleRadius;
                               const handle = vehicle_createSvgElement('circle', {
                                     cx: pos.x,
                                     cy: pos.y,
                                     r: baseRadius,
                                     fill: baseFill,
-                                    stroke: COLOUR.Black,
-                                    'stroke-width': 1 / renderScale
+                                    stroke: VehicleMenu.#SELECTED,
+                                    'stroke-width': 1.5 / renderScale
                               });
                               handle.addEventListener('mousedown', (e) => this.#startImageDrag(e, imgIndex, handleType));
                               handle.addEventListener('mouseenter', () => {
-                                    handle.setAttribute('fill', COLOUR.DarkBlue || '#0000aa');
+                                    handle.setAttribute('fill', VehicleMenu.#SELECTED);
                                     handle.setAttribute('r', handleRadius * 1.2);
                                     this.#dragZoomSVG.svg.style.cursor = 'grab';
                               });
@@ -1244,7 +1235,9 @@ class VehicleMenu extends LHSMenuWindow {
                   this.rects[n].appTape = cache.tape.value;
                   this.rects[n].vinyl = cache.vinyl.value;
                   this.rects[n].laminate = cache.laminate.value;
+                  this.rects[n].isPanel = !!cache.panel?.checked;
             }
+            this.#syncCards();
             this.refresh();
       }
 
@@ -1272,11 +1265,12 @@ class VehicleMenu extends LHSMenuWindow {
       #deleteRectAndRow(rowNumber) {
             if(rowNumber === false || rowNumber === null || rowNumber === undefined) return;
             this.rects.splice(rowNumber, 1);
-            const rows = VehicleMenu_Template?.l_itemsContainer ? VehicleMenu_Template.l_itemsContainer.querySelectorAll("#rowContainer") : [];
+            const rows = VehicleMenu_Template.rows;
             if(rows[rowNumber]) rows[rowNumber].remove();
             this.#state.activeRectIndex = null;
             this.#state.activeRectHandle = null;
             this.#buildRowCache();
+            this.#syncCards();
             this.refresh();
       }
 
@@ -1412,8 +1406,7 @@ class VehicleMenu extends LHSMenuWindow {
 
       #buildRowCache() {
             this.#rowFieldCache = [];
-            const rows = VehicleMenu_Template.contentContainer ? VehicleMenu_Template.contentContainer.querySelectorAll("#rowContainer") : [];
-            rows.forEach((row) => {
+            VehicleMenu_Template.rows.forEach((row) => {
                   this.#rowFieldCache.push({
                         description: row.querySelector('#description'),
                         quantity: row.querySelector('#quantity'),
@@ -1421,14 +1414,14 @@ class VehicleMenu extends LHSMenuWindow {
                         height: row.querySelector('#height'),
                         tape: row.querySelector('#tape'),
                         vinyl: row.querySelector('#vinyl'),
-                        laminate: row.querySelector('#laminate')
+                        laminate: row.querySelector('#laminate'),
+                        panel: row.querySelector('#panel')
                   });
             });
       }
 
       #ensureRowCache() {
-            const rows = VehicleMenu_Template.contentContainer ? VehicleMenu_Template.contentContainer.querySelectorAll("#rowContainer") : [];
-            if(rows.length !== this.#rowFieldCache.length) this.#buildRowCache();
+            if(VehicleMenu_Template.rows.length !== this.#rowFieldCache.length) this.#buildRowCache();
       }
 
       #setRowTape(index, value) {
@@ -1448,6 +1441,7 @@ class VehicleMenu extends LHSMenuWindow {
             cache.tape.value = this.rects[index].appTape;
             cache.vinyl.value = this.rects[index].vinyl;
             cache.laminate.value = this.rects[index].laminate;
+            this.#syncCards();
       }
 
       #handleContextMenu(event) {
@@ -1458,235 +1452,164 @@ class VehicleMenu extends LHSMenuWindow {
             const rectIndex = this.#getRectAtPosition(pos.x, pos.y);
             const imageIndex = this.#getSkewRectAtPosition(pos.x, pos.y);
 
-            const isBackgroundTarget = rectIndex === false && imageIndex === false;
+            if(rectIndex !== false) this.#openRectOptions(event, rectIndex);
+            else if(imageIndex !== false) this.#openImageOptions(event, imageIndex, pos);
+            else this.#openBackgroundOptions(event);
+      }
 
-            if(!customContextMenuContainer) initCustomContextMenu();
-            setFieldHidden(false, customContextMenuContainer);
-            customContextMenuContainer.style.left = event.pageX + "px";
-            customContextMenuContainer.style.top = event.pageY + "px";
+      #openRectOptions(event, rectIndex) {
+            const rect = this.rects[rectIndex], changed = () => {this.refresh(); this.updateFromTemplateFields(); this.#syncCards();};
+            const {addField, addHeading, addButton, close} = this.#openOptions(event, "Graphic");
+            addField("Name", rect.description, (value) => {rect.description = value; changed();}, {type: "text"});
+            addField("Quantity", rect.qty, (value) => {rect.qty = value; changed();}, {unit: ""});
+            const width = addField("Width", rect.w, (value) => {rect.w = value; changed();}, {isHalf: true}), height = addField("Height", rect.h, (value) => {rect.h = value; changed();}, {isHalf: true});
+            addHeading("Work out a scale");
+            const targetWidth = addField("Width should be", rect.w, null, {isHalf: true}), targetHeight = addField("Height should be", rect.h, null, {isHalf: true});
+            addButton("Save scale", () => {
+                  this.#copiedRectScale = {w: (parseFloat(targetWidth.value) || rect.w) / rect.w, h: (parseFloat(targetHeight.value) || rect.h) / rect.h};
+                  vehicleToast(`Saved scale W:${this.#copiedRectScale.w.toFixed(3)} H:${this.#copiedRectScale.h.toFixed(3)}`, "success");
+            }, {isHalf: true});
+            addButton("Apply saved scale", () => {
+                  if(!this.#copiedRectScale) return vehicleToast('No saved scale found', "error");
+                  rect.w = rect.w * this.#copiedRectScale.w;
+                  rect.h = rect.h * this.#copiedRectScale.h;
+                  width.value = roundNumber(rect.w, 1);
+                  height.value = roundNumber(rect.h, 1);
+                  changed();
+                  vehicleToast('Applied saved scale', "success");
+            }, {isHalf: true});
+            addButton("Delete graphic", () => {
+                  this.#deleteRectAndRow(rectIndex);
+                  close();
+            }, {isDanger: true});
+      }
 
-            removeAllChildrenFromParent(customContextMenuContainer);
-            const containerPanel = document.createElement('div');
-            containerPanel.style = "padding:0px;display:flex;flex-direction:column;gap:6px;color:white;background-color:" + COLOUR.DarkGrey + ";width:100%;box-shadow:0 4px 12px rgba(0,0,0,0.8);position:relative;cursor:default;user-select:none;padding-top:15px;";
-            let dragOffset = {x: 0, y: 0};
-            const dragHandle = document.createElement('div');
-            dragHandle.innerText = "☰";
-            dragHandle.style = "position:absolute;left:5px;top:5px;cursor:grab;color:white;font-size:18px;";
-            dragHandle.onmousedown = (e) => {
-                  e.preventDefault();
-                  dragHandle.style.cursor = "grabbing";
-                  dragOffset = {x: e.clientX - customContextMenuContainer.offsetLeft, y: e.clientY - customContextMenuContainer.offsetTop};
-                  const move = (ev) => {
-                        customContextMenuContainer.style.left = (ev.clientX - dragOffset.x) + "px";
-                        customContextMenuContainer.style.top = (ev.clientY - dragOffset.y) + "px";
-                  };
-                  const up = () => {
-                        document.removeEventListener('mousemove', move);
-                        document.removeEventListener('mouseup', up);
-                        dragHandle.style.cursor = "grab";
-                  };
-                  document.addEventListener('mousemove', move);
-                  document.addEventListener('mouseup', up);
+      #openImageOptions(event, imageIndex, pos) {
+            const img = this.#images[imageIndex];
+            const {addField, addButton, close} = this.#openOptions(event, "Image");
+            const width = addField("Width", img.w, (value) => {img.w = value; this.refresh();}, {isHalf: true}), height = addField("Height", img.h, (value) => {img.h = value; this.refresh();}, {isHalf: true});
+            const showSize = () => {
+                  width.value = roundNumber(img.w, 1);
+                  height.value = roundNumber(img.h, 1);
             };
-            containerPanel.appendChild(dragHandle);
+            addButton("Copy", () => {this.#copySkewableRect(imageIndex); vehicleToast('Image copied', "success");}, {isHalf: true});
+            addButton("Paste", () => {this.#pasteSkewableRect(pos.x, pos.y); this.refresh(); vehicleToast('Image pasted', "success");}, {isHalf: true});
+            addButton("Copy scale", () => {
+                  this.#copiedImageScale = {w: img.w, h: img.h};
+                  this.#copiedRectScale = {w: img.w / img.naturalW, h: img.h / img.naturalH};
+                  vehicleToast('Image scale copied', "success");
+            }, {isHalf: true});
+            addButton("Apply copied scale", () => {
+                  if(this.#copiedRectScale) {
+                        img.w = img.w * this.#copiedRectScale.w;
+                        img.h = img.h * this.#copiedRectScale.h;
+                        vehicleToast('Saved scale applied', "success");
+                  } else if(this.#copiedImageScale) {
+                        img.w = this.#copiedImageScale.w;
+                        img.h = this.#copiedImageScale.h;
+                        vehicleToast('Copied image scale applied', "success");
+                  } else return vehicleToast('No saved scale found', "error");
+                  showSize();
+                  this.refresh();
+            }, {isHalf: true});
+            addButton("Reset size", () => {this.#resetSkewableRect(imageIndex); showSize(); vehicleToast('Image reset', "info");});
+            addButton("Delete image", () => {
+                  this.#deleteSkewableRect(imageIndex);
+                  close();
+                  vehicleToast('Image deleted', "info");
+            }, {isDanger: true});
+      }
 
-            let outsideHandler;
-            const closeBtn = createButton("X", "background-color:red;width:26px;height:26px;position:absolute;top:6px;right:6px;margin:0px;min-height:26px;border:0px;font-weight:bold;font-size:14px;", () => {
-                  if(outsideHandler) document.removeEventListener('mousedown', outsideHandler, true);
-                  closeCustomContextMenu();
+      #openBackgroundOptions(event) {
+            const {addField, addButton} = this.#openOptions(event, "Vehicle picture");
+            const width = addField("Width scale", 1, null, {unit: "x", isHalf: true}), height = addField("Height scale", 1, null, {unit: "x", isHalf: true});
+            addButton("Apply scale", () => this.#applyBackgroundScale(parseFloat(width.value) || 1, parseFloat(height.value) || 1), {isHalf: true});
+            addButton("Apply copied scale", () => {
+                  if(this.#copiedRectScale) this.#applyBackgroundScale(this.#copiedRectScale.w, this.#copiedRectScale.h);
+                  else vehicleToast('No copied scale found', 'error');
+            }, {isHalf: true});
+      }
+
+      /** The small window a right-click on the drawing opens beside the mouse. It closes on a click outside it, or Escape */
+      #openOptions(event, title) {
+            if(!customContextMenuContainer) initCustomContextMenu();
+            const box = customContextMenuContainer, panel = document.createElement("div");
+            setFieldHidden(false, box);
+            removeAllChildrenFromParent(box);
+            box.classList.add("tsDarkModal", "vm-options");
+            panel.className = "vm-optionsbody";
+            panel.innerHTML = '<div class="vm-optionshead"><h2></h2><button type="button" class="cd-button cd-iconbtn cd-close" title="Close" aria-label="Close">\u00d7</button></div>';
+            panel.querySelector("h2").textContent = title;
+            box.append(panel);
+
+            const outsideHandler = (e) => {if(!box.contains(e.target)) close();};
+            const close = () => {
+                  document.removeEventListener("mousedown", outsideHandler, true);
+                  if(customContextMenuContainer === box) closeCustomContextMenu();
+            };
+            document.addEventListener("mousedown", outsideHandler, true);
+            panel.querySelector(".cd-close").addEventListener("click", close);
+            //Corebridge listens for Enter on the whole page: it goes to the next step
+            ["keydown", "keypress", "keyup"].forEach(type => panel.addEventListener(type, (e) => {
+                  if(e.key !== "Enter" && e.key !== "Escape") return;
+                  e.stopPropagation();
+                  if(e.key === "Escape") close();
+                  else if(!e.target.closest("button")) e.preventDefault();
+            }));
+
+            const head = panel.querySelector(".vm-optionshead");
+            head.addEventListener("pointerdown", (e) => {
+                  if(e.target.closest("button")) return;
+                  const start = {x: e.clientX - box.offsetLeft, y: e.clientY - box.offsetTop};
+                  const move = (ev) => {
+                        box.style.left = (ev.clientX - start.x) + "px";
+                        box.style.top = (ev.clientY - start.y) + "px";
+                  };
+                  head.setPointerCapture(e.pointerId);
+                  head.addEventListener("pointermove", move);
+                  head.addEventListener("lostpointercapture", () => head.removeEventListener("pointermove", move), {once: true});
             });
-            containerPanel.appendChild(closeBtn);
 
-            const panel = document.createElement('div');
-            panel.style = "padding:10px;display:flex;flex-direction:column;gap:6px;color:white;";
-
-            if(rectIndex !== false && rectIndex !== null) {
-                  const rect = this.rects[rectIndex];
-                  const title = createText("Rectangle Options", "color:white;font-weight:bold;margin:0;");
-                  panel.appendChild(title);
-
-                  const descField = createInput_Infield("Description", rect.description, "box-shadow: black 4px 6px 20px 0px;width:calc(100% - 10px);", () => {
-                        rect.description = descField[1].value;
-                        this.refresh(); this.updateFromTemplateFields();
-                  }, null, false);
-                  descField[1].id = `rect-desc-${rectIndex}`;
-                  descField[0].htmlFor = descField[1].id;
-                  const qtyField = createInput_Infield("Qty", roundNumber(rect.qty, 1), "box-shadow: black 4px 6px 20px 0px;width:calc(100% - 10px);", () => {
-                        rect.qty = parseFloat(qtyField[1].value || rect.qty);
-                        this.refresh(); this.updateFromTemplateFields();
-                  }, null, false, 1);
-                  qtyField[1].id = `rect-qty-${rectIndex}`;
-                  qtyField[0].htmlFor = qtyField[1].id;
-                  qtyField[1].setAttribute("min", "0");
-                  const widthField = createInput_Infield("Width", roundNumber(rect.w, 1), "box-shadow: black 4px 6px 20px 0px;width:calc(100% - 10px);", () => {
-                        rect.w = parseFloat(widthField[1].value || rect.w);
-                        this.refresh(); this.updateFromTemplateFields();
-                  }, null, false, 1);
-                  widthField[1].id = `rect-width-${rectIndex}`;
-                  widthField[0].htmlFor = widthField[1].id;
-                  const heightField = createInput_Infield("Height", roundNumber(rect.h, 1), "box-shadow: black 4px 6px 20px 0px;width:calc(100% - 10px);", () => {
-                        rect.h = parseFloat(heightField[1].value || rect.h);
-                        this.refresh(); this.updateFromTemplateFields();
-                  }, null, false, 1);
-                  heightField[1].id = `rect-height-${rectIndex}`;
-                  heightField[0].htmlFor = heightField[1].id;
-                  widthField[1].setAttribute("min", "0");
-                  heightField[1].setAttribute("min", "0");
-                  [descField[1], qtyField[1], widthField[1], heightField[1]].forEach(el => {el.style.width = "calc(100% - 0px)";});
-
-                  const scaleW = createInput_Infield("Target Width", roundNumber(rect.w, 1), "box-shadow: black 4px 6px 20px 0px;width:calc(100% - 10px);", null, null, false, 1)[1];
-                  const scaleH = createInput_Infield("Target Height", roundNumber(rect.h, 1), "box-shadow: black 4px 6px 20px 0px;width:calc(100% - 10px);", null, null, false, 1)[1];
-                  scaleW.setAttribute("min", "0");
-                  scaleH.setAttribute("min", "0");
-                  scaleW.style.width = "calc(100% - 0px)";
-                  scaleH.style.width = "calc(100% - 0px)";
-                  const scaleBtn = createButton("Calc Scale", "width:calc(100% - 10px);margin:5px;", () => {
-                        const targetW = parseFloat(scaleW.value || rect.w);
-                        const targetH = parseFloat(scaleH.value || rect.h);
-                        const scaleResultW = targetW / rect.w;
-                        const scaleResultH = targetH / rect.h;
-                        this.#copiedRectScale = {w: scaleResultW, h: scaleResultH};
-                        vehicleToast(`Saved scale W:${scaleResultW.toFixed(3)} H:${scaleResultH.toFixed(3)}`, "success");
-                  });
-
-                  const deleteBtn = createButton("Delete", "background-color:red;border-color:red;width:calc(100% - 10px);margin:5px;", () => {
-                        this.#deleteRectAndRow(rectIndex);
-                        closeCustomContextMenu();
-                  });
-
-                  panel.appendChild(descField[0]);
-                  panel.appendChild(qtyField[0]);
-                  panel.appendChild(widthField[0]);
-                  panel.appendChild(heightField[0]);
-                  const scaleHeading = createText("Figure Out Scale", "color:white;font-weight:bold;margin:6px 0 0 0;");
-                  panel.appendChild(scaleHeading);
-                  panel.appendChild(scaleW.parentElement);
-                  panel.appendChild(scaleH.parentElement);
-                  const applySavedScaleBtn = createButton("Apply Saved Scale", "width:calc(100% - 10px);margin:5px;", () => {
-                        if(this.#copiedRectScale) {
-                              rect.w = rect.w * this.#copiedRectScale.w;
-                              rect.h = rect.h * this.#copiedRectScale.h;
-                              this.refresh(); this.updateFromTemplateFields();
-                              vehicleToast('Applied saved scale', "success");
-                        } else {
-                              vehicleToast('No saved scale found', "error");
-                        }
-                  });
-
-                  panel.appendChild(scaleBtn);
-                  panel.appendChild(applySavedScaleBtn);
-                  panel.appendChild(deleteBtn);
-            } else if(imageIndex !== false && imageIndex !== null) {
-                  const img = this.#images[imageIndex];
-                  const title = createText("Image Options", "color:white;font-weight:bold;margin:0;");
-                  panel.appendChild(title);
-
-                  const widthField = createInput_Infield("Width", roundNumber(img.w, 1), "box-shadow: black 4px 6px 20px 0px;width:calc(100% - 10px);", () => {
-                        img.w = parseFloat(widthField[1].value || img.w);
-                        this.refresh();
-                  }, null, false, 1);
-                  const heightField = createInput_Infield("Height", roundNumber(img.h, 1), "box-shadow: black 4px 6px 20px 0px;width:calc(100% - 10px);", () => {
-                        img.h = parseFloat(heightField[1].value || img.h);
-                        this.refresh();
-                  }, null, false, 1);
-                  widthField[1].setAttribute("min", "0");
-                  heightField[1].setAttribute("min", "0");
-                  widthField[1].id = `img-width-${imageIndex}`;
-                  widthField[0].htmlFor = widthField[1].id;
-                  heightField[1].id = `img-height-${imageIndex}`;
-                  heightField[0].htmlFor = heightField[1].id;
-                  [widthField[1], heightField[1]].forEach(el => {el.style.width = "calc(100% - 0px)";});
-
-                  const copyBtn = createButton("Copy", "width:calc(100% - 10px);margin:5px;", () => {this.#copySkewableRect(imageIndex); vehicleToast('Image copied', "success");});
-                  const pasteBtn = createButton("Paste", "width:calc(100% - 10px);margin:5px;", () => {this.#pasteSkewableRect(pos.x, pos.y); this.refresh(); vehicleToast('Image pasted', "success");});
-                  const resetBtn = createButton("Reset Size", "width:calc(100% - 10px);margin:5px;", () => {this.#resetSkewableRect(imageIndex); vehicleToast('Image reset', "info");});
-
-                  const copyScaleBtn = createButton("Copy Target Scale", "width:calc(100% - 10px);margin:5px;", () => {
-                        this.#copiedImageScale = {w: img.w, h: img.h};
-                        this.#copiedRectScale = {w: img.w / img.naturalW, h: img.h / img.naturalH};
-                        vehicleToast('Image scale copied', "success");
-                  });
-                  const applyScaleBtn = createButton("Apply Copied Scale", "width:calc(100% - 10px);margin:5px;", () => {
-                        if(this.#copiedRectScale) {
-                              img.w = img.w * this.#copiedRectScale.w;
-                              img.h = img.h * this.#copiedRectScale.h;
-                              this.refresh();
-                              vehicleToast('Saved scale applied', "success");
-                        } else if(this.#copiedImageScale) {
-                              img.w = this.#copiedImageScale.w;
-                              img.h = this.#copiedImageScale.h;
-                              this.refresh();
-                              vehicleToast('Copied image scale applied', "success");
-                        } else {
-                              vehicleToast('No saved scale found', "error");
-                        }
-                  });
-
-                  const deleteBtn = createButton("Delete", "width:calc(100% - 10px);margin:5px;background-color:red;border-color:red;", () => {
-                        this.#deleteSkewableRect(imageIndex);
-                        closeCustomContextMenu();
-                        vehicleToast('Image deleted', "info");
-                  });
-
-                  panel.appendChild(widthField[0]);
-                  panel.appendChild(heightField[0]);
-                  panel.appendChild(copyBtn);
-                  panel.appendChild(pasteBtn);
-                  panel.appendChild(copyScaleBtn);
-                  panel.appendChild(applyScaleBtn);
-                  panel.appendChild(resetBtn);
-                  panel.appendChild(deleteBtn);
-            } else if(isBackgroundTarget) {
-                  const title = createText("Background Options", "color:white;font-weight:bold;margin:0;");
-                  panel.appendChild(title);
-
-                  const scaleWField = createInput_Infield("Width Scale", 1, "box-shadow: black 4px 6px 20px 0px;width:calc(100% - 10px);", null, null, false, 0.01)[1];
-                  const scaleHField = createInput_Infield("Height Scale", 1, "box-shadow: black 4px 6px 20px 0px;width:calc(100% - 10px);", null, null, false, 0.01)[1];
-                  scaleWField.style.width = "calc(100% - 0px)";
-                  scaleHField.style.width = "calc(100% - 0px)";
-
-                  const applyScaleBtn = createButton("Apply Scale", "width:calc(100% - 10px);margin:5px;", () => {
-                        const scaleW = parseFloat(scaleWField.value || "1") || 1;
-                        const scaleH = parseFloat(scaleHField.value || "1") || 1;
-                        this.#applyBackgroundScale(scaleW, scaleH);
-                  });
-
-                  const applyCopiedScaleBtn = createButton("Apply Copied Scale", "width:calc(100% - 10px);margin:5px;", () => {
-                        if(this.#copiedRectScale) {
-                              this.#applyBackgroundScale(this.#copiedRectScale.w, this.#copiedRectScale.h);
-                        } else {
-                              vehicleToast('No copied scale found', 'error');
-                        }
-                  });
-
-                  panel.appendChild(scaleWField.parentElement);
-                  panel.appendChild(scaleHField.parentElement);
-                  panel.appendChild(applyScaleBtn);
-                  panel.appendChild(applyCopiedScaleBtn);
-            }
-
-            containerPanel.appendChild(panel);
-            customContextMenuContainer.appendChild(containerPanel);
-
-            const rectBounds = customContextMenuContainer.getBoundingClientRect();
-            let top = rectBounds.top;
-            let left = rectBounds.left;
-            if(rectBounds.bottom > window.innerHeight) {
-                  top = Math.max(0, window.innerHeight - rectBounds.height - 10);
-            }
-            if(rectBounds.right > window.innerWidth) {
-                  left = Math.max(0, window.innerWidth - rectBounds.width - 10);
-            }
-            customContextMenuContainer.style.top = `${top}px`;
-            customContextMenuContainer.style.left = `${left}px`;
-
-            outsideHandler = (ev) => {
-                  if(customContextMenuContainer && !customContextMenuContainer.contains(ev.target)) {
-                        closeCustomContextMenu();
-                        document.removeEventListener('mousedown', outsideHandler, true);
+            const add = (element, isHalf) => {
+                  if(!isHalf) element.classList.add("cd-span2");
+                  panel.append(element);
+                  //all of it on the screen
+                  const {offsetWidth, offsetHeight} = box, left = Math.min(event.clientX, window.innerWidth - offsetWidth - 10), top = Math.min(event.clientY, window.innerHeight - offsetHeight - 10);
+                  box.style.left = Math.max(10, left) + window.scrollX + "px";
+                  box.style.top = Math.max(10, top) + window.scrollY + "px";
+                  return element;
+            };
+            return {
+                  close,
+                  addHeading: (text) => {
+                        const heading = document.createElement("h3");
+                        heading.textContent = text;
+                        add(heading);
+                  },
+                  /** onInput gets a number, only while there's one that isn't negative (or any text) */
+                  addField: (label, value, onInput, {type = "number", unit = "mm", isHalf = false} = {}) => {
+                        const field = document.createElement("label"), input = document.createElement("input"), isNumber = type === "number";
+                        field.className = "cd-field";
+                        field.innerHTML = '<span class="cd-label"></span><span class="cd-num"><span></span></span>';
+                        field.querySelector(".cd-label").textContent = label;
+                        field.querySelector(".cd-num > span").textContent = isNumber ? unit : "";
+                        input.type = type;
+                        if(isNumber) Object.assign(input, {step: "any", min: "0"});
+                        input.value = isNumber ? roundNumber(value, 1) : value;
+                        if(onInput) input.addEventListener("input", () => {
+                              const typed = isNumber ? parseFloat(input.value) : input.value;
+                              if(!isNumber || typed >= 0) onInput(typed);
+                        });
+                        field.querySelector(".cd-num").prepend(input);
+                        add(field, isHalf);
+                        return input;
+                  },
+                  addButton: (text, onClick, {isHalf = false, isDanger = false} = {}) => {
+                        const button = VehicleMenu.#makeButton("cd-button" + (isDanger ? " vm-danger" : ""), "", onClick);
+                        button.textContent = text;
+                        add(button, isHalf);
                   }
             };
-            document.addEventListener('mousedown', outsideHandler, true);
       }
 
       resetView() {
@@ -1873,10 +1796,8 @@ class VehicleTemplate extends SubMenu {
       predefinedTemplates = predefinedVehicleTemplates;
 
       createGUI(parentObject, updateFunction, fieldChangeFunction, fieldDeleteFunction) {
-            this.rowID = 0;
             this.fieldChangeFunction = fieldChangeFunction;
             this.fieldDeleteFunction = fieldDeleteFunction;
-            this.parentObject = parentObject;
 
             var tempThis = this;
             this.l_wordingSpecific = createCheckbox_Infield("Use Vinyl Specifics in wording", false, "width:300px;float:left;", () => {tempThis.useSpecificsInWording = tempThis.l_wordingSpecific[1].checked;}, this.contentContainer);
@@ -1904,9 +1825,11 @@ class VehicleTemplate extends SubMenu {
             createHeading_Numbered(2, "Rows", "width:97%", this.contentContainer);
 
             this.l_itemsContainer = document.createElement("div");
-            this.l_itemsContainer.style = "width:100%;min-height:50px;background-color:white;display:block;float:left;";
+            this.l_itemsContainer.className = "vm-rows";
             this.contentContainer.appendChild(this.l_itemsContainer);
       }
+
+      get rows() {return [...this.l_itemsContainer.children];}
 
       changeVehicleTypes = () => {
             $(this.l_predefinedTemplate[1]).empty();
@@ -1982,50 +1905,55 @@ class VehicleTemplate extends SubMenu {
       }
 
       addRow = (item) => {
-            this.rowID++;
             var rowContainer = document.createElement('div');
-            rowContainer.style = "width:100%;display:block;float:left;background-color:#aaa;margin-top:10px;max-height:150px;overflow-y:auto;position:relative;padding:5px 50px 5px 5px;box-sizing:border-box;";
             rowContainer.id = "rowContainer";
-            rowContainer.className = this.rowID;
+            rowContainer.className = "vm-row";
+            if(item) rowContainer.style.setProperty("--vm-colour", item.colour);
+            const sizeRow = document.createElement("div"), materialRow = document.createElement("div");
+            sizeRow.className = "lb-row vm-sizes";
+            materialRow.className = "lb-row vm-materials";
+            rowContainer.append(sizeRow, materialRow);
 
             //const descriptionOptions = ["fender", "bonnet", "back", "tub", "roof", "front door left", "front door right", "rear door left", "rear door right", "tailgate", "front bumper", "rear bumper", "front quarter left", "front quarter right", "rear quarter left", "rear quarter right", "side skirt left", "side skirt right"];
-            var description = createInput_Infield("Description", null, "width:140px;height:40px;margin:5px;", () => {this.fieldChangeFunction();}, rowContainer, false);
+            var description = createInput_Infield("Name", null, null, () => {this.fieldChangeFunction();}, sizeRow, false);
             description[1].id = "description";
 
 
-            var quantity = createInput_Infield("Qty", 1, "width:60px;height:40px;margin:5px;", () => {this.fieldChangeFunction();}, rowContainer, false, 1);
+            var quantity = createInput_Infield("Qty", 1, null, () => {this.fieldChangeFunction();}, sizeRow, false, 1);
             quantity[1].id = "quantity";
             quantity[1].setAttribute("min", "0");
-            var width = createInput_Infield("Width", 0, "width:120px;height:40px;margin:5px;", () => {this.fieldChangeFunction();}, rowContainer, false, 50, {postfix: "mm"});
+            var width = createInput_Infield("Width", 0, null, () => {this.fieldChangeFunction();}, sizeRow, false, 50, {postfix: "mm"});
             width[1].id = "width";
             width[1].setAttribute("min", "0");
-            var height = createInput_Infield("Height", 0, "width:120px;height:40px;margin:5px;", () => {this.fieldChangeFunction();}, rowContainer, false, 50, {postfix: "mm"});
+            var height = createInput_Infield("Height", 0, null, () => {this.fieldChangeFunction();}, sizeRow, false, 50, {postfix: "mm"});
             height[1].id = "height";
             height[1].setAttribute("min", "0");
 
-            const combo_3M = createButton("3M", "width:40px;height:45px;margin:5px;", () => {
-                  dropdownInfieldIconsSearchSetSelected(vinyl, VinylLookup["3M Vehicle"], false, true);
-                  dropdownInfieldIconsSearchSetSelected(laminate, LaminateLookup["3m Gloss (Standard)"], false, true);
-            });
-            const combo_Poly = createButton("Py", "width:40px;height:45px;margin:5px;", () => {
-                  dropdownInfieldIconsSearchSetSelected(vinyl, VinylLookup["Air Release"], false, true);
-                  dropdownInfieldIconsSearchSetSelected(laminate, LaminateLookup["Gloss"], false, true);
-            });
-            rowContainer.appendChild(combo_3M);
-            rowContainer.appendChild(combo_Poly);
+            const combos = document.createElement("div");
+            combos.className = "vm-combos";
+            const addCombo = (text, label, vinylName, laminateName) => {
+                  const button = document.createElement("button");
+                  button.type = "button";
+                  button.className = "ld-smallbtn";
+                  button.textContent = text;
+                  button.title = label;
+                  button.addEventListener("click", () => {
+                        dropdownInfieldIconsSearchSetSelected(vinyl, vinylName, false, true);
+                        dropdownInfieldIconsSearchSetSelected(laminate, laminateName, false, true);
+                  });
+                  combos.append(button);
+            };
+            addCombo("3M", "3M vinyl and laminate", VinylLookup["3M Vehicle"], LaminateLookup["3m Gloss (Standard)"]);
+            addCombo("Poly", "Polymeric vinyl and laminate", VinylLookup["Air Release"], LaminateLookup["Gloss"]);
 
-            var tempThis = this;
-            var deleteBtn = createButton("X", "width:40px;height:40px;margin:0px;background-color:red;border-color:red;position:absolute;top:5px;right:5px;", () => {
-                  var rows = tempThis.parentObject.querySelectorAll("#rowContainer");
-                  var rowN = parseFloat(deleteBtn.id);
-                  var actualIndex = 0;
-                  for(var l = 0; l < rows.length; l++) {
-                        if(rowN == parseFloat(rows[l].className)) actualIndex = l;
-                  }
-                  tempThis.deleteRow(actualIndex);
-            }, rowContainer);
-            deleteBtn.className = "deleteBtn";
-            deleteBtn.id = this.rowID;
+            const deleteBtn = document.createElement("button");
+            deleteBtn.type = "button";
+            deleteBtn.className = "mc-iconbtn";
+            deleteBtn.title = "Remove";
+            deleteBtn.setAttribute("aria-label", "Remove this graphic");
+            deleteBtn.innerHTML = MenuCard.iconHtml("cross");
+            deleteBtn.addEventListener("click", () => this.deleteRow(this.rows.indexOf(rowContainer)));
+            sizeRow.append(deleteBtn);
 
             var vinylParts = getPredefinedParts("Vinyl - ");
             var vinylDropdownElements = [];
@@ -2041,7 +1969,7 @@ class VehicleTemplate extends SubMenu {
                   }
             });
 
-            var vinyl = createDropdown_Infield_Icons_Search("Vinyl", 0, "width:200px;margin:5px;", 10, true, vinylDropdownElements, () => {this.fieldChangeFunction();}, rowContainer);
+            var vinyl = createDropdown_Infield_Icons_Search("Vinyl", 0, null, 10, true, vinylDropdownElements, () => {this.fieldChangeFunction();}, materialRow);
             vinyl[1].id = "vinyl";
             vinyl[6]();
             $(vinyl[1]).val(item ? item.vinyl : VinylLookup["Air Release"]).change();
@@ -2060,7 +1988,7 @@ class VehicleTemplate extends SubMenu {
                         if(isStocked) laminateDropdownElements.push([element.Name, "blue"]);
                   }
             });
-            var laminate = createDropdown_Infield_Icons_Search("Laminate", 0, "width:200px;margin:5px;", 10, true, laminateDropdownElements, () => {this.fieldChangeFunction();}, rowContainer);
+            var laminate = createDropdown_Infield_Icons_Search("Laminate", 0, null, 10, true, laminateDropdownElements, () => {this.fieldChangeFunction();}, materialRow);
             laminate[1].id = "laminate";
             laminate[6]();
             $(laminate[1]).val(item ? item.laminate : LaminateLookup["Gloss"]).change();
@@ -2068,7 +1996,7 @@ class VehicleTemplate extends SubMenu {
 
             if(item) {
                   if(item.isPanel == true) {
-                        var panel = createCheckbox_Infield("Panel", true, "width:100px", () => {this.fieldChangeFunction();}, rowContainer);
+                        var panel = createCheckbox_Infield("On panel", true, null, () => {this.fieldChangeFunction();}, combos);
                         panel[1].id = "panel";
                   }
             }
@@ -2077,21 +2005,20 @@ class VehicleTemplate extends SubMenu {
             var tapeDropdownElements = [];
             tapeDropdownElements.push(["None", "white"]);
             tapeParts.forEach(element => tapeDropdownElements.push([element.Name, "white"]));
-            var tape = createDropdown_Infield_Icons_Search("App Tape", 0, "width:200px;margin:5px;", 0, true, tapeDropdownElements, () => {this.fieldChangeFunction();}, rowContainer);
+            var tape = createDropdown_Infield_Icons_Search("App tape", 0, null, 0, true, tapeDropdownElements, () => {this.fieldChangeFunction();}, materialRow);
             tape[1].id = "tape";
             tape[6]();
             $(tape[1]).val(item ? item.appTape : AppTapeLookup["Medium Tack"]).change();
             tape[7]();
 
+            materialRow.append(combos);
             this.l_itemsContainer.appendChild(rowContainer);
       };
 
       deleteRow = (rowN) => {
-            var tempThis = this;
-            var rows = tempThis.parentObject.querySelectorAll("#rowContainer");
-
-            tempThis.fieldDeleteFunction(rowN);
-            $(rows[rowN]).remove();
+            const row = this.rows[rowN];
+            this.fieldDeleteFunction(rowN);
+            row.remove();
       };
 
       clearRows = () => {
@@ -2116,18 +2043,18 @@ class VehicleTemplate extends SubMenu {
             this.rowObjects = [];
             this.uniqueGroupsByKeys = [];
             if(this.required) {
-                  var rows = this.l_itemsContainer.querySelectorAll("#rowContainer");
+                  var rows = this.rows;
                   for(let i = 0; i < rows.length; i++) {
-                        var includesPanelYN = VehicleMenu_Template.container.contentContainer.querySelectorAll("#rowContainer")[i].querySelectorAll("#panel").length > 0;
+                        var includesPanelYN = !!rows[i].querySelector("#panel")?.checked;
                         this.rowObjects.push({
-                              description: VehicleMenu_Template.container.contentContainer.querySelectorAll("#rowContainer")[i].querySelector("#description").value,
-                              width: VehicleMenu_Template.container.contentContainer.querySelectorAll("#rowContainer")[i].querySelector("#width").value,
-                              height: VehicleMenu_Template.container.contentContainer.querySelectorAll("#rowContainer")[i].querySelector("#height").value,
-                              quantity: VehicleMenu_Template.container.contentContainer.querySelectorAll("#rowContainer")[i].querySelector("#quantity").value,
-                              vinyl: VehicleMenu_Template.container.contentContainer.querySelectorAll("#rowContainer")[i].querySelector("#vinyl").value,
-                              laminate: VehicleMenu_Template.container.contentContainer.querySelectorAll("#rowContainer")[i].querySelector("#laminate").value,
-                              appTape: VehicleMenu_Template.container.contentContainer.querySelectorAll("#rowContainer")[i].querySelector("#tape").value,
-                              includesPanel: VehicleMenu_Template.container.contentContainer.querySelectorAll("#rowContainer")[i].querySelectorAll("#panel").length > 0,
+                              description: rows[i].querySelector("#description").value,
+                              width: rows[i].querySelector("#width").value,
+                              height: rows[i].querySelector("#height").value,
+                              quantity: rows[i].querySelector("#quantity").value,
+                              vinyl: rows[i].querySelector("#vinyl").value,
+                              laminate: rows[i].querySelector("#laminate").value,
+                              appTape: rows[i].querySelector("#tape").value,
+                              includesPanel: includesPanelYN,
                               panel: (includesPanelYN ? ACMLookup["Standard Primer"] : false)
                         });
                         var uniqueItem = {};

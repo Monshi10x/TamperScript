@@ -75,33 +75,23 @@ class WindowMenu extends LHSMenuWindow {
             sizes.className = "wm-sizes";
             body.append(sizes, WindowMenu.#makeButton("Add size", "plus", addSizeGroup));
 
-            const times = MenuCard.addRow(body);
-            const production = createInputCalculated_Infield("Production mins (1 person, $135/h)", 0, null, null, true, times);
+            const production = createInputCalculated_Infield("Production mins (1 person, $135/h)", 0, null, null, true, MenuCard.addRow(body));
             production[1].id = "windowField_Production";
-            const install = createInputCalculated_Infield("Install mins (2 people, $270/h)", 0, null, null, true, times);
-            install[1].id = "windowField_Install";
-            [production, install].forEach(([container]) => container.classList.add("wm-calculated"));
+            production[0].classList.add("wm-calculated");
 
-            const travel = MenuCard.addRow(body, 3);
-            const setup = createCheckbox_Infield("Include setup/travel", false, null, () => {
-                [travelMinutes, travelRate].forEach(([container]) => {container.style.display = setup[1].checked ? "block" : "none";});
-            }, travel);
-            setup[1].id = "windowField_Setup";
-            const travelMinutes = createInput_Infield("Travel minutes", null, "display:none;", null, travel, false, 10);
-            travelMinutes[1].id = "windowField_TravelMinutes";
-            const travelRate = createDropdown_Infield("Travel rate", null, "display:none;", (getModifierDropdown_Name_Price_Cost("Travel IH (ea)") ?? []).map(({Name}) => createDropdownOption(Name, Name)), () => { }, travel);
-            travelRate[1].id = "windowField_TravelRate";
+            const install = WindowMenu.#makeInstall(body);
 
             const artwork = new Artwork(body, null, function() { });
             const artworkCard = MenuCard.fromSubMenu(artwork, "Artwork", "artwork");
-            artworkCard.classList.add("wm-artwork");
+            artworkCard.classList.add("wm-part");
             artworkCard.querySelector(".mc-body").append(MenuCard.timeRow(artwork.timeFields, "Artwork"));
             MenuCard.addAdvanced(artworkCard, artwork.advanced);
             MenuCard.addSummary(artworkCard, () => [MenuCard.timeSummary(...artwork.timeFields.map(([, input]) => input.value))]);
 
             thisClass.#rows.push({
                 uniqueID: uniqueRowID,
-                artworkObject: artwork
+                artworkObject: artwork,
+                install
             });
 
             addSizeGroup();
@@ -139,7 +129,7 @@ class WindowMenu extends LHSMenuWindow {
                     installTime += getInstallTime(quantitys[l].value, widths[l].value, heights[l].value);
                 }
                 $(production[2]).val(productionTime).change();
-                $(install[2]).val(installTime).change();
+                install.setWorkedOut(installTime);
             }
         }
 
@@ -298,24 +288,11 @@ class WindowMenu extends LHSMenuWindow {
 
 
                 //-------------CREATE INSTALL------------------//
-                var install = rows[r].querySelector("#windowField_Install");
-                var setup = rows[r].querySelector("#windowField_Setup");
-                var travelMinutes = rows[r].querySelector("#windowField_TravelMinutes");
-                var travelRate = rows[r].querySelector("#windowField_TravelRate");
-                await AddPart("Install - IH (ea)", productNo);
-                partNo++;
-                await setPartQty(productNo, partNo, 1);
-                await setPartDescription(productNo, partNo, "Install");
-                await setInstallTimeEa(productNo, partNo, parseFloat(install.value));
-                await setInstallPartTypeEa(productNo, partNo, InstallLookup["2P $270"]);
-                if(setup.checked) {
-                    await setTravelTimeEa(productNo, partNo, travelMinutes.value);
-                    await setTravelTypeEa(productNo, partNo, travelRate.value);
-                    await setPartDescription(productNo, partNo, "Install + Setup/Travel");
-                }
-                await savePart(productNo, partNo);
+                const {installObject, hasTravel} = thisClass.#rows[r].install;
+                if(!hasTravel()) installObject.travelMinutes = 0;
+                partNo = await installObject.Create(productNo, partNo);
 
-                await setProductSummary(productNo, productWording);
+                await setProductSummary(productNo, productWording.replace("Includes Install", installObject.Description()));
                 /*
     
                 */
@@ -328,6 +305,80 @@ class WindowMenu extends LHSMenuWindow {
             <button type="button" class="ld-action ld-primary" title="A product for each window graphic">Create Multiple Products</button>
             <button type="button" class="ld-action" title="One product with every window graphic in it">Create Merged Product</button>`;
         footer.querySelectorAll("button").forEach((button, i) => button.addEventListener("click", () => create(i === 0)));
+    }
+
+    /**
+     * A window graphic's Installation card, the same as the Lightbox menu's, with setup / travel in it. Its time follows the sizes until another is typed over it.
+     * @returns {{installObject: Install, hasTravel: () => boolean, setWorkedOut: (mins: number) => void}}
+     */
+    static #makeInstall(body) {
+        const install = new Install(body, null, () => { });
+        const hasRates = WorkCards.prepareInstall(install);
+        const {card, syncs} = WorkCards.installCard(install, hasRates);
+        card.classList.add("wm-part");
+        const {rate, travelRate, travelMinutes} = install.layoutFields;
+        const usual = WorkCards.RATES[1].value; //2 people
+        if([...rate[1].options].some(({value}) => value === usual)) dropdownSetSelectedValue(rate[1], usual);
+
+        //what the time was worked out as, under the times
+        const note = document.createElement("div"), noteText = document.createElement("span"), useButton = document.createElement("button");
+        note.className = "wm-worked";
+        useButton.type = "button";
+        useButton.className = "ld-smallbtn";
+        useButton.textContent = "Use that";
+        note.append(noteText, useButton);
+        card.querySelector(".lb-crewtimes, .mc-times").after(note);
+        let workedOut = 0;
+        const getMins = () => install.installMinutes + install.installHours * 60 + install.installDays * 60 * dayHours;
+        const isWorkedOut = () => Math.abs(getMins() - workedOut) < 0.02;
+        const syncNote = () => {
+            setTextIfChanged(noteText, isWorkedOut() ? "Worked out from the sizes." : "The sizes give " + workedOut + " minutes.");
+            useButton.hidden = isWorkedOut();
+            note.hidden = !workedOut;
+        };
+        const fill = () => {
+            const [mins, hours, days] = getMHD(workedOut);
+            install.installDays = days;
+            install.installHours = hours;
+            install.installMinutes = roundNumber(mins, 2);
+            syncs.forEach(sync => sync());
+            syncNote();
+        };
+        useButton.addEventListener("click", fill);
+
+        //the tick and what it fills in, boxed like Quick Lookup
+        const travelBox = document.createElement("div"), travelRow = document.createElement("div");
+        travelBox.className = "lb-lookup";
+        travelRow.className = "lb-row lb-two";
+        const setup = createCheckbox_Infield("Include setup/travel", false, null, () => syncTravel(), travelBox);
+        const rates = WorkCards.travelRates(travelRate[1]);
+        if(rates) {
+            dropdownSetSelectedValue(travelRate[1], rates[1].value);
+            travelRow.append(WorkCards.rateButtons(travelRate, rates, "People travelling and hourly rate").buttons);
+        }
+        travelRow.append(travelRate[0], travelMinutes[0]);
+        travelMinutes[0].removeAttribute("style");
+        travelMinutes[0].querySelector("p").textContent = "Setup/travel minutes";
+        travelBox.append(travelRow);
+        card.querySelector(".mc-advrow").before(travelBox);
+        const syncTravel = () => {
+            travelRow.hidden = !setup[1].checked;
+            travelBox.hidden = install.isOutsourced; //that's only a cost
+        };
+        $(card).on("change keyup input", () => {syncNote(); syncTravel();});
+        syncTravel();
+        syncNote();
+
+        return {
+            installObject: install,
+            hasTravel: () => setup[1].checked,
+            setWorkedOut: (mins) => {
+                const isFollowing = isWorkedOut();
+                workedOut = roundNumber(mins, 2);
+                if(isFollowing) fill();
+                else syncNote();
+            }
+        };
     }
 
     /** The square metres of all its sizes that are filled in */

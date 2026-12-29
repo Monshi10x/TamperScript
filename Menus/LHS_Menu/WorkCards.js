@@ -1,5 +1,6 @@
 /**
- * The Welding production, Installation and Artwork cards of a dark menu (Lightbox, Billboard): a time row each, with the rest behind Advanced.
+ * The Production (or Welding production), Installation and Artwork cards of a dark menu (Lightbox, Billboard, Vehicle): a time row each, with the rest behind Advanced.
+ * A menu that only has an install uses prepareInstall and installCard (Window), and one that only has a rate uses rateButtons (Travel).
  * Make it before MenuStateSerializer.keepPaths, and call layOut after: that moves the Production, Install and Artwork sections' own fields into the cards.
  * Styles: .mc-*, .lb-crew* and .lb-lookup in Styles_Sales.css.
  */
@@ -12,10 +13,18 @@ class WorkCards {
         ];
     }
 
+    /** the same two for travel. @param {HTMLSelectElement} dropdown of Corebridge's travel rates. @returns {object[]|null} null if it hasn't got them both */
+    static travelRates(dropdown) {
+        const names = [...dropdown.options].map(option => option.value);
+        const rates = WorkCards.RATES.map(rate => ({...rate, value: Install.findSameRate(rate.value, names)}));
+        if(rates.every(({value}) => value)) return rates;
+        console.warn("Travel rates not in Corebridge: " + rates.filter(({value}) => !value).map(({text}) => text).join(", "));
+        return null;
+    }
+
     #production;
     #install;
     #artwork;
-    #rates;
     #hasRates;
 
     /** @param {{production: Production, install: Install, artwork: Artwork}} sections */
@@ -23,28 +32,74 @@ class WorkCards {
         this.#production = production;
         this.#install = install;
         this.#artwork = artwork;
-        this.#rates = WorkCards.RATES;
         production.removeModifiers();
-        this.#hasRates = install.limitInstallRates(this.#rates);
+        this.#hasRates = WorkCards.prepareInstall(install);
+    }
+
+    /** Offers only our two rates, and starts it at no time. Call it before installCard. @returns {boolean} false if Corebridge hasn't got both rates: every rate is offered then */
+    static prepareInstall(install) {
         //its constructor's Quick Lookup leaves 30 minutes in it
         install.installMinutes = 0;
+        return install.limitInstallRates(WorkCards.RATES);
     }
 
     /**
      * @param {string} each what the times are for: "box", "sign"
+     * @param {{production?: {title: string, what: string, icon: string}}} [options] what the first card is called
      * @returns {{cards: HTMLElement[], steps: object[], syncs: ((options?: {openIfChanged?: boolean}) => void)[]}} steps = the three cards' MenuGuide steps;
      *   syncs = their summaries and Advanced buttons
      */
-    layOut(each) {
+    layOut(each, {production: {title, what, icon} = {title: "Welding production", what: "Welding", icon: "welding"}} = {}) {
         const production = this.#production, install = this.#install, artwork = this.#artwork;
-        const weldCard = MenuCard.fromSubMenu(production, "Welding production", "welding");
-        const weldTimes = MenuCard.timeRow(production.timeFields, "Welding");
+        const weldCard = MenuCard.fromSubMenu(production, title, icon);
+        const weldTimes = MenuCard.timeRow(production.timeFields, what);
         weldCard.querySelector(".mc-body").append(weldTimes);
+        weldCard.classList.add("lb-card");
 
+        const {card: installCard, fields: installFields, syncs: installSyncs} = WorkCards.installCard(install, this.#hasRates);
+
+        const artCard = MenuCard.fromSubMenu(artwork, "Artwork", "artwork");
+        artCard.classList.add("lb-card");
+        const artTimes = MenuCard.timeRow(artwork.timeFields, "Artwork");
+        artCard.querySelector(".mc-body").append(artTimes);
+
+        production.advanced.fields.filter(field => field.querySelector("p").textContent === "Total or Each").forEach(field => WorkCards.#relabel(field, "Total or each"));
+        WorkCards.#relabel(artwork.advanced.fields[0], "Create in new product");
+
+        const switchOf = (card) => card.querySelector(".mc-switch");
+        const timeProblem = (subMenu) => subMenu.required && !subMenu.isOutsourced && WorkCards.#timeOf(subMenu).isMissing ? "Enter a time, switch it to Excluded, or skip this step." : null;
+        return {
+            cards: [weldCard, installCard, artCard],
+            steps: [
+                {title: what + " time", hint: "For one " + each + ".", icon, fields: [weldTimes], switchButton: switchOf(weldCard), problem: () => timeProblem(production)},
+                {title: "Installation", hint: "Who's going, and for how long.", icon: "install", fields: installFields, switchButton: switchOf(installCard), problem: () => timeProblem(install)},
+                {title: "Artwork time", icon: "artwork", fields: [artTimes], switchButton: switchOf(artCard), problem: () => timeProblem(artwork)}
+            ],
+            syncs: [
+                MenuCard.addAdvanced(weldCard, production.advanced),
+                MenuCard.addAdvanced(artCard, artwork.advanced),
+                MenuCard.addSummary(weldCard, () => [WorkCards.#timeOf(production)]),
+                MenuCard.addSummary(artCard, () => [WorkCards.#timeOf(artwork)]),
+                ...installSyncs
+            ]
+        };
+    }
+
+    static #relabel(field, text) {field.querySelector("p").textContent = text;}
+    static #timeOf(subMenu) {return MenuCard.timeSummary(...subMenu.timeFields.map(([, input]) => input.value));}
+
+    /**
+     * An Install section as the Installation card: who's going as two buttons, the times beside them, Quick Lookup under them and the rest behind Advanced.
+     * @param {Install} install
+     * @param {boolean} hasRates from prepareInstall
+     * @returns {{card: HTMLElement, fields: HTMLElement[], syncs: ((options?: {openIfChanged?: boolean}) => void)[]}}
+     */
+    static installCard(install, hasRates) {
         const installCard = MenuCard.fromSubMenu(install, "Installation", "install");
+        installCard.classList.add("lb-card");
         const {rate, timeBox, quickLookup, quickLookupBox, outsourceCost, outsourceMarkup} = install.layoutFields;
         const times = MenuCard.timeRow(install.timeFields, "Installation");
-        const crew = this.#hasRates ? this.#crewButtons(rate) : null;
+        const crew = hasRates ? WorkCards.rateButtons(rate, WorkCards.RATES, "Installers and hourly rate") : null;
         if(crew) times.prepend(crew.buttons);
         times.classList.toggle("lb-crewtimes", !!crew);
         //these boxes' own headings (heading, arrow, content) aren't needed: the card's is enough
@@ -66,53 +121,39 @@ class WorkCards {
         outsourceRow.className = "lb-row lb-two";
         outsourceRow.append(outsourceCost[0], outsourceMarkup[0]);
         installCard.querySelector(".mc-body").append(timeBox[0], outsourceRow);
+        WorkCards.#relabel(install.advanced.fields[1], "Total or each");
+        WorkCards.#relabel(install.advanced.fields[2], "Is outsourced");
 
-        const artCard = MenuCard.fromSubMenu(artwork, "Artwork", "artwork");
-        [weldCard, installCard, artCard].forEach(card => card.classList.add("lb-card"));
-        const artTimes = MenuCard.timeRow(artwork.timeFields, "Artwork");
-        artCard.querySelector(".mc-body").append(artTimes);
-
-        const relabel = (field, text) => {field.querySelector("p").textContent = text;};
-        [...production.advanced.fields, ...install.advanced.fields].filter(field => field.querySelector("p").textContent === "Total or Each").forEach(field => relabel(field, "Total or each"));
-        relabel(install.advanced.fields[2], "Is outsourced");
-        relabel(artwork.advanced.fields[0], "Create in new product");
-
-        const timeOf = (subMenu) => MenuCard.timeSummary(...subMenu.timeFields.map(([, input]) => input.value));
-        const switchOf = (card) => card.querySelector(".mc-switch");
-        const timeProblem = (subMenu) => subMenu.required && !subMenu.isOutsourced && timeOf(subMenu).isMissing ? "Enter a time, switch it to Excluded, or skip this step." : null;
+        const crewText = () => {
+            const people = WorkCards.RATES.find(({value}) => value === install.installRate)?.people;
+            return people ? people + (people === 1 ? " person" : " people") : install.installRate;
+        };
         return {
-            cards: [weldCard, installCard, artCard],
-            steps: [
-                {title: "Welding time", hint: "For one " + each + ".", icon: "welding", fields: [weldTimes], switchButton: switchOf(weldCard), problem: () => timeProblem(production)},
-                {title: "Installation", hint: "Who's going, and for how long.", icon: "install", fields: [timeBox[0], outsourceRow], switchButton: switchOf(installCard), problem: () => timeProblem(install)},
-                {title: "Artwork time", icon: "artwork", fields: [artTimes], switchButton: switchOf(artCard), problem: () => timeProblem(artwork)}
-            ],
+            card: installCard,
+            fields: [timeBox[0], outsourceRow],
             syncs: [
-                MenuCard.addAdvanced(weldCard, production.advanced),
                 MenuCard.addAdvanced(installCard, install.advanced),
-                MenuCard.addAdvanced(artCard, artwork.advanced),
-                MenuCard.addSummary(weldCard, () => [timeOf(production)]),
-                MenuCard.addSummary(installCard, () => install.isOutsourced ? [{text: "Outsourced"}] : [timeOf(install), {text: this.#crewText()}]),
-                MenuCard.addSummary(artCard, () => [timeOf(artwork)]),
+                MenuCard.addSummary(installCard, () => install.isOutsourced ? [{text: "Outsourced"}] : [WorkCards.#timeOf(install), {text: crewText()}]),
                 ...(crew ? [crew.sync] : [])
             ]
         };
     }
 
-    #crewText() {
-        const people = this.#rates.find(({value}) => value === this.#install.installRate)?.people;
-        return people ? people + (people === 1 ? " person" : " people") : this.#install.installRate;
-    }
-
-    /** A button per install rate in place of the dropdown, which stays the field that's read and saved. A menu saved at another rate keeps it, and a note says which */
-    #crewButtons([container, dropdown]) {
+    /**
+     * A button per rate in place of a dropdown, which stays the field that's read and saved. A menu saved at another rate keeps it, and a note says which
+     * @param {[HTMLElement, HTMLSelectElement]} field createDropdown_Infield's
+     * @param {object[]} rates RATES, or travelRates
+     * @param {string} label read out for the pair of them
+     * @returns {{buttons: HTMLElement, note: HTMLElement, sync: () => void}}
+     */
+    static rateButtons([container, dropdown], rates, label) {
         container.classList.add("mc-source");
         const buttons = document.createElement("div"), note = document.createElement("small");
         buttons.className = "lb-crew";
         buttons.setAttribute("role", "group");
-        buttons.setAttribute("aria-label", "Installers and hourly rate");
+        buttons.setAttribute("aria-label", label);
         note.className = "lb-note";
-        this.#rates.forEach(({value, text, people, price}) => {
+        rates.forEach(({value, text, people, price}) => {
             const button = document.createElement("button");
             button.type = "button";
             button.className = "lb-crewbtn";
@@ -125,7 +166,7 @@ class WorkCards {
         });
         const sync = () => {
             [...buttons.children].forEach(button => button.setAttribute("aria-pressed", String(button.dataset.rate === dropdown.value)));
-            const isOther = !this.#rates.some(({value}) => value === dropdown.value);
+            const isOther = !rates.some(({value}) => value === dropdown.value);
             note.hidden = !isOther;
             note.textContent = isOther ? "Saved at another rate: " + dropdown.value : "";
         };

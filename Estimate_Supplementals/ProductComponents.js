@@ -316,6 +316,7 @@ function partInfoTick() {
 			labelProductFields(productElement);
 		}
 		markTickedParts(productElement, koProduct); //grouping parts unticks them
+		CreditSurchargeMenu.lockProductName(productElement, koProduct.Description());
 		setTextIfChanged(productElement.querySelector(".productStripPrice"), formatPartPrice(koProductPricePostDiscount));
 
 		if(!productElement.querySelector(".addMissingBtn")) {
