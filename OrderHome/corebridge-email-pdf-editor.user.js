@@ -903,9 +903,9 @@ function CBRichHtml(ASSETS) {
     rows.forEach((r) => { r.doc = parse(r.html || ''); withoutOffer(r.doc); withoutWord(r.doc, r.html || ''); });
     q.items.forEach((it, i) => {
       const lines = it.desc.map((l) => l.text.replace(MARKS, '')), order = rows.map((r, n) => ({ r, n })).filter(({ n }) => !used.has(n)).sort((a, b) => (b.n === i) - (a.n === i));
-      let formatted = false;
+      let formatted = false, named = false;
       for (const { r, n } of order) {
-        if (!same(r.name, it.name)) continue;
+        if (!same(r.name, it.name)) continue; named = true;
         if (!needed(r.doc)) { if (n === i) break; continue; }
         formatted = true;
         const tries = r.doc.querySelector('ol ol, ul ol') ? ['decimal', 'roman', 'alpha'] : ['decimal'];
@@ -916,6 +916,7 @@ function CBRichHtml(ASSETS) {
           }
         }
       }
+      if (!named && rows.some((r) => needed(r.doc))) it.plainWhy = 'it was not found on this page. Refresh the page and try again';
       if (formatted) it.plainWhy = "its summary here isn't worded like CoreBridge's PDF. Refresh the page and try again";
     });
   }
@@ -1233,7 +1234,7 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
 
   // the order page keeps every product's summary as it was typed, in a hidden field beside its name
   function summaries() {
-    return [...document.querySelectorAll('.ov-product-description')].map((e) => { const f = e.querySelector('input[type="hidden"]'); return { name: e.textContent.replace(/\s+/g, ' ').trim(), html: f ? f.value : '' }; });
+    return [...document.querySelectorAll('.ov-product-description')].map((e) => { const f = e.querySelector('input[type="hidden"]'); return { name: (e.querySelector('.description-ellipsis') || e).textContent.replace(/\s+/g, ' ').trim(), html: f ? f.value : '' }; });
   }
   async function makeWhite(buf, number, opts) {
     const q = await white.read(buf);
