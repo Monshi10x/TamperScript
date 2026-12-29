@@ -817,6 +817,7 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
   // Runs by itself when the window opens (see autoStart), and from the button after that.
   async function makeAndAttach() {
     if (S.busy) return;
+    if (S.grouped) { setMsg(GROUPED, true); return; }
     const me = S, suffix = cleanSuffix(el('cbpdf-suffix').value); // me: the window can be closed while this runs
     const useWhite = !!(white && hasWhite() && el('cbpdf-white').checked), badge = el('cbpdf-disc').checked; // the grey line goes whenever the badge is drawn
     const print = el(ID.print);
@@ -856,6 +857,12 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
     } finally { me.busy = false; if (S === me) { render(); syncSend(); } }
   }
 
+  // The small "email" link in the Grouped Products box opens the same window, but its PDF is another report
+  // (Invoice_v2_Grouped_en_US). The Print link gives the itemised one, which must not go out in its place.
+  let groupedClick = false;
+  document.addEventListener('click', (e) => { const a = e.target && e.target.closest && e.target.closest('#lnkGroupedProductInvoiceEmail, #hlEmailInvoiceOrEstimate'); if (a) groupedClick = a.id === 'lnkGroupedProductInvoiceEmail'; }, true);
+  const GROUPED = "This is the Grouped Products email, which has its own PDF layout, so CoreBridge's own PDF stays attached.";
+
   // Email Estimate and Email Invoice (both just "Email" in CoreBridge's own page) use these two email types. The others carry no PDF.
   // CoreBridge fills the window in after opening it, so wait until the type and the PDF's name have stayed the same for one tick.
   function autoStart() {
@@ -864,6 +871,7 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
     if (!/^CUST_ORDER_(ESTIMATE|INVOICE)$/.test(reason) || !hasWhite() || !/\.pdf$/i.test(pdfName())) return;
     if (S.seen !== key) { S.seen = key; return; }
     S.auto = true;
+    if (S.grouped) { setMsg(GROUPED, true); return; }
     if (!white) { setMsg("White design not used: a library it needs did not load. CoreBridge's own PDF is still attached.", true); return; }
     makeAndAttach();
   }
@@ -976,9 +984,9 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
   let wasOpen = false;
   setInterval(() => {
     const m = el(ID.modal); const open = !!(m && $ && $(m).is(':visible') && (el(ID.name) || el('cbpdf-attach-placeholder')));
-    if (open && !wasOpen) { S = fresh(); document.querySelectorAll('#' + ID.list + ' [data-cbpdf]').forEach((o) => detachFile(o.id.replace('docsObjId_', ''))); // ours, left from last time
+    if (open && !wasOpen) { S = fresh(); S.grouped = groupedClick; document.querySelectorAll('#' + ID.list + ' [data-cbpdf]').forEach((o) => detachFile(o.id.replace('docsObjId_', ''))); // ours, left from last time
       const old = el('cbpdf-panel'); if (old) old.remove(); }
-    if (!open && wasOpen) { putInputBack(); if (S && S.url) URL.revokeObjectURL(S.url); S = null; const old = el('cbpdf-panel'); if (old) old.remove(); }
+    if (!open && wasOpen) { putInputBack(); if (S && S.url) URL.revokeObjectURL(S.url); S = null; groupedClick = false; const old = el('cbpdf-panel'); if (old) old.remove(); }
     if (!open && el('cbpdf-attach-placeholder')) putInputBack();
     wasOpen = open;
     ensureWrap();
