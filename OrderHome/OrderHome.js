@@ -283,8 +283,7 @@ class OrderHome {
 
             if(isEmailWindow && overlay) {
                   if(!this.#emailModalIsOpen) {
-                        this.#emailModalIsOpen = true;
-                        this.renderTemplatePanel(overlayContainer);
+                        this.#emailModalIsOpen = this.renderTemplatePanel(overlayContainer); //tried again next tick until the window is filled in
                   }
                   this.applyPendingAutoTemplate();
             } else {
@@ -300,13 +299,15 @@ class OrderHome {
             }
       }
 
+      /** Returns false if the email window isn't ready yet. */
       renderTemplatePanel(overlayContainer) {
-            const contentArea = document.querySelector(".trumbowyg-editor.notranslate");
+            //only the email's own editor: the page also has one for the order's notes and one for product summaries, both before it
+            const contentArea = overlayContainer.querySelector("#clientEmailFormOneModal .trumbowyg-editor");
             const customerFullNameNode = document.querySelectorAll(".eItem")?.[0]?.childNodes?.[0];
             const quoteNumber = document.querySelector("#lblOrderNumber").textContent;
 
             if(!contentArea || !customerFullNameNode) {
-                  return;
+                  return false;
             }
 
             const customerFirstName = customerFullNameNode.nodeValue.split(" ")[0];
@@ -392,6 +393,7 @@ class OrderHome {
 
             this.ensureDefaultAttachments();
             this.queueAutoTemplate(contentArea, customerFirstName, quoteNumber);
+            return true;
       }
 
       /** Only for Email Estimate - other emails (invoices, proofs...) keep Corebridge's wording. */
