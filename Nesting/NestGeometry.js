@@ -91,9 +91,9 @@ class NestGeometry {
 
       static #partLengths = new WeakMap();
 
-      /** the length (mm) and number of outlines and holes that are cut for these parts, each times its quantity */
+      /** the length (mm) and number of outlines and holes that are cut for these parts, and their area (mm2), each times its quantity */
       static cutTotals(parts) {
-            const totals = {length: 0, paths: 0};
+            const totals = {length: 0, paths: 0, area: 0};
             for(const part of parts) {
                   //kept by its paths, which stay the same object when only the quantity is changed
                   let length = NestGeometry.#partLengths.get(part.d);
@@ -108,6 +108,7 @@ class NestGeometry {
                   }
                   totals.length += length * part.qty;
                   totals.paths += (1 + part.holes.length) * part.qty;
+                  totals.area += part.areaMm2 * part.qty;
             }
             return totals;
       }

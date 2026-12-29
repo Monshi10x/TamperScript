@@ -801,23 +801,25 @@ class SVGCutfile extends SubscriptionManager {
        * @summary this.#dataForSubscribers = [{ qty, pathLength, shapeAreas, boundingRectAreas },...]
        */
       /**
-       * What the router or laser cuts for every copy. A nested job goes by the shapes that are nested: the quantities set in
-       * the Nest window, and each piece of a shape that's been cut into pieces.
+       * What the router or laser cuts for every copy, and the area of the shapes in one copy. A nested job goes by the shapes
+       * that are nested: the quantities set in the Nest window, and each piece of a shape that's been cut into pieces.
        * @param {number} length one artwork's path length, mm
        * @param {number} paths one artwork's outlines and holes
+       * @param {number} area one artwork's shapes, m2
        * @param {{parts: object[], copies: number}|null} nest
-       * @returns {{length: number, paths: number}}
+       * @returns {{length: number, paths: number, areaEach: number}}
        */
-      #getCutTotals(length, paths, nest) {
+      #getCopyTotals(length, paths, area, nest) {
             const copies = zeroIfNaNNullBlank(this.qty);
             const original = nest ? this.getNestParts({uncut: true}) : null;
             if(original) {
                   const before = NestGeometry.cutTotals(original), after = NestGeometry.cutTotals(nest.parts);
                   //in proportion, so that a path length that's been typed in still counts
                   if(before.length > 0) length *= after.length / before.length;
+                  if(before.area > 0) area *= after.area / before.area;
                   paths += after.paths - before.paths;
             }
-            return {length: length * copies, paths: Math.max(0, paths * copies)};
+            return {length: length * copies, paths: Math.max(0, paths * copies), areaEach: area};
       }
 
       UpdateDataForSubscribers() {
@@ -838,13 +840,15 @@ class SVGCutfile extends SubscriptionManager {
                   if(parts && parts.length) nest = {parts, copies: zeroIfNaNNullBlank(this.qty), settings: this.nestSettings, jobSheets: this.nestJobSheets};
             }
 
-            const cutTotals = this.#getCutTotals(pathLength, pathQty.totalQty || 0, nest);
+            const totals = this.#getCopyTotals(pathLength, pathQty.totalQty || 0, shapeAreas, nest);
 
             this.#dataForSubscribers.push({
                   nest: nest,
                   overallSize: this.#overallSize,
                   pathLength: pathLength,
                   shapeAreas: shapeAreas,
+                  //with the Nest window's quantities, for LEDs
+                  shapeAreasPerCopy: totals.areaEach,
                   boundingRectAreas: boundingRectAreas,
                   overallWidthMM: overallWidthMM,
                   overallHeightMM: overallHeightMM,
@@ -854,8 +858,8 @@ class SVGCutfile extends SubscriptionManager {
                   getOuterMostShapes: () => this.outerMostShapes,
                   QWHD: this.getQWHD(),
                   cutData: {
-                        cutPathLength: cutTotals.length,
-                        numberOfCutPaths: cutTotals.paths,
+                        cutPathLength: totals.length,
+                        numberOfCutPaths: totals.paths,
                         numberOfSheets: numberOfSheets,
                         lengthOfGroovesToCut: 0,
                         numberOfGroovePaths: 0,

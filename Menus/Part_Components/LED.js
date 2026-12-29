@@ -181,13 +181,17 @@ class LED extends Material {
                         if(!dataEntry.QWHD || !dataEntry.shapeAreas) return/**just this entry*/;
 
                         if(dataEntry.shapeAreas) {
-                              this.#f_inheritedSizeTable.addRow(1, roundNumber(Math.sqrt(dataEntry.shapeAreas * 1000000), 3), roundNumber(Math.sqrt(dataEntry.shapeAreas * 1000000), 3));
+                              const side = roundNumber(Math.sqrt(LED.#areaPerCopy(dataEntry) * 1000000), 3);
+                              this.#f_inheritedSizeTable.addRow(dataEntry.QWHD.qty, side, side);
                         } else if(dataEntry.QWHD) {
                               this.#f_inheritedSizeTable.addRow(dataEntry.QWHD.qty, roundNumber(dataEntry.QWHD.width, 3), roundNumber(dataEntry.QWHD.height, 3));
                         }
                   });
             });
       };
+
+      /** the area of the shapes in one copy of the artwork, with any quantities changed in the Nest window */
+      static #areaPerCopy(dataEntry) {return dataEntry.shapeAreasPerCopy ?? dataEntry.shapeAreas;}
 
       UpdateArea() {
             let area = 0;
@@ -199,7 +203,7 @@ class LED extends Material {
                         if(!dataEntry.QWHD || !dataEntry.shapeAreas) return/**just this entry*/;
 
                         if(dataEntry.shapeAreas) {
-                              area += dataEntry.shapeAreas;
+                              area += LED.#areaPerCopy(dataEntry) * dataEntry.QWHD.qty;
                         } else if(dataEntry.QWHD) {
                               area += dataEntry.QWHD.qty * dataEntry.QWHD.width * dataEntry.QWHD.height;
                         }
@@ -213,7 +217,8 @@ class LED extends Material {
             this.setQtyCalculated(this.#f_useQtyFormula[1].checked);
             if(!this.#f_useQtyFormula[1].checked) return;
 
-            let area = 0;
+            //whole LEDs in each copy: 4 sets are 4 times what one set needs
+            const areaByCopies = new Map();
 
             this.SUBSCRIPTION_DATA.forEach((subscription/**{parent: p, data: [{...}]}*/) => {
 
@@ -221,15 +226,15 @@ class LED extends Material {
 
                         if(!dataEntry.QWHD || !dataEntry.shapeAreas) return/**just this entry*/;
 
-                        if(dataEntry.shapeAreas) {
-                              area += dataEntry.shapeAreas;
-                        } else if(dataEntry.QWHD) {
-                              area += dataEntry.QWHD.qty * dataEntry.QWHD.width * dataEntry.QWHD.height;
-                        }
+                        const copies = dataEntry.QWHD.qty;
+                        areaByCopies.set(copies, (areaByCopies.get(copies) || 0) + LED.#areaPerCopy(dataEntry));
                   });
             });
 
-            this.calculateQty(roundNumberUp(area * zeroIfNaNNullBlank(parseFloat(this.#f_formula[1].selectedOptions[0].value))));
+            const perSquareMetre = zeroIfNaNNullBlank(parseFloat(this.#f_formula[1].selectedOptions[0].value));
+            let qty = 0;
+            areaByCopies.forEach((area, copies) => {qty += roundNumberUp(area * perSquareMetre) * copies;});
+            this.calculateQty(qty);
       }
 
       UpdateProductionTimes() {

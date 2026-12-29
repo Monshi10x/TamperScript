@@ -915,10 +915,12 @@ class Sheet extends Material {
                         if(useOverallSize) {
                               //install-template pounce: a border on every side, and the artwork's outer-most outlines cut out
                               const border = this.isPounce ? Sheet.pounceBorderMm : 0;
-                              const qwhd = new QWHD(1, dataEntry.overallSize.width + border * 2, dataEntry.overallSize.height + border * 2, 0);
+                              //a pounce is one install template, however many copies there are
+                              const qty = this.isPounce ? 1 : dataEntry.QWHD?.qty ?? 1;
+                              const qwhd = new QWHD(qty, dataEntry.overallSize.width + border * 2, dataEntry.overallSize.height + border * 2, 0);
                               if(this.isPounce) qwhd.pounce = {overallSize: dataEntry.overallSize, border, getOuterMostShapes: dataEntry.getOuterMostShapes || (() => null)};
                               this.#inheritedSizes.push(qwhd);
-                              this.#inheritedSizeTable.addRow(1, roundNumber(qwhd.width, 2), roundNumber(qwhd.height, 2), 0);
+                              this.#inheritedSizeTable.addRow(qty, roundNumber(qwhd.width, 2), roundNumber(qwhd.height, 2), 0);
                               return;
                         }
                         else if(dataEntry.QWHD) {
@@ -1534,10 +1536,12 @@ class Sheet extends Material {
                         }
 
                         if(subscription.parent instanceof SVGCutfile) {
-                              //every copy, except on a sheet that's only ever one overall size
-                              const isOneOverall = this.#useOverallSVGSize && dataEntry.overallSize;
-                              numberOfArtworkPaths += (Number(isOneOverall ? dataEntry.pathQty?.totalQty : dataEntry.cutData?.numberOfCutPaths) || 0) * this.qty;
-                              pathLength += (Number(isOneOverall ? dataEntry.pathLength : dataEntry.cutData?.cutPathLength) || 0) * this.qty;
+                              //every copy, except on a pounce, which is only ever one panel. A whole overall size goes by the copies
+                              //alone, because the Nest window's quantities don't apply to it
+                              const isOverall = (this.#useOverallSVGSize || this.isPounce) && dataEntry.overallSize;
+                              const copies = this.isPounce ? 1 : dataEntry.QWHD?.qty ?? 1;
+                              numberOfArtworkPaths += (Number(isOverall ? dataEntry.pathQty?.totalQty * copies : dataEntry.cutData?.numberOfCutPaths) || 0) * this.qty;
+                              pathLength += (Number(isOverall ? dataEntry.pathLength * copies : dataEntry.cutData?.cutPathLength) || 0) * this.qty;
                         } else if(dataEntry.cutData?.numberOfCutPaths != null) {
                               numberOfPaths += Number(dataEntry.cutData.numberOfCutPaths) || 0;
                         } else if(dataEntry.pathQty) {
@@ -1607,21 +1611,22 @@ class Sheet extends Material {
                   let foldedBottom = this.#foldedBottom[1].checked;
 
                   for(let i = 0; i < this.#matrixSizes.length; i++) {//per subscription
+                        //no size yet, or its card has just been deleted
+                        if(!this.#matrixSizes[i][0]) continue;
                         let numberRows = this.#matrixSizes[i].length;
                         let numberColumns = this.#matrixSizes[i][0].length;
-                        numberShapes += foldedTop ? numberColumns : 0;
-                        numberShapes += foldedLeft ? numberRows : 0;
-                        numberShapes += foldedRight ? numberRows : 0;
-                        numberShapes += foldedBottom ? numberColumns : 0;
+                        //the push-through box's sheets are folded for every copy; the others still count one of each size
+                        const copies = this.#useOverallSVGSize ? this.#inheritedSizes[i].qty * this.qty : 1;
+                        numberShapes += ((foldedTop ? numberColumns : 0) + (foldedLeft ? numberRows : 0) + (foldedRight ? numberRows : 0) + (foldedBottom ? numberColumns : 0)) * copies;
                         /*per row*/for(let j = 0; j < this.#matrixSizes[i].length; j++) {
                               /*per item in row*/for(let k = 0; k < this.#matrixSizes[i][j].length; k++) {
                                     /*first row*/if(j == 0) {
-                                          foldPerimeter += foldedTop ? this.#matrixSizes[i][j][k][0/*width*/] : 0;
-                                          foldPerimeter += foldedBottom ? this.#matrixSizes[i][j][k][0/*width*/] : 0;
+                                          foldPerimeter += foldedTop ? this.#matrixSizes[i][j][k][0/*width*/] * copies : 0;
+                                          foldPerimeter += foldedBottom ? this.#matrixSizes[i][j][k][0/*width*/] * copies : 0;
                                     }
                                     /*first column*/if(k == 0) {
-                                          foldPerimeter += foldedLeft ? this.#matrixSizes[i][j][k][1/*height*/] : 0;
-                                          foldPerimeter += foldedRight ? this.#matrixSizes[i][j][k][1/*height*/] : 0;
+                                          foldPerimeter += foldedLeft ? this.#matrixSizes[i][j][k][1/*height*/] * copies : 0;
+                                          foldPerimeter += foldedRight ? this.#matrixSizes[i][j][k][1/*height*/] * copies : 0;
                                     }
                               }
                         }
