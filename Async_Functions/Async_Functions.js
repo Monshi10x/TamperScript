@@ -1112,6 +1112,12 @@ async function setProductSummary(productNo, value) {
     await sleep(sleepMS);
     return productNo;
 }
+/** adds wording after what a product already says, and never takes any away (a menu dropped onto a product) */
+async function appendProductSummary(productNo, html) {
+    if(!html) return productNo;
+    const existing = String(ko.contextFor(document.querySelector(Field.Product(productNo))).$data.ProductSummary() ?? "").trim();
+    return setProductSummary(productNo, existing ? existing + "<br>" + html : html);
+}
 async function setPartMarkup(productNo, partNo, value) {
     var productContext = ko.contextFor(document.querySelector(Field.MarkupField(productNo, partNo)));
 

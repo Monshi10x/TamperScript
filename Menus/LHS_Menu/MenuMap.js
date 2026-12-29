@@ -38,6 +38,8 @@ class MenuMap extends LHSMenuWindow {
       /** The LHS "Travel" item's warning icon shows when the quote's travel is short of the trip by this many minutes or more */
       static TRAVEL_SHORTFALL_ALLOWANCE_MINS = 10;
       static #coverageWarningIcon = null;
+      /** the menu's "Dump remaining travel" row, only there while the quote is short of travel (coverageTick) */
+      static #dumpRow = null;
 
       get travelRate() {
             return this.#f_travelRate[1].value;
@@ -166,6 +168,8 @@ class MenuMap extends LHSMenuWindow {
             });
             this.#f_dumpRemainingTravelBtn = MenuMap.#makeButton("Dump remaining travel into item(s)", "ld-action", () => this.openDumpRemainingTravel());
             dumpRow.append(this.#f_dumpRemainingTravelBtn);
+            dumpRow.hidden = true;
+            MenuMap.#dumpRow = dumpRow;
 
             ///CREATE
             this.#f_createParts_DivideEqually = MenuMap.#makeButton("Create, split equally", "ld-action ld-primary", () => this.Create("Split Equally"));
@@ -904,14 +908,16 @@ class MenuMap extends LHSMenuWindow {
             return {requiredMins, quoteMins, shortMins: requiredMins - quoteMins};
       }
 
-      /** Tick step: shows the pulsing warning icon on the Travel item while the quote's travel is short by the allowance or more */
+      /** Tick step: while the quote's travel is short by the allowance or more, shows the pulsing warning icon on the Travel item and the menu's Dump remaining travel row */
       static coverageTick() {
-            const icon = MenuMap.#coverageWarningIcon;
-            if(!icon) return;
+            const icon = MenuMap.#coverageWarningIcon, dumpRow = MenuMap.#dumpRow;
+            if(!icon && !dumpRow) return;
 
             const coverage = MenuMap.getTravelCoverage();
             const isShort = coverage != null && roundNumber(coverage.shortMins, 2) >= MenuMap.TRAVEL_SHORTFALL_ALLOWANCE_MINS;
 
+            if(dumpRow && dumpRow.hidden === isShort) dumpRow.hidden = !isShort;
+            if(!icon) return;
             setStyleIfChanged(icon, "display", isShort ? "block" : "none");
             if(!isShort) return;
 

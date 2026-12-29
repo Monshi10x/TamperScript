@@ -1033,6 +1033,8 @@ class MenuPanelSigns extends LHSMenuWindow {
 
 			partIndex = await item.Create(productNo, partIndex);
 			let itemDescription = item.Description();
+			//a product that's already there may have its own install or artwork
+			if(intoExisting && /^(Install|Artwork) separately$/.test(itemDescription)) itemDescription = "";
 			if(itemDescription && !hasVinyl) itemDescription = itemDescription.replace(" with Digitally Printed Vinyl", "");
 			if(itemDescription != "") description += itemDescription + "<br>";
 		}
@@ -1081,10 +1083,7 @@ class MenuPanelSigns extends LHSMenuWindow {
 		}
 
 		//add to the product's wording, never replace it
-		if(description) {
-			const existing = String(koProduct.ProductSummary?.() ?? "").trim();
-			await setProductSummary(productNo, existing ? existing + "<br>" + description : description);
-		}
+		await appendProductSummary(productNo, description);
 
 		Toast.notify("Added to product " + productNo, 3000, {position: "top-right"});
 	}

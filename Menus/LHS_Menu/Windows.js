@@ -26,6 +26,8 @@ class WindowMenu extends LHSMenuWindow {
     /** what the last remembered change was to, so that typing a number is one step */
     #lastChange = null;
     #isCreating = false;
+    /** only there when the graphics are of more than one type */
+    #perTypeButton = null;
 
     constructor(width, height, ID, windowTitle) {
         super(width, height, ID, windowTitle);
@@ -120,8 +122,28 @@ class WindowMenu extends LHSMenuWindow {
 
         this.footer.innerHTML = `
             <button type="button" class="ld-action ld-primary">Create Product</button>
-            <button type="button" class="ld-action" title="The production and install times are shared out by area. Artwork goes on the first">Create a Product per Graphic Type</button>`;
-        this.footer.querySelectorAll("button").forEach((button, i) => button.addEventListener("click", () => this.#create({isPerType: i === 1})));
+            <button type="button" class="ld-action" title="The production and install times are shared out by area. Artwork goes on the first">Create a Product per Graphic Type</button>
+            <button type="button" class="ld-action ld-drag">${MenuCard.iconHtml("grip")}Drag onto product to populate</button>`;
+        const [createButton, perTypeButton, dragButton] = this.footer.children;
+        this.#perTypeButton = perTypeButton;
+        createButton.addEventListener("click", () => this.#create());
+        perTypeButton.addEventListener("click", () => this.#create({isPerType: true}));
+        dragButton.addEventListener("click", () => {
+            if(this.#hasGraphics()) Toast.notify("Drag this button onto a product to add the window graphics to it.", 4000, {position: "top-right"});
+        });
+        //before ProductDropTarget's own dragstart, so nothing can't be dragged
+        dragButton.addEventListener("dragstart", (e) => {
+            if(this.#hasGraphics()) return;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        });
+        ProductDropTarget.makeDraggable(dragButton, (productNo) => this.#create({existingProductNo: productNo}));
+    }
+
+    #hasGraphics() {
+        if(this.#layout.quote.length) return true;
+        Toast.warn("There are no graphics to quote yet. Give a window its size and a graphic type.", 5000, {position: "top-right"});
+        return false;
     }
 
     /**
@@ -183,7 +205,7 @@ class WindowMenu extends LHSMenuWindow {
         if(!isFromDrawing) this.#drawing.draw({isNew});
         this.#drawing.undoButton.disabled = !this.#undo.length;
         this.#drawing.redoButton.disabled = !this.#redo.length;
-        this.footer.lastElementChild.hidden = this.#layout.quote.length < 2;
+        this.#perTypeButton.hidden = this.#layout.quote.length < 2;
         this.#followers.forEach(({update}) => update());
         this.#syncCards();
     }
@@ -487,11 +509,10 @@ class WindowMenu extends LHSMenuWindow {
 
     // ----- creating -----
 
-    /** @param {{isPerType?: boolean}} options isPerType = a product for each graphic type */
-    async #create({isPerType = false}) {
+    /** @param {{isPerType?: boolean, existingProductNo?: number}} options isPerType = a product for each graphic type. existingProductNo = add it all to that product */
+    async #create({isPerType = false, existingProductNo = null} = {}) {
         const quote = this.#layout.quote;
-        if(this.#isCreating) return;
-        if(!quote.length) return void Toast.warn("There are no graphics to quote yet. Give a window its size and a graphic type.", 5000, {position: "top-right"});
+        if(this.#isCreating || !this.#hasGraphics()) return;
         const checks = this.#layout.windows.filter(({note}) => note).length;
         if(checks) Toast.warn(checks + (checks === 1 ? " window is" : " windows are") + " still marked to check.", 8000, {position: "top-right"});
         this.#isCreating = true;
@@ -499,7 +520,7 @@ class WindowMenu extends LHSMenuWindow {
         this.minimize();
         try {
             const total = quote.reduce((sum, {sqm}) => sum + sqm, 0), jobs = isPerType ? quote.map(line => [line]) : [quote];
-            for(const [i, lines] of jobs.entries()) await this.#createProduct(lines, {isFirst: i === 0, share: lines.reduce((sum, {sqm}) => sum + sqm, 0) / total});
+            for(const [i, lines] of jobs.entries()) await this.#createProduct(lines, {isFirst: i === 0, share: lines.reduce((sum, {sqm}) => sum + sqm, 0) / total, existingProductNo});
             Toast.notify("Done.", 3000, {position: "top-right"});
         } finally {
             this.#isCreating = false;
@@ -507,12 +528,17 @@ class WindowMenu extends LHSMenuWindow {
         }
     }
 
-    /** @param {object[]} lines of the layout's quote. @param {{isFirst: boolean, share: number}} options share = of the whole job's area */
-    async #createProduct(lines, {isFirst, share}) {
-        await AddBlankProduct();
-        const productNo = getNumProducts();
-        await setProductName(productNo, "WINDOW GRAPHICS");
+    /**
+     * @param {object[]} lines of the layout's quote
+     * @param {{isFirst: boolean, share: number, existingProductNo?: number}} options share = of the whole job's area. existingProductNo = add to that product: its name, quantity and wording stay
+     */
+    async #createProduct(lines, {isFirst, share, existingProductNo = null}) {
+        const isNew = existingProductNo === null;
+        if(isNew) await AddBlankProduct();
+        const productNo = isNew ? getNumProducts() : existingProductNo;
         let partNo = 0;
+        if(isNew) await setProductName(productNo, "WINDOW GRAPHICS");
+        else partNo = this.#prepareExisting(productNo);
         //the first one can bring the whole menu back
         if(isFirst) partNo = await this.createSerializedStatePart(productNo, partNo, {captureAssets: (assets) => {
             assets.__payload = {previewAssetRef: MenuStateSerializer.registerAsset(assets, {type: "svg", mime: "image/svg+xml", encoding: "utf8", data: this.#layout.toPartSvg()})};
@@ -532,9 +558,20 @@ class WindowMenu extends LHSMenuWindow {
         //an outsourced install is one price, which can't be shared out by time
         if(isFirst || !this.#install.isOutsourced) partNo = await this.#withShare(this.#install.timeFields, share, () => this.#install.Create(productNo, partNo));
 
-        await setProductSummary(productNo, "Window Graphics<ul>" + lines.map(({type}) => "<li>TYPE: " + type.wording + "</li>").join("") + "</ul>" + this.#install.Description() + "<br>" + this.#artwork.Description());
+        const graphics = "Window Graphics<ul>" + lines.map(({type}) => "<li>TYPE: " + type.wording + "</li>").join("") + "</ul>";
+        if(isNew) await setProductSummary(productNo, graphics + this.#install.Description() + "<br>" + this.#artwork.Description());
+        else await appendProductSummary(productNo, graphics + [this.#install, this.#artwork].filter(({required}) => required).map(card => card.Description()).join("<br>"));
         //last, as it can make a product of its own
         if(isFirst) await this.#artwork.Create(productNo, partNo);
+    }
+
+    /** @returns {number} how many parts the product has, which the new ones go after */
+    #prepareExisting(productNo) {
+        const product = ko.contextFor(document.querySelector(Field.Product(productNo))).$data, qty = Number(product.Qty?.());
+        //GroupParts groups every ticked part, so parts already ticked would join the graphics' groups
+        product.Parts().forEach(part => part.PartGroupSelected?.(false));
+        if(qty > 1) Toast.warn("Product " + productNo + " has a quantity of " + qty + ", so the window graphics are charged " + qty + " times.", 10000, {position: "top-right"});
+        return getNumPartsInProduct(productNo);
     }
 
     /** a part that's only there as a heading */

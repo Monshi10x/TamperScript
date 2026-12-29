@@ -1500,6 +1500,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-travelmenu .tm-map { position: sticky; top: 0; align-self: start; height: min(620px, calc(100vh - 270px)); padding: 7px; }
 .ts-travelmenu .tm-map > * { flex: 1; border-radius: 7px; }
 .ts-travelmenu .tm-dump { flex: 0 0 100%; grid-template-columns: minmax(0,1fr) auto; gap: 9px; align-items: end; padding-bottom: 11px; border-bottom: 1px solid var(--ld-edge); }
+.ts-travelmenu .tm-dump[hidden] { display: none; }
 .ts-travelmenu .tm-dump > .ld-action { min-height: 34px; padding: 5px 14px; }
 
 /* Capral */
@@ -1701,7 +1702,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-windowmenu .wm-window::before { content: ""; position: absolute; top: 9px; bottom: 9px; left: 0; width: 4px; background: var(--wm-colour, #55555b); border-radius: 2px; }
 .ts-windowmenu .wm-window.wm-current { background: linear-gradient(90deg, rgba(93,146,246,.2), rgba(93,146,246,.05)); }
 .ts-windowmenu .wm-line .ld-num input[type="number"] { padding: 0 6px; }
-.ts-windowmenu .mc-iconbtn[aria-expanded="true"] { background: #255bc0; }
+.ts-windowmenu .wm-window .mc-iconbtn[aria-expanded="true"] { background: #255bc0; }
 .ts-windowmenu .mc-iconbtn.wm-hasmore:not([aria-expanded="true"]) { color: #91b5f5; }
 .ts-windowmenu .wm-more { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.6fr) minmax(0,1.3fr); gap: 8px 7px; align-items: end; padding: 9px 10px 10px; background: #141416; border: 1px solid #333338; border-radius: 8px; }
 .ts-windowmenu .wm-more label.ld-field { display: block; float: none; width: auto; margin: 0; padding: 0; text-align: left; }
