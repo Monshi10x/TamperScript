@@ -1,6 +1,13 @@
 /** Quick lines for the customer's product summary, inside Corebridge's Product Summary window: under its editor, and Important (!) in the editor's toolbar. */
 class ProductSummaryQuickAdd {
 	static #LINES = ["Includes Install", "Install Not Included, or Separately", "Includes Artwork & Proofing", "Supply Only", "Includes Freight & Handling"];
+	/** Ready-made layouts for the white quote design (OrderHome/corebridge-email-pdf-editor.user.js draws them from this HTML).
+	 * Corebridge's own PDF drops the boxes and icons, so each row has to read as a plain line of text there too: no tables, and no words in an SVG. */
+	static #BLOCKS = {
+		"Note box": "<div style='background:#fff0f1;border-left:4px solid #ce1026;border-radius:6px;padding:7px 11px;margin:5px 0'><b style='color:#ce1026'>Please note:</b> type the note here</div>",
+		"Spec list": "<div style='background:#ffffff;border:1px solid #d9d9dc;border-radius:6px;padding:3px 11px;margin:5px 0'>" + ["Material", "Finish", "Fixing"].map((name, i) => "<div style='display:flex;padding:4px 0" + (i ? ";border-top:1px solid #d9d9dc" : "") + "'><span style='flex:0 0 110px'>" + name + ":&nbsp;</span><b>type here</b></div>").join("") + "</div>",
+		"Tick list": ["First point", "Second point", "Third point"].map(text => "<div style='display:flex;gap:7px;margin:3px 0'><svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='#ce1026' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round' style='flex:none;margin-top:2px'><path d='M20 6L9 17l-5-5'></path></svg><span>" + text + "</span></div>").join(""),
+	};
 
 	#element = null;
 	#panels = document.getElementsByClassName("summaryQuickAdd"); //live
@@ -56,7 +63,14 @@ class ProductSummaryQuickAdd {
 		let lines = document.createElement("div");
 		lines.className = "summaryQuickLines";
 		ProductSummaryQuickAdd.#LINES.forEach(text => lines.appendChild(this.#createButton(text, () => this.#add(text))));
-		this.#element.append(title, lines);
+
+		let blocksTitle = document.createElement("div");
+		blocksTitle.className = "summaryQuickTitle";
+		blocksTitle.textContent = "Layouts for the white design";
+		let blocks = document.createElement("div");
+		blocks.className = "summaryQuickLines";
+		Object.entries(ProductSummaryQuickAdd.#BLOCKS).forEach(([name, html]) => blocks.appendChild(this.#createButton(name, () => this.#add(html, {isBox: true}))));
+		this.#element.append(title, lines, blocksTitle, blocks);
 
 		let separator = document.createElement("li");
 		separator.className = "trumbowyg-separator summaryImportantItem";
@@ -97,7 +111,7 @@ class ProductSummaryQuickAdd {
 	}
 
 	/** Puts a line of its own in at the cursor, or at the end if the editor hasn't been clicked in. Nothing else in the text changes. */
-	#add(line) {
+	#add(line, {isBox = false} = {}) {
 		let editor = this.#editor;
 		if(!editor) return;
 		let range = this.#caret && editor.contains(this.#caret.startContainer) ? this.#caret : null;
@@ -119,6 +133,7 @@ class ProductSummaryQuickAdd {
 		else if(after === "") line += "<br>"; //ready to type the next line
 		else if(!isAtLineEnd) after = "<br>" + after;
 
+		if(isBox && after === "") after = "<br>"; //somewhere to type below the box, not in it
 		editor.innerHTML = before + line + MARKER + after;
 		this.#putCaretAtMarker(editor, MARKER);
 

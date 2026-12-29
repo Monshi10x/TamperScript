@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         CoreBridge - Edit & re-attach quote PDF in Email Estimate
 // @namespace    signarama-springwood
-// @version      2.4.0
-// @description  In the Email Estimate / Email Invoice window: replaces CoreBridge's fixed PDF with the white Signarama design as the window opens. Figures are copied and checked; if anything is unclear, CoreBridge's own PDF stays attached. Also: number suffix, discount badge, preview, restore. Print Estimate, Print Invoice and Packing Slip open the same design.
+// @version      2.5.0
+// @description  In the Email Estimate / Email Invoice window: replaces CoreBridge's fixed PDF with the white Signarama design as the window opens. Product summaries keep their own formatting (boxes, tables, lists, images, inline SVG). Figures are copied and checked; if anything is unclear, CoreBridge's own PDF stays attached. Also: number suffix, discount badge, preview, restore. Print Estimate, Print Invoice and Packing Slip open the same design.
 // @match        https://sar10686.corebridge.net/SalesModule/Orders/Order.aspx*
 // @require      https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js#sha256=0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f
 // @require      https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js#sha256=d8df561b9fba98e24f2e5130e40948809281bbbc55a20c412359f1a0a5eb35a6
@@ -269,7 +269,7 @@
 // build(quote) -> a new PDF in the white design. Throws if any word of the quote didn't make it onto the page.
 // Nothing here guesses a price: figures are copied as printed, and the sums are checked before anything is drawn.
 function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
-  const { PDFDocument, PDFName, PDFArray, PDFRawStream, PDFDict, StandardFonts, rgb, decodePDFRawStream } = PDFLib;
+  const { PDFDocument, PDFName, PDFArray, PDFRawStream, PDFDict, StandardFonts, rgb, decodePDFRawStream } = PDFLib, P = PDFLib, rich = typeof document === 'undefined' ? null : CBRichHtml(ASSETS);
   class Unreadable extends Error {}
   const fail = (m) => { throw new Unreadable(m); };
   const WIN = { 128: '€', 130: '‚', 132: '„', 133: '…', 139: '‹', 145: '‘', 146: '’', 147: '“', 148: '”', 149: '•', 150: '–', 151: '—', 153: '™', 155: '›' };
@@ -643,6 +643,68 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     const plain = (t) => [{ t, bold: false, color: [0, 0, 0] }];
     const lineOut = (l, x, top, s, c = C.text) => l.forEach((p) => { if (p.sp) { x += p.sp; return; } put(pg, p.t, x, top, s, { w: p.w, c: p.c || c }); x += width(p.t, s, p.w); });
 
+    // --- summaries laid out from their HTML (see CBRichHtml). Anything that goes wrong there leaves that product as plain text
+    const canPrint = (t) => [...t].every((ch) => { const c = ch.codePointAt(0); return has.has(c) || hasH.has(c) || /[\s\u200b-\u200d\u2060\ufeff\u00ad]/.test(ch); }), notes = [], pics = new Map();
+    for (const it of q.items) {
+      it.rich = null; if (it.plainWhy) notes.push('Product ' + (it.no || it.name) + ' is plain text: ' + it.plainWhy); if (!it.html || !rich) continue;
+      try {
+        const isInfo = /^\??\s*other information\b/i.test(it.name), badge = it.offer && opts.badge ? 90 : 0;
+        const x = await rich.layout(it.html, isInfo ? { narrow: R - L - 20, full: R - L - 20, printable: canPrint } : { narrow: 300, full: (slip ? 440 : 485) - badge, printable: canPrint });
+        for (const o of x.ops) if (o.t === 'img') { if (!pics.has(o.data)) { const b = rich.bytesOf(o.data); pics.set(o.data, o.png ? await pdf.embedPng(b) : await pdf.embedJpg(b)); } o.pic = pics.get(o.data); }
+        const tall = Math.max(...x.cuts.map((c, i) => (i ? c - x.cuts[i - 1] : 0))) * x.k; if (tall > 580) { if (tall > 2300) throw new Error('something in its summary is too tall for a page'); x.k *= 580 / tall; } // one thing taller than a page is made smaller
+        it.rich = x; [...new Set(x.warn)].forEach((w) => notes.push('Product ' + (it.no || it.name) + ': ' + w));
+      } catch (e) { console.warn('[CB email PDF] rich summary', e); notes.push('Product ' + (it.no || it.name) + ' is plain text: ' + e.message); }
+    }
+    // draws the part of a layout between a and b (its own px) with its top left corner at left, top
+    const drawRich = (X, a, b, left, top) => {
+      const k = X.k, xx = (v) => left + v * k, yy = (v) => HT - (top + (v - a) * k), col = (c) => rgb(c[0], c[1], c[2]), op = (...o) => pg.pushOperators(...o), fillOp = (n) => P.PDFOperator.of(n), gs = new Map();
+      const alpha = (v) => { v = Math.max(0, Math.min(1, Math.round(v * 100) / 100)); if (!gs.has(v)) gs.set(v, pg.node.newExtGState('CBA', pdf.context.obj({ Type: 'ExtGState', ca: v, CA: v }))); return P.setGraphicsState(gs.get(v)); };
+      const rr = (x, y, w, h, q4) => { // a rounded box, clockwise from the top left. y is the top, in the layout's px
+        const c = 0.4477, [tl, tr, br, bl] = q4.map((v) => Math.max(0, v)), M = (m, n) => P.moveTo(xx(m), yy(n)), l = (m, n) => P.lineTo(xx(m), yy(n)), cv = (m1, n1, m2, n2, m, n) => P.appendBezierCurve(xx(m1), yy(n1), xx(m2), yy(n2), xx(m), yy(n)), x2 = x + w, y2 = y + h;
+        return [M(x + tl, y), l(x2 - tr, y), ...(tr ? [cv(x2 - tr * c, y, x2, y + tr * c, x2, y + tr)] : []), l(x2, y2 - br), ...(br ? [cv(x2, y2 - br * c, x2 - br * c, y2, x2 - br, y2)] : []), l(x + bl, y2), ...(bl ? [cv(x + bl * c, y2, x, y2 - bl * c, x, y2 - bl)] : []), l(x, y + tl), ...(tl ? [cv(x, y + tl * c, x + tl * c, y, x + tl, y)] : []), P.closePath()];
+      };
+      const clipTo = (c) => op(...rr(c.x, c.y, c.w, c.h, [0, 0, 0, 0]), P.clip(), P.endPath());
+      const box = (o) => {
+        const [t, r, u, l] = o.b.map((x) => (x.c[3] ? x.w : 0)), inner = [o.x + l, o.y + t, o.w - l - r, o.h - t - u, [o.rad[0] - Math.max(t, l), o.rad[1] - Math.max(t, r), o.rad[2] - Math.max(u, r), o.rad[3] - Math.max(u, l)]];
+        if (o.bg[3]) op(P.pushGraphicsState(), alpha(o.bg[3] * o.op), P.setFillingRgbColor(...o.bg.slice(0, 3)), ...rr(o.x, o.y, o.w, o.h, o.rad), P.fill(), P.popGraphicsState());
+        const same = o.b.every((x) => x.w === o.b[0].w && x.style === o.b[0].style && x.c.join() === o.b[0].c.join()), f = o.b[0], dashed = (x) => /^(dashed|dotted)$/.test(x.style), dash = (x) => [P.setLineWidth(x.w * k), P.setStrokingRgbColor(...x.c.slice(0, 3)), P.setDashPattern((x.style === 'dotted' ? [x.w, x.w] : [x.w * 3, x.w * 2]).map((v) => v * k), 0)];
+        if (!(t || r || u || l)) return; op(P.pushGraphicsState(), alpha(o.op * Math.max(...o.b.filter((x) => x.w).map((x) => x.c[3]))));
+        if (same && dashed(f)) op(...dash(f), ...rr(o.x + f.w / 2, o.y + f.w / 2, o.w - f.w, o.h - f.w, o.rad.map((v) => (v ? v - f.w / 2 : 0))), P.stroke());
+        else if (same) op(P.setFillingRgbColor(...f.c.slice(0, 3)), ...rr(o.x, o.y, o.w, o.h, o.rad), ...rr(...inner), fillOp('f*'));
+        else {
+          op(...rr(o.x, o.y, o.w, o.h, o.rad), ...rr(...inner), P.clipEvenOdd(), P.endPath()); const x2 = o.x + o.w, y2 = o.y + o.h, m = Math.min(o.w, o.h) / 2;
+          // each side is cut off from the next along the line that joins the outer corner to the inner one, as a browser does
+          const inn = (sx, sy, wx, wy, rad) => { const n = Math.max(wx, wy, 0.01), z = Math.min(m, Math.max(n, rad)) / n; return [(sx ? x2 : o.x) + (sx ? -1 : 1) * wx * z, (sy ? y2 : o.y) + (sy ? -1 : 1) * wy * z]; };
+          const TL = inn(0, 0, l, t, o.rad[0]), TR = inn(1, 0, r, t, o.rad[1]), BR = inn(1, 1, r, u, o.rad[2]), BL = inn(0, 1, l, u, o.rad[3]), at = [[[o.x, o.y], [x2, o.y], TR, TL], [[x2, o.y], [x2, y2], BR, TR], [[x2, y2], [o.x, y2], BL, BR], [[o.x, y2], [o.x, o.y], TL, BL]];
+          [0, 1, 2, 3].forEach((i) => { const e = o.b[i]; if (!e.w || !e.c[3]) return; if (dashed(e)) { const h = e.w / 2, [p1, p2] = [[[o.x, o.y + h], [x2, o.y + h]], [[x2 - h, o.y], [x2 - h, y2]], [[o.x, y2 - h], [x2, y2 - h]], [[o.x + h, o.y], [o.x + h, y2]]][i]; op(...dash(e), P.moveTo(xx(p1[0]), yy(p1[1])), P.lineTo(xx(p2[0]), yy(p2[1])), P.stroke()); return; }
+            op(P.setFillingRgbColor(...e.c.slice(0, 3)), ...at[i].map(([m1, n1], j) => (j ? P.lineTo : P.moveTo)(xx(m1), yy(n1))), P.closePath(), P.fill()); });
+        }
+        op(P.popGraphicsState());
+      };
+      op(P.pushGraphicsState()); clipTo({ x: -60, y: a, w: (R - L) / k + 120, h: b - a });
+      X.ops.forEach((o) => {
+        if (o.y1 <= a || o.y0 >= b || (o.solid && ((o.y0 + o.y1) / 2 < a || (o.y0 + o.y1) / 2 >= b))) return;
+        if (o.t === 'box') return box(o);
+        if (o.t === 'line') { op(P.pushGraphicsState(), alpha(o.op * o.c[3]), P.setStrokingRgbColor(...o.c.slice(0, 3)), P.setLineWidth(o.th * k), P.moveTo(xx(o.x1), yy(o.y)), P.lineTo(xx(o.x2), yy(o.y)), P.stroke(), P.popGraphicsState()); return; }
+        if (o.t === 'link') { const ref = pdf.context.register(pdf.context.obj({ Type: 'Annot', Subtype: 'Link', Rect: [xx(o.x), yy(o.y + o.h), xx(o.x + o.w), yy(o.y)], Border: [0, 0, 0], A: { Type: 'Action', S: 'URI', URI: P.PDFString.of(o.url.replace(/[()\\]/g, encodeURIComponent)) } })); pg.node.addAnnot(ref); return; }
+        op(P.pushGraphicsState()); if (o.clip) clipTo(o.clip);
+        if (o.t === 'img') { if (o.rad) op(...rr(o.x, o.y, o.w, o.h, [o.rad, o.rad, o.rad, o.rad]), P.clip(), P.endPath()); pg.drawImage(o.pic, { x: xx(o.x), y: yy(o.y + o.h), width: o.w * k, height: o.h * k, opacity: o.op }); }
+        if (o.t === 'text') {
+          const size = o.size * k, one = (t, x) => { let px = xx(x); parts(t, o.weight).forEach((p) => { pg.drawText(p.t, { x: px, y: yy(o.base), size, font: p.f, color: col(o.c), opacity: o.op * o.c[3], ...(o.ital ? { ySkew: P.degrees(10) } : {}) }); px += p.f.widthOfTextAtSize(p.t, size); }); };
+          if (o.words.length > 1 && Math.abs(width(o.s, size, o.weight) - o.w * k) > 0.6) o.words.forEach((w) => one(w.s, w.x)); else one(o.s, o.x);
+        }
+        if (o.t === 'path') {
+          const m = o.m; op(P.concatTransformationMatrix(m[0] * k, -m[1] * k, m[2] * k, -m[3] * k, xx(m[4]), yy(m[5])), P.concatTransformationMatrix(1, 0, 0, -1, 0, 0), P.setLineJoin(o.join));
+          pg.drawSvgPath(o.d, { x: 0, y: 0, ...(o.fill ? { color: col(o.fill), opacity: o.fo * o.fill[3] } : {}), ...(o.stroke ? { borderColor: col(o.stroke), borderWidth: o.sw, borderOpacity: o.so * o.stroke[3], borderLineCap: o.cap, ...(o.dash.length ? { borderDashArray: o.dash } : {}) } : {}) });
+          if (o.eo) { const l = pg.getContentStream().operators, i = l.length - 2; l[i] = fillOp(o.stroke ? 'B*' : 'f*'); }
+        }
+        op(P.popGraphicsState());
+      });
+      op(P.popGraphicsState());
+    };
+    // the last place a layout can be cut within a height, or null when hardly anything would fit
+    const cutAt = (X, from, room) => { const c = X.cuts.filter((v) => v > from + 1 && (v - from) * X.k <= room); return c.length && (c[c.length - 1] - from) * X.k > 24 ? c[c.length - 1] : null; };
+
     const newPage = (first) => {
       pg = pdf.addPage([W, HT]); { const k = 150 / LG.w; pg.drawSvgPath(LG.d, { x: L - LG.x * k, y: HT - 11.5 + LG.y * k, scale: k, color: C.red }); } rule(0, W, 56);
       if (first) { put(pg, slip ? 'DATE PRINTED' : 'CREATED DATE', R, 14, 7, { c: C.muted, align: 'right' }); text(q.date, R, 23, 13, { w: 700, c: C.ink, align: 'right' }); y = 67; }
@@ -712,10 +774,16 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
         nameLines.forEach((l, i) => { lineOut(l, nx, t, 8.8, C.ink); if (!i && cont) put(pg, '(continued)', xr, t, 8, { c: C.muted, align: 'right' }); if (!i && !cont) { text(it.figs.qty, colX.qty, t, 8.8, { w: slip ? 700 : 500, c: slip ? C.ink : C.text, align: 'right' }); if (!slip) { text(it.figs.unit, colX.unit, t, 8.8, { align: 'right' }); text(it.figs.amt, colX.amt, t, 8.8, { w: 700, c: C.ink, align: 'right' }); } } t += 12.5; });
         const dt = t; if (isInfo) { const p = pg, tt = t; later.push(() => put(p, 'See Other Information on page ' + it.infoPage + '.', nx, tt, DS)); t += DP; }
         ls.forEach((o) => { if (o.gap) t += 4; lineOut(o.l, nx, t, DS); t += DP; });
-        if (greyOffer && last) put(pg, 'Product discount applied: ' + it.offer.head + ', saving ' + it.offer.save, nx, t, DS, { c: C.muted });
+        if (greyOffer && last && !(it.rich && !isInfo)) put(pg, 'Product discount applied: ' + it.offer.head + ', saving ' + it.offer.save, nx, t, DS, { c: C.muted });
         if (offH && !cont) { const s2 = 'Save ' + it.offer.save, bw = Math.max(width(it.offer.head, 12.5, 800), width(s2, 7.2, 700)) + 16; box(xr - bw, dt + 1, bw, offH, 5, { fill: C.pink, edge: C.pinkEdge }); put(pg, it.offer.head, xr - 8, dt + 2.5, 12.5, { w: 800, c: C.red, align: 'right' }); put(pg, s2, xr - 8, dt + 17.5, 7.2, { w: 700, c: C.ink, align: 'right' }); }
         if (last && it.options.length) { let o = top + ht - optH; it.options.forEach((f, i) => { rule(cx + 10, xr, o); if (!i) put(pg, 'OTHER QTY OPTIONS', nx, o + 3, 7.5, { w: 700, c: C.muted }); text(f.qty, colX.qty, o + 2.5, 8.3, { align: 'right' }); text(f.unit, colX.unit, o + 2.5, 8.3, { align: 'right' }); text(f.amt, colX.amt, o + 2.5, 8.3, { align: 'right' }); o += 15; }); }
       };
+      if (it.rich && !isInfo) { // the same card with the summary's own look in it
+        const X = it.rich, grey = greyOffer ? DP + 3 : 0, hh = (a, b) => 13 + hd + Math.max((b - a) * X.k + (b === X.bottom ? grey : 0), offH && a === X.top ? offH + 2 : 0) + (b === X.bottom ? optH : 0);
+        const mk = (a, b) => ({ full: hh(a, b), draw: (top) => { draw([], a !== X.top, b === X.bottom, hh(a, b))(top); if (grey && b === X.bottom) put(pg, 'Product discount applied: ' + it.offer.head + ', saving ' + it.offer.save, nx, top + 7 + hd + (b - a) * X.k + 2, DS, { c: C.muted }); drawRich(X, a, b, nx, top + 6 + hd); },
+          split: (room) => { const c = cutAt(X, a, room - 13 - hd); return c == null || c >= b ? null : [mk(a, c), mk(c, b)]; } });
+        return mk(X.top, X.bottom);
+      }
       return { full: h(lines) + optH, draw: draw(lines, false, true, h(lines) + optH), split: (room) => { // for a description longer than the page
         let a = lines.length; while (a > 0 && h(lines.slice(0, a)) > room) a--; if (a < 3) return null; const b = lines.slice(a); lines.length = a; const ht = h(lines);
         const mk = (ls) => { const hh = h(ls) + optH; return { full: hh, draw: draw(ls, true, true, hh), split: (rm) => { let k = ls.length; while (k > 0 && h(ls.slice(0, k)) > rm) k--; if (k < 3) return null; const more = ls.slice(k), hk = h(ls.slice(0, k)); return [{ full: hk, draw: draw(ls.slice(0, k), true, false, hk) }, mk(more)]; } }; };
@@ -754,7 +822,11 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
       });
     };
     const isHead = (p) => p.text.length < 60 && !/[.,]$/.test(p.text) && ((p.text === p.text.toUpperCase() && /[A-Z]{3}/.test(p.text)) || (p.segs.every((g) => g.bold || !g.t.trim())) || /^SWMS and inductions$/i.test(p.text));
-    info.forEach((it) => { const at = pdf.getPageCount() + 1; textPages('OTHER INFORMATION', it.desc.map((p) => (isHead(p) ? { head: p.text } : p)), 8.8, 10); it.infoPage = at; });
+    const richPages = (title, X) => {
+      const heading = () => { newPage(); pg.drawRectangle({ x: L, y: HT - y - 20.5, width: 4, height: 20.5, color: C.red }); put(pg, title, L + 14, y + 0.5, 17, { w: 800, c: C.ink }); y += 31; };
+      for (let a = X.top; a < X.bottom - 0.5;) { heading(); const room = LIMIT - y - 20, b = (X.bottom - a) * X.k <= room ? X.bottom : cutAt(X, a, room); if (b == null) fail(title + ' has something too tall for a page'); const h = (b - a) * X.k + 20; box(L, y, R - L, h, 8, { fill: C.white, edge: C.line }); drawRich(X, a, b, L + 10, y + 10); y += h + GAP; a = b; }
+    };
+    info.forEach((it) => { const at = pdf.getPageCount() + 1; if (it.rich) richPages('OTHER INFORMATION', it.rich); else textPages('OTHER INFORMATION', it.desc.map((p) => (isHead(p) ? { head: p.text } : p)), 8.8, 10); it.infoPage = at; });
     if (!slip) {
     const madeUp = [[/^terms of payment/i, 'PAYMENT & COLLECTION'], [/^customer['’]?s['’]? acceptance/i, 'CUSTOMER ACCEPTANCE']];
     textPages(inv ? 'INVOICE TERMS' : 'TERMS & ACCEPTANCE', q.terms.map((p) => { if (isHead(p)) return { head: p.text }; const m = madeUp.find(([re]) => re.test(p.text)); return m ? { ...p, head: m[1] } : p; }), 9, 14);
@@ -765,11 +837,286 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
 
     // --- every word read must have been drawn
     const words = (a) => { const m = new Map(); a.join(' ').split(/[\s|]+/).forEach((x) => { if (x && !/^[•\-–/:]+$/.test(x)) m.set(x, (m.get(x) || 0) + 1); }); return m; };
-    const have = words(drawn), miss = []; words(q.source.map((x) => (x === q.number ? number : x))).forEach((n, k) => { if ((have.get(k) || 0) < n) miss.push(k); });
+    const have = words(drawn), miss = [], viaHtml = words(q.items.filter((it) => it.rich).flatMap((it) => it.desc.map((l) => l.text))); words(q.source.map((x) => (x === q.number ? number : x))).forEach((n, k) => { if ((have.get(k) || 0) < n - (viaHtml.get(k) || 0)) miss.push(k); });
     if (miss.length) fail('some text was left out: ' + miss.slice(0, 6).join(' '));
-    return { bytes: await pdf.save(), pages: pdf.getPageCount(), number };
+    return { bytes: await pdf.save(), pages: pdf.getPageCount(), number, notes };
   }
-  return { read, build, Unreadable };
+  return { read, build, Unreadable, addHtml: rich ? rich.addHtml : () => {} };
+}
+
+// =====================================================================
+// CBRichHtml: the product summaries as they were typed (HTML, inline SVG, images), for the white design
+// =====================================================================
+// CoreBridge saves a summary's HTML untouched, but its PDF drops boxes, tables, images and SVGs. So the wording is
+// checked against CoreBridge's PDF, and the look comes from the saved HTML.
+// The browser does the layout, in a hidden frame that can't run scripts. The result is copied out as text, boxes and
+// paths (still sharp and selectable in the PDF). Only what a PDF can't draw (gradients, shadows, filters, symbols the
+// font doesn't have) becomes a picture. 1 CSS px = 0.75 pt, as in print.
+function CBRichHtml(ASSETS) {
+  const NS = 'http://www.w3.org/2000/svg', PX = 0.75, MARKS = /[\s\u00a0\u200b\u200c\u200d\u2060\ufeff\u00ad•◦▪·]/g, UNREAD = '?¦\ufffd';
+  const parse = (html) => new DOMParser().parseFromString('<!doctype html><body>' + html, 'text/html');
+
+  // ---------- which summary belongs to which product ----------
+  // the discount block of the Discount graphics helper is left out: the design draws its own badge
+  function withoutOffer(doc) {
+    const a = doc.querySelector('[data-cbdisc="start"]'), b = doc.querySelector('[data-cbdisc="end"]'); if (!a || !b) return;
+    const r = doc.createRange(); r.setStartBefore(a); r.setEndAfter(b); r.deleteContents();
+  }
+  // text pasted from Word brings Word's own sizes, spacing and white background. Only its bold, colours and lists are wanted
+  function withoutWord(doc, html) {
+    if (!/class="?Mso|<o:p|mso-/i.test(html)) return;
+    doc.body.querySelectorAll('[style]').forEach((e) => ['font-size', 'line-height', 'margin', 'text-indent', 'background', 'letter-spacing', 'border', 'padding'].forEach((k) => e.style.removeProperty(k)));
+  }
+  const roman = (n) => [[10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']].reduce((s, [v, c]) => { while (n >= v) { s += c; n -= v; } return s; }, '');
+  const numeral = (n, type) => (/alpha|latin|^a$/i.test(type) ? String.fromCharCode(96 + ((n - 1) % 26) + 1) : /roman|^i$/i.test(type) ? roman(n) : String(n));
+  function listNumber(li) { let n = li.parentElement.start || 1; for (const o of li.parentElement.children) { if (o.tagName !== 'LI') continue; if (o.hasAttribute('value')) n = o.value; if (o === li) return n; n++; } return n; }
+  // the words as CoreBridge would print them. Some may or may not be there: white text, text in an SVG, rules made of ____
+  function chunks(doc, inner) {
+    const out = [];
+    const walk = (el, maybe) => el.childNodes.forEach((n) => {
+      if (n.nodeType === 3) { if (n.data.replace(MARKS, '')) out.push({ t: n.data.replace(MARKS, ''), maybe: maybe || /^[\s_=]{12,}$/.test(n.data) }); return; }
+      if (n.nodeType !== 1) return;
+      const c = ((n.style && n.style.color) || (n.getAttribute('color') || '')).replace(/\s/g, '').toLowerCase(), light = c ? /^(white|#fff|#ffffff|rgb\(255,255,255\))$/.test(c) : maybe === 'white';
+      if (n.tagName === 'LI' && n.parentElement.tagName === 'OL') { const deep = n.parentElement.parentElement.closest('ol'); out.push({ t: numeral(listNumber(n), deep ? inner : 'decimal') + '.', maybe: false }); }
+      walk(n, /^(svg|style|script|title|noscript|template)$/i.test(n.tagName) || maybe === true ? true : light ? 'white' : false);
+    });
+    walk(doc.body, false); return out;
+  }
+  function eat(pdf, p, t) {
+    for (const c of t) {
+      if (pdf[p] === c) { p++; continue; }
+      if (c.codePointAt(0) < 128) return -1;
+      if (p < pdf.length && UNREAD.includes(pdf[p])) p++; // CoreBridge prints a symbol it doesn't have as "?" or leaves it out
+    }
+    return p;
+  }
+  function sameWords(pdf, parts) {
+    let at = new Set([0]);
+    for (const c of parts) { const next = new Set(); at.forEach((p) => { const e = eat(pdf, p, c.t); if (e >= 0) next.add(e); if (c.maybe) next.add(p); }); if (!next.size) return false; at = next; }
+    return at.has(pdf.length);
+  }
+  // Gives each product its HTML, but only when the words are the same as in CoreBridge's PDF. Lines that aren't from the
+  // summary (a part's own text) can stand before or after it and are kept.
+  function addHtml(q, rows) {
+    const used = new Set(), esc = (t) => t.replace(/[&<>]/g, (c) => '&#' + c.charCodeAt(0) + ';'), line = (l) => '<div>' + l.segs.map((s) => (s.bold ? '<b>' + esc(s.t) + '</b>' : esc(s.t))).join('') + '</div>';
+    rows.forEach((r) => { r.doc = parse(r.html || ''); withoutOffer(r.doc); withoutWord(r.doc, r.html || ''); });
+    q.items.forEach((it, i) => {
+      const lines = it.desc.map((l) => l.text.replace(MARKS, '')), order = rows.map((r, n) => ({ r, n })).filter(({ n }) => !used.has(n)).sort((a, b) => (b.n === i) - (a.n === i));
+      let formatted = false;
+      for (const { r, n } of order) {
+        if (!same(r.name, it.name)) continue;
+        if (!needed(r.doc)) { if (n === i) break; continue; }
+        formatted = true;
+        const tries = r.doc.querySelector('ol ol, ul ol') ? ['decimal', 'roman', 'alpha'] : ['decimal'];
+        for (const inner of tries) {
+          const parts = chunks(r.doc, inner);
+          for (let a = 0; a <= lines.length; a++) for (let b = lines.length; b >= a; b--) if (sameWords(lines.slice(a, b).join(''), parts)) {
+            used.add(n); it.html = it.desc.slice(0, a).map(line).join('') + r.doc.body.innerHTML + it.desc.slice(b).map(line).join(''); return;
+          }
+        }
+      }
+      if (formatted) it.plainWhy = "its summary here isn't worded like CoreBridge's PDF. Refresh the page and try again";
+    });
+  }
+  const same = (a, b) => { const f = (t) => String(t || '').replace(/[^a-z0-9]/gi, '').toLowerCase(), x = f(a), y = f(b); return x === y || (x.length > 9 && y.startsWith(x)); }; // the page shortens long names
+  // plain wording (line breaks, bold, colour) keeps the design's own text style
+  const PLAIN = /^(color|font-weight|font-family|font-style|font-variant.*|text-indent|orphans|widows|white-space.*|word-spacing|letter-spacing|-webkit-.*|text-decoration.*|background-(?!color|image).*|outline.*|margin.*|line-height|text-align|display|font-stretch|font-size-adjust|font-kerning|font-optical-sizing|font-feature-settings|font-variation-settings)$/;
+  const TAGS = 'table,svg,img,u,s,strike,del,ins,i,em,ul,ol,h1,h2,h3,h4,h5,h6,hr,sub,sup,mark,small,big,center,blockquote,a[href],pre,code,style,font[size],[align],[bgcolor]';
+  const empty = (v) => /^(|normal|none|initial|inherit|unset|auto|start|left|0|0px|transparent|rgba\(0, 0, 0, 0\)|block|inline)$/.test(v);
+  function needed(doc) {
+    if (doc.body.querySelector(TAGS)) return true;
+    if (/[^\u0000-\u024f\u2010-\u2027\u2030-\u203a\u20ac\u2122\u00a0\u200b-\u200d\ufeff]/.test(doc.body.textContent)) return true; // ticks, stars, arrows
+    return [...doc.body.querySelectorAll('[style]')].some((e) => [...e.style].some((p) => { const v = e.style.getPropertyValue(p); if (empty(v)) return false; return !PLAIN.test(p) || /^(display|text-align|margin|letter-spacing|line-height|font-style|text-decoration-line|white-space)/.test(p); }));
+  }
+  // boxes, tables and pictures get the product's whole width; wording alone keeps the narrower column
+  const wide = (doc) => !!doc.body.querySelector('table,svg,img,style,[bgcolor]') || [...doc.body.querySelectorAll('[style]')].some((e) => [...e.style].some((p) => /^(background-color|background-image|border.*-width|width|display|box-shadow|float|position)$/.test(p) && !empty(e.style.getPropertyValue(p))));
+
+  // ---------- the hidden frame ----------
+  const CSS = (w) => ['500', '700', '800'].map((n) => `@font-face{font-family:CBM;font-weight:${n};src:url(data:font/ttf;base64,${ASSETS['m' + n]})}`).join('') + `
+    html,body{margin:0;padding:0;background:none}body{position:relative;display:flow-root;width:${w}px;font-size:${7.7 / PX}px;font-weight:500;line-height:1.38;color:#454549;overflow-wrap:anywhere}
+    *{font-family:CBM!important;font-kerning:none!important;font-variant-ligatures:none!important;text-rendering:geometricPrecision!important;animation:none!important;transition:none!important;box-sizing:border-box}
+    :not(svg,svg *){transform:none!important}
+    b,strong,th{font-weight:700}h1,h2,h3,h4,h5,h6{margin:.35em 0 .2em;font-weight:800;line-height:1.2;color:#19191b}h1{font-size:1.8em}h2{font-size:1.5em}h3{font-size:1.25em}h4,h5,h6{font-size:1em}
+    p{margin:0 0 .4em}ul,ol{margin:.2em 0;padding-left:1.5em;list-style:none}li{position:relative}hr{border:0;border-top:1px solid #d9d9dc;margin:.6em 0}
+    table{border-spacing:0;font-size:inherit;color:inherit}td,th{vertical-align:top;text-align:left}mark{background:#fff3a3;color:inherit}a{color:#1565c0}
+    img,svg{max-width:100%;vertical-align:middle}img{height:auto}blockquote{margin:.3em 0;padding-left:.8em;border-left:2px solid #d9d9dc}sub,sup{font-size:.7em;line-height:0}
+    .cbm-n{position:absolute;right:100%;margin-right:.45em;white-space:nowrap}.cbm-d{position:absolute;left:-.95em;top:.52em;width:.34em;height:.34em;border-radius:50%;background:currentColor}.cbm-o{background:none;border:1px solid currentColor}.cbm-s{border-radius:0}`;
+  const toData = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
+  const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('the picture could not be opened')); i.src = src; });
+  const later = (p, ms, why) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(why)), ms))]);
+  const bytesOf = (dataUrl) => { const s = atob(dataUrl.split(',')[1]), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+  const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+
+  async function open(html, w, warn) {
+    const doc = parse(html), body = doc.body;
+    body.querySelectorAll('script,iframe,object,embed,link,meta,base,form>input,video,audio,template,noscript,canvas,[data-cbdisc]').forEach((e) => { if (e.hasAttribute('data-cbdisc') && e.textContent.trim()) return; e.remove(); });
+    // pictures are fetched first, so the frame itself never needs the network
+    for (const img of [...body.querySelectorAll('img')]) {
+      try {
+        let src = img.getAttribute('src') || ''; if (!/^data:image\//i.test(src)) { if (!/^https:\/\//i.test(src)) throw new Error('no address'); const r = await later(fetch(src, { credentials: 'omit' }), 15000, 'too slow'); if (!r.ok) throw new Error(r.status); src = await toData(await r.blob()); }
+        await later(loadImg(src), 15000, 'too slow'); img.setAttribute('src', src); ['srcset', 'loading', 'sizes'].forEach((a) => img.removeAttribute(a));
+      } catch (e) { img.remove(); warn.push('a picture could not be loaded, so it was left out'); }
+    }
+    body.querySelectorAll('li').forEach((li) => {
+      const ol = li.parentElement.tagName === 'OL', own = [li, li.parentElement].map((e) => (e.style && e.style.listStyleType) || e.getAttribute('type') || '').find(Boolean) || ''; if (own === 'none') return;
+      let deep = 0; for (let e = li.parentElement.parentElement; e; e = e.parentElement) if (/^(UL|OL)$/.test(e.tagName)) deep++;
+      const m = doc.createElement('span'); if (ol || /decimal|alpha|roman|latin/.test(own)) { m.className = 'cbm-n'; m.textContent = numeral(listNumber(li), own || ['decimal', 'alpha', 'roman'][deep % 3]) + '.'; } else m.className = 'cbm-d' + (own === 'circle' || (!own && deep === 1) ? ' cbm-o' : own === 'square' || (!own && deep > 1) ? ' cbm-s' : '');
+      li.prepend(m);
+    });
+    const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-same-origin'); f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1; f.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + (w + 40) + 'px;height:800px;border:0;visibility:hidden';
+    const ready = new Promise((ok) => { f.onload = ok; });
+    f.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; font-src data:; style-src \'unsafe-inline\'"><style>' + CSS(w) + '</style></head><body>' + body.innerHTML + '</body></html>';
+    document.body.appendChild(f);
+    try {
+      await later(ready, 15000, 'its summary took too long to lay out'); const d = f.contentDocument;
+      await later(Promise.all(['500', '700', '800'].map((n) => d.fonts.load(n + ' 10px CBM', 'Aa'))), 10000, 'the font did not load'); if (![...d.fonts].every((x) => x.status === 'loaded')) throw new Error('the font did not load');
+      await later(Promise.all([...d.images].map((i) => (i.complete ? 0 : new Promise((ok) => { i.onload = i.onerror = ok; })))), 15000, 'a picture took too long');
+      return { f, d };
+    } catch (e) { f.remove(); throw e; }
+  }
+
+  // ---------- copying the layout ----------
+  // d with every number apart and arc flags split, because the PDF library misreads the short form ("a1 1 0 01.5.5")
+  function tidyPath(d) {
+    const N = { m: 2, l: 2, h: 1, v: 1, c: 6, s: 4, q: 4, t: 2, a: 7, z: 0 }, out = []; let i = 0;
+    const skip = () => { while (i < d.length && /[\s,]/.test(d[i])) i++; };
+    while (skip(), i < d.length) {
+      const c = d[i]; if (!/[a-z]/i.test(c) || !(c.toLowerCase() in N)) return out.join(' '); i++; const n = N[c.toLowerCase()]; if (!n) { out.push(c); continue; }
+      let first = true;
+      for (;;) {
+        skip(); const args = [];
+        for (let k = 0; k < n; k++) { skip(); if (n === 7 && (k === 3 || k === 4)) { args.push(d[i++]); continue; } const m = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/i.exec(d.slice(i, i + 40)); if (!m) break; args.push(+m[0]); i += m[0].length; }
+        if (args.length < n) break;
+        out.push(first ? c : c === 'm' ? 'l' : c === 'M' ? 'L' : c, ...args); first = false;
+      }
+      if (first) return out.join(' ');
+    }
+    return out.join(' ');
+  }
+  const RASTER = 'use,symbol,mask,clipPath,filter,pattern,image,foreignObject,marker,linearGradient,radialGradient,textPath,switch';
+
+  async function layout(html, { narrow, full, printable }) {
+    const warn = [], w = Math.round((wide(parse(html)) ? full : narrow) / PX), { f, d } = await open(html, w, warn);
+    try {
+      const win = f.contentWindow, ops = [], cs = (e) => win.getComputedStyle(e), num = (v) => parseFloat(v) || 0;
+      const seen = new Map(), pen = canvas(1, 1).getContext('2d', { willReadFrequently: true });
+      const colour = (v) => { if (seen.has(v)) return seen.get(v); const m = /^rgba?\(([\d.]+), ([\d.]+), ([\d.]+)(?:, ([\d.]+))?\)$/.exec(v); let c; if (m) c = [m[1] / 255, m[2] / 255, m[3] / 255, m[4] == null ? 1 : +m[4]]; else { pen.clearRect(0, 0, 1, 1); pen.fillStyle = '#000'; pen.fillStyle = v; pen.fillRect(0, 0, 1, 1); const p = pen.getImageData(0, 0, 1, 1).data; c = [p[0] / 255, p[1] / 255, p[2] / 255, p[3] / 255]; } seen.set(v, c); return c; };
+      // where the baseline sits in a line of this font
+      const probe = d.createElement('div'); probe.style.cssText = 'position:absolute;font-size:100px;line-height:1'; probe.innerHTML = '<span>x</span><i style="display:inline-block;width:1px;height:0"></i>'; d.body.appendChild(probe);
+      const pr = probe.firstChild.getBoundingClientRect(), BASE = (probe.lastChild.getBoundingClientRect().bottom - pr.top) / pr.height, EM = 100 / pr.height; probe.remove();
+      const seg = new Intl.Segmenter('en', { granularity: 'grapheme' });
+      const symbol = (s, r, size, c, op) => { // a character the font doesn't have, drawn with the computer's own fonts
+        const K = 8, g = canvas(1, 1).getContext('2d'), font = size * K + 'px "Segoe UI Symbol","Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; g.font = font; const mw0 = g.measureText(s).width / K, z = Math.min(1, r.width / mw0), mw = mw0 * z, W2 = Math.max(mw, r.width) + size * 0.2, H2 = size * 1.6, k = canvas(W2 * K, H2 * K), x = k.getContext('2d');
+        x.font = font; x.fillStyle = `rgb(${c.slice(0, 3).map((v) => Math.round(v * 255)).join()})`; x.translate(size * 0.1 * K, size * 1.15 * K); x.scale(z, z); x.fillText(s, 0, 0); const top = r.top + r.height * BASE - size * 1.15;
+        ops.push({ t: 'img', png: true, data: k.toDataURL('image/png'), x: r.left - size * 0.1 + Math.max(0, (r.width - mw) / 2), y: top, w: W2, h: H2, op, y0: r.top, y1: r.bottom, solid: true });
+      };
+
+      function textNode(n, s, st, svg) {
+        const v = n.data, range = d.createRange(), size0 = num(s.fontSize) * (svg ? svg.k : 1), c = colour(svg ? s.fill : s.color), weight = +s.fontWeight >= 750 ? 800 : +s.fontWeight >= 600 ? 700 : 500, ital = /italic|oblique/.test(s.fontStyle);
+        const caps = (t) => (s.textTransform === 'uppercase' ? t.toUpperCase() : s.textTransform === 'lowercase' ? t.toLowerCase() : s.textTransform === 'capitalize' ? t.replace(/^\S/, (x) => x.toUpperCase()) : t).replace(/\u00a0/g, ' ').replace(/[\u200b-\u200d\u2060\ufeff\u00ad\ufe0e\ufe0f]/g, '');
+        if (svg && (s.fill === 'none' || !c[3])) return;
+        let run = null; const flush = () => { if (run) ops.push(run); run = null; };
+        const piece = (from, to, r, joined) => {
+          const t = caps(v.slice(from, to)); if (!t.trim() || !r.width) return;
+          if (run && joined && Math.abs(run.r.top - r.top) < 0.5) { run.words.push({ s: t, x: r.left }); run.s += ' ' + t; run.w = r.right - run.x; run.r = r; return; }
+          flush(); run = { t: 'text', s: t, words: [{ s: t, x: r.left }], x: r.left, w: r.width, base: r.top + r.height * BASE, size: size0, weight, ital, c, op: st.op, clip: svg && svg.clip, r, y0: r.top, y1: r.bottom, solid: true };
+        };
+        for (const m of v.matchAll(/[^ \t\n\r\f]+/g)) {
+          const a = m.index, z = a + m[0].length; range.setStart(n, a); range.setEnd(n, z); const rs = [...range.getClientRects()].filter((r) => r.width > 0); if (!rs.length) continue;
+          const letters = [...seg.segment(m[0])], odd = letters.some((g) => !printable(g.segment)), apart = num(s.letterSpacing) !== 0 && s.letterSpacing !== 'normal';
+          if (rs.length === 1 && !odd && !apart) { piece(a, z, rs[0], /^[ \t\n\r\f]+$/.test(v.slice(run ? run.end : 0, a)) && !/^pre|break-spaces/.test(s.whiteSpace)); if (run) run.end = z; continue; }
+          flush(); let from = null, last = null; const put = (to) => { if (from != null) { piece(from, to, last, false); flush(); } from = last = null; };
+          letters.forEach((g) => { // a broken word, spaced letters, or a symbol: letter by letter
+            const i = a + g.index, j = i + g.segment.length; range.setStart(n, i); range.setEnd(n, j); const r = range.getClientRects()[0]; if (!r || !r.width) return;
+            if (!printable(g.segment)) { put(i); symbol(g.segment, r, size0, c, st.op); return; }
+            if (from != null && (apart || Math.abs(last.top - r.top) > 0.5)) put(i);
+            if (from == null) { from = i; last = { left: r.left, top: r.top, height: r.height, bottom: r.bottom, right: r.right, width: r.width }; } else { last.right = r.right; last.width = r.right - last.left; }
+          }); put(z);
+        }
+        flush();
+        if (!svg) st.deco.forEach((o) => { const rg = d.createRange(); rg.selectNodeContents(n); const lines = []; [...rg.getClientRects()].forEach((r) => { const l = lines.find((x) => Math.abs(x.top - r.top) < 1); if (l) { l.l = Math.min(l.l, r.left); l.r = Math.max(l.r, r.right); } else lines.push({ top: r.top, h: r.height, l: r.left, r: r.right }); });
+          lines.forEach((l) => { if (l.r - l.l < 0.5) return; const b = l.top + l.h * BASE, e = l.h * EM; ops.push({ t: 'line', x1: l.l, x2: l.r, y: o.under ? b + e * 0.13 : b - e * 0.28, th: Math.max(0.6, e * 0.06), c: o.c, op: st.op, y0: l.top, y1: l.top + l.h, solid: true }); }); });
+      }
+
+      const side = ['Top', 'Right', 'Bottom', 'Left'];
+      async function boxOf(e, s, st) {
+        const paper = s.display === 'inline' && !num(s.paddingLeft) && colour(s.backgroundColor).slice(0, 3).every((v) => v > 0.99), bg = paper ? [1, 1, 1, 0] : colour(s.backgroundColor), b = side.map((k) => ({ w: s['border' + k + 'Style'] === 'none' || s['border' + k + 'Style'] === 'hidden' ? 0 : num(s['border' + k + 'Width']), c: colour(s['border' + k + 'Color']), style: s['border' + k + 'Style'] }));
+        const hard = s.backgroundImage !== 'none' || s.boxShadow !== 'none', lined = b.some((x) => x.w && x.c[3]); if (!hard && !bg[3] && !lined) return;
+        const cell = /^table-cell$/.test(s.display) && s.borderCollapse === 'collapse';
+        for (const r0 of s.display === 'inline' ? e.getClientRects() : [e.getBoundingClientRect()]) {
+          if (!r0.width && !r0.height) continue; const o = cell ? b.map((x) => x.w / 2) : [0, 0, 0, 0], r = { x: r0.left - o[3], y: r0.top - o[0], w: r0.width + o[1] + o[3], h: r0.height + o[0] + o[2] };
+          if (hard) { const p = await picture(r, s).catch(() => null); if (p) { ops.push({ ...p, op: st.op }); continue; } warn.push('a background was too complex to draw'); }
+          const max = Math.min(r.w, r.h) / 2, rad = ['TopLeft', 'TopRight', 'BottomRight', 'BottomLeft'].map((k) => { const v = s['border' + k + 'Radius'].split(' ')[0]; return Math.min(max, /%$/.test(v) ? (num(v) / 100) * Math.min(r.w, r.h) : num(v)); });
+          ops.push({ t: 'box', ...r, rad, bg, b, op: st.op, y0: r.y, y1: r.y + r.h, solid: r.h < 60 });
+        }
+      }
+      // a gradient or a shadow: the box alone, as a picture
+      async function picture(r, s) {
+        const pad = s.boxShadow === 'none' ? 0 : Math.min(60, Math.ceil(Math.max(...(s.boxShadow.match(/-?[\d.]+px/g) || ['0']).map((v) => Math.abs(parseFloat(v)))) * 2)), K = Math.min(5, 3000 / Math.max(r.w, r.h));
+        const css = ['background-color', 'background-image', 'background-size', 'background-position', 'background-repeat', 'border-top', 'border-right', 'border-bottom', 'border-left', 'border-radius', 'box-shadow'].map((k) => k + ':' + s.getPropertyValue(k)).join(';').replace(/"/g, "'").replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        const W2 = r.w + pad * 2, H2 = r.h + pad * 2, img = await later(loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="${NS}" width="${W2 * K}" height="${H2 * K}" viewBox="0 0 ${W2} ${H2}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" style="box-sizing:border-box;position:absolute;left:${pad}px;top:${pad}px;width:${r.w}px;height:${r.h}px;${css}"></div></foreignObject></svg>`)), 10000, 'too slow');
+        const k = canvas(W2 * K, H2 * K); k.getContext('2d').drawImage(img, 0, 0, k.width, k.height);
+        return { t: 'img', png: true, data: k.toDataURL('image/png'), x: r.x - pad, y: r.y - pad, w: W2, h: H2, y0: r.y, y1: r.y + r.h, x2: r.x + r.w, solid: r.h < 60 };
+      }
+      const content = (e, s) => { const r = e.getBoundingClientRect(), p = side.map((k) => num(s['padding' + k]) + num(s['border' + k + 'Width'])); return { x: r.left + p[3], y: r.top + p[0], w: r.width - p[1] - p[3], h: r.height - p[0] - p[2] }; };
+      async function image(e, s, st) {
+        const r = content(e, s), src = e.getAttribute('src'); if (r.w <= 0 || r.h <= 0) return; let png = /^data:image\/png/i.test(src), data = src; const big = e.naturalWidth > r.w * PX * 5 || s.objectFit === 'cover' || s.objectFit === 'contain';
+        if (!(png || /^data:image\/jpe?g/i.test(src)) || big || src.length > 3e6) { // other kinds, and pictures much bigger than they're shown
+          const jpg = /^data:image\/jpe?g/i.test(src), K = 4, k = canvas(r.w * K, r.h * K), x = k.getContext('2d'); x.imageSmoothingQuality = 'high'; const nw = e.naturalWidth || r.w, nh = e.naturalHeight || r.h, z = s.objectFit === 'cover' ? Math.max(k.width / nw, k.height / nh) : s.objectFit === 'contain' ? Math.min(k.width / nw, k.height / nh) : 0, fill = !z;
+          x.drawImage(e, fill ? 0 : (k.width - nw * z) / 2, fill ? 0 : (k.height - nh * z) / 2, fill ? k.width : nw * z, fill ? k.height : nh * z); const asJpg = jpg && s.objectFit !== 'contain'; png = !asJpg; data = k.toDataURL(asJpg ? 'image/jpeg' : 'image/png', 0.9);
+        }
+        const rad = Math.min(num(s.borderTopLeftRadius) * (/%/.test(s.borderTopLeftRadius) ? Math.min(r.w, r.h) / 100 : 1), r.w / 2, r.h / 2);
+        ops.push({ t: 'img', png, data, ...r, rad, op: st.op, y0: r.y, y1: r.y + r.h, solid: true });
+      }
+      async function drawing(e, s, st) {
+        const r = content(e, s); if (r.w <= 0 || r.h <= 0) return; const clip = s.overflow === 'visible' ? null : r, all = [...e.querySelectorAll('*')].filter((n) => !n.closest('defs,title,desc,metadata,style')), mine = [], keep = ops.length;
+        let hard = !!e.querySelector(RASTER);
+        if (!hard) for (const n of all) {
+          const c = cs(n), tag = n.tagName.toLowerCase(); if (c.display === 'none' || c.visibility !== 'visible') continue;
+          let op = st.op; for (let p = n; p && p !== e; p = p.parentElement) op *= num(cs(p).opacity); const M = n.getScreenCTM && n.getScreenCTM(); if (!M) continue;
+          if (/url\(/.test(c.fill + c.stroke) || c.mixBlendMode !== 'normal' || c.filter !== 'none' || (c.clipPath && c.clipPath !== 'none')) { hard = true; break; }
+          const V = (k) => n[k].baseVal.value; let p = null;
+          if (tag === 'path') p = tidyPath(c.d && /^path\(/.test(c.d) ? c.d.replace(/^path\((?:evenodd, )?"|"\)$/g, '') : n.getAttribute('d') || '');
+          else if (tag === 'rect') { const [x, y, a, h] = ['x', 'y', 'width', 'height'].map(V); let rx = V('rx'), ry = V('ry'); if (!n.hasAttribute('ry') && !ry) ry = rx; if (!n.hasAttribute('rx') && !rx) rx = ry; rx = Math.min(rx, a / 2); ry = Math.min(ry, h / 2); if (a > 0 && h > 0) p = rx && ry ? `M ${x + rx} ${y} H ${x + a - rx} A ${rx} ${ry} 0 0 1 ${x + a} ${y + ry} V ${y + h - ry} A ${rx} ${ry} 0 0 1 ${x + a - rx} ${y + h} H ${x + rx} A ${rx} ${ry} 0 0 1 ${x} ${y + h - ry} V ${y + ry} A ${rx} ${ry} 0 0 1 ${x + rx} ${y} Z` : `M ${x} ${y} H ${x + a} V ${y + h} H ${x} Z`; }
+          else if (tag === 'circle' || tag === 'ellipse') { const x = V('cx'), y = V('cy'), a = tag === 'circle' ? V('r') : V('rx'), b = tag === 'circle' ? a : V('ry'); if (a > 0 && b > 0) p = `M ${x - a} ${y} A ${a} ${b} 0 0 1 ${x + a} ${y} A ${a} ${b} 0 0 1 ${x - a} ${y} Z`; }
+          else if (tag === 'line') p = `M ${V('x1')} ${V('y1')} L ${V('x2')} ${V('y2')}`;
+          else if (tag === 'polyline' || tag === 'polygon') { const pts = [...n.points].map((q) => q.x + ' ' + q.y); if (pts.length > 1) p = 'M ' + pts.join(' L ') + (tag === 'polygon' ? ' Z' : ''); }
+          else if (tag === 'text' || tag === 'tspan') {
+            if (Math.abs(M.b) > 0.001 || Math.abs(M.c) > 0.001 || Math.abs(M.a - M.d) > 0.001 || n.hasAttribute('rotate') || (c.stroke !== 'none' && num(c.strokeWidth))) { hard = true; break; }
+            [...n.childNodes].forEach((x) => { if (x.nodeType === 3 && x.data.trim()) textNode(x, c, { op: op * num(c.fillOpacity), deco: [] }, { k: M.a, clip }); }); continue;
+          }
+          if (!p) continue;
+          const fill = c.fill === 'none' || tag === 'line' ? null : colour(c.fill), stroke = c.stroke === 'none' || !num(c.strokeWidth) ? null : colour(c.stroke);
+          if (fill && c.fillRule === 'evenodd') p = { d: p, eo: true };
+          if (fill || stroke) ops.push({ t: 'path', d: p.d || p, eo: !!p.eo, m: [M.a, M.b, M.c, M.d, M.e, M.f], fill, fo: num(c.fillOpacity) * op, stroke, so: num(c.strokeOpacity) * op, sw: num(c.strokeWidth), cap: { round: 1, square: 2 }[c.strokeLinecap] || 0, join: { round: 1, bevel: 2 }[c.strokeLinejoin] || 0, dash: c.strokeDasharray === 'none' ? [] : c.strokeDasharray.split(/[ ,]+/).map(num), clip, y0: r.y, y1: r.y + r.h, solid: true });
+        }
+        if (hard) {
+          ops.length = keep; const copy = e.cloneNode(true), at = (k) => num(e.getAttribute(k)); copy.setAttribute('xmlns', NS); if (!copy.hasAttribute('viewBox')) copy.setAttribute('viewBox', '0 0 ' + (at('width') || r.w) + ' ' + (at('height') || r.h));
+          const K = Math.min(8, 3000 / Math.max(r.w, r.h)); copy.setAttribute('width', r.w * K); copy.setAttribute('height', r.h * K); copy.setAttribute('style', 'color:' + s.color + ';fill:' + s.fill + ';stroke:' + s.stroke);
+          const css = d.createElementNS(NS, 'style'); css.textContent = (e.querySelector('text') ? CSS(100) : '') + [...d.body.querySelectorAll('style')].map((x) => x.textContent).join('\n'); copy.prepend(css);
+          const img = await later(loadImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(copy))), 10000, 'an SVG took too long'), k = canvas(r.w * K, r.h * K); k.getContext('2d').drawImage(img, 0, 0, k.width, k.height);
+          ops.push({ t: 'img', png: true, data: k.toDataURL('image/png'), ...r, op: st.op, y0: r.y, y1: r.y + r.h, solid: true });
+        }
+        ops.slice(keep).forEach((o) => { o.y0 = Math.min(o.y0, r.y); o.y1 = Math.max(o.y1, r.y + r.h); }); // an SVG is never cut in two
+      }
+      async function walk(e, st) {
+        const s = cs(e); if (s.display === 'none' || /^(STYLE|SCRIPT|TITLE|BR)$/.test(e.tagName)) return; st = { op: st.op * num(s.opacity), deco: st.deco };
+        if (s.visibility === 'visible' && e !== d.body) await boxOf(e, s, st);
+        if (e.tagName.toLowerCase() === 'svg') return s.visibility === 'visible' ? drawing(e, s, st) : null; if (e.tagName === 'IMG') return image(e, s, st);
+        const line = s.textDecorationLine; if (line && line !== 'none') { const c = colour(s.textDecorationColor); st = { ...st, deco: [...st.deco, ...(/underline/.test(line) ? [{ under: true, c }] : []), ...(/line-through/.test(line) ? [{ under: false, c }] : [])] }; }
+        if (e.tagName === 'A' && /^(https?:|mailto:|tel:)/i.test(e.getAttribute('href') || '')) for (const r of e.getClientRects()) ops.push({ t: 'link', url: e.href, x: r.left, y: r.top, w: r.width, h: r.height, y0: r.top, y1: r.bottom, solid: true });
+        for (const n of e.childNodes) { if (n.nodeType === 3) { if (s.visibility === 'visible' && n.data.trim()) textNode(n, s, st); } else if (n.nodeType === 1) await walk(n, st); }
+      }
+      await walk(d.body, { op: 1, deco: [] });
+      if (!ops.length) throw new Error('its summary came out empty');
+      // starts at the first thing drawn and ends at the last; anything wider than the page is made smaller to fit
+      const top = Math.min(0, ...ops.map((o) => o.y0)), bottom = Math.max(...ops.map((o) => o.y1)), right = Math.max(w, ...ops.map((o) => (o.x2 != null ? o.x2 : o.x == null ? 0 : o.x + (o.w || 0)))), k = right > w + 1 ? w / right : 1;
+      // places where a page can end: between things, never through text, a picture or a small box
+      const solid = ops.filter((o) => o.solid).sort((a, b) => a.y0 - b.y0), cuts = [top]; let end = -Infinity; solid.forEach((o) => { if (o.y0 >= end - 0.5 && end > -Infinity) cuts.push(Math.max(cuts[cuts.length - 1], Math.min(o.y0, end + (o.y0 - end) / 2))); end = Math.max(end, o.y1); }); cuts.push(bottom);
+      return { ops, k: k * PX, top, bottom, cuts: [...new Set(cuts)], warn };
+    } finally { f.remove(); }
+  }
+  return { addHtml, layout, bytesOf };
 }
 
 // fonts (Manrope, SIL Open Font License), logo, icons and the shop's payment details
@@ -883,9 +1230,14 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
     } catch (e) { throw e.name === 'AbortError' ? new Error('CoreBridge took too long to make the PDF') : e; } finally { clearTimeout(timer); }
   }
 
+  // the order page keeps every product's summary as it was typed, in a hidden field beside its name
+  function summaries() {
+    return [...document.querySelectorAll('.ov-product-description')].map((e) => { const f = e.querySelector('input[type="hidden"]'); return { name: e.textContent.replace(/\s+/g, ' ').trim(), html: f ? f.value : '' }; });
+  }
   async function makeWhite(buf, number, opts) {
     const q = await white.read(buf);
     if (number && q.number !== number) throw new Error('the PDF says ' + q.number + ' but this page is for ' + number);
+    white.addHtml(q, summaries());
     return { ...(await white.build(q, opts)), q };
   }
 
@@ -915,7 +1267,7 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
       setSubjectNo(S.shownNo || number, newNo); // "... QT-22169" -> "... QT-22169A"
       if (useWhite) {
         const k = made.q.items.length;
-        setMsg('Attached ' + name + ' in the white design (' + made.pages + ' pages): ' + k + ' product' + (k === 1 ? '' : 's') + ', total ' + made.q.grand.amt + '. Check it with Preview.');
+        setMsg('Attached ' + name + ' in the white design (' + made.pages + ' pages): ' + k + ' product' + (k === 1 ? '' : 's') + ', total ' + made.q.grand.amt + '. Check it with Preview.' + (made.notes.length ? ' ' + made.notes.join('. ') + '.' : ''));
         return;
       }
       const bits = [];
@@ -977,7 +1329,7 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
       buf = await getPdf(href);
       const made = await makeWhite(buf, number, { badge: true }), k = made.q.items.length;
       const slip = made.q.kind === 'slip', name = made.number + (slip ? ' Packing Slip' : '');
-      if (!tab.closed) tab.show({ bytes: made.bytes, name: name + '.pdf', title: name, msg: name + ': ' + k + ' product' + (k === 1 ? '' : 's') + (slip ? '' : ', total ' + made.q.grand.amt) });
+      if (!tab.closed) tab.show({ bytes: made.bytes, name: name + '.pdf', title: name, msg: name + ': ' + k + ' product' + (k === 1 ? '' : 's') + (slip ? '' : ', total ' + made.q.grand.amt) + (made.notes.length ? '. ' + made.notes.join('. ') + '.' : '') });
     } catch (e) {
       console.error('[CB email PDF]', e);
       if (tab.closed) return;

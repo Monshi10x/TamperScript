@@ -219,7 +219,7 @@ Build products with the Tampermonkey tools (Section 4). Then click **Next Step**
   - **Quick add** buttons inside the window put a line in at the cursor, or at the end: **Includes Install**, **Install Not Included, or Separately**, **Includes Artwork & Proofing**, **Supply Only**, **Includes Freight & Handling**. **Important** (red bold) is the **!** button in the editor's toolbar since v10.802; with text highlighted, it makes that text red bold instead (v10.803). The size boxes are gone.
 - **Gotcha:** tool text can run lines together ("Includes Artwork and ProofingIncludes Install" printed on one line). Add a `<br>` between them in source view.
 
-**HTML test (Product 11 of QT-22170, checked on Print Estimate):**
+**HTML test (Product 11 of QT-22170) for CoreBridge's own PDF.** The white design (section 11) draws nearly all of the right-hand column too:
 | Works on the printed quote | Ignored or broken on the printed quote |
 |---|---|
 | `<b>`, `<strong>`, `<i>`, `<em>`, `<u>`, `<s>` | Highlight: `background-color`, `<mark>` (no highlight) |
@@ -1110,12 +1110,18 @@ CoreBridge's grey "Product Discount Applied: (10.00%) $39.90" line is gone. The 
 
 ## 11. Edit and re-attach the quote PDF in Email Estimate (Tampermonkey helper)
 
-> **v2.4.0 (29 Dec 2026): what it does now.** File: `OrderHome/corebridge-email-pdf-editor.user.js` in this repo. The older notes under this box describe v1.x.
+> **v2.5.0 (29 Dec 2026): what it does now.** File: `OrderHome/corebridge-email-pdf-editor.user.js` in this repo. The older notes under this box describe v1.x.
 > - **Automatic.** Opening Email Estimate or Email Invoice makes the white Signarama design and swaps it in for CoreBridge's PDF, with no click. Send is greyed out until it's done. The panel then offers a suffix, the two ticks, **Update PDF**, **Preview** and **Restore original**.
 > - **Printing (v2.2.0).** Print Estimate / Print Invoice open the same design in a new tab, with Print, Save and "CoreBridge's own PDF" buttons. If it can't be made, the tab shows CoreBridge's PDF and says why. Ctrl+click still opens CoreBridge's PDF directly. Work orders and the Grouped Products print are not changed.
 > - **Packing slip (v2.3.0).** The Packing Slip button opens report `AddressPackingSlip` in the white design: products and quantities, no prices, a signature box under the products, then Other Information. That report has no product numbers, so a product's name is the first line of its text. `PackingSlip.Open` calls `window.open`; the script catches only that call.
 > - **Layout (v2.3.0, Tristan).** Payment details and totals sit above the product summary. Payment terms "Cash Customer" print as "50% Deposit | 50% Before Install or Supply" (`TERMS` in the script).
 > - **Payment box (v2.4.0, Tristan).** Same two columns as the cards above it. BSB and ACC are pills. The shop **no longer accepts credit cards; cash is accepted in-store**, so the box says "We accept cash in-store." CoreBridge's note lines about cards (and the quote terms' card surcharge line) and the note about who owns the signage until it's paid are left out on purpose (`GONE` in the script); the ownership clause is still in the terms. The ABN is only at the end of the terms: a tax invoice must show it, so keep it there. What follows a `|` in the payment terms goes on its own line, not bold.
+> - **Product Summary formatting (v2.5.0).** The white design draws each summary from its **saved HTML** (CoreBridge saves it unchanged; tested with SVG, a PNG data URI, tables and flexbox), not from CoreBridge's PDF. `CBRichHtml` in the script lays it out in a hidden frame that can't run scripts and copies it out as real text and shapes.
+>   - **Works:** boxes (background, border, rounded corners, padding), tables, flexbox and grid, headings, sizes, alignment, bold, italic, underline, strike, highlight, bullets and numbers, links, images, inline SVG. Gradients, shadows, symbols like ✔ and complex SVGs go in as pictures. **Doesn't:** other fonts (always Manrope), CSS transforms outside an SVG, `::before` / `::after`, scripts.
+>   - **Images:** put them in the HTML as a data URI. A web address only works if that site allows it; otherwise the picture is left out and the panel says so.
+>   - **The words must match CoreBridge's PDF**, or that product prints as plain text and the panel says why. Usually the order page is out of date: refresh it.
+>   - **CoreBridge's own PDF still drops the formatting** (Completed email, Ctrl+click, or whenever the white design can't be made). So keep wording as real text, one line per row (not a table or words in an SVG), and don't rely on white text on a coloured box.
+>   - **Editor buttons (v10.866):** Note box, Spec list and Tick list, under Quick add in the Product Summary window. Other HTML goes in through the editor's **<>** view.
 > - **Order Completed email: not covered.** CoreBridge's own server sends it when an order becomes Completed, from any page or PC (Management > Customers > Communication > Order Completed, with "Include Invoice PDF" ticked). No browser script can change that PDF.
 > - **If anything is unclear, CoreBridge's own PDF stays attached** and the panel says why. The new PDF is made first and only then swapped in.
 > - **Quotes and invoices are read the same way** (reports `Estimate_v2_en_US` and `Invoice_v2_en_US`, both from the `#hlPrintInvoice` link). Every cell sits in its own clip box, so text is placed by its box. Text in an unknown box, a sum that doesn't add up, or a word left out of the new PDF all mean no swap.
