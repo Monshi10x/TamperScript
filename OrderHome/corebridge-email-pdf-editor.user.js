@@ -604,7 +604,8 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     });
     if (!pages.flat().length) fail('there is no readable text in the PDF');
     if (pages.flat().some((r) => r.text.includes('\ufffd') && r.text.replace(/\ufffd/g, '').trim())) fail('some characters could not be read');
-    // a lone unknown sign is a bullet
+    // a lone unknown sign is a bullet, and so are the round and square ones of nested lists, which the font doesn't have
+    pages.flat().forEach((r) => { r.text = r.text.replace(/[◦▪■○]/g, '•'); });
     pages.flat().forEach((r) => { if (/^\s*\ufffd+\s*$/.test(r.text)) r.text = '• '; });
 
     return pages[0].some((r) => r.size > 18 && /^packing slip$/i.test(r.text.trim())) ? readSlip(pages) : readPages(pages);
@@ -764,7 +765,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     // the big card goes under what is already drawn on it: its outline is added once its height is known, before the rows
     const rows = []; // {h, draw} blocks laid out later so the card can be drawn first
     const itemBlocks = (it) => {
-      const isInfo = info.includes(it), lines = (isInfo ? [] : it.desc).flatMap((d) => wrap(d.segs, DW, DS).map((l, i) => ({ l, gap: d.gap && !i })));
+      const isInfo = info.includes(it), lines = (isInfo || it.rich ? [] : it.desc).flatMap((d) => wrap(d.segs, DW, DS).map((l, i) => ({ l, gap: d.gap && !i })));
       const nameLines = wrap([{ t: it.name, bold: true, color: [0, 0, 0] }], colX.qty - nx - (slip ? 60 : 31), 8.8, 700), greyOffer = it.offer && !opts.badge;
       const offH = it.offer && opts.badge ? 28 : 0, optH = it.options.length ? it.options.length * 15 + 5 : 0; const chunk = [];
       const hd = nameLines.length * 12.5, h = (ls) => 12 + hd + (isInfo ? DP + 1 : 0) + Math.max(ls.reduce((n, o) => n + DP + (o.gap ? 4 : 0), 0) + (greyOffer ? DP : 0), offH ? offH - 0 + 2 : 0);
