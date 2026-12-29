@@ -166,6 +166,13 @@ class ProductDetails extends SubscriptionManager {
             return partIndex;
       }
 
+      /** the template's wording for the customer, which has no field of its own */
+      getSerializedState() {return {description: this.#description};}
+
+      applySerializedState(state = {}) {
+            if(typeof state.description === "string") this.#description = state.description;
+      }
+
       Description() {
             return this.description ? this.description : "";
       }

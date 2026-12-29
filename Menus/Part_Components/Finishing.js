@@ -268,6 +268,7 @@ class Finishing extends Material {
             }
 
             this.UpdateStandoffQty();
+            this.UpdateEyeletQty();
             this.UpdateProduction();
 
             this.UpdateDataForSubscribers();
@@ -358,22 +359,23 @@ class Finishing extends Material {
 
       getCalcQty(fieldType) {
 
-            let matrixSizeArrays = [];
+            //a Sheet sends the same list with each of its sizes
+            const matrixSizeArrays = new Map();
             let qty = 0;
 
             this.SUBSCRIPTION_DATA.forEach((subscription/**{parent: p, data: [{...}]}*/) => {
 
                   subscription.data.forEach((dataEntry/**{QWHD: QWHD, matrixSizes: [...]}*/) => {
                         if(dataEntry.matrixSizes) {
-                              matrixSizeArrays.push(dataEntry.matrixSizes);
+                              matrixSizeArrays.set(dataEntry.matrixSizes, dataEntry.matrixQtys);
                         }
                   });
             });
 
-            console.log(matrixSizeArrays);
-            for(let i = 0; i < matrixSizeArrays.length; i++) {//per parent subscriptions matrix (i.e. Sheet or Size Matrix)
-                  for(let j = 0; j < matrixSizeArrays[i].length; j++) {//per sheet subscription matrix
-                        let matrixSize = matrixSizeArrays[i][j];
+            for(const [matrixSizes, matrixQtys] of matrixSizeArrays) {//per parent subscriptions matrix (i.e. Sheet or Size Matrix)
+                  for(let j = 0; j < matrixSizes.length; j++) {//per sheet subscription matrix
+                        let matrixSize = matrixSizes[j];
+                        const copies = matrixQtys?.[j] ?? 1;
 
                         let isFirstRow, isFirstColumn = false;
                         for(let r = 0; r < matrixSize.length; r++) {//per matrix row
@@ -388,7 +390,7 @@ class Finishing extends Material {
                                     let numberTop = 1 + Math.ceil((rectWidth - 2 * this.offsetFromEdge(fieldType)) / clamp((this.horizontalSpacing(fieldType) + this.spacingAllowance(fieldType)), 1, Infinity));
                                     let numberLeft = 1 + Math.ceil((rectHeight - 2 * this.offsetFromEdge(fieldType)) / clamp((this.verticalSpacing(fieldType) + this.spacingAllowance(fieldType)), 1, Infinity));
 
-                                    qty += numberTop * 2 + numberLeft * 2 - 4;
+                                    qty += (numberTop * 2 + numberLeft * 2 - 4) * copies;
                               }
                         }
                   }
@@ -427,7 +429,7 @@ class Finishing extends Material {
             partIndex = await super.Create(productNo, partIndex);
 
             if(this.#eyeletsRequired[1].checked) {
-                  partIndex = await q_AddPart_Dimensionless(productNo, partIndex, true, this.#eyeletsType[1].selectedOptions[0].innerText, this.#eyeletsQty[1].value, this.#eyeletsType[1].selectedOptions[0].innerText, this.#eyeletsHelper.unscaledSVGString, false);
+                  partIndex = await q_AddPart_Dimensionless(productNo, partIndex, true, this.#eyeletsType[1].selectedOptions[0].innerText, this.#eyeletsQty[1].value, this.#eyeletsType[1].selectedOptions[0].innerText, null, false, this.#eyeletsHelper?.unscaledSVGString);//only once its Visualiser has been opened
             } if(this.#customRequired[1].checked) {
                   await AddPart("Custom Item Cost-Markup (Ea)", productNo);
                   partIndex++;

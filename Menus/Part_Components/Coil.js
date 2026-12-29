@@ -140,6 +140,9 @@ class Coil extends Material {
             };
       }
 
+      /** round every shape, for each of QWHD's qty: an SVG cutfile's includes the quantities changed in the Nest window */
+      static #lengthOf(dataEntry) {return dataEntry.outlineLengthPerSet ?? dataEntry.pathLength;}
+
       UpdateFromInheritedData = () => {
             this.#f_inheritedSizeTable.deleteAllRows();
 
@@ -147,7 +150,7 @@ class Coil extends Material {
 
                   subscription.data.forEach((dataEntry/**{pathLength: 0, shapeAreas: 0, boundingRectAreas: 0, QWHD: QWHD}*/) => {
 
-                        this.#f_inheritedSizeTable.addRow(dataEntry.QWHD.qty, roundNumber(dataEntry.pathLength, 2));
+                        this.#f_inheritedSizeTable.addRow(dataEntry.QWHD.qty, roundNumber(Coil.#lengthOf(dataEntry), 2));
                   });
             });
       };
@@ -159,7 +162,7 @@ class Coil extends Material {
 
                   subscription.data.forEach((dataEntry/**{pathLength: 0, shapeAreas: 0, boundingRectAreas: 0, QWHD: QWHD}*/) => {
 
-                        totalLength_mm += dataEntry.QWHD.qty * dataEntry.pathLength;
+                        totalLength_mm += dataEntry.QWHD.qty * Coil.#lengthOf(dataEntry);
                   });
             });
 
@@ -182,7 +185,7 @@ class Coil extends Material {
                   subscription.data.forEach((dataEntry/**{pathLength: 0, shapeAreas: 0, boundingRectAreas: 0, QWHD: QWHD}*/) => {
 
                         let qtyVal = zeroIfNaNNullBlank(dataEntry.QWHD.qty);
-                        let lengthVal = zeroIfNaNNullBlank(dataEntry.pathLength);
+                        let lengthVal = zeroIfNaNNullBlank(Coil.#lengthOf(dataEntry));
 
                         this.#dataForSubscribers.push({qty: qtyVal, totalLength: lengthVal, returnDepth: this.returnDepth, paintedArea: mmToM(lengthVal) * mmToM(this.returnDepth) * qtyVal});
                         this.#f_outputSizeTable.addRow(qtyVal, roundNumber(lengthVal, 2));

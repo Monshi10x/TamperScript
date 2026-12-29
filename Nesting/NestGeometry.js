@@ -113,6 +113,20 @@ class NestGeometry {
             return totals;
       }
 
+      /**
+       * The length (mm) round the original shapes, as many times as they're nested. A shape that's been cut into pieces counts
+       * as often as its pieces do, without the edges where it's been cut.
+       * @param {object[]} original the parts before cutting
+       * @param {object[]} parts those that are nested
+       */
+      static outlineLength(original, parts) {
+            return original.reduce((sum, part) => {
+                  const pieces = parts.filter(({id, cutFrom}) => (cutFrom ?? id) === part.id);
+                  const own = NestGeometry.cutTotals([{...part, qty: 1}]).length, one = NestGeometry.cutTotals(pieces.map(piece => ({...piece, qty: 1}))).length;
+                  return sum + (one > 0 ? own * NestGeometry.cutTotals(pieces).length / one : 0);
+            }, 0);
+      }
+
       static #outerMostCache = new Map();
 
       /**

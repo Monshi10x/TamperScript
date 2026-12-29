@@ -201,7 +201,7 @@ class AppTaping extends Material {
                   subscription.data.forEach((dataEntry/**{QWHD: QWHD, finalRollSize: [...]}*/) => {
 
                         if(dataEntry.QWHD) {
-                              totalLength_mm += Math.max(dataEntry.QWHD.height, dataEntry.QWHD.width);
+                              totalLength_mm += Math.max(dataEntry.QWHD.height, dataEntry.QWHD.width) * dataEntry.QWHD.qty * this.qty;
                         }
                   });
             });

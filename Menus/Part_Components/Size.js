@@ -321,7 +321,7 @@ class Size extends SubscriptionManager {
             this.#dataForSubscribers = [];
             this.#matrixSizes = [];
 
-            this.#dataForSubscribers.push({QWHD: this.getQWHD(), matrixSizes: this.#matrixSizes});
+            this.#dataForSubscribers.push({QWHD: this.getQWHD(), matrixSizes: this.#matrixSizes, matrixQtys: [this.getQWHD().qty]});
             this.#matrixSizes.push([[[this.getQWHD().width, this.getQWHD().height, this.getQWHD().depth]]]);
 
             this.DATA_FOR_SUBSCRIBERS = {

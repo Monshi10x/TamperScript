@@ -181,7 +181,7 @@ class LED extends Material {
                         if(!dataEntry.QWHD || !dataEntry.shapeAreas) return/**just this entry*/;
 
                         if(dataEntry.shapeAreas) {
-                              const side = roundNumber(Math.sqrt(LED.#areaPerCopy(dataEntry) * 1000000), 3);
+                              const side = roundNumber(Math.sqrt(LED.#areaPerSet(dataEntry) * 1000000), 3);
                               this.#f_inheritedSizeTable.addRow(dataEntry.QWHD.qty, side, side);
                         } else if(dataEntry.QWHD) {
                               this.#f_inheritedSizeTable.addRow(dataEntry.QWHD.qty, roundNumber(dataEntry.QWHD.width, 3), roundNumber(dataEntry.QWHD.height, 3));
@@ -190,8 +190,8 @@ class LED extends Material {
             });
       };
 
-      /** the area of the shapes in one copy of the artwork, with any quantities changed in the Nest window */
-      static #areaPerCopy(dataEntry) {return dataEntry.shapeAreasPerCopy ?? dataEntry.shapeAreas;}
+      /** the area of the shapes for each of QWHD's qty, with any quantities changed in the Nest window */
+      static #areaPerSet(dataEntry) {return dataEntry.shapeAreasPerSet ?? dataEntry.shapeAreas;}
 
       UpdateArea() {
             let area = 0;
@@ -203,7 +203,7 @@ class LED extends Material {
                         if(!dataEntry.QWHD || !dataEntry.shapeAreas) return/**just this entry*/;
 
                         if(dataEntry.shapeAreas) {
-                              area += LED.#areaPerCopy(dataEntry) * dataEntry.QWHD.qty;
+                              area += LED.#areaPerSet(dataEntry) * dataEntry.QWHD.qty;
                         } else if(dataEntry.QWHD) {
                               area += dataEntry.QWHD.qty * dataEntry.QWHD.width * dataEntry.QWHD.height;
                         }
@@ -227,7 +227,7 @@ class LED extends Material {
                         if(!dataEntry.QWHD || !dataEntry.shapeAreas) return/**just this entry*/;
 
                         const copies = dataEntry.QWHD.qty;
-                        areaByCopies.set(copies, (areaByCopies.get(copies) || 0) + LED.#areaPerCopy(dataEntry));
+                        areaByCopies.set(copies, (areaByCopies.get(copies) || 0) + LED.#areaPerSet(dataEntry));
                   });
             });
 

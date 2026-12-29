@@ -786,7 +786,7 @@ class SVGCutfile extends SubscriptionManager {
       UpdateWH() {
             //method 3 (nested) also uses shape areas here; the Sheet card nests the real shapes
             let useBoundingRectArea = this.#f_sizeMethod1[1].checked;
-            const area = useBoundingRectArea ? this.#usedBoundingRectAreas : this.#usedShapeAreas;
+            const share = this.#getNestShare(), area = (useBoundingRectArea ? this.#usedBoundingRectAreas : this.#usedShapeAreas) * share.area / share.sets;
 
             const sqrtWidth = Math.sqrt(area * 1000000), sqrtHeight = sqrtWidth;
 
@@ -801,25 +801,24 @@ class SVGCutfile extends SubscriptionManager {
        * @summary this.#dataForSubscribers = [{ qty, pathLength, shapeAreas, boundingRectAreas },...]
        */
       /**
-       * What the router or laser cuts for every copy, and the area of the shapes in one copy. A nested job goes by the shapes
-       * that are nested: the quantities set in the Nest window, and each piece of a shape that's been cut into pieces.
-       * @param {number} length one artwork's path length, mm
-       * @param {number} paths one artwork's outlines and holes
-       * @param {number} area one artwork's shapes, m2
-       * @param {{parts: object[], copies: number}|null} nest
-       * @returns {{length: number, paths: number, areaEach: number}}
+       * How much more there is in a nested job than in the artwork alone: the quantities set in the Nest window, and the pieces of
+       * shapes that have been cut into pieces. In proportion, so that figures that have been typed in still count.
+       * @returns {{cutLength: number, outline: number, area: number, paths: number, sets: number}} times the artwork's own; paths =
+       *   outlines and holes to add. outline is without the new edges where a shape has been cut into pieces. sets = the whole
+       *   number of artworks nearest to it, so that every shape nested 3 times is the same as Qty 3 for the cards that go by size
        */
-      #getCopyTotals(length, paths, area, nest) {
-            const copies = zeroIfNaNNullBlank(this.qty);
-            const original = nest ? this.getNestParts({uncut: true}) : null;
-            if(original) {
-                  const before = NestGeometry.cutTotals(original), after = NestGeometry.cutTotals(nest.parts);
-                  //in proportion, so that a path length that's been typed in still counts
-                  if(before.length > 0) length *= after.length / before.length;
-                  if(before.area > 0) area *= after.area / before.area;
-                  paths += after.paths - before.paths;
-            }
-            return {length: length * copies, paths: Math.max(0, paths * copies), areaEach: area};
+      #getNestShare() {
+            const parts = this.isNested ? this.getNestParts() : null, original = parts?.length ? this.getNestParts({uncut: true}) : null;
+            if(!original) return {cutLength: 1, outline: 1, area: 1, paths: 0, sets: 1};
+            const before = NestGeometry.cutTotals(original), after = NestGeometry.cutTotals(parts);
+            const share = (now, was) => was > 0 ? now / was : 1, area = share(after.area, before.area);
+            return {
+                  cutLength: share(after.length, before.length),
+                  outline: share(NestGeometry.outlineLength(original, parts), before.length),
+                  area,
+                  paths: after.paths - before.paths,
+                  sets: Math.max(1, Math.round(area))
+            };
       }
 
       UpdateDataForSubscribers() {
@@ -840,27 +839,31 @@ class SVGCutfile extends SubscriptionManager {
                   if(parts && parts.length) nest = {parts, copies: zeroIfNaNNullBlank(this.qty), settings: this.nestSettings, jobSheets: this.nestJobSheets};
             }
 
-            const totals = this.#getCopyTotals(pathLength, pathQty.totalQty || 0, shapeAreas, nest);
+            const share = this.#getNestShare();
 
             this.#dataForSubscribers.push({
                   nest: nest,
                   overallSize: this.#overallSize,
                   pathLength: pathLength,
+                  //the card's own Qty. QWHD's also has the sets of a nested job in it (#getNestShare), and what's PerSet goes with that
+                  copies: numberOfSheets,
+                  //round every shape, for letter returns
+                  outlineLengthPerSet: pathLength * share.outline / share.sets,
                   shapeAreas: shapeAreas,
                   //with the Nest window's quantities, for LEDs
-                  shapeAreasPerCopy: totals.areaEach,
+                  shapeAreasPerSet: shapeAreas * share.area / share.sets,
                   boundingRectAreas: boundingRectAreas,
                   overallWidthMM: overallWidthMM,
                   overallHeightMM: overallHeightMM,
                   //every copy's, like the Sheet's
-                  paintedArea: totals.areaEach * numberOfSheets,
+                  paintedArea: shapeAreas * share.area * numberOfSheets,
                   pathQty: pathQty,
                   //outer-most outlines only (install-template pounce cut-outs); worked out when a subscriber asks for them
                   getOuterMostShapes: () => this.outerMostShapes,
                   QWHD: this.getQWHD(),
                   cutData: {
-                        cutPathLength: totals.length,
-                        numberOfCutPaths: totals.paths,
+                        cutPathLength: pathLength * share.cutLength * numberOfSheets,
+                        numberOfCutPaths: Math.max(0, ((pathQty.totalQty || 0) + share.paths) * numberOfSheets),
                         numberOfSheets: numberOfSheets,
                         lengthOfGroovesToCut: 0,
                         numberOfGroovePaths: 0,
@@ -890,7 +893,7 @@ class SVGCutfile extends SubscriptionManager {
       }
 
       getQWHD() {
-            let qty = zeroIfNaNNullBlank(this.qty);
+            let qty = zeroIfNaNNullBlank(this.qty) * this.#getNestShare().sets;
             let width = zeroIfNaNNullBlank(this.#f_width[1].value);
             let height = zeroIfNaNNullBlank(this.#f_height[1].value);
             let depth = 0;

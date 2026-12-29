@@ -916,7 +916,7 @@ class Sheet extends Material {
                               //install-template pounce: a border on every side, and the artwork's outer-most outlines cut out
                               const border = this.isPounce ? Sheet.pounceBorderMm : 0;
                               //a pounce is one install template, however many copies there are
-                              const qty = this.isPounce ? 1 : dataEntry.QWHD?.qty ?? 1;
+                              const qty = this.isPounce ? 1 : dataEntry.copies ?? 1;
                               const qwhd = new QWHD(qty, dataEntry.overallSize.width + border * 2, dataEntry.overallSize.height + border * 2, 0);
                               if(this.isPounce) qwhd.pounce = {overallSize: dataEntry.overallSize, border, getOuterMostShapes: dataEntry.getOuterMostShapes || (() => null)};
                               this.#inheritedSizes.push(qwhd);
@@ -1422,6 +1422,8 @@ class Sheet extends Material {
                   this.#matrixSizes.push(Sheet.getMatrixSizes(this.currentJoinMethod, rowWidth, rowHeight, rowSheetWidth, rowSheetHeight, this.#flipSheet));
                   this.#dataForSubscribers.push({
                         matrixSizes: this.#matrixSizes,
+                        //how many there are of each
+                        matrixQtys: this.#inheritedSizes.map(size => size.qty * this.qty),
                         sheetMaterial: sheetOverride ? sheetOverride.name : sheetMaterialDetails.sheetMaterial,
                         material: sheetMaterialDetails.material,
                         thickness: sheetMaterialDetails.thickness
@@ -1539,7 +1541,7 @@ class Sheet extends Material {
                               //every copy, except on a pounce, which is only ever one panel. A whole overall size goes by the copies
                               //alone, because the Nest window's quantities don't apply to it
                               const isOverall = (this.#useOverallSVGSize || this.isPounce) && dataEntry.overallSize;
-                              const copies = this.isPounce ? 1 : dataEntry.QWHD?.qty ?? 1;
+                              const copies = this.isPounce ? 1 : dataEntry.copies ?? 1;
                               numberOfArtworkPaths += (Number(isOverall ? dataEntry.pathQty?.totalQty * copies : dataEntry.cutData?.numberOfCutPaths) || 0) * this.qty;
                               pathLength += (Number(isOverall ? dataEntry.pathLength * copies : dataEntry.cutData?.cutPathLength) || 0) * this.qty;
                         } else if(dataEntry.cutData?.numberOfCutPaths != null) {
