@@ -1679,7 +1679,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-vehiclemenu .lb-row.vm-materials { grid-template-columns: repeat(3, minmax(0,1fr)) auto; }
 .ts-vehiclemenu .vm-combos { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
 .ts-vehiclemenu .vm-combos > .ld-smallbtn { min-height: 34px; padding: 5px 9px; }
-@container (max-width: 640px) { .ts-vehiclemenu .vm-combos { grid-column: 1 / -1; } .ts-vehiclemenu .lb-row.vm-materials { grid-template-columns: repeat(3, minmax(0,1fr)); } }
+@container (max-width: 640px) { .ts-vehiclemenu .vm-combos { grid-column: 1 / -1; } .ts-vehiclemenu .lb-row.vm-materials { grid-template-columns: repeat(3, minmax(0,1fr)); }
+      .ts-vehiclemenu.ts-lightboxmenu .lb-form .vm-sizes p + input:has(~ p):not([type="checkbox"]) { padding: 0 34px 0 4px !important; } .ts-vehiclemenu.ts-lightboxmenu .lb-form .vm-sizes input + p { right: 7px; } .ts-vehiclemenu .vm-sizes div > button { display: none; } }
 .ts-vehiclemenu .vm-wording { padding-top: 2px; }
 /* the material lists: one line each, with a dot that's blue for what's in stock */
 .ts-vehiclemenu.ts-lightboxmenu .lb-form .vm-row div:has(> p:first-child + div + button) > button + div { width: 470px !important; }
