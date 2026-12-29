@@ -1766,12 +1766,13 @@
       --qi-signout: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4'/%3E%3Cpath d='m16 17 5-5-5-5'/%3E%3Cpath d='M21 12H9'/%3E%3C/svg%3E");
 }
 .ts-boardheader #aspnetForm { padding-top: var(--q-headerheight); } /* the room the second bar used to take */
-.ts-boardheader #Header { box-sizing: border-box; display: flex; align-items: center; height: var(--q-headerheight); padding: 0 14px; background: var(--q-header) !important; border-bottom: 1px solid var(--q-rim);
+.ts-boardheader #Header { top: 0; box-sizing: border-box; display: flex; align-items: center; height: var(--q-headerheight); padding: 0 14px; background: var(--q-header) !important; border-bottom: 1px solid var(--q-rim);
       box-shadow: inset 0 1px 2px var(--q-panellight), 0 8px 14px rgba(0,0,0,.6); color-scheme: dark; }
 .ts-boardheader #Header, .ts-boardheader #Header :is(a, span), .ts-boardheader #ctl00_RibbonsTabs a { color: var(--q-ink); font-family: var(--q-font); font-size: 13px; text-decoration: none; }
 .ts-boardheader #ctl00_RibbonsTabs { position: fixed !important; z-index: 2003; top: 0; right: 0; left: calc(var(--q-logowidth) + 32px); display: flex; align-items: center; width: auto; min-width: 0; height: var(--q-headerheight); margin: 0;
       background: none !important; box-shadow: none; color-scheme: dark; pointer-events: none; }
 .ts-boardheader #ctl00_RibbonsTabs > * { pointer-events: auto; }
+.ts-boardheader body:not(.boardDarkMode) #Header { box-shadow: inset 0 1px 2px var(--q-panellight), 0 2px 7px rgba(0,0,0,.35); } /* a softer shadow on the light page */
 
 /* its icons, in place of Corebridge's */
 .ts-boardheader :is(#hlLogout, #lbMediaRepoModalHeader, #spanUserName, #ctl00_RibbonsTabs .bi-link)::before, .ts-boardheader #Header .ModChooser::after {
@@ -1853,7 +1854,9 @@
 .ts-boardheader .boardLightExpandedOverlay { --board-native-header-bottom: var(--q-headerheight); }
 .ts-boardheader body > .x-scrollable { height: calc(100vh - var(--q-headerheight) - 75px) !important; }
 
-/* narrower windows */
-@media (max-width: 1420px) { .ts-boardheader { --q-logowidth: 124px; --q-navpad: 6px; } }
-@media (max-width: 1290px) { .ts-boardheader #CurrentUserLabel { display: none; } }
-@media (max-width: 1230px) { .ts-boardheader { --q-logowidth: 40px; } .ts-boardheader #Header .companyLogo { object-fit: cover; } }
+/* narrower windows: this menu is longer than the quote page's, so it needs the room sooner. Under about 1220px it scrolls sideways */
+.ts-boardheader #divLinksWrapper { max-width: calc(100vw - var(--q-logowidth) - 400px); overflow-x: auto; scrollbar-width: none; }
+@media (max-width: 1570px) { .ts-boardheader { --q-logowidth: 124px; --q-navpad: 6px; } }
+@media (max-width: 1460px) { .ts-boardheader #CurrentUserLabel { display: none; } .ts-boardheader #divLinksWrapper { max-width: calc(100vw - var(--q-logowidth) - 395px); } }
+@media (max-width: 1360px) { .ts-boardheader { --q-logowidth: 40px; } .ts-boardheader #Header .companyLogo { object-fit: cover; } }
+@media (max-width: 1270px) { .ts-boardheader { --q-navpad: 4px; } }
