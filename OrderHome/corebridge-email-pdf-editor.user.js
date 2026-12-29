@@ -993,7 +993,7 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
   const isPlainClick = (e) => !e || !(e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey);
   document.addEventListener('click', (e) => {
     const a = e.target && e.target.closest && e.target.closest('#' + ID.print + ', a[id^="lnkPackingSlip_"]');
-    if (!a || !white || !isPlainClick(e)) return;
+    if (!a || !white || e.defaultPrevented || !isPlainClick(e)) return; // already handled: a second copy of this script
     if (!/RenderReport\.aspx/i.test(a.getAttribute('href') || '') || a.hasAttribute('disabled')) return; // CoreBridge switches the link off on a voided order
     if (openWhite(a.getAttribute('href'))) e.preventDefault();
   }, true);
