@@ -184,7 +184,7 @@ class Coil extends Material {
                         let qtyVal = zeroIfNaNNullBlank(dataEntry.QWHD.qty);
                         let lengthVal = zeroIfNaNNullBlank(dataEntry.pathLength);
 
-                        this.#dataForSubscribers.push({qty: qtyVal, totalLength: lengthVal, returnDepth: this.returnDepth, paintedArea: mmToM(lengthVal) * mmToM(this.returnDepth)});
+                        this.#dataForSubscribers.push({qty: qtyVal, totalLength: lengthVal, returnDepth: this.returnDepth, paintedArea: mmToM(lengthVal) * mmToM(this.returnDepth) * qtyVal});
                         this.#f_outputSizeTable.addRow(qtyVal, roundNumber(lengthVal, 2));
                   });
             });

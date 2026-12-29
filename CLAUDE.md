@@ -314,7 +314,9 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
   - **Fold grooves** are for every panel (size Qty x Sheet Qty, v10.862).
   - **Every Qty in these menus is per product.** Corebridge multiplies all the parts by the product's quantity (Product details' Qty), so never count that in a part as well. Only Direct Print looks at it, to share out one run.
   - **Transformers** are for all the LEDs of a product together, after every part Qty (user rule), not one lot per copy.
-  - Not changed: Painting adds up one copy's area (SVG and Coil). A reloaded menu loses the template's wording for the product summary (`ProductDetails.description` isn't saved).
+  - **Painting (v10.863):** `paintedArea` is every copy's, from the SVG card, Coil and Sheet alike, so Painting only adds them up. Its times stay as typed.
+  - **App tape** gets Vinyl's `finalRollSize` as one `QWHD`, not a list. Reading it as a list threw an error and left the tape off the quote until v10.862.
+  - Not changed: Coil's length ignores quantities changed in the Nest window, and App tape's run length counts each size once. A reloaded menu loses the template's wording for the product summary (`ProductDetails.description` isn't saved).
 - **Icons:** one per component in `PartCard.#ICONS`, by class name, for the card and the Add component list. A new component needs one there.
 - The colour bar down a card's side is part of the card's background, so it's the full height and follows the round corners (user rule). `.pc-summary` clips with `overflow-clip-margin`, or the red rings are cut off.
 - The cards still build themselves with `createDivStyle5`, `Table` and the `*_Infield` fields. Those only got class names (`ts-section*`, `ts-box*`, `pc-*`), and CSS does the rest, so a new card or field gets the look by itself. For a box of fields that belong together use the class `pc-group`.

@@ -852,7 +852,8 @@ class SVGCutfile extends SubscriptionManager {
                   boundingRectAreas: boundingRectAreas,
                   overallWidthMM: overallWidthMM,
                   overallHeightMM: overallHeightMM,
-                  paintedArea: shapeAreas,
+                  //every copy's, like the Sheet's
+                  paintedArea: totals.areaEach * numberOfSheets,
                   pathQty: pathQty,
                   //outer-most outlines only (install-template pounce cut-outs); worked out when a subscriber asks for them
                   getOuterMostShapes: () => this.outerMostShapes,
