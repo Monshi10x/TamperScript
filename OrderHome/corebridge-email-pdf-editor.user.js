@@ -528,7 +528,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
       if (abnLine(l)) return !(has.abn = true);
       if (/^Please email (or fax )?confirmation of payment to:/i.test(t)) { if (t.includes(S.email)) has.mail = true; return false; }
       if (t === S.email) return !(has.mail = true);
-      const days = !inv && t.match(/^(?:this )?quot(?:e|ation) (?:is )?valid for (?:a period of )?\(?(\d+)\)? days from the date shown\.?$/i); if (days) { q.valid = days[1]; return false; } // the design prints this itself
+      const days = !inv && t.match(/^(?:this )?quot(?:e|ation) (?:is |remains )?valid for (?:a period of )?(?:[a-z-]+ )?\(?(\d+)\)? days from the date shown\.?$/i); if (days) { q.valid = days[1]; return false; } // the design prints this itself
       return !/^EFT payments can be made to:$/i.test(t);
     });
     q.bankOk = has.bsb && has.acc && has.abn && has.mail; if (!q.bankOk) q.valid = null; // then the notes are printed whole if (q.payNotes.length) q.payNotes[0].gap = false;
