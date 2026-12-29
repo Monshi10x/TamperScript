@@ -404,9 +404,13 @@ class JobBoard {
             if(this.#darkMode) document.body.classList.add("boardDarkMode");
             else document.body.classList.remove("boardDarkMode");
             if(this.#themeToggle) {
-                  this.#themeToggle.textContent = this.#darkMode ? "☀  Light" : "☾  Dark";
+                  // The design board itself is always dark (.ts-boardheader), so there this is only for the jobs opened from it.
+                  let isJobsOnly = document.documentElement.classList.contains("ts-boardheader");
+                  this.#themeToggle.textContent = (this.#darkMode ? "☀  Light" : "☾  Dark") + (isJobsOnly ? " jobs" : "");
+                  this.#themeToggle.setAttribute("aria-label", isJobsOnly ? "Open jobs in dark mode" : "Dark mode");
                   this.#themeToggle.setAttribute("aria-pressed", String(this.#darkMode));
-                  this.#themeToggle.title = this.#darkMode ? "Switch to light mode" : "Switch to dark mode";
+                  let newMode = this.#darkMode ? "light" : "dark";
+                  this.#themeToggle.title = isJobsOnly ? "Open jobs in " + newMode + " mode" : "Switch to " + newMode + " mode";
             }
       }
 

@@ -1743,8 +1743,7 @@
 }
 
 /* ===== Slim header (v2.7131, the quote page's v10.836 header) =====
-   The same one 54px bar as the "header: ONE slim bar" part of Styles_Sales.css, with its colours, so change the two together. It's always dark, in the board's
-   light mode too. Scoped to .ts-boardheader, which DesignBoard2 puts on <html>: the production board loads this file as well and keeps Corebridge's header.
+   The same one 54px bar as the "header: ONE slim bar" part of Styles_Sales.css, with its colours, so change the two together. It's always dark. Scoped to .ts-boardheader, which DesignBoard2 puts on <html>: the production board loads this file as well and keeps Corebridge's header.
    CSS only. Corebridge's two bars (#Header, #ctl00_RibbonsTabs) stay where they are: the second lies over the first, see-through and letting clicks past it, and
    its three tools are placed from the user's left edge with an anchor. Our two links show under the logo and the date under the user's name, on hover.
    The !importants beat Corebridge's a:link rules and inline styles. Icons: Lucide (ISC licence). */
@@ -1752,10 +1751,16 @@
       --q-headerheight: 54px; --q-logowidth: 162px; --q-navpad: 10px;
       --q-header: #1b1b1d; --q-tabs: #050506; --q-panel: #1b1b1d; --q-control: #343437; --q-soft: #7b808d; --q-partfield: #42444d;
       --q-label: #dcdde2; --q-ink: #fafafd; --q-link: #a9c9ff; --q-rim: #000;
+      --q-page: #08080a; --q-well: #050506; --q-muted: #b5b5b9; --q-primary: #245bc2;
       --q-hover: color-mix(in srgb, var(--q-control) 86%, #fff);
       --q-buttonlight: color-mix(in srgb, var(--q-soft) 60%, #fff); --q-panellight: color-mix(in srgb, #343437 45%, #fff);
       --q-shadow: inset 0 1px 2px var(--q-buttonlight), 0 0 1px rgba(0,0,0,.5), 0 3px 6px rgba(0,0,0,.4);
       --q-sunk: inset 0 2px 5px rgba(0,0,0,.9), inset 0 0 0 1px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.16);
+      --q-drop: 0 0 1px rgba(0,0,0,.5), 0 8px 10px rgba(0,0,0,.45);
+      --q-cardshadow: inset 0 1px 2px var(--q-panellight), var(--q-drop);
+      --q-primaryshadow: inset 0 1px 2px color-mix(in srgb, var(--q-primary) 35%, #fff), 0 0 1px rgba(0,0,0,.5), 0 3px 6px rgba(0,0,0,.4);
+      --q-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%2334d86b' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.6l3.3 3.3L13 4.6'/%3E%3C/svg%3E");
+      --board-toolbar: 62px;
       --q-font: Manrope, Inter, "Segoe UI", Arial, sans-serif;
       --q-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
       --qi-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E");
@@ -1772,7 +1777,6 @@
 .ts-boardheader #ctl00_RibbonsTabs { position: fixed !important; z-index: 2003; top: 0; right: 0; left: calc(var(--q-logowidth) + 32px); display: flex; align-items: center; width: auto; min-width: 0; height: var(--q-headerheight); margin: 0;
       background: none !important; box-shadow: none; color-scheme: dark; pointer-events: none; }
 .ts-boardheader #ctl00_RibbonsTabs > * { pointer-events: auto; }
-.ts-boardheader body:not(.boardDarkMode) #Header { box-shadow: inset 0 1px 2px var(--q-panellight), 0 2px 7px rgba(0,0,0,.35); } /* a softer shadow on the light page */
 
 /* its icons, in place of Corebridge's */
 .ts-boardheader :is(#hlLogout, #lbMediaRepoModalHeader, #spanUserName, #ctl00_RibbonsTabs .bi-link)::before, .ts-boardheader #Header .ModChooser::after {
@@ -1852,7 +1856,7 @@
 
 /* under the bar: the board and an opened job use the height it frees */
 .ts-boardheader .boardLightExpandedOverlay { --board-native-header-bottom: var(--q-headerheight); }
-.ts-boardheader body > .x-scrollable { height: calc(100vh - var(--q-headerheight) - 75px) !important; }
+.ts-boardheader body > .x-scrollable { height: calc(100vh - var(--q-headerheight) - var(--board-toolbar)) !important; }
 
 /* narrower windows: this menu is longer than the quote page's, so it needs the room sooner. Under about 1235px it scrolls sideways */
 .ts-boardheader #divLinksWrapper { max-width: calc(100vw - var(--q-logowidth) - 505px); overflow-x: auto; scrollbar-width: none; }
@@ -1860,3 +1864,55 @@
 @media (max-width: 1460px) { .ts-boardheader #CurrentUserLabel { display: none; } .ts-boardheader #divLinksWrapper { max-width: calc(100vw - var(--q-logowidth) - 395px); } }
 @media (max-width: 1360px) { .ts-boardheader { --q-logowidth: 40px; } .ts-boardheader #Header .companyLogo { object-fit: cover; } }
 @media (max-width: 1270px) { .ts-boardheader { --q-navpad: 4px; } }
+
+/* ===== Dark filter row and board background (v2.7141, user's request) =====
+   The quote page's dark look under the slim header, on the design board only (.ts-boardheader, whose colours it uses). Always dark: the board's own dark / light
+   switch now only picks the look of an opened job. As on the quote page: what's pressed is raised, what's typed in is sunk, and everything is lit from above. */
+.ts-boardheader .boardLightOptions { height: var(--board-toolbar) !important; padding: 0 8px; background: var(--q-page) !important; border-bottom: 0; color-scheme: dark; }
+.ts-boardheader .boardLightOptions > .boardHeaderFilters { gap: 8px; scrollbar-color: #4a4a4f transparent; }
+.ts-boardheader .boardLightOptions :is(p, label, input, select, button) { font-family: var(--q-font) !important; }
+.ts-boardheader .boardLightOptions > .boardHeaderFilters > div { height: 46px !important; background: var(--q-control) !important; border: 1px solid var(--q-rim) !important; border-radius: 8px; box-shadow: var(--q-shadow) !important; transition: background .15s; }
+.ts-boardheader .boardLightOptions > .boardHeaderFilters > div > :is(p, label) { color: var(--q-muted) !important; font-size: 11.5px !important; font-weight: 500; }
+.ts-boardheader .boardLightOptions > .boardHeaderFilters > div > :is(input, select) { color: #fff !important; }
+.ts-boardheader .boardLightOptions > .boardHeaderFilters > div:has(> :is(select, input[type="checkbox"])):hover { background: var(--q-hover) !important; }
+.ts-boardheader .boardLightOptions :is(select, input[type="checkbox"], button):focus-visible { outline: 2px solid #91c9ff !important; outline-offset: -2px; }
+
+/* a dropdown: the select fills its box, over the label */
+.ts-boardheader .boardLightOptions > .boardHeaderFilters > div > p { box-sizing: border-box; height: auto !important; padding: 5px 10px 0 !important; line-height: 14px !important; }
+.ts-boardheader .boardLightOptions select { appearance: none; -webkit-appearance: none; box-sizing: border-box !important; width: 100% !important; height: 100% !important; padding: 19px 28px 3px 10px !important; background: var(--q-chevron) no-repeat right 11px center !important; font-size: 13px !important; font-weight: 600; }
+.ts-boardheader .boardLightOptions option { background: #343437; color: #fff; }
+
+/* typed-in fields */
+.ts-boardheader .boardLightOptions > .boardHeaderFilters > div:has(> input[type="text"]) { background: var(--q-well) !important; box-shadow: var(--q-sunk) !important; }
+.ts-boardheader .boardLightOptions > .boardHeaderFilters > div:has(> input[type="text"]):is(:hover, :focus-within) { border-color: #a9a9b0 !important; }
+.ts-boardheader .boardLightOptions > .boardHeaderFilters > div > input[type="text"] { field-sizing: fixed !important; box-sizing: border-box !important; width: 100% !important; max-width: none !important; height: 24px !important; padding: 0 10px !important; font-size: 13px !important; font-weight: 600; }
+
+/* the company: a container with its own field and button */
+.ts-boardheader .boardLightOptions > .boardHeaderFilters > .boardCustomerFilter { background: var(--q-panel) !important; box-shadow: inset 0 1px 2px var(--q-panellight), 0 3px 6px rgba(0,0,0,.4) !important; padding: 2px 100px 3px 8px; row-gap: 1px; }
+.ts-boardheader .boardLightOptions .boardCustomerFilter > input { padding: 2px 7px !important; background: var(--q-well) !important; border-radius: 5px; box-shadow: var(--q-sunk) !important; }
+.ts-boardheader .boardLightOptions .boardCustomerFilter > input:is(:hover, :focus) { box-shadow: var(--q-sunk), 0 0 0 1px #a9a9b0 !important; }
+.ts-boardheader .boardLightOptions .boardCustomerFilter > input::placeholder { color: #a9a9b0; opacity: 1; }
+.ts-boardheader .boardLightOptions .boardCustomerFilter > .boardCustomerFilterToggle { inset: 6px 6px 6px auto; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; font-size: 12.5px; font-weight: 600; }
+.ts-boardheader .boardLightOptions .boardCustomerFilter > .boardCustomerFilterToggle:is(:hover, [aria-expanded="true"]) { background: var(--q-hover); color: #fff; }
+.ts-boardheader .boardLightOptions .boardCustomerFilter > .boardCustomerFilterToggle.hasSelection { background: var(--q-primary); box-shadow: var(--q-primaryshadow); color: #fff; }
+
+/* tick boxes, here and in the company list */
+.ts-boardheader .boardLightOptions > .boardHeaderFilters > div:has(> input[type="checkbox"]) { display: flex !important; align-items: center; gap: 9px; width: auto !important; min-width: 0 !important; padding: 0 14px 0 12px !important; }
+.ts-boardheader .boardLightOptions > .boardHeaderFilters > div:has(> input[type="checkbox"]) > p { width: auto !important; margin: 0 !important; padding: 0 !important; color: #fff !important; font-size: 12.5px !important; font-weight: 600; white-space: nowrap; }
+.ts-boardheader :is(.boardLightOptions, .boardCustomerFilterLight .boardCustomerFilterRow) input[type="checkbox"] { appearance: none; -webkit-appearance: none; flex: none; box-sizing: border-box; width: 17px !important; height: 17px !important; margin: 0 !important; padding: 0 !important; background: var(--q-well) !important; border: 1px solid #77777e; border-radius: 4px; box-shadow: inset 0 1px 3px rgba(0,0,0,.8); cursor: pointer; }
+.ts-boardheader :is(.boardLightOptions, .boardCustomerFilterLight .boardCustomerFilterRow) input[type="checkbox"]:checked { background: #0f2417 var(--q-tick) center / 13px 13px no-repeat !important; border-color: #34d86b; }
+
+/* the dark / light switch */
+.ts-boardheader .boardLightOptions .boardThemeToggle { box-sizing: border-box; min-width: 0; height: 38px; min-height: 0; padding: 0 14px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; font-size: 12.5px; transition: background .15s; }
+.ts-boardheader .boardLightOptions .boardThemeToggle:hover { background: var(--q-hover); }
+.ts-boardheader .boardLightOptions button:active { transform: translateY(1px); }
+
+/* the company list */
+.ts-boardheader .boardCustomerFilterLight { --board-field: var(--q-well); --board-ink: #fff; --board-muted: var(--q-muted); --board-border: var(--q-rim); --board-hover: var(--q-control); --board-accent: #91c9ff; --board-accent-text: var(--q-link); --board-accent-soft: #26365a;
+      background: var(--q-panel); border-color: var(--q-rim); border-radius: 10px; box-shadow: inset 0 1px 2px var(--q-panellight), 0 12px 26px rgba(0,0,0,.75); color: #fff; font-family: var(--q-font) !important; color-scheme: dark; }
+.ts-boardheader .boardCustomerFilterLight > input { box-shadow: var(--q-sunk); }
+.ts-boardheader .boardCustomerFilterLight .boardCustomerFilterRow { align-items: center; }
+
+/* round the coloured columns, which stand out from it like the quote page's containers */
+.ts-boardheader .boardLightTheme { --board-scroll: #4a4a4f; background: var(--q-page) !important; padding-top: 2px; }
+.ts-boardheader .boardLightTheme > .boardLightStage:not(.boardColumnDragOver) { border-color: var(--q-rim); box-shadow: inset 0 1px 2px rgba(255,255,255,.6), var(--q-drop) !important; }
