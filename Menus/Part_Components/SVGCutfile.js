@@ -833,7 +833,7 @@ class SVGCutfile extends SubscriptionManager {
                   QWHD: this.getQWHD(),
                   cutData: {
                         cutPathLength: pathLength,
-                        numberOfCutPaths: pathQty,
+                        numberOfCutPaths: pathQty.totalQty || 0,
                         numberOfSheets: numberOfSheets,
                         lengthOfGroovesToCut: 0,
                         numberOfGroovePaths: 0,

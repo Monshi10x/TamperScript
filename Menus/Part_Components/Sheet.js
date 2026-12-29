@@ -1510,6 +1510,7 @@ class Sheet extends Material {
             this.#totalLaserNumberOfShapes = 0;
 
             let numberOfPaths = 0;
+            let numberOfArtworkPaths = 0;
             let penMarkingQty = 0;
             let penMarkingLength = 0;
             let pathLength = 0;
@@ -1532,7 +1533,9 @@ class Sheet extends Material {
                               }
                         }
 
-                        if(dataEntry.cutData?.numberOfCutPaths != null) {
+                        if(subscription.parent instanceof SVGCutfile) {
+                              numberOfArtworkPaths += Number(dataEntry.cutData?.numberOfCutPaths) || 0;
+                        } else if(dataEntry.cutData?.numberOfCutPaths != null) {
                               numberOfPaths += Number(dataEntry.cutData.numberOfCutPaths) || 0;
                         } else if(dataEntry.pathQty) {
                               numberOfPaths += dataEntry.pathQty.totalQty;
@@ -1628,9 +1631,8 @@ class Sheet extends Material {
 
             let sheetMaterialDetails = this.getSheetMaterialDetails();
             let totalCncShapes = this.#totalRouterNumberOfShapes + this.#totalLaserNumberOfShapes;
-            let effectiveNumberOfPaths = numberOfPaths == 0 ? totalCncShapes : numberOfPaths;
-            //pounce: each cut-out plus each panel's outside edge
-            if(pounceCutOuts > 0) effectiveNumberOfPaths = numberOfPaths + pounceCutOuts + totalCncShapes;
+            //the artwork's shapes and their holes, or a pounce's cut-outs, plus each panel's outside edge if that's cut
+            const numberOfCutPaths = numberOfArtworkPaths + pounceCutOuts + (this.#sheetPerimeterIsCut ? numberOfPaths || totalCncShapes : 0);
             let totalCncPerimeter = this.#sheetPerimeterIsCut ? this.#totalRouterPerimeter + this.#totalLaserPerimeter : 0;
             let cutPathLengthForCnc = totalCncPerimeter + pathLength;
 
@@ -1640,7 +1642,7 @@ class Sheet extends Material {
                   thickness: sheetMaterialDetails.thickness,
                   cutData: {
                         cutPathLength: cutPathLengthForCnc,
-                        numberOfCutPaths: this.#sheetPerimeterIsCut ? effectiveNumberOfPaths : pounceCutOuts,
+                        numberOfCutPaths: numberOfCutPaths,
                         numberOfSheets: totalCncShapes,
                         lengthOfGroovesToCut: lengthOfGroovesToCut,
                         numberOfGroovePaths: numberOfGroovePaths,
