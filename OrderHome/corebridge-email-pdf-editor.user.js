@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         CoreBridge - Edit & re-attach quote PDF in Email Estimate
 // @namespace    signarama-springwood
-// @version      2.1.0
-// @description  In the Email Estimate / Email Invoice window: replaces CoreBridge's fixed PDF with the white Signarama design as the window opens. Figures are copied and checked; if anything is unclear, CoreBridge's own PDF stays attached. Also: number suffix, discount badge, preview, restore.
+// @version      2.2.0
+// @description  In the Email Estimate / Email Invoice window: replaces CoreBridge's fixed PDF with the white Signarama design as the window opens. Figures are copied and checked; if anything is unclear, CoreBridge's own PDF stays attached. Also: number suffix, discount badge, preview, restore. Print Estimate / Print Invoice open the same design.
 // @match        https://sar10686.corebridge.net/SalesModule/Orders/Order.aspx*
 // @require      https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js#sha256=0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f
 // @require      https://cdn.jsdelivr.net/npm/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js#sha256=d8df561b9fba98e24f2e5130e40948809281bbbc55a20c412359f1a0a5eb35a6
@@ -18,6 +18,8 @@
     If anything in CoreBridge's PDF can't be read for certain, CoreBridge's own PDF stays attached and the panel says why.
  3. Optional: type a suffix in "Number suffix" (A, B, -2, REV1...) or change a tick, then click "Update PDF".
     Untick "White design" for CoreBridge's layout with the suffix and badge. "Restore original" puts CoreBridge's PDF back.
+ PRINTING (v2.2): Print Estimate / Print Invoice open the white design in a new tab, with Print, Save and "CoreBridge's own PDF".
+    If it can't be made, that tab shows CoreBridge's PDF and says why. Ctrl+click opens CoreBridge's PDF straight away.
  Notes: every figure is copied from the PDF that "Print Estimate" / "Print Invoice" makes, and the sums are checked.
  Nothing is changed in CoreBridge itself.
 */
@@ -814,6 +816,12 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
     } catch (e) { throw e.name === 'AbortError' ? new Error('CoreBridge took too long to make the PDF') : e; } finally { clearTimeout(timer); }
   }
 
+  async function makeWhite(buf, number, opts) {
+    const q = await white.read(buf);
+    if (number && q.number !== number) throw new Error('the PDF says ' + q.number + ' but this page is for ' + number);
+    return { ...(await white.build(q, opts)), q };
+  }
+
   // Makes the new PDF first and only then swaps it in, so CoreBridge's own PDF stays attached until there's something to replace it.
   // Runs by itself when the window opens (see autoStart), and from the button after that.
   async function makeAndAttach() {
@@ -828,9 +836,7 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
       const buf = await getPdf(print.getAttribute('href')), number = me.originalName.replace(/\.pdf$/i, '');
       let made;
       if (useWhite) {
-        const q = await white.read(buf);
-        if (number && q.number !== number) throw new Error('the PDF says ' + q.number + ' but this email is for ' + number);
-        made = { ...(await white.build(q, { suffix, badge })), q };
+        made = await makeWhite(buf, number, { suffix, badge });
       } else made = await core.edit(buf, { number: number || undefined, suffix, styleDiscount: badge });
       if (S !== me) return; // the window was closed meanwhile
       const { bytes, report } = made, newNo = useWhite ? made.number : report.newNumber || number || 'Quote', name = newNo + '.pdf';
@@ -876,6 +882,51 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
     if (!white) { setMsg("White design not used: a library it needs did not load. CoreBridge's own PDF is still attached.", true); return; }
     makeAndAttach();
   }
+
+  // ---- Print Estimate / Print Invoice ----
+  // The tab runs its own small script and makes its own blob address, so it goes on working after the order page is left.
+  const PRINT_PAGE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Making the PDF…</title><style>
+  html,body{height:100%;margin:0}body{display:flex;flex-direction:column;background:#111;color:#f4f4f4;font:14px/1.4 "Segoe UI",Arial,sans-serif}
+  header{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:8px 14px;background:#1b1b1d;border-bottom:1px solid #000}
+  #msg{flex:1 1 240px}#msg.bad{color:#ffb0a8}header>[hidden]{display:none}
+  button,a.b{font:600 13px/1 "Segoe UI",Arial,sans-serif;color:#fff;background:#2a2a2d;border:1px solid #000;border-radius:6px;padding:9px 14px;text-decoration:none;cursor:pointer;box-shadow:inset 0 1px 2px #6a6a70}
+  #print{background:#1f57c8}button:focus-visible,a.b:focus-visible{outline:2px solid #fff;outline-offset:2px}iframe{flex:1;border:0;width:100%;background:#2a2a2d}
+  </style></head><body><header><span id="msg" role="status">Making the PDF…</span><button type="button" id="print" hidden>Print</button><a class="b" id="save" hidden>Save</a><a class="b" id="own" hidden>CoreBridge's own PDF</a></header><iframe id="pdf" title="PDF"></iframe>
+  <script>
+  var el = function (id) { return document.getElementById(id); }, own = '', shown = false;
+  function start(href) { own = href; el('own').href = href; setTimeout(function () { if (!shown) location.replace(own); }, 60000); } // the order page was left before the PDF was made
+  function show(o) {
+    shown = true; document.title = o.title; el('msg').textContent = o.msg; el('msg').className = o.bad ? 'bad' : '';
+    var url = URL.createObjectURL(new Blob([o.bytes], { type: 'application/pdf' })); el('pdf').src = url;
+    el('save').href = url; el('save').download = o.name; el('save').textContent = 'Save ' + o.name; el('save').hidden = el('print').hidden = false; el('own').hidden = !!o.bad;
+  }
+  function printPdf() { var w = el('pdf').contentWindow; w.focus(); w.print(); }
+  el('print').onclick = printPdf;
+  addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && shown) { e.preventDefault(); printPdf(); } });
+  </scr` + `ipt></body></html>`;
+  async function printWhite(tab, href, number) {
+    let buf = null;
+    try {
+      buf = await getPdf(href);
+      const made = await makeWhite(buf, number, { badge: true }), k = made.q.items.length;
+      if (!tab.closed) tab.show({ bytes: made.bytes, name: made.number + '.pdf', title: made.number, msg: made.number + ': ' + k + ' product' + (k === 1 ? '' : 's') + ', total ' + made.q.grand.amt });
+    } catch (e) {
+      console.error('[CB email PDF]', e);
+      if (tab.closed) return;
+      if (!buf) { tab.location.replace(href); return; } // let CoreBridge show its own error
+      tab.show({ bytes: buf, name: (number || 'CoreBridge') + '.pdf', title: number || 'CoreBridge PDF', bad: true, msg: 'White design not used: ' + e.message + ". This is CoreBridge's own PDF." });
+    }
+  }
+  document.addEventListener('click', (e) => {
+    const a = e.target && e.target.closest && e.target.closest('#' + ID.print);
+    if (!a || !white || e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (!/RenderReport\.aspx/i.test(a.getAttribute('href') || '') || a.hasAttribute('disabled')) return; // CoreBridge switches the link off on a voided order
+    const tab = window.open('', '_blank'); if (!tab) return; // pop-ups blocked: the link opens CoreBridge's PDF as usual
+    e.preventDefault();
+    const href = new URL(a.getAttribute('href'), location.href).href;
+    tab.document.open(); tab.document.write(PRINT_PAGE); tab.document.close(); tab.start(href);
+    printWhite(tab, href, (document.title.match(/\b(?:QT|EST|INV)-?\d{3,}\w*/i) || [''])[0]);
+  }, true);
 
   // ---- Panel (Atlas Tools style: dark #111 card, #333 border, gold primary action, Bebas heading) ----
   // Any suffix: letters, digits, space, - _ . ( ) #, up to 15 characters. Slashes etc. would break the file name.

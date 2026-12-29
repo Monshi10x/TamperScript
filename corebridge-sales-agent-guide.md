@@ -1112,6 +1112,7 @@ CoreBridge's grey "Product Discount Applied: (10.00%) $39.90" line is gone. The 
 
 > **v2.1.0 (29 Dec 2026): what it does now.** File: `OrderHome/corebridge-email-pdf-editor.user.js` in this repo. The older notes under this box describe v1.x.
 > - **Automatic.** Opening Email Estimate or Email Invoice makes the white Signarama design and swaps it in for CoreBridge's PDF, with no click. Send is greyed out until it's done. The panel then offers a suffix, the two ticks, **Update PDF**, **Preview** and **Restore original**.
+> - **Printing (v2.2.0).** Print Estimate / Print Invoice open the same design in a new tab, with Print, Save and "CoreBridge's own PDF" buttons. If it can't be made, the tab shows CoreBridge's PDF and says why. Ctrl+click still opens CoreBridge's PDF directly. Packing slips, work orders and the Grouped Products print are not changed.
 > - **If anything is unclear, CoreBridge's own PDF stays attached** and the panel says why. The new PDF is made first and only then swapped in.
 > - **Quotes and invoices are read the same way** (reports `Estimate_v2_en_US` and `Invoice_v2_en_US`, both from the `#hlPrintInvoice` link). Every cell sits in its own clip box, so text is placed by its box. Text in an unknown box, a sum that doesn't add up, or a word left out of the new PDF all mean no swap.
 > - **The second UNIT PRICE column is invisible**: white figures under a heading in the heading's own grey, always equal to the visible price, discounted products included. "PO Number:" is white too when it's blank. White text is skipped.
