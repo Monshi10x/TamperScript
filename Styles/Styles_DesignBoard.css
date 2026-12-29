@@ -1919,3 +1919,39 @@
 /* round the coloured columns, which stand out from it like the quote page's containers */
 .ts-boardheader .boardLightTheme { --board-scroll: #4a4a4f; background: var(--q-page) !important; padding-top: 2px; }
 .ts-boardheader .boardLightTheme > .boardLightStage:not(.boardColumnDragOver) { border-color: var(--q-rim); box-shadow: inset 0 1px 2px rgba(255,255,255,.6), var(--q-drop) !important; }
+
+/* ----- an opened job in its dark mode (v2.7151, user's request) -----
+   The quote page's greys in place of the navy, laid out as before. The same rules: containers and buttons raised and lit from above, typed-in fields sunk, and
+   blue only for the main buttons and what's picked. Its light mode and the production board's dark mode are untouched. */
+.ts-boardheader .boardDarkMode .boardLightExpandedOverlay { background: rgba(0,0,0,.7) !important; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal { --board-plane: #0f0f11; --board-card: var(--q-panel); --board-field: #0a0a0b; --board-border: #3b3b40; --board-ink: var(--q-ink); --board-muted: var(--q-muted); --board-accent: var(--q-primary); --board-accent-text: var(--q-link); --board-accent-soft: var(--q-control); --board-hover: var(--q-hover); --board-scroll: #4a4a4f;
+      --detail-panel-shadow: var(--q-cardshadow); --detail-action-shadow: var(--q-shadow); border-color: var(--q-rim); box-shadow: 0 5px 12px rgba(0,0,0,.6), 0 22px 65px rgba(0,0,0,.8) !important; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal > .modalContainerHeader { color: #fff !important; box-shadow: inset 0 1px 2px var(--q-panellight); }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal > .modalContainerFooter { box-shadow: none; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal .boardLightExpandedHero { box-shadow: 0 4px 8px rgba(0,0,0,.45); }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal .boardDetailSection { border-color: var(--q-rim) !important; }
+
+/* buttons */
+.ts-boardheader .boardDarkMode .boardLightExpandedModal :is(.boardLightExpandedClose, .boardLightExpandedHero .jobBoardProof) { background: var(--q-control) !important; border-color: var(--q-rim) !important; box-shadow: var(--q-shadow) !important; color: #fff !important; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal :is(.boardDetailSection--visit .boardDetailSectionBody > a, .boardDetailAssignAll, .modalContainerFooter > button) { background: var(--q-control) !important; border-color: var(--q-rim) !important; color: #fff !important; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal :is(.boardDetailSection--visit .boardDetailSectionBody > a:first-child, .boardDetailAssignAll, .boardDetailAddNote) { background: var(--q-primary) !important; border-color: var(--q-rim) !important; box-shadow: var(--q-primaryshadow) !important; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal .boardDetailNoteFilter { background: var(--q-control) !important; border-color: var(--q-rim) !important; box-shadow: var(--q-shadow) !important; color: var(--q-label) !important; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal .boardDetailNoteFilter[aria-pressed="true"] { background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; color: #fff !important; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal .boardDetailNoteCount { background: rgba(255,255,255,.16) !important; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal :is(button, a):focus-visible { outline-color: #91c9ff; }
+
+/* fields, and the dropdowns among them */
+.ts-boardheader .boardDarkMode .boardLightExpandedModal :is(.boardDetailField, .boardDetailNoteInput, .boardDetailNoteList) { border-color: var(--q-rim) !important; box-shadow: var(--q-sunk) !important; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal .boardDetailField:has(> select) { background: var(--q-control) !important; box-shadow: var(--q-shadow) !important; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal .boardDetailField:has(> select):hover { background: var(--q-hover) !important; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal .boardDetailField > select { appearance: none; -webkit-appearance: none; padding-right: 20px !important; background: var(--q-chevron) no-repeat right 3px center !important; cursor: pointer; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal option { background: #343437; color: #fff; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal :is(.boardDetailField:focus-within, .boardDetailNoteInput:focus) { outline: 1px solid #a9a9b0; outline-offset: 0; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal .boardDetailNoteInput::placeholder { color: #a9a9b0; opacity: 1; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal .boardDetailNote { border-color: var(--q-rim) !important; box-shadow: var(--q-cardshadow) !important; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal .boardDetailRecipient > input[type="checkbox"] { appearance: none; -webkit-appearance: none; box-sizing: border-box; width: 17px !important; height: 17px !important; padding: 0 !important; background: var(--q-well) !important; border: 1px solid #77777e !important; border-radius: 4px; box-shadow: inset 0 1px 3px rgba(0,0,0,.8); cursor: pointer; }
+.ts-boardheader .boardDarkMode .boardLightExpandedModal .boardDetailRecipient > input[type="checkbox"]:checked { background: #0f2417 var(--q-tick) center / 13px 13px no-repeat !important; border-color: #34d86b !important; }
+
+/* the ring of proof options */
+.ts-boardheader .boardDarkMode .boardLightProofRing button:not(.boardLightProofOption--print) { color: #fff; }
+.ts-boardheader .boardDarkMode .boardLightProofRing button:not(.boardLightProofOption--print):is(:hover, :focus-visible) { background: var(--q-control); outline-color: #91c9ff; }
