@@ -2,11 +2,12 @@
  * The Window menu's windows, their glass and the graphics on it, in mm. Nothing in here draws: WindowDrawing (the picture), Windows.js (the menu, the quote)
  * and anything added later, such as a 3D scene, all read this one model.
  *
- * A window: {id, name, qty, width, height, across, down, mullion, isFree, panes, pieces, cover, note, x, y, isPlaced}
+ * A window: {id, name, qty, width, height, across, down, mullion, isFree, panes, graphics, note, x, y, isPlaced}
  *   panes:  the glass, {x, y, w, h} from the window's top left corner, y down. A mullion is the gap between two.
- *   cover:  the main graphic: a type's name, on all of the glass, or "" for none
- *   pieces: what's drawn over that, the last on top: {pane, x, y, w, h, type}, from the same corner. pane = its glass, by number, so none crosses a mullion. type "" = left clear.
- *           They're kept whole, however they overlap, so moving one shows what was under it. visible() works out what can be seen, which is what's quoted.
+ *   graphics: the lowest first, each one shape over the window, cut by the mullions: {type, panes, w, left, h, up}
+ *           panes = the glass it's on, by number, or null for all of it. Those panes together are what it's measured in: left from their left, up from their bottom.
+ *           w, h = null: as big as the panes, and stays so when the window changes. A size stays as it is. left, up = null: against the right, or the top.
+ *           Graphics that overlap are layers, one on top of the other, and each is quoted whole.
  *   across, down: the panes as typed: "3" (equal) or "900, 1200, 900" (their sizes, which then set the width). isFree = panes that aren't a plain grid, from an SVG
  *   note:   something to check, from whoever drew the SVG
  *   x, y:   its place in the picture, kept once isPlaced
@@ -32,6 +33,9 @@ class WindowLayout {
             {name: "Frosting (Printed)", short: "Printed frost", colour: "#a276e8", isLaminated: false, wording: "Digitally-printed Light-silver Frosting", parts: () => [VinylLookup["Frosting Printed"]]}
       ];
 
+      /** "Whiteback", "on Frosting" */
+      static labelOf({type, under}) {return [WindowLayout.typeOf(type).short, ...(under.length ? ["on " + [...new Set(under.map(below => WindowLayout.typeOf(below.type).short))].join(" on ")] : [])];}
+
       static typeOf(name) {return WindowLayout.TYPES.find(type => type.name === name);}
 
       /** @type {object[]} */
@@ -39,10 +43,13 @@ class WindowLayout {
 
       // ----- windows -----
 
+      /** a graphic on all of a window's glass */
+      static full(type) {return {type, panes: null, w: null, left: 0, h: null, up: 0};}
+
       add(values = {}) {
             const window = {
                   id: "W" + generateUniqueID(), name: "", qty: 1, width: 0, height: 0, across: "1", down: "1", mullion: WindowLayout.MULLION_MM, isFree: false,
-                  panes: [], pieces: [], cover: WindowLayout.TYPES[0].name, note: "", x: 0, y: 0, isPlaced: false, ...values
+                  panes: [], graphics: [], note: "", x: 0, y: 0, isPlaced: false, ...values
             };
             this.windows.push(window);
             return window;
@@ -54,17 +61,17 @@ class WindowLayout {
       get drawn() {return this.windows.filter(({panes}) => panes.length);}
 
       /**
-       * Changes a window's size or panes, and keeps its graphics: a piece stays against whichever edges of its glass it was against
+       * Changes a window's size or panes. Graphics at full size follow it, and the others keep theirs
        * @param {{width?: number, height?: number, across?: string, down?: string, mullion?: number}} changes
        */
       resize(window, changes) {
-            const {panes: before, pieces, isFree: wasFree} = window, old = {width: window.width, height: window.height};
+            const {isFree: wasFree} = window, old = {width: window.width, height: window.height}, oldColumns = WindowLayout.#sizes(window.across, 0, 0).length;
+            const boxes = wasFree ? window.graphics.map(graphic => this.boxOf(window, graphic)) : [];
             Object.assign(window, changes);
             const hasNewPanes = "across" in changes || "down" in changes || "mullion" in changes;
             if(window.isFree && !hasNewPanes) {
                   const sx = old.width ? window.width / old.width : 1, sy = old.height ? window.height / old.height : 1;
-                  if(!(sx > 0) || !(sy > 0)) return;
-                  [...window.panes, ...pieces].forEach(box => Object.assign(box, {x: box.x * sx, y: box.y * sy, w: box.w * sx, h: box.h * sy}));
+                  if(sx > 0 && sy > 0) window.panes.forEach(box => Object.assign(box, {x: box.x * sx, y: box.y * sy, w: box.w * sx, h: box.h * sy}));
                   return;
             }
             window.isFree = false;
@@ -75,36 +82,21 @@ class WindowLayout {
             const total = (sizes) => sizes.reduce((sum, size) => sum + size, 0) + (sizes.length - 1) * window.mullion;
             if(!WindowLayout.#isCount(window.across)) window.width = roundNumber(total(columns), 1);
             if(!WindowLayout.#isCount(window.down)) window.height = roundNumber(total(rows), 1);
-            const panes = [...columns, ...rows].every(size => size > 0) ? rows.flatMap((h, r) => columns.map((w, c) => ({
+            window.panes = [...columns, ...rows].every(size => size > 0) ? rows.flatMap((h, r) => columns.map((w, c) => ({
                   x: columns.slice(0, c).reduce((sum, size) => sum + size + window.mullion, 0), y: rows.slice(0, r).reduce((sum, size) => sum + size + window.mullion, 0), w, h
             }))) : [];
-            window.panes = panes;
-            //halfway through typing a size there may be no glass, but what's drawn is wanted again in a moment
-            if(!panes.length) return void (window.lastPanes ??= before);
-            const from = before.length ? before : window.lastPanes ?? [], oldColumns = new Set(from.map(({x}) => x)).size;
-            delete window.lastPanes;
-            window.pieces = wasFree
-                  //the panes have nothing to do with the old ones, so what's drawn lands on whatever glass is there now
-                  ? pieces.flatMap(piece => panes.map((pane, number) => ({...piece, ...WindowLayout.overlap(piece, pane), pane: WindowLayout.overlap(piece, pane) ? number : null})).filter(({pane}) => pane !== null))
-                  : pieces.map(piece => {
-                        const c = piece.pane % oldColumns, r = Math.floor(piece.pane / oldColumns);
-                        return c < columns.length && r < rows.length ? WindowLayout.#refit(piece, from[piece.pane], panes, r * columns.length + c) : null;
-                  }).filter(Boolean);
+            if(!hasNewPanes) return;
+            window.graphics = window.graphics.flatMap((graphic, i) => {
+                  if(!graphic.panes) return [graphic];
+                  //the same places in the new panes. An SVG's own panes have nothing to do with them, so there it's whatever glass is there now
+                  const panes = wasFree ? window.panes.flatMap((pane, number) => boxes[i] && WindowLayout.overlap(boxes[i], pane) ? [number] : [])
+                        : graphic.panes.filter(number => number % oldColumns < columns.length && Math.floor(number / oldColumns) < rows.length).map(number => Math.floor(number / oldColumns) * columns.length + number % oldColumns);
+                  return panes.length ? [{...graphic, panes: this.#allOr(window, panes)}] : [];
+            });
       }
 
-      /** @returns {object} the piece in another pane, against the same edges */
-      static #refit(piece, from, panes, number) {
-            const to = panes[number];
-            const along = (at, size, start, length, newStart, newLength, isFromEnd) => {
-                  const isAtStart = at - start < 1, isAtEnd = start + length - at - size < 1;
-                  if(isAtStart && isAtEnd) return [newStart, newLength];
-                  const fits = Math.min(size, newLength);
-                  if(isAtStart || (!isAtEnd && !isFromEnd)) return [newStart + Math.min(at - start, newLength - fits), fits];
-                  return [newStart + newLength - fits - Math.min(start + length - at - size, newLength - fits), fits];
-            };
-            const [x, w] = along(piece.x, piece.w, from.x, from.w, to.x, to.w, false), [y, h] = along(piece.y, piece.h, from.y, from.h, to.y, to.h, true);
-            return {...piece, pane: number, x, y, w, h};
-      }
+      /** null when it's every pane */
+      #allOr(window, panes) {return window.panes.length && panes.length >= window.panes.length ? null : [...panes].sort((a, b) => a - b);}
 
       static #isCount(text) {return /^\s*\d{1,2}\s*$/.test(text) || !String(text).trim();}
 
@@ -120,61 +112,154 @@ class WindowLayout {
 
       /** A quantity of the same window as one, side by side with mullions between them */
       joinQuantity(window) {
-            const {qty, width, height, across, mullion, panes, pieces} = window, own = WindowLayout.#sizes(across, width, mullion).map(size => roundNumber(size, 1)), rows = window.isFree ? 0 : panes.length / own.length;
-            if(!rows) {
-                  //panes of its own sizes and places: they're just repeated
-                  window.panes = Array.from({length: qty}, (_, i) => panes.map(pane => ({...pane, x: pane.x + i * (width + mullion)}))).flat();
-                  window.pieces = Array.from({length: qty}, (_, i) => pieces.map(piece => ({...piece, x: piece.x + i * (width + mullion), pane: piece.pane + i * panes.length}))).flat();
-                  Object.assign(window, {qty: 1, width: qty * width + (qty - 1) * mullion, height});
-                  return;
-            }
-            window.pieces = [];
-            this.resize(window, {across: own.every(size => size === own[0]) ? own.length * qty + " x " + own[0] : Array(qty).fill(own).flat().join(", ")});
+            const {qty, width, height, across, mullion, panes, graphics} = window, own = WindowLayout.#sizes(across, width, mullion).map(size => roundNumber(size, 1)), columns = own.length, isFree = window.isFree;
+            window.graphics = [];
+            if(isFree) Object.assign(window, {width: qty * width + (qty - 1) * mullion, height, panes: Array.from({length: qty}, (_, i) => panes.map(pane => ({...pane, x: pane.x + i * (width + mullion)}))).flat()});
+            else this.resize(window, {across: own.every(size => size === own[0]) ? columns * qty + " x " + own[0] : Array(qty).fill(own).flat().join(", ")});
             window.qty = 1;
-            window.pieces = Array.from({length: qty}, (_, i) => pieces.map(piece => WindowLayout.#refit(piece, panes[piece.pane], window.panes, Math.floor(piece.pane / own.length) * own.length * qty + i * own.length + piece.pane % own.length))).flat();
+            const inCopy = (number, i) => isFree ? number + i * panes.length : (Math.floor(number / columns) * qty + i) * columns + number % columns;
+            window.graphics = graphics.flatMap(graphic => {
+                  const copies = Array.from({length: qty}, (_, i) => (graphic.panes ?? panes.map((_, number) => number)).map(number => inCopy(number, i)));
+                  //a band right across stays one graphic
+                  return graphic.w === null ? [{...graphic, panes: this.#allOr(window, copies.flat())}] : copies.map(numbers => ({...graphic, panes: this.#allOr(window, numbers)}));
+            });
       }
 
       // ----- graphics -----
 
+      /** the panes a graphic is on */
+      panesOf(window, {panes}) {return panes ?? window.panes.map((_, number) => number);}
+
+      /** what a graphic is measured in: its panes together */
+      glassOf(window, graphic) {
+            const boxes = this.panesOf(window, graphic).map(number => window.panes[number]).filter(Boolean);
+            if(!boxes.length) return null;
+            const x = Math.min(...boxes.map(box => box.x)), y = Math.min(...boxes.map(box => box.y));
+            return {x, y, w: Math.max(...boxes.map(box => box.x + box.w)) - x, h: Math.max(...boxes.map(box => box.y + box.h)) - y};
+      }
+
+      /** @returns {{x: number, y: number, w: number, h: number}|null} the whole shape, from the window's top left corner */
+      boxOf(window, graphic) {
+            const glass = this.glassOf(window, graphic);
+            if(!glass) return null;
+            const w = Math.min(graphic.w ?? glass.w, glass.w), h = Math.min(graphic.h ?? glass.h, glass.h);
+            return {x: glass.x + Math.min(graphic.left ?? glass.w, glass.w - w), y: glass.y + glass.h - h - Math.min(graphic.up ?? glass.h, glass.h - h), w, h};
+      }
+
+      /** Gives a graphic a place on its glass. Where it reaches both sides, it goes on following them */
+      setBox(window, graphic, box) {
+            const glass = this.glassOf(window, graphic), part = WindowLayout.overlap(box, glass) ?? glass;
+            const left = part.x - glass.x, up = glass.y + glass.h - part.y - part.h, right = glass.w - left - part.w, top = glass.h - up - part.h, isAt = (gap) => gap < 0.5;
+            Object.assign(graphic, isAt(left) && isAt(right) ? {w: null, left: 0} : {w: part.w, left: isAt(right) ? null : Math.max(left, 0)}, isAt(up) && isAt(top) ? {h: null, up: 0} : {h: part.h, up: isAt(top) ? null : Math.max(up, 0)});
+      }
+
+      isFull(window, graphic) {return graphic.w === null && graphic.h === null;}
+
+      /** @returns {{pane: number, x: number, y: number, w: number, h: number, type: string, graphic: object}[]} what's cut: a graphic's part on each of its panes. Without a graphic, all of the window's, the lowest first */
+      pieces(window, graphic) {
+            if(!graphic) return window.graphics.flatMap(each => this.pieces(window, each));
+            const box = this.boxOf(window, graphic);
+            return box ? this.panesOf(window, graphic).flatMap(number => {
+                  const part = window.panes[number] && WindowLayout.overlap(box, window.panes[number]);
+                  return part ? [{...part, pane: number, type: graphic.type, graphic}] : [];
+            }) : [];
+      }
+
+      /** pieces, each with the ones it's stuck on (the nearest first), and the biggest part of it that can still be seen: where its label goes. null = it's under others */
+      layered(window) {
+            const pieces = this.pieces(window), isOver = (a, b) => a.pane === b.pane && WindowLayout.overlap(a, b);
+            return pieces.map((piece, i) => {
+                  const seen = pieces.slice(i + 1).filter(above => isOver(above, piece)).reduce((parts, above) => parts.flatMap(part => WindowLayout.#cutOut(part, above)), [piece]);
+                  return {...piece, under: pieces.slice(0, i).filter(below => isOver(below, piece)).reverse(), spot: seen.reduce((best, part) => !best || part.w * part.h > best.w * best.h ? part : best, null)};
+            });
+      }
+
+      /** the graphics one is stuck on, the nearest first */
+      under(window, graphic) {return [...new Set(this.layered(window).filter(piece => piece.graphic === graphic).flatMap(({under}) => under.map(below => below.graphic)))];}
+
       /**
-       * Draws a type over part of the picture. It lands on glass only, so one drag across a mullion makes a piece on each side.
+       * Draws a type over part of the picture. It lands on glass only, on top of whatever is there. Drawn over the same type, it's that graphic's new size instead.
        * @param {{x: number, y: number, w: number, h: number}} box in the picture
-       * @param {string} type "" leaves the glass clear
-       * @returns {{window: object, piece: object}[]} the new pieces
+       * @returns {{window: object, graphic: object}[]} the new graphics
        */
       paint(box, type) {
-            return this.drawn.flatMap(window => window.panes.flatMap((pane, number) => {
-                  const part = WindowLayout.overlap({...box, x: box.x - window.x, y: box.y - window.y}, pane);
-                  return part ? this.#put(window, {...part, pane: number, type}) : [];
-            }));
+            if(!type) return [];
+            return this.drawn.flatMap(window => {
+                  const own = {...box, x: box.x - window.x, y: box.y - window.y}, least = WindowLayout.#MIN_PIECE_MM;
+                  const panes = window.panes.flatMap((pane, number) => {
+                        const part = WindowLayout.overlap(own, pane);
+                        return part && Math.min(part.w, part.h) >= Math.min(least, pane.w, pane.h) ? [number] : [];
+                  });
+                  return panes.length ? [{window, graphic: this.#put(window, {...WindowLayout.full(type), panes: this.#allOr(window, panes)}, own)}] : [];
+            });
       }
 
-      paintPane(window, number, type) {return this.#put(window, {...window.panes[number], pane: number, type});}
-
-      #put(window, piece) {
-            window.pieces.push(piece);
-            this.settle(window, piece);
-            //the main graphic drawn on itself makes no difference
-            const isNeeded = piece.type !== window.cover || window.pieces.some(other => other !== piece && other.pane === piece.pane && WindowLayout.overlap(other, piece));
-            if(!isNeeded) this.removePiece(window, piece);
-            return isNeeded ? [{window, piece}] : [];
+      /** Covers a pane. @returns {{window: object, graphic: object}} */
+      paintPane(window, number, type) {
+            const there = this.pieces(window).find(piece => piece.pane === number && piece.type === type && WindowLayout.isWhole(window, piece));
+            return {window, graphic: there?.graphic ?? this.#put(window, {...WindowLayout.full(type), panes: this.#allOr(window, [number])}, window.panes[number])};
       }
 
-      removePiece(window, piece) {window.pieces = window.pieces.filter(other => other !== piece);}
-
-      /** after a piece has been drawn, moved or resized: it goes on top, and any it hides completely are dropped */
-      settle(window, piece) {
-            const isHidden = (other) => other.pane === piece.pane && other.x >= piece.x - 1 && other.y >= piece.y - 1 && other.x + other.w <= piece.x + piece.w + 1 && other.y + other.h <= piece.y + piece.h + 1;
-            window.pieces = [...window.pieces.filter(other => other !== piece && !isHidden(other)), piece];
+      #put(window, graphic, box) {
+            this.setBox(window, graphic, box);
+            const mine = this.pieces(window, graphic);
+            let place = window.graphics.length;
+            window.graphics.filter(({type}) => type === graphic.type).forEach(other => {
+                  const shared = this.pieces(window, other).filter(piece => mine.some(own => own.pane === piece.pane && WindowLayout.overlap(own, piece))).map(({pane}) => pane);
+                  if(!shared.length) return;
+                  place = Math.min(place, window.graphics.indexOf(other));
+                  this.takeOff(window, other, shared);
+            });
+            window.graphics.splice(place, 0, graphic);
+            return graphic;
       }
 
-      /** @returns {{pane: number, x: number, y: number, w: number, h: number, type: string}[]} the graphics as they'd be cut: no overlaps, and one sheet wherever one will do */
-      visible(window) {
-            const seen = window.panes.flatMap((pane, number) => {
-                  const layers = [{...pane, pane: number, type: window.cover}, ...window.pieces.filter(piece => piece.pane === number)];
-                  return layers.flatMap((layer, i) => layers.slice(i + 1).reduce((parts, above) => parts.flatMap(part => WindowLayout.#cutOut(part, above)), [layer]));
-            }).filter(({type}) => type).map(({pane, x, y, w, h, type}) => ({pane, x, y, w, h, type}));
-            return WindowLayout.#join(seen);
+      /** Takes a graphic off some of its panes, or away if there are no others */
+      takeOff(window, graphic, panes) {
+            const box = this.boxOf(window, graphic), left = this.panesOf(window, graphic).filter(number => !panes.includes(number));
+            graphic.panes = left;
+            const glass = this.glassOf(window, graphic);
+            if(!glass || !WindowLayout.overlap(box, glass)) this.removeGraphic(window, graphic);
+            else this.setBox(window, graphic, box);
+      }
+
+      removeGraphic(window, graphic) {window.graphics = window.graphics.filter(other => other !== graphic);}
+
+      /** Makes a graphic's part on one pane a graphic of its own, so it can be changed by itself. @returns {object} it */
+      separate(window, graphic, pane) {
+            if(this.panesOf(window, graphic).length === 1) return graphic;
+            const piece = this.pieces(window, graphic).find(({pane: number}) => number === pane), own = {...graphic, panes: [pane]};
+            const place = window.graphics.indexOf(graphic) + 1;
+            this.setBox(window, own, piece);
+            this.takeOff(window, graphic, [pane]);
+            window.graphics.splice(place, 0, own);
+            return own;
+      }
+
+      /** Puts a graphic under the nearest one it's stuck on */
+      moveUnder(window, graphic) {
+            const [below] = this.under(window, graphic);
+            if(!below) return;
+            this.removeGraphic(window, graphic);
+            window.graphics.splice(window.graphics.indexOf(below), 0, graphic);
+      }
+
+      /** Cuts a graphic's shape out of the ones it's stuck on, so they're beside each other and not layers */
+      cutOutUnder(window, graphic) {
+            const box = this.boxOf(window, graphic), mine = this.panesOf(window, graphic);
+            this.under(window, graphic).forEach(below => {
+                  const shared = this.panesOf(window, below).filter(number => mine.includes(number)), lower = {...below, panes: this.#allOr(window, shared)}, place = window.graphics.indexOf(below);
+                  this.setBox(window, lower, this.boxOf(window, below));
+                  const left = WindowLayout.#cutOut(this.boxOf(window, lower), box).flatMap(part => {
+                        const panes = shared.filter(number => WindowLayout.overlap(part, window.panes[number]));
+                        if(!panes.length) return [];
+                        const made = {...lower, panes: this.#allOr(window, panes)};
+                        this.setBox(window, made, part);
+                        return [made];
+                  });
+                  window.graphics.splice(place + 1, 0, ...left);
+                  this.takeOff(window, below, shared);
+            });
       }
 
       /** What's left of a box around another: above and below it, then beside it */
@@ -188,22 +273,6 @@ class WindowLayout {
             ].filter(({w, h}) => Math.min(w, h) >= 1).map(left => ({...box, ...left}));
       }
 
-      static #join(boxes) {
-            const isSame = (a, b) => Math.abs(a - b) < 1, touches = (from, long, near, nearLong) => isSame(from + long, near) || isSame(near + nearLong, from), joined = [];
-            boxes.forEach(box => {
-                  let piece = box;
-                  for(;;) {
-                        const other = joined.findIndex(near => near.pane === piece.pane && near.type === piece.type && (
-                              (isSame(near.x, piece.x) && isSame(near.w, piece.w) && touches(near.y, near.h, piece.y, piece.h)) || (isSame(near.y, piece.y) && isSame(near.h, piece.h) && touches(near.x, near.w, piece.x, piece.w))));
-                        if(other < 0) break;
-                        const [near] = joined.splice(other, 1), x = Math.min(piece.x, near.x), y = Math.min(piece.y, near.y);
-                        piece = {...piece, x, y, w: Math.max(piece.x + piece.w, near.x + near.w) - x, h: Math.max(piece.y + piece.h, near.y + near.h) - y};
-                  }
-                  joined.push(piece);
-            });
-            return joined;
-      }
-
       static overlap(a, b) {
             const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y), w = Math.min(a.x + a.w, b.x + b.w) - x, h = Math.min(a.y + a.h, b.y + b.h) - y;
             return w > 0.5 && h > 0.5 ? {x, y, w, h} : null;
@@ -215,31 +284,31 @@ class WindowLayout {
       }
 
       /**
-       * Sizes or places a piece in its glass. It grows from the edge it's against: the bottom left unless it's only against the other one
+       * Sizes or places a graphic on its glass. It grows from the edge it's against: the bottom left unless it's only against the other one
        * @param {{w?: number, h?: number, left?: number, up?: number}} changes left and up = from the glass's left and bottom edges
        */
-      sizePiece(window, piece, {w, h, left, up}) {
-            const pane = window.panes[piece.pane], least = WindowLayout.#MIN_PIECE_MM, within = (value, max) => Math.min(Math.max(value, least), max);
-            const isRight = piece.x - pane.x > 1 && pane.x + pane.w - piece.x - piece.w < 1, isTop = pane.y + pane.h - piece.y - piece.h > 1 && piece.y - pane.y < 1;
+      sizeGraphic(window, graphic, {w, h, left, up}) {
+            const glass = this.glassOf(window, graphic), box = this.boxOf(window, graphic), within = (value, max) => Math.min(Math.max(value, WindowLayout.#MIN_PIECE_MM), max);
             if(w !== undefined) {
-                  const size = within(w, pane.w);
-                  piece.x = isRight ? piece.x + piece.w - size : Math.min(piece.x, pane.x + pane.w - size);
-                  piece.w = size;
+                  const size = within(w, glass.w);
+                  box.x = graphic.left === null ? box.x + box.w - size : Math.min(box.x, glass.x + glass.w - size);
+                  box.w = size;
             }
             if(h !== undefined) {
-                  const size = within(h, pane.h);
-                  piece.y = isTop ? piece.y : Math.max(pane.y, piece.y + piece.h - size);
-                  piece.h = size;
+                  const size = within(h, glass.h);
+                  box.y = graphic.up === null ? box.y : Math.max(glass.y, box.y + box.h - size);
+                  box.h = size;
             }
-            if(left !== undefined) piece.x = pane.x + Math.min(Math.max(left, 0), pane.w - piece.w);
-            if(up !== undefined) piece.y = pane.y + pane.h - piece.h - Math.min(Math.max(up, 0), pane.h - piece.h);
+            if(left !== undefined) box.x = glass.x + Math.min(Math.max(left, 0), glass.w - box.w);
+            if(up !== undefined) box.y = glass.y + glass.h - box.h - Math.min(Math.max(up, 0), glass.h - box.h);
+            this.setBox(window, graphic, box);
       }
 
       // ----- the quote -----
 
       /** @returns {{type: object, pieces: {w: number, h: number, qty: number}[], count: number, sqm: number}[]} each type used, with its sizes. The same sizes are counted together */
       get quote() {
-            const seen = this.drawn.filter(({qty}) => qty > 0).flatMap(window => this.visible(window).map(piece => ({...piece, qty: window.qty})));
+            const seen = this.drawn.filter(({qty}) => qty > 0).flatMap(window => this.pieces(window).map(piece => ({...piece, qty: window.qty})));
             return WindowLayout.TYPES.map(type => {
                   const sizes = new Map();
                   seen.filter(piece => piece.type === type.name).forEach(({w: exactW, h: exactH, qty}) => {
@@ -296,7 +365,8 @@ class WindowLayout {
       scale(factor) {
             this.windows.forEach(window => {
                   ["x", "y", "width", "height", "mullion"].forEach(key => {window[key] *= factor;});
-                  [...window.panes, ...window.pieces].forEach(box => ["x", "y", "w", "h"].forEach(key => {box[key] *= factor;}));
+                  window.panes.forEach(box => ["x", "y", "w", "h"].forEach(key => {box[key] *= factor;}));
+                  window.graphics.forEach(graphic => ["w", "left", "h", "up"].forEach(key => {if(graphic[key] !== null) graphic[key] *= factor;}));
                   if(!WindowLayout.#isCount(window.across)) window.across = WindowLayout.#listSizes(window.panes, "x", "w");
                   if(!WindowLayout.#isCount(window.down)) window.down = WindowLayout.#listSizes(window.panes, "y", "h");
             });
@@ -305,7 +375,22 @@ class WindowLayout {
       // ----- saving, and SVGs in and out -----
 
       toJson() {return JSON.stringify(this.windows);}
-      load(json) {this.windows = JSON.parse(json);}
+      load(json) {this.windows = JSON.parse(json).map(window => window.graphics ? window : this.#fromCover(window));}
+
+      /** v10.851 had one graphic on all the glass, and pieces that took its place */
+      #fromCover({cover, pieces, lastPanes, ...window}) {
+            window.graphics = cover ? [WindowLayout.full(cover)] : [];
+            if(!pieces?.length) return window;
+            window.graphics = window.panes.flatMap((pane, number) => {
+                  const layers = [{...pane, type: cover}, ...pieces.filter(piece => piece.pane === number)];
+                  return layers.flatMap((layer, i) => layers.slice(i + 1).reduce((parts, above) => parts.flatMap(part => WindowLayout.#cutOut(part, above)), [layer])).filter(({type}) => type).map(part => {
+                        const graphic = {...WindowLayout.full(part.type), panes: this.#allOr(window, [number])};
+                        this.setBox(window, graphic, part);
+                        return graphic;
+                  });
+            });
+            return window;
+      }
 
       /** The windows as an SVG that fromSvg reads back: what an AI is asked to write */
       toSvg() {
@@ -313,8 +398,14 @@ class WindowLayout {
             const rect = ({x, y, w, h}, extra) => `    <rect ${extra} x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}"/>\n`;
             return `<svg xmlns="http://www.w3.org/2000/svg" data-window-layout="1" viewBox="${[box.x, box.y, box.w, box.h].map(f).join(" ")}">\n` + this.drawn.map((window, i) => {
                   const at = (part) => ({...part, x: part.x + window.x, y: part.y + window.y});
-                  return `  <g data-window="${text(window.name || "Window " + (i + 1))}" data-qty="${window.qty}" data-graphic="${text(window.cover || "None")}"${window.note ? ` data-check="${text(window.note)}"` : ""}>\n`
-                        + window.panes.map(pane => rect(at(pane), 'data-pane="1"')).join("") + window.pieces.map(piece => rect(at(piece), `data-graphic="${text(piece.type || "None")}"`)).join("") + "  </g>\n";
+                  const [lowest] = window.graphics, isMain = !!lowest && !lowest.panes && this.isFull(window, lowest);
+                  //one shape for each graphic, or for each pane when it leaves some out
+                  const shapes = window.graphics.slice(isMain ? 1 : 0).flatMap(graphic => {
+                        const box = this.boxOf(window, graphic), parts = this.pieces(window, graphic);
+                        return (window.panes.filter(pane => WindowLayout.overlap(box, pane)).length === parts.length ? [box] : parts).map(part => ({...part, type: graphic.type}));
+                  });
+                  return `  <g data-window="${text(window.name || "Window " + (i + 1))}" data-qty="${window.qty}" data-graphic="${text(isMain ? lowest.type : "None")}"${window.note ? ` data-check="${text(window.note)}"` : ""}>\n`
+                        + window.panes.map(pane => rect(at(pane), 'data-pane="1"')).join("") + shapes.map(shape => rect(at(shape), `data-graphic="${text(shape.type)}"`)).join("") + "  </g>\n";
             }).join("") + "</svg>";
       }
 
@@ -335,12 +426,13 @@ class WindowLayout {
             groups.forEach(({name = "", qty = 1, check = "", graphic, panes}) => WindowLayout.#cluster(panes, !!name).forEach((glass, i, all) => {
                   const x = Math.min(...glass.map(pane => pane.x)), y = Math.min(...glass.map(pane => pane.y));
                   const window = layout.add({
-                        name: name + (all.length > 1 ? " " + (i + 1) : ""), qty, note: check, x, y, isPlaced: true, isFree: true, cover: "",
+                        name: name + (all.length > 1 ? " " + (i + 1) : ""), qty, note: check, x, y, isPlaced: true, isFree: true,
                         width: Math.round(Math.max(...glass.map(pane => pane.x + pane.w)) - x), height: Math.round(Math.max(...glass.map(pane => pane.y + pane.h)) - y),
                         panes: glass.map(pane => ({x: Math.round(pane.x - x), y: Math.round(pane.y - y), w: Math.round(pane.w), h: Math.round(pane.h)})).sort((a, b) => a.y - b.y || a.x - b.x)
                   });
                   layout.#findGrid(window);
-                  if(graphic !== undefined) window.cover = WindowLayout.#readType(graphic, notes);
+                  const type = graphic === undefined ? "" : WindowLayout.#readType(graphic, notes);
+                  if(type) window.graphics = [WindowLayout.full(type)];
                   glass.filter(pane => pane.graphic !== undefined).forEach(pane => paints.push(pane));
             }));
             if(!layout.windows.length) throw new Error("There's no glass in that SVG. Each piece of glass needs its own closed shape.");
@@ -348,11 +440,11 @@ class WindowLayout {
             paints.forEach(box => {
                   if(box.w > 0 && box.h > 0) layout.paint(box, WindowLayout.#readType(box.graphic, notes));
             });
-            if(!paints.length && groups.every(({graphic}) => graphic === undefined)) layout.windows.forEach(window => {window.cover = defaultType;});
-            //every pane covered in the same thing is its main graphic
-            layout.windows.filter(({cover}) => !cover).forEach(window => {
-                  const [first] = window.pieces;
-                  if(first && window.pieces.length === window.panes.length && window.pieces.every(piece => piece.type === first.type && WindowLayout.isWhole(window, piece))) Object.assign(window, {cover: first.type, pieces: []});
+            if(!paints.length && groups.every(({graphic}) => graphic === undefined)) layout.windows.forEach(window => {window.graphics = [WindowLayout.full(defaultType)];});
+            //every pane covered in the same thing is one graphic
+            layout.windows.forEach(window => {
+                  const [first] = window.graphics;
+                  if(window.graphics.length > 1 && window.graphics.length === window.panes.length && window.graphics.every(graphic => graphic.type === first.type && graphic.panes?.length === 1 && layout.isFull(window, graphic))) window.graphics = [WindowLayout.full(first.type)];
             });
             if(isOurs && width) layout.scale(width / layout.bounds.w);
             return {layout, notes: [...new Set(notes)]};
@@ -466,7 +558,7 @@ Rules
 1. Work in millimetres: 1 unit is 1 mm, with y going down, seen straight on. Convert any metres or centimetres. Use the written measurements exactly; never measure the picture when a size is written on it.
 2. Make one <g data-window="NAME" data-qty="1"> for each window, or for each bank of windows with only mullions between them. Name it so it can be found on site, such as "Front door". Only use data-qty above 1 for identical windows whose places don't matter.
 3. In it, put one <rect data-pane="1"> for each piece of glass: the glass you can see, not the frame. The gap between two panes is the mullion, at its true width. If no mullion is given, use ${WindowLayout.MULLION_MM} and say so in data-check.
-4. If the graphics are given, put data-graphic="TYPE" on the <g> for what's on all of a window's glass, and a <rect data-graphic="TYPE"> over the glass for anything that's only on part of it. If they aren't given, leave them out. TYPE is one of: ${WindowLayout.TYPES.map(({name}) => name).join("; ")}; None.
+4. If the graphics are given, put data-graphic="TYPE" on the <g> for what's on all of a window's glass, and a <rect data-graphic="TYPE"> over the glass for anything that's only on part of it, such as a band. Graphics that overlap are layers, one stuck on top of the other, and both are charged: only overlap them when that's what's wanted. If the graphics aren't given, leave them out. TYPE is one of: ${WindowLayout.TYPES.map(({name}) => name).join("; ")}; None.
 5. If a size is missing, hard to read, or doesn't add up, draw your best estimate and put data-check="what to check" on that window's <g>. Never leave a guess unmarked.
 6. Only <svg>, <g> and <rect>. No transforms, text, styles or other shapes.
 
@@ -488,13 +580,15 @@ Example: a bank of three panes with a frosted band 400 high, and two identical t
 
       /** For the part's SVG button: the glass and labels are marked as notes, so the viewer only counts and measures the graphics */
       toPartSvg() {
+            //the viewer draws the first shape on top, hence the top layer first
             const f = (value) => roundNumber(value, 1), text = (value) => String(value).replace(/[&<>"]/g, letter => "&#" + letter.charCodeAt(0) + ";"), box = this.bounds, mm = svg_mmToPixel(1);
             const rect = ({x, y, w, h}, look) => `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" ${look}/>`;
             const label = (words, x, y) => `<g data-tsvg-measurement="1"><text x="${f(x)}" y="${f(y)}" text-anchor="middle" dominant-baseline="central" font-family="Arial, sans-serif" fill="#000" stroke="none">${text(words)}</text></g>`;
             const parts = this.drawn.map((window, i) => {
                   const at = (part) => ({...part, x: part.x + window.x, y: part.y + window.y});
                   return window.panes.map(pane => rect(at(pane), 'data-tsvg-reference="1" fill="none" stroke="#6d7580"')).join("")
-                        + this.visible(window).map(at).map(piece => rect(piece, `data-tsvg-translucent="1" opacity="0.75" fill="${WindowLayout.typeOf(piece.type).colour}" stroke="#23272d"`) + label(WindowLayout.typeOf(piece.type).short, piece.x + piece.w / 2, piece.y + piece.h / 2)).join("")
+                        + this.layered(window).reverse().map(piece => rect(at(piece), `data-tsvg-translucent="1" opacity="0.6" fill="${WindowLayout.typeOf(piece.type).colour}" stroke="#23272d"`)
+                              + (piece.spot ? label(WindowLayout.labelOf(piece).join(" "), at(piece.spot).x + piece.spot.w / 2, at(piece.spot).y + piece.spot.h / 2) : "")).join("")
                         + label((window.name || "Window " + (i + 1)) + (window.qty > 1 ? " ×" + window.qty : ""), window.x + window.width / 2, window.y + window.height + Math.max(120, box.h * 0.07));
             });
             return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${[box.x, box.y, box.w, box.h].map(value => f(value * mm)).join(" ")}"><g id="mainGcreatedByT" transform="matrix(${mm} 0 0 ${mm} 0 0)">${parts.join("")}</g></svg>`;

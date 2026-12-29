@@ -47,7 +47,7 @@ class WindowMenu extends LHSMenuWindow {
         this.#undo = [];
         this.#redo = [];
         this.#build();
-        this.#layout.add();
+        this.#layout.add({graphics: [WindowLayout.full(WindowLayout.TYPES[0].name)]});
         this.#showAll({isNew: true});
         document.addEventListener("keydown", this.#onKey);
         document.addEventListener("paste", this.#onPaste);
@@ -112,7 +112,7 @@ class WindowMenu extends LHSMenuWindow {
             onUndo: () => this.#step(this.#undo, this.#redo),
             onRedo: () => this.#step(this.#redo, this.#undo),
             onSvg: (text) => this.#openImport(text),
-            onSelect: (windows) => this.#markRows(windows)
+            onSelect: (items) => this.#markRows(items.map(({window}) => window), items.map(({graphic}) => graphic))
         });
         page.append(this.#drawing.element);
         this.#drawing.start();
@@ -201,7 +201,7 @@ class WindowMenu extends LHSMenuWindow {
         const field = (key, label, html) => `<label class="ld-field"><span class="ld-fieldlabel">${label}</span>${html}</label>`;
         row.innerHTML = `
             <div class="wm-line">${box("qty", "Quantity", 'type="number" min="1" step="1"')}${box("width", "Width in mm")}${box("height", "Height in mm")}
-                <span class="ld-select"><select data-key="cover" data-serialization-skip="true" aria-label="Graphic type">
+                <span class="ld-select"><select data-key="type" data-serialization-skip="true" aria-label="Graphic type">
                     ${WindowLayout.TYPES.map(({name}) => `<option>${name}</option>`).join("")}<option value="">No graphic</option></select></span>
                 <button type="button" class="mc-iconbtn" data-do="panes" title="Panes and name" aria-label="Panes and name"><svg class="mc-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="18" height="16" x="3" y="4" rx="1"/><path d="M9 4v16M15 4v16"/></svg></button>
                 <button type="button" class="mc-iconbtn" data-do="remove" title="Remove" aria-label="Remove this window">${MenuCard.iconHtml("cross")}</button></div>
@@ -211,12 +211,13 @@ class WindowMenu extends LHSMenuWindow {
                 ${field("down", "Panes down", box("down", "Panes down: how many, or their heights", 'type="text" placeholder="1 or 600, 2100"'))}
                 ${field("mullion", "Mullion", box("mullion", "Mullion width in mm"))}
                 ${field("name", "Name", box("name", "Name", 'type="text" placeholder="Front door"'))}
-                <div class="wm-more-buttons"><button type="button" class="ld-smallbtn" data-do="join"></button><button type="button" class="ld-smallbtn" data-do="undraw">Remove what's drawn on it</button></div>
-            </div>`;
+                <div class="wm-more-buttons"><button type="button" class="ld-smallbtn" data-do="join"></button></div>
+            </div>
+            <div class="wm-layers" hidden></div>`;
         const find = () => this.#layout.windows.find(other => other.id === id);
         row.addEventListener("input", ({target}) => this.#onField(find(), target));
         row.addEventListener("focusin", ({target}) => {
-            this.#markRows([find()]);
+            if(!target.closest(".wm-layers")) this.#markRows([find()]);
             if(target.matches("input")) target.select();//so typing replaces what's there
         });
         row.addEventListener("click", ({target}) => {
@@ -228,7 +229,7 @@ class WindowMenu extends LHSMenuWindow {
             if(action === "remove") {
                 this.#remember();
                 this.#layout.remove(find());
-                if(!this.#layout.windows.length) this.#layout.add();
+                if(!this.#layout.windows.length) this.#layout.add({graphics: [WindowLayout.full(WindowLayout.TYPES[0].name)]});
                 this.#showAll();
             }
             if(action === "join") {
@@ -236,9 +237,11 @@ class WindowMenu extends LHSMenuWindow {
                 this.#layout.joinQuantity(find());
                 this.#showAll();
             }
-            if(action === "undraw") {
+            const graphic = find()?.graphics[target.closest("[data-graphic]")?.dataset.graphic];
+            if(action === "pick") this.#drawing.pick(find(), graphic);
+            if(action === "takeoff") {
                 this.#remember();
-                find().pieces = [];
+                this.#layout.removeGraphic(find(), graphic);
                 this.#showAll();
             }
             if(action === "checked") {
@@ -253,7 +256,12 @@ class WindowMenu extends LHSMenuWindow {
     #onField(window, input) {
         const {key} = input.dataset, number = parseFloat(input.value);
         this.#remember(window.id + key);
-        if(key === "cover") window.cover = input.value;
+        //the row's own is the lowest one
+        if(key === "type") {
+            if(!input.value) window.graphics.shift();
+            else if(window.graphics.length) window.graphics[0].type = input.value;
+            else window.graphics.push(WindowLayout.full(input.value));
+        }
         else if(key === "name") window.name = input.value;
         else if(key === "qty") window.qty = number > 0 ? Math.round(number) : 0;
         else this.#layout.resize(window, {[key]: key === "across" || key === "down" ? input.value : number > 0 ? number : 0});
@@ -263,14 +271,14 @@ class WindowMenu extends LHSMenuWindow {
     /** what's in the rows, except the field being typed in */
     #fillRows() {
         [...this.#list.children].forEach((row, i) => {
-            const window = this.#layout.windows[i], values = {...window, width: window.width || "", height: window.height || "", across: window.isFree ? "" : window.across, down: window.isFree ? "" : window.down};
+            const window = this.#layout.windows[i], values = {...window, type: window.graphics[0]?.type ?? "", width: window.width || "", height: window.height || "", across: window.isFree ? "" : window.across, down: window.isFree ? "" : window.down};
             row.querySelectorAll("[data-key]").forEach(input => {
                 const value = String(values[input.dataset.key]);
                 if(input !== document.activeElement && input.value !== value) input.value = value;
             });
-            const colours = [...new Set([window.cover, ...window.pieces.map(({type}) => type)])].map(name => WindowLayout.typeOf(name)?.colour ?? "#55555b");
+            const colours = [...new Set(window.graphics.length ? window.graphics.map(({type}) => type) : [""])].map(name => WindowLayout.typeOf(name)?.colour ?? "#55555b");
             row.style.setProperty("--wm-colour", "linear-gradient(" + colours.map((colour, n) => colour + " " + n / colours.length * 100 + "% " + (n + 1) / colours.length * 100 + "%").join(", ") + ")");
-            row.querySelector("[data-do=undraw]").hidden = !window.pieces.length;
+            this.#fillLayers(row.querySelector(".wm-layers"), window);
             const check = row.querySelector(".wm-check"), join = row.querySelector("[data-do=join]"), panes = row.querySelector("[data-do=panes]");
             check.hidden = !window.note;
             setTextIfChanged(check.querySelector("span"), "Check: " + window.note);
@@ -282,14 +290,34 @@ class WindowMenu extends LHSMenuWindow {
         });
     }
 
-    #markRows(windows) {
-        [...this.#list.children].forEach((row, i) => row.classList.toggle("wm-current", windows.includes(this.#layout.windows[i])));
+    /** What's on a window, the top one first. Only when there's more to say than the row does */
+    #fillLayers(box, window) {
+        const layout = this.#layout, {graphics, panes} = window, isPlain = !panes.length || !graphics.length || (graphics.length === 1 && !graphics[0].panes && layout.isFull(window, graphics[0]));
+        box.hidden = isPlain;
+        const html = isPlain ? "" : graphics.map((graphic, i) => {
+            const {w, h, y} = layout.boxOf(window, graphic), glass = layout.glassOf(window, graphic), up = Math.round(glass.y + glass.h - y - h), type = WindowLayout.typeOf(graphic.type), under = layout.under(window, graphic).map(below => WindowLayout.typeOf(below.type).short);
+            const numbers = graphic.panes?.map(number => number + 1), where = numbers ? (numbers.length === 1 ? "Pane " : "Panes ") + numbers.join(", ") + " · " : "";
+            return `<div class="wm-layer" data-graphic="${i}"><button type="button" data-do="pick" title="Show it on the drawing"><i style="background:${type.colour}"></i><b>${type.short}</b><span>${where}${Math.round(w)} × ${Math.round(h)}${up ? ", " + up + " up" : ""}${under.length ? " · on " + [...new Set(under)].join(" and ") : ""}</span></button>
+                <button type="button" class="mc-iconbtn" data-do="takeoff" title="Remove this graphic" aria-label="Remove ${type.short}">${MenuCard.iconHtml("cross")}</button></div>`;
+        }).reverse().join("");
+        if(box.dataset.shown === html) return;
+        box.dataset.shown = html;
+        box.innerHTML = html;
+    }
+
+    /** @param {object[]} [graphics] the selected ones */
+    #markRows(windows, graphics = []) {
+        [...this.#list.children].forEach((row, i) => {
+            const window = this.#layout.windows[i];
+            row.classList.toggle("wm-current", windows.includes(window));
+            row.querySelectorAll(".wm-layer").forEach(line => line.classList.toggle("wm-picked", graphics.includes(window.graphics[line.dataset.graphic])));
+        });
     }
 
     #addWindow() {
         this.#remember();
         const last = this.#layout.windows.at(-1);
-        this.#layout.add({cover: last?.cover || WindowLayout.TYPES[0].name});
+        this.#layout.add({graphics: [WindowLayout.full(last?.graphics[0]?.type ?? WindowLayout.TYPES[0].name)]});
         this.#showAll();
         this.#list.lastElementChild.querySelector("input").focus();
     }
@@ -387,7 +415,7 @@ class WindowMenu extends LHSMenuWindow {
             const rect = (window, part, look) => `<rect x="${part.x + window.x}" y="${part.y + window.y}" width="${part.w}" height="${part.h}" ${look}/>`;
             body.querySelector(".wi-picture").innerHTML = `<svg viewBox="${x - edge} ${y - edge} ${w + 2 * edge} ${h + 2 * edge}" aria-hidden="true">` + layout.windows.map(window =>
                 rect(window, {x: -edge / 2, y: -edge / 2, w: window.width + edge, h: window.height + edge}, 'fill="#8c939d"') + window.panes.map(pane => rect(window, pane, 'fill="#eef4f8"')).join("")
-                + layout.visible(window).map(piece => rect(window, piece, `fill="${WindowLayout.typeOf(piece.type).colour}" opacity=".8"`)).join("")).join("") + "</svg>";
+                + layout.pieces(window).map(piece => rect(window, piece, `fill="${WindowLayout.typeOf(piece.type).colour}" opacity=".8"`)).join("")).join("") + "</svg>";
             list.replaceChildren(...[...layout.windows.filter(({note}) => note).map(({name, note}) => (name ? name + ": " : "") + note), ...notes].map(words => {
                 const item = document.createElement("li");
                 item.textContent = words;
@@ -400,7 +428,7 @@ class WindowMenu extends LHSMenuWindow {
             list.replaceChildren();
             let problem = "";
             if(source) try {
-                found = WindowLayout.fromSvg(source, this.#layout.windows.at(-1)?.cover || WindowLayout.TYPES[0].name, {width: size});
+                found = WindowLayout.fromSvg(source, this.#layout.windows.at(-1)?.graphics[0]?.type ?? WindowLayout.TYPES[0].name, {width: size});
             } catch(error) {
                 problem = error.message;
             }
@@ -490,11 +518,15 @@ class WindowMenu extends LHSMenuWindow {
             assets.__payload = {previewAssetRef: MenuStateSerializer.registerAsset(assets, {type: "svg", mime: "image/svg+xml", encoding: "utf8", data: this.#layout.toPartSvg()})};
         }});
 
+        const isMixed = lines.length > 1;
         for(const {type, pieces, sqm} of lines) {
+            if(isMixed) partNo = await WindowMenu.#addHeading(productNo, partNo, type.name);
             const side = roundNumber(Math.sqrt(sqm) * 1000, 2), sizes = pieces.map(({qty, w, h}) => "x" + qty + " @ " + w + "mmW x " + h + "mmH\n").join("");
             for(const part of type.parts()) partNo = await q_AddPart_DimensionWH(productNo, partNo, true, part, 1, side, side, part, sizes, true);
             await GroupParts(productNo);
         }
+        //or they'd look like the last type's
+        if(isMixed && [this.#production, this.#install, this.#artwork].some(({required}) => required)) partNo = await WindowMenu.#addHeading(productNo, partNo, "All graphics");
 
         partNo = await this.#withShare(this.#production.timeFields, share, () => this.#production.Create(productNo, partNo));
         //an outsourced install is one price, which can't be shared out by time
@@ -503,6 +535,14 @@ class WindowMenu extends LHSMenuWindow {
         await setProductSummary(productNo, "Window Graphics<ul>" + lines.map(({type}) => "<li>TYPE: " + type.wording + "</li>").join("") + "</ul>" + this.#install.Description() + "<br>" + this.#artwork.Description());
         //last, as it can make a product of its own
         if(isFirst) await this.#artwork.Create(productNo, partNo);
+    }
+
+    /** a part that's only there as a heading */
+    static async #addHeading(productNo, partNo, text) {
+        await AddPart("No Cost Part", productNo);
+        await setPartDescription(productNo, partNo + 1, "@ " + text);
+        await savePart(productNo, partNo + 1);
+        return partNo + 1;
     }
 
     /** Runs create with only a share of the time in the fields, then puts it all back */

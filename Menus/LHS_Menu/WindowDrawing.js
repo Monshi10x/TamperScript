@@ -1,6 +1,7 @@
 /**
  * The Window menu's drawing: a WindowLayout in the SVG windows' look (.tsDarkModal, cd-*, and .wd-* in Styles_Sales.css). Pick a graphic type, then click a pane to cover it
- * or drag over part of it. Select changes, moves and sizes what's there.
+ * or drag over part of it. Select changes, moves and sizes what's there: a whole graphic, or its part on one pane after a double click. What's drawn on another graphic is a layer on
+ * top of it, shown with a peeled corner in the colour of the one under it.
  *
  * Everything is drawn in mm. What should stay the same size at any zoom (labels, handles) is in a .wd-px group, which CSS scales by --wd-px: mm per screen pixel.
  */
@@ -10,7 +11,7 @@ class WindowDrawing {
       static #GRID_MM = 10;
       static #HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
       /** room kept round the windows when they're fitted, for the labels and the buttons on the left */
-      static #ROOM_PX = {left: 138, right: 44, top: 66, bottom: 78};
+      static #ROOM_PX = {left: 138, right: 44, top: 66, bottom: 108};
 
       #layout;
       #onBefore;
@@ -24,8 +25,10 @@ class WindowDrawing {
       #layer;
       #overlay;
       #tool = "select";
-      /** {window, pane: number, piece?: object}[]: pieces, or bare glass */
+      /** {window, graphic?: object, pane?: number}[]: a graphic, its part on one pane, or a pane of bare glass */
       #selected = [];
+      /** for telling a double click */
+      #lastClick = {time: 0, x: 0, y: 0};
       #fitScale = 1;
       #isFollowing = true;
       #shows = {sizes: true, names: true};
@@ -119,7 +122,7 @@ class WindowDrawing {
             };
             addTool("select", icon('<path d="m4 3 7 17 2.5-7.5L21 10z"/>'), "Select", "Select, move and size");
             WindowLayout.TYPES.forEach(({name, short, colour}) => addTool(name, `<svg viewBox="0 0 24 20" aria-hidden="true"><rect x="3" y="2" width="18" height="16" rx="2" fill="${colour}" stroke="#fff" stroke-opacity=".55"/></svg>`, short, name + ": click a pane, or drag over part of it"));
-            addTool("", icon('<path d="m7 21-4.3-4.3a1.5 1.5 0 0 1 0-2.1L13.6 3.7a1.5 1.5 0 0 1 2.1 0l5.6 5.6a1.5 1.5 0 0 1 0 2.1L12 21M22 21H7M5 11l9 9"/>'), "Erase", "Erase: click a graphic, or drag over part of it");
+            addTool("", icon('<path d="m7 21-4.3-4.3a1.5 1.5 0 0 1 0-2.1L13.6 3.7a1.5 1.5 0 0 1 2.1 0l5.6 5.6a1.5 1.5 0 0 1 0 2.1L12 21M22 21H7M5 11l9 9"/>'), "Erase", "Erase: click a graphic to take it off that pane");
 
             const zoom = element.querySelector(".cd-zoomcontrols"), zoomBy = (factor) => {
                   const {width, height} = this.#viewer.svg.getBoundingClientRect();
@@ -154,7 +157,7 @@ class WindowDrawing {
             });
             this.#stage.dataset.tool = tool === "select" ? "select" : "draw";
             const isEraser = !tool;
-            setTextIfChanged(this.#element.querySelector(".cd-hint > span:last-child"), tool === "select" ? "Click to select · Shift for more · Drag to move" : (isEraser ? "Click a graphic to erase it" : "Click a pane to cover it") + " · Drag for part of it · Right-drag to pan");
+            setTextIfChanged(this.#element.querySelector(".cd-hint > span:last-child"), tool === "select" ? "Click a graphic, then drag its edges · Double-click for one pane only" : isEraser ? "Click a graphic to take it off that pane" : "Click a pane to cover it · Drag for part of it");
             if(tool !== "select") this.select([]);
       }
 
@@ -168,7 +171,7 @@ class WindowDrawing {
                   this.#isFollowing = true;
             }
             //after an undo or a change of panes, what was selected may be gone
-            this.#selected = this.#selected.filter(({window, piece, pane}) => this.#layout.windows.includes(window) && (piece ? window.pieces.includes(piece) : window.panes[pane]));
+            this.#selected = this.#selected.filter(({window, graphic, pane}) => this.#layout.windows.includes(window) && (!graphic || window.graphics.includes(graphic)) && (pane === undefined || window.panes[pane]));
             this.#layout.arrange();
             this.#layer.innerHTML = this.#layout.drawn.map((window, i) => this.#windowMarkup(window, i)).join("");
             this.#element.querySelector(".wd-empty").hidden = !!this.#layout.drawn.length;
@@ -179,7 +182,7 @@ class WindowDrawing {
       }
 
       #windowMarkup(window, index) {
-            const f = (value) => roundNumber(value, 1), {x, y, width, height, panes, qty, name} = window, pieces = this.#layout.visible(window), clear = window.pieces.filter(({type}) => !type), edge = Math.max(30, Math.min(70, window.mullion));
+            const f = (value) => roundNumber(value, 1), {x, y, width, height, panes, qty, name} = window, pieces = this.#layout.layered(window), edge = Math.max(30, Math.min(70, window.mullion));
             const rect = (box, className, extra = "") => `<rect class="${className}" x="${f(box.x + x)}" y="${f(box.y + y)}" width="${f(box.w)}" height="${f(box.h)}" ${extra}/>`;
             const text = (value) => String(value).replace(/[&<>"]/g, letter => "&#" + letter.charCodeAt(0) + ";");
             const size = ({w, h}) => Math.round(w) + " × " + Math.round(h);
@@ -198,13 +201,21 @@ class WindowDrawing {
             const measures = !this.#shows.sizes ? "" : [[spans("x", "w"), width, false], [spans("y", "h"), height, true]].map(([list, whole, isUp]) =>
                   (list.length > 1 ? list.map(([from, to]) => measure(from, to, 1, isUp)).join("") : "") + measure(0, whole, list.length > 1 ? 2 : 1, isUp)).join("");
 
-            const covered = new Set([...pieces, ...clear].map(({pane}) => pane));
-            const labels = pieces.map(piece => label(piece, [this.#shows.names && WindowLayout.typeOf(piece.type).short, this.#shows.sizes && (window.isFree || !WindowLayout.isWhole(window, piece)) && size(piece)].filter(Boolean))).join("")
+            const covered = new Set(pieces.map(({pane}) => pane));
+            const labels = pieces.filter(({spot}) => spot).map(piece => {
+                  const [short, on] = WindowLayout.labelOf(piece);
+                  return label(piece.spot, [this.#shows.names && short, this.#shows.names && on, this.#shows.sizes && (window.isFree || !WindowLayout.isWhole(window, piece)) && size(piece)].filter(Boolean));
+            }).join("")
                   + (window.isFree && this.#shows.sizes ? panes.filter((pane, i) => !covered.has(i)).map(pane => label(pane, [size(pane)], "wd-dim")).join("") : "");
+            /** a corner turned back where it's stuck on another, in that one's colour */
+            const peel = (piece) => {
+                  const right = piece.x + piece.w, below = piece.under.find(under => WindowLayout.overlap(under, {x: right - 2, y: piece.y, w: 2, h: 2}));
+                  return below ? `<g class="wd-label wd-peel" transform="translate(${f(right + x)} ${f(piece.y + y)})" data-w="${f(piece.w)}" data-h="${f(piece.h)}"><g class="wd-px"><path d="M-17 0H0V17Z" fill="${WindowLayout.typeOf(below.type).colour}"/><path class="wd-flap" d="M-17 0V17H0Z"/></g></g>` : "";
+            };
             const caption = (name || "Window " + (this.#layout.windows.indexOf(window) + 1)), top = (this.#shows.sizes ? (spans("x", "w").length > 1 ? 2 : 1) * 19 : 0) + 11;
             return `<g data-index="${index}">` + (qty > 1 ? [2, 1].map(n => `<g style="transform:translate(calc(var(--wd-px) * ${n * 4}px), calc(var(--wd-px) * ${n * 4}px))">${rect({x: -edge, y: -edge, w: width + 2 * edge, h: height + 2 * edge}, "wd-ghost")}</g>`).join("") : "")
                   + rect({x: -edge, y: -edge, w: width + 2 * edge, h: height + 2 * edge}, "wd-frame") + panes.map(pane => rect(pane, "wd-glass")).join("")
-                  + pieces.map(piece => rect(piece, "wd-piece", `fill="${WindowLayout.typeOf(piece.type).colour}"`)).join("") + clear.map(piece => rect(piece, "wd-clear")).join("") + labels + measures
+                  + pieces.map(piece => rect(piece, "wd-piece" + (piece.under.length ? " wd-ontop" : ""), `fill="${WindowLayout.typeOf(piece.type).colour}"`) + peel(piece)).join("") + labels + measures
                   + `<g transform="translate(${f(x - edge)} ${f(y - edge)})"><g class="wd-px"><text class="wd-name" y="${-top}">${text(caption)}${qty > 1 ? `<tspan class="wd-qty" dx="6">×${qty}</tspan>` : ""}</text></g></g></g>`;
       }
 
@@ -213,6 +224,7 @@ class WindowDrawing {
             const {scale} = this.#viewer.panZoomInstance.getTransform();
             this.#layer.querySelectorAll(".wd-label").forEach(label => {
                   const across = label.dataset.w * scale, lines = [...label.querySelectorAll("text")];
+                  if(!lines.length) return void (label.style.display = across >= 44 && label.dataset.h * scale >= 24 ? "" : "none");
                   let tall = label.dataset.h * scale;
                   lines.forEach(line => {
                         const fits = tall >= 15 && across >= line.dataset.chars * 6.2 + 6;
@@ -265,22 +277,34 @@ class WindowDrawing {
       select(items) {
             this.#selected = items;
             this.#showSelection();
-            this.onSelect(items.map(({window}) => window));
+            this.onSelect(items);
       }
 
-      /** outlines, and handles when it's one piece */
+      /** from the list beside the drawing */
+      pick(window, graphic) {
+            this.setTool("select");
+            this.select([{window, graphic}]);
+      }
+
+      /** what's drawn round and sized: its box, and the glass it's measured in */
+      #placeOf({window, graphic, pane}) {
+            if(!graphic) return {box: window.panes[pane], glass: window.panes[pane]};
+            if(pane === undefined) return {box: this.#layout.boxOf(window, graphic), glass: this.#layout.glassOf(window, graphic)};
+            return {box: this.#layout.pieces(window, graphic).find(piece => piece.pane === pane) ?? window.panes[pane], glass: window.panes[pane]};
+      }
+
+      /** outlines, and handles when it's one graphic */
       #showSelection() {
             if(!this.#overlay) return;
-            const boxOf = ({window, piece, pane}) => {
-                  const box = piece ?? window.panes[pane];
-                  return {...box, x: box.x + window.x, y: box.y + window.y};
-            };
             const [only] = this.#selected;
-            this.#overlay.innerHTML = this.#selected.map(boxOf).map(({x, y, w, h}) => `<rect class="wd-selected" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join("")
-                  + (this.#selected.length === 1 && only.piece ? WindowDrawing.#HANDLES.map(way => {
-                        const {x, y, w, h} = boxOf(only), at = [way.includes("w") ? x : way.includes("e") ? x + w : x + w / 2, way.includes("n") ? y : way.includes("s") ? y + h : y + h / 2];
-                        return `<g transform="translate(${at.join(" ")})"><circle class="wd-px wd-handle" r="5" data-way="${way}" style="cursor:${way}-resize"/></g>`;
-                  }).join("") : "");
+            const outline = ({x, y, w, h}, window, look) => `<rect class="${look}" x="${x + window.x}" y="${y + window.y}" width="${w}" height="${h}"/>`;
+            this.#overlay.innerHTML = this.#selected.map(item => {
+                  const {window, graphic, pane} = item, pieces = graphic && pane === undefined ? this.#layout.pieces(window, graphic) : [];
+                  return pieces.map(piece => outline(piece, window, "wd-selected")).join("") + (pieces.length === 1 ? "" : outline(this.#placeOf(item).box, window, pieces.length ? "wd-around" : "wd-selected"));
+            }).join("") + (this.#selected.length === 1 && only.graphic ? WindowDrawing.#HANDLES.map(way => {
+                  const {x, y, w, h} = this.#placeOf(only).box, at = [way.includes("w") ? x : way.includes("e") ? x + w : x + w / 2, way.includes("n") ? y : way.includes("s") ? y + h : y + h / 2];
+                  return `<g transform="translate(${at[0] + only.window.x} ${at[1] + only.window.y})"><circle class="wd-px wd-handle" r="5.5" data-way="${way}" style="cursor:${way}-resize"/></g>`;
+            }).join("") : "");
             this.#showBar();
       }
 
@@ -299,66 +323,77 @@ class WindowDrawing {
                   input.addEventListener("input", () => {
                         const value = parseFloat(input.value);
                         if(!(value >= (key === "w" || key === "h" ? 1 : 0))) return;
-                        this.#onBefore("bar-" + key);
-                        this.#selected.forEach(({window, piece}) => piece && this.#layout.sizePiece(window, piece, {[key]: value}));
-                        this.#refresh();
+                        this.#change(({window, graphic}) => this.#layout.sizeGraphic(window, graphic, {[key]: value}), "bar-" + key);
                   });
-                  input.addEventListener("change", () => {
-                        this.#selected.forEach(({window, piece}) => piece && this.#layout.settle(window, piece));
-                        this.#refresh();
-                        this.#showBar({isForced: true});
-                  });
+                  input.addEventListener("change", () => this.#showBar({isForced: true}));
                   fields[key] = input;
                   bar.append(field);
             });
-            fields.whole = button(bar, "cd-button", "Fill pane", "Fill the whole pane", () => {
-                  this.#onBefore();
-                  this.#repaint(({window, piece, pane}) => this.#layout.paintPane(window, pane, piece.type));
-            });
+            fields.whole = button(bar, "cd-button wd-whole", icon('<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>') + "<span>Full size</span>", "Full size: as big as the glass it's on", () => this.#change(({graphic}) => Object.assign(graphic, WindowLayout.full(graphic.type), {panes: graphic.panes})));
             fields.remove = button(bar, "cd-button cd-iconbtn", icon('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/>'), "Remove (Delete)", () => this.removeSelected());
+            const layer = fields.layer = document.createElement("div");
+            layer.className = "wd-layerbar";
+            layer.innerHTML = "<span></span>";
+            button(layer, "cd-button", "Move under", "Swap them: put this one underneath", () => this.#change(({window, graphic}) => this.#layout.moveUnder(window, graphic)));
+            button(layer, "cd-button", "Cut out underneath", "Only charge for one here: this shape is cut out of what's under it", () => this.#change(({window, graphic}) => this.#layout.cutOutUnder(window, graphic)));
+            bar.append(layer);
       }
 
       /** fields being typed in aren't written over */
       #showBar({isForced = false} = {}) {
-            const pieces = this.#selected.filter(({piece}) => piece), {type, whole, remove, ...numbers} = this.#barFields;
+            const drawn = this.#selected.filter(({graphic}) => graphic), {type, whole, remove, layer, ...numbers} = this.#barFields;
             this.#bar.hidden = !this.#selected.length;
             if(!this.#selected.length) return;
             const same = (values) => values.every(value => value === values[0]) ? values[0] : "";
-            type.value = same(this.#selected.map(({window, piece}) => (piece ?? {type: window.cover}).type || "none"));
-            const figures = ({window, piece, pane}) => {
-                  const glass = window.panes[pane];
-                  return {w: piece.w, h: piece.h, left: piece.x - glass.x, up: glass.y + glass.h - piece.y - piece.h};
+            type.value = same(this.#selected.map(({graphic}) => graphic?.type ?? "none"));
+            const figures = (item) => {
+                  const {box, glass} = this.#placeOf(item);
+                  return {w: box.w, h: box.h, left: box.x - glass.x, up: glass.y + glass.h - box.y - box.h};
             };
             Object.entries(numbers).forEach(([key, input]) => {
-                  input.parentElement.hidden = !pieces.length;
-                  if(pieces.length && (isForced || document.activeElement !== input)) input.value = same(pieces.map(item => String(Math.round(figures(item)[key]))));
+                  input.parentElement.hidden = !drawn.length;
+                  if(drawn.length && (isForced || document.activeElement !== input)) input.value = same(drawn.map(item => String(Math.round(figures(item)[key]))));
             });
-            whole.hidden = !pieces.some(({window, piece}) => !WindowLayout.isWhole(window, piece));
-            remove.hidden = !pieces.length;
+            whole.hidden = !drawn.some(({window, graphic}) => !this.#layout.isFull(window, graphic));
+            remove.hidden = !drawn.length;
+            const under = drawn.length === 1 ? this.#layout.under(drawn[0].window, drawn[0].graphic) : [];
+            layer.hidden = !under.length;
+            if(under.length) setTextIfChanged(layer.firstElementChild, "On top of " + [...new Set(under.map(({type: name}) => WindowLayout.typeOf(name).short))].join(" and "));
+      }
+
+      /**
+       * Changes each selected graphic. One pane's part of a graphic is made its own first
+       * @param {(item: {window: object, graphic: object}) => void} change
+       * @param {string} [what] see onBefore
+       */
+      #change(change, what) {
+            this.#onBefore(what);
+            this.#makeSeparate();
+            this.#selected.filter(({graphic}) => graphic).forEach(change);
+            this.#refresh();
+      }
+
+      #makeSeparate() {
+            this.#selected = this.#selected.map(({window, graphic, pane}) => graphic && pane !== undefined ? {window, graphic: this.#layout.separate(window, graphic, pane)} : {window, graphic, pane});
       }
 
       #setSelectedType(name) {
+            if(!name) return this.removeSelected();
             this.#onBefore();
-            this.#repaint(({window, piece, pane}) => {
-                  if(!piece) return this.#layout.paintPane(window, pane, name);
-                  piece.type = name;
-                  this.#layout.settle(window, piece);
-                  return [{window, piece}];
+            this.#makeSeparate();
+            this.#selected = this.#selected.map(({window, graphic, pane}) => {
+                  if(!graphic) return this.#layout.paintPane(window, pane, name);
+                  graphic.type = name;
+                  return {window, graphic};
             });
-      }
-
-      /** changes each selected thing, and selects what comes out of it */
-      #repaint(change) {
-            const made = this.#selected.flatMap(change).filter(({window, piece}) => window.pieces.includes(piece));
-            this.#selected = made.map(({window, piece}) => ({window, piece, pane: piece.pane}));
             this.#refresh();
       }
 
       removeSelected() {
-            const pieces = this.#selected.filter(({piece}) => piece);
-            if(!pieces.length) return;
+            const drawn = this.#selected.filter(({graphic}) => graphic);
+            if(!drawn.length) return;
             this.#onBefore();
-            pieces.forEach(({window, piece}) => this.#layout.removePiece(window, piece));
+            drawn.forEach(({window, graphic, pane}) => pane === undefined ? this.#layout.removeGraphic(window, graphic) : this.#layout.takeOff(window, graphic, [pane]));
             this.select([]);
             this.#refresh();
       }
@@ -369,12 +404,13 @@ class WindowDrawing {
             this.draw();
             this.#isFollowing = isFollowing;
             this.#onChange();
+            this.onSelect(this.#selected);
       }
 
       /** @returns {boolean} whether it was one of the drawing's keys */
       onKey(event) {
             if(event.key === "Escape" && (this.#selected.length || this.#tool !== "select")) this.#selected.length ? this.select([]) : this.setTool("select");
-            else if((event.key === "Delete" || event.key === "Backspace") && this.#selected.some(({piece}) => piece)) this.removeSelected();
+            else if((event.key === "Delete" || event.key === "Backspace") && this.#selected.some(({graphic}) => graphic)) this.removeSelected();
             else return false;
             return true;
       }
@@ -391,16 +427,16 @@ class WindowDrawing {
             for(const window of this.#layout.drawn) {
                   const at = {x: x - window.x, y: y - window.y};
                   if(!isIn({x: -40, y: -40, w: window.width + 80, h: window.height + 80}, at)) continue;
-                  const piece = window.pieces.findLast(box => isIn(box, at)), pane = piece ? piece.pane : window.panes.findIndex(box => isIn(box, at));
-                  return {window, piece, pane};
+                  const piece = this.#layout.pieces(window).findLast(box => isIn(box, at));
+                  return {window, graphic: piece?.graphic, pane: piece ? piece.pane : window.panes.findIndex(box => isIn(box, at))};
             }
             return null;
       }
 
-      /** the edges a drag can catch on */
+      /** the edges a drag can catch on. @param {object[]} [except] graphics */
       #edges(except = []) {
             const edges = {x: [], y: []};
-            this.#layout.drawn.forEach(window => [...window.panes, ...window.pieces.filter(piece => !except.includes(piece))].forEach(({x, y, w, h}) => {
+            this.#layout.drawn.forEach(window => [...window.panes, ...this.#layout.pieces(window).filter(({graphic}) => !except.includes(graphic))].forEach(({x, y, w, h}) => {
                   edges.x.push(x + window.x, x + w + window.x);
                   edges.y.push(y + window.y, y + h + window.y);
             }));
@@ -436,13 +472,19 @@ class WindowDrawing {
                   viewer.allowPanning = true;
                   return this.#drag(event, () => {this.#isFollowing = false;});
             }
-            const isIt = (item) => item.window === hit.window && item.piece === hit.piece && item.pane === hit.pane, already = this.#selected.some(isIt);
-            if(hit.pane >= 0) {
-                  if(event.shiftKey) return this.select(already ? this.#selected.filter(item => !isIt(item)) : [...this.#selected, hit]);
-                  if(!already) this.select([hit]);
+            //a click takes the whole graphic, and a second one straight after it only that pane's part
+            const {time, x, y} = this.#lastClick, isDouble = event.timeStamp - time < 400 && Math.hypot(event.clientX - x, event.clientY - y) < WindowDrawing.#CLICK_PX;
+            this.#lastClick = {time: event.timeStamp, x: event.clientX, y: event.clientY};
+            const {window, graphic, pane} = hit, isPart = isDouble && graphic && this.#layout.panesOf(window, graphic).length > 1;
+            const item = !graphic || isPart ? {window, graphic, pane} : {window, graphic}, isIt = (other) => other.window === window && other.graphic === graphic && (graphic && !isPart || other.pane === pane), already = this.#selected.some(isIt);
+            if(pane >= 0) {
+                  if(event.shiftKey) return this.select(already ? this.#selected.filter(other => !isIt(other)) : [...this.#selected, item]);
+                  if(!already) this.select([item]);
             } else this.select([]);
-            if(hit.piece) this.#startMove(event, start);
-            else this.#startMoveWindow(event, start, hit.window);
+            const dragged = this.#selected.find(isIt), place = dragged?.graphic && this.#placeOf(dragged);
+            //one as big as its glass has nowhere to go, so then it's the window that moves
+            if(place && (place.glass.w - place.box.w > 1 || place.glass.h - place.box.h > 1)) this.#startMove(event, start, dragged);
+            else this.#startMoveWindow(event, start, window);
       }
 
       /** follows the mouse until it's let go */
@@ -455,11 +497,13 @@ class WindowDrawing {
             };
             const end = () => {
                   stage.removeEventListener("pointermove", move);
+                  stage.removeEventListener("pointerup", move);
                   stage.removeEventListener("lostpointercapture", end);
                   if(this.#viewer) onEnd(hasMoved);
             };
             stage.setPointerCapture(pointerId);
             stage.addEventListener("pointermove", move);
+            stage.addEventListener("pointerup", move);//where it's let go can be further than the last move
             stage.addEventListener("lostpointercapture", end);
       }
 
@@ -467,6 +511,7 @@ class WindowDrawing {
             const type = this.#tool, edges = this.#edges(), from = {x: this.#snap(start.x, edges.x), y: this.#snap(start.y, edges.y)}, colour = WindowLayout.typeOf(type)?.colour ?? "#f1f6f9";
             let box = null;
             this.#drag(event, (move) => {
+                  if(!type) return;
                   const at = this.#toMm(move), x = this.#snap(at.x, edges.x), y = this.#snap(at.y, edges.y);
                   box = {x: Math.min(x, from.x), y: Math.min(y, from.y), w: Math.abs(x - from.x), h: Math.abs(y - from.y)};
                   //what will land on the glass, and how big it is
@@ -475,65 +520,65 @@ class WindowDrawing {
                         + `<g transform="translate(${at.x} ${at.y})"><text class="wd-px wd-tip" x="14" y="24">${Math.round(box.w)} × ${Math.round(box.h)}</text></g>`;
             }, (hasMoved) => {
                   this.#overlay.innerHTML = "";
-                  if(!hasMoved) {
+                  if(!hasMoved || !type) {
                         const hit = this.#hit(start);
-                        if(!(hit?.pane >= 0)) return;
+                        if(!(hit?.pane >= 0) || (!type && !hit.graphic)) return;
                         this.#onBefore();
-                        //the eraser takes off what's drawn, then the main graphic under it
-                        if(!type && hit.piece?.type) this.#layout.removePiece(hit.window, hit.piece);
-                        else this.#layout.paintPane(hit.window, hit.pane, type);
+                        if(type) this.#selected = [this.#layout.paintPane(hit.window, hit.pane, type)];
+                        else this.#layout.takeOff(hit.window, hit.graphic, [hit.pane]);
                   } else {
                         if(!box?.w || !box.h) return;
                         this.#onBefore();
-                        const made = this.#layout.paint(box, type);
                         //selected, so its exact size can be typed straight away
-                        this.#selected = made.map(({window, piece}) => ({window, piece, pane: piece.pane}));
+                        this.#selected = this.#layout.paint(box, type);
                   }
                   this.#refresh();
             });
       }
 
-      #startMove(event, start) {
-            const items = this.#selected.filter(({piece}) => piece).map(item => ({...item, from: {...item.piece}})), edges = this.#edges(items.map(({piece}) => piece)), [{window, from: lead}] = items;
-            let isRemembered = false;
+      /** @param {object} dragged the selected one under the mouse; the others go with it */
+      #startMove(event, start, dragged) {
+            const lead = this.#selected.indexOf(dragged);
+            let items = null, edges;
             this.#drag(event, (move) => {
-                  if(!isRemembered) this.#onBefore();
-                  isRemembered = true;
-                  const at = this.#toMm(move), shift = {};
+                  if(!items) {
+                        this.#onBefore();
+                        this.#makeSeparate();
+                        items = this.#selected.filter(({graphic}) => graphic).map(item => ({...item, from: this.#placeOf(item).box, glass: this.#placeOf(item).glass}));
+                        edges = this.#edges(items.map(({graphic}) => graphic));
+                  }
+                  const at = this.#toMm(move), shift = {}, {window, from} = items.find(({graphic}) => graphic === this.#selected[lead].graphic);
                   //whichever of its two edges is nearer to something
                   [["x", "w"], ["y", "h"]].forEach(([axis, long]) => {
-                        const wanted = lead[axis] + at[axis] - start[axis] + window[axis], near = this.#snap(wanted, edges[axis]), far = this.#snap(wanted + lead[long], edges[axis]) - lead[long];
-                        shift[axis] = (Math.abs(near - wanted) <= Math.abs(far - wanted) ? near : far) - window[axis] - lead[axis];
+                        const wanted = from[axis] + at[axis] - start[axis] + window[axis], near = this.#snap(wanted, edges[axis]), far = this.#snap(wanted + from[long], edges[axis]) - from[long];
+                        shift[axis] = (Math.abs(near - wanted) <= Math.abs(far - wanted) ? near : far) - window[axis] - from[axis];
                   });
-                  items.forEach(({window: own, piece, pane, from}) => {
-                        const glass = own.panes[pane];
-                        piece.x = Math.min(Math.max(from.x + shift.x, glass.x), glass.x + glass.w - from.w);
-                        piece.y = Math.min(Math.max(from.y + shift.y, glass.y), glass.y + glass.h - from.h);
-                  });
+                  items.forEach(({window: own, graphic, from: box, glass}) => this.#layout.setBox(own, graphic, {
+                        ...box, x: Math.min(Math.max(box.x + shift.x, glass.x), glass.x + glass.w - box.w), y: Math.min(Math.max(box.y + shift.y, glass.y), glass.y + glass.h - box.h)
+                  }));
                   this.#redraw();
-            }, (hasMoved) => {
-                  if(!hasMoved) return;
-                  items.forEach(({window: own, piece}) => this.#layout.settle(own, piece));
-                  this.#refresh();
-            });
+            }, (hasMoved) => {if(hasMoved) this.#refresh();});
       }
 
       #startResize(event, way) {
-            const [{window, piece, pane}] = this.#selected, glass = window.panes[pane], edges = this.#edges([piece]), right = piece.x + piece.w, bottom = piece.y + piece.h, least = 10;
-            this.#onBefore();
+            const least = 10;
+            let from = null, glass, edges;
             this.#drag(event, (move) => {
-                  const at = this.#toMm(move), x = this.#snap(at.x, edges.x) - window.x, y = this.#snap(at.y, edges.y) - window.y;
-                  if(way.includes("w")) Object.assign(piece, {x: Math.min(Math.max(x, glass.x), right - least)});
-                  if(way.includes("w")) piece.w = right - piece.x;
-                  if(way.includes("e")) piece.w = Math.min(Math.max(x, piece.x + least), glass.x + glass.w) - piece.x;
-                  if(way.includes("n")) piece.y = Math.min(Math.max(y, glass.y), bottom - least);
-                  if(way.includes("n")) piece.h = bottom - piece.y;
-                  if(way.includes("s")) piece.h = Math.min(Math.max(y, piece.y + least), glass.y + glass.h) - piece.y;
+                  if(!from) {
+                        this.#onBefore();
+                        this.#makeSeparate();
+                        ({box: from, glass} = this.#placeOf(this.#selected[0]));
+                        edges = this.#edges([this.#selected[0].graphic]);
+                  }
+                  const [{window, graphic}] = this.#selected, at = this.#toMm(move), x = this.#snap(at.x, edges.x) - window.x, y = this.#snap(at.y, edges.y) - window.y;
+                  let left = from.x, right = from.x + from.w, top = from.y, bottom = from.y + from.h;
+                  if(way.includes("w")) left = Math.min(Math.max(x, glass.x), right - least);
+                  if(way.includes("e")) right = Math.max(Math.min(x, glass.x + glass.w), left + least);
+                  if(way.includes("n")) top = Math.min(Math.max(y, glass.y), bottom - least);
+                  if(way.includes("s")) bottom = Math.max(Math.min(y, glass.y + glass.h), top + least);
+                  this.#layout.setBox(window, graphic, {x: left, y: top, w: right - left, h: bottom - top});
                   this.#redraw();
-            }, () => {
-                  this.#layout.settle(window, piece);
-                  this.#refresh();
-            });
+            }, (hasMoved) => {if(hasMoved) this.#refresh();});
       }
 
       #startMoveWindow(event, start, window) {
