@@ -230,11 +230,11 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
   - `SizeListMenu` (CombinedLnm.js) is the base of Area and Length. It only takes a part drop that came from its own button.
   - Compare's material lists are `TCardPicker` with `isDark`, a plain list of names. The wording it stores in the part notes and product summary is unchanged.
 - **Travel, Capral, SA-LED, POS, Surcharge and Window have it too (v10.848, user's request).** 3D Letters and Panel Signs are still in the old look.
-  - Menus of standard `*_Infield` fields (Travel, POS, Window) use `addDarkForm(title)` on `LHSMenuWindow`, which gives a `.lb-form`: the Lightbox menu's field styles only work inside one. Fill it with `MenuCard.add(form, title, icon)` and `MenuCard.addRow(body, columns)`.
+  - Menus of standard `*_Infield` fields (Travel, POS) use `addDarkForm(title)` on `LHSMenuWindow`, which gives a `.lb-form`: the Lightbox menu's field styles only work inside one. Fill it with `MenuCard.add(form, title, icon)` and `MenuCard.addRow(body, columns)`.
   - `LHSMenuWindow.openPopUp({title, path, html, buttons})` is the small dark window over the page (Dump remaining travel, a Capral product).
   - Travel stops Enter on the way up instead of using `catchEnter`, because Google's address list needs it first.
-  - None of these six are saved with the quote, so their fields can move freely.
-  - **Wherever there's an install, it looks like the Lightbox menu's (user rule, v10.850):** `WorkCards.layOut` for the three work cards, `prepareInstall` + `installCard` for an install alone (Window, whose time follows the sizes until another is typed), `rateButtons` for a rate alone. Only 1 person $135/h and 2 people $270/h are offered, for travel too (`travelRates`; the Travel menu starts at 2 people).
+  - Only Window is saved with the quote (from v10.851, see its own section), so the others' fields can move freely.
+  - **Wherever there's an install, it looks like the Lightbox menu's (user rule, v10.850):** `WorkCards.layOut` for the three work cards, `prepareInstall` + `installCard` for an install alone, `rateButtons` for a rate alone. Only 1 person $135/h and 2 people $270/h are offered, for travel too (`travelRates`; the Travel menu starts at 2 people).
   - **Corebridge spells the same travel rate differently** in "Travel IH" ("2 Persons") and "Travel IH (ea)" ("2 Person"), and a name it doesn't know isn't refused. `Install.findSameRate` goes by people and price.
   - The surcharge product's name is read only on the quote (`CreditSurchargeMenu.lockProductName`, each tick; user's request).
   - POS (v10.849): its artwork goes on the quote through `Artwork.Create`. The "Artwork and Print Files" formula uses the part's quantity, not the product's (checked in Corebridge), so its time is for the whole job. A custom size is only in the part's name, which customers don't see; their text says "As per measurements supplied by the customer" (user rule).
@@ -299,6 +299,15 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - `VehicleTemplate.rows` are the rows; a row and its rect share an index.
 - Total quantity is applied to the product, and unticking On panel takes the panel off. Neither did anything before v10.850.
 - A custom template other than Custom Image doesn't load its picture (`initBackground` only handles standard ones). It never has.
+
+## Window menu (Menus/LHS_Menu/Windows.js, rebuilt in v10.851, user's request)
+- Three files. **`WindowLayout.js` is the model** (mm only, knows nothing of the page): windows, panes, mullions, graphics, the quote's pieces and times, and the SVG in and out. `WindowDrawing.js` draws it and does the tools; `Windows.js` is the cards, the import window and Create. Change sizes only in the model. The user may want a 3D scene later: it can read the same model.
+- **Graphics are layers.** `cover` is the main graphic on all of a window's glass, `pieces` are what's drawn over it (type "" = left clear), kept whole however they overlap. `visible()` works out what's seen; the drawing, the areas and the created parts all use that, so nothing is counted twice.
+- Panes across / down take a count (`4`), equal sizes (`4 x 900`) or a list (`900, 1200, 900`). A read SVG whose panes aren't a plain grid is `isFree`: its panes keep their own places until a count is typed.
+- **SVG for agents and salesmen** (From a photo or SVG, or paste / drop one on the menu): `WindowLayout.aiInstructions` is what's given to an AI with the photo. Keep it, `toSvg` and `fromSvg` in step. `data-check` on a window shows an amber note until it's marked Checked. Any other SVG works too: closed shapes are glass and shapes round others are frames; typing the overall width reads it again at that size. **Only outlines are ever put on the page, never the SVG itself**, which could have a script in it.
+- User rules: one Production, Installation and Artwork card, as in the Lightbox menu; no setup/travel; no cutting type (so no app tape part). The times follow the sizes until another is typed. Customers see the graphic types only, never the sizes.
+- Each graphic type is one square part of its total area (plus its laminate), as before, with the pieces' sizes in the part. "Create a Product per Graphic Type" shares the times by area; the artwork and saved menu go on the first.
+- Saved as its own `windowState` (`WindowLayout.toJson`), `productionState`, `installState` and `artworkState`, not by DOM path, so its fields can move freely. Reload Menu brings it back; the part's SVG button shows `toPartSvg`.
 
 ## Lightbox 3D viewer (Modal/ModalLightbox3D.js)
 - Opened by the **3D viewer** button under the Box preview of both dark menus (`LEDBoxPreview`), from the same object given to `setBox`. `LightboxBuilder.getConstruction` adds the supports, frame, LED grid and extrusion that `createLightboxProduct` prices, so change the two together. The LED menu uses the acrylic extrusion at 150 mm per side, otherwise a plain 2 mm box.

@@ -191,7 +191,8 @@ async function restoreSerializedMenuState(partText) {
 		panelSigns: {menuKey: "panel", menuGetter: () => menu_PanelSigns},
 		lightbox: {menuKey: "lightbox", menuGetter: () => menu_Lightbox},
 		led: {menuKey: "LED", menuGetter: () => menu_LED},
-		vehicle: {menuKey: "vehicle", menuGetter: () => menu_Vehicle}
+		vehicle: {menuKey: "vehicle", menuGetter: () => menu_Vehicle},
+		window: {menuKey: "window", menuGetter: () => menu_Window}
 	};
 
 	const target = menuLookup[envelope.menuType];

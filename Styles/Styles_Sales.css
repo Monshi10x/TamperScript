@@ -1473,7 +1473,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-darkmenu .ld-main > .lb-form { flex: none; }
 .ts-darkmenu .ld-section > .mc-body > .ld-previewrow { font-size: 13px; }
 /* a figure that's worked out: flat, as it can't be typed in */
-:is(.ts-travelmenu, .ts-windowmenu) .lb-form p + input:not([type="checkbox"]):disabled { background: #101012 !important; border-color: #333338 !important; box-shadow: none !important; color: var(--ld-label) !important; opacity: 1; }
+.ts-travelmenu .lb-form p + input:not([type="checkbox"]):disabled { background: #101012 !important; border-color: #333338 !important; box-shadow: none !important; color: var(--ld-label) !important; opacity: 1; }
 :is(.ts-travelmenu, .ts-posmenu) .lb-form textarea { display: block; float: none !important; width: 100% !important; min-height: 58px !important; margin: 0 !important; padding: 9px 11px; background: var(--ld-field) !important; border: 1px solid var(--ld-control) !important; border-radius: 7px; box-shadow: var(--ld-shadow) !important; color: #fff; font: inherit; resize: vertical; }
 :is(.ts-travelmenu, .ts-posmenu) .lb-form textarea::placeholder { color: #c3c3c6; opacity: 1; }
 :is(.ts-travelmenu, .ts-posmenu) .lb-form textarea:hover { border-color: #d7d7db !important; }
@@ -1489,31 +1489,6 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-posmenu .lb-form div:has(> #optionText) > img[src=""] { visibility: hidden; }
 .ts-posmenu .lb-form #optionText { height: auto !important; padding: 0 10px !important; line-height: 32px !important; }
 .ts-posmenu .lb-form img + #optionText { line-height: 50px !important; }
-
-/* Window */
-.ts-windowmenu .wm-rows { display: grid; gap: 11px; }
-.ts-windowmenu .wm-rows:empty::before { content: "Add a window graphic to start."; padding: 26px 12px; color: var(--ld-muted); text-align: center; }
-.ts-windowmenu .lb-form > .ld-add, .ts-windowmenu .mc-body > .ld-add { width: fit-content; margin: 0; }
-.ts-windowmenu .wm-sizes { display: grid; gap: 9px; }
-.ts-windowmenu .wm-size { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)) 27px; gap: 8px; align-items: end; }
-.ts-windowmenu .wm-size > .mc-iconbtn { margin-bottom: 3px; }
-/* a part of its row, so not a box in a box */
-.ts-windowmenu .wm-part { padding: 11px 0 0; border: 0; border-top: 1px solid var(--ld-edge); border-radius: 0; background: none; box-shadow: none; }
-.ts-windowmenu .wm-worked { display: flex; align-items: center; gap: 9px; color: var(--ld-muted); font-size: 11.5px; }
-.ts-windowmenu .wm-worked > button { min-height: 24px; padding: 2px 9px; font-size: 11px; }
-/* minutes that are worked out until they're unlocked. Then what was worked out shows underneath */
-.ts-windowmenu .lb-form .wm-calculated { align-self: start; }
-.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated:not(:has(> p:first-child + input:disabled)) { padding-bottom: 19px !important; }
-.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated > p:first-child + input:disabled ~ :is(p, input) { display: none !important; }
-.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated > p:first-child + input { padding-right: 40px !important; }
-.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated > input + p { bottom: 0; right: auto; left: 1px; height: 15px !important; font-size: 11px !important; line-height: 15px !important; }
-.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated > p + input:last-of-type { position: absolute !important; bottom: 0; left: 66px; width: calc(100% - 66px) !important; height: 15px !important; padding: 0 !important; background: none !important; border: 0 !important; color: var(--ld-muted) !important; font-size: 11px !important; line-height: 15px !important; text-align: left !important; }
-.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated > button { position: absolute; top: auto !important; right: 4px !important; bottom: 4px !important; width: 27px !important; min-width: 0 !important; height: 26px !important; max-height: none !important; background: none !important; border: 0 !important; border-radius: 5px; opacity: 1; }
-.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated > p:first-child + input:not(:disabled) ~ button { bottom: 23px !important; }
-.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated > button::after { width: 15px; height: 15px; border: 0; transform: none; background: #f5b942; -webkit-mask: var(--wm-lock) center / contain no-repeat; mask: var(--wm-lock) center / contain no-repeat;
-      --wm-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 9.9-1'/%3E%3C/svg%3E"); }
-.ts-windowmenu.ts-lightboxmenu .lb-form .wm-calculated > p:first-child + input:disabled ~ button::after { background: #d0d0d3;
-      --wm-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='11' x='3' y='11' rx='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E"); }
 
 /* Travel */
 .ts-travelmenu .ld-workspace > .lb-form { align-content: start; }
@@ -1661,13 +1636,13 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 [data-parts-hidden] .ord-prod-part, [data-parts-hidden] .ord-prod-footer > :not(.classProductTotals) { display: none !important; }
 
 /* ===== Vehicle menu (VehicleTemplate.js): the Lightbox menu's styles for the fields, the SVG windows' (.tsDarkModal, cd-*) for the drawing, and these ===== */
-.ts-vehiclemenu .ld-page { overflow: hidden !important; }
-.ts-vehiclemenu .ld-page:not([style*="display: none"]) { display: grid !important; grid-template: auto minmax(0,1fr) / minmax(0,1fr) minmax(0,1.12fr); gap: 13px 12px; padding: 16px 16px 14px !important; }
+:is(.ts-vehiclemenu, .ts-windowmenu) .ld-page { overflow: hidden !important; }
+:is(.ts-vehiclemenu, .ts-windowmenu) .ld-page:not([style*="display: none"]) { display: grid !important; grid-template: auto minmax(0,1fr) / minmax(0,1fr) minmax(0,1.12fr); gap: 13px 12px; padding: 16px 16px 14px !important; }
 .ts-vehiclemenu .ld-page[data-layout="horizontal"]:not([style*="display: none"]) { grid-template: auto minmax(0,1fr) minmax(0,1.12fr) / minmax(0,1fr); }
-.ts-vehiclemenu .ld-pageheader { grid-column: 1 / -1; }
+:is(.ts-vehiclemenu, .ts-windowmenu) .ld-pageheader { grid-column: 1 / -1; }
 .ts-vehiclemenu .ld-pageheader .mc-iconbtn { width: 31px; height: 29px; }
 .ts-vehiclemenu .ld-pageheader .mc-iconbtn[aria-pressed="true"] { background: #255bc0; border-color: #6190e4; }
-.ts-vehiclemenu .vm-pane { container-type: inline-size; min-width: 0; min-height: 0; margin: -2px; padding: 2px 8px 16px 2px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #4a4a4f transparent; }
+:is(.ts-vehiclemenu, .ts-windowmenu) .vm-pane { container-type: inline-size; min-width: 0; min-height: 0; margin: -2px; padding: 2px 8px 16px 2px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #4a4a4f transparent; }
 /* the graphics: lines between them, not boxes, and each has its drawing's colour down its side */
 .ts-vehiclemenu .vm-rows:empty::before { content: "Add graphics with the buttons on the drawing."; display: block; padding: 14px 12px; color: var(--ld-muted); text-align: center; }
 .ts-vehiclemenu .vm-row { position: relative; display: grid; gap: 9px; min-width: 0; padding: 12px 0 12px 13px; border-bottom: 1px solid var(--ld-edge); }
@@ -1716,6 +1691,87 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .vm-options .cd-num input::-webkit-inner-spin-button { display: none; }
 .vm-options .vm-danger { background: #6f2126; }
 .vm-options .vm-danger:hover { background: #8f2a31; }
+
+/* ===== Window menu (Windows.js, WindowDrawing.js): the page and drawing are the Vehicle menu's, and these ===== */
+.ts-windowmenu .wm-line { display: grid; grid-template-columns: minmax(0,.55fr) minmax(0,.9fr) minmax(0,.9fr) minmax(0,2fr) 27px 27px; gap: 7px; align-items: center; }
+.ts-windowmenu .wm-heads { padding-left: 12px; color: var(--ld-label); font-size: 11.5px; font-weight: 500; }
+.ts-windowmenu .wm-list { display: grid; margin-top: -4px; }
+.ts-windowmenu .wm-window { position: relative; display: grid; gap: 8px; min-width: 0; padding: 7px 0 7px 12px; border-radius: 7px; }
+.ts-windowmenu .wm-window::before { content: ""; position: absolute; top: 9px; bottom: 9px; left: 0; width: 4px; background: var(--wm-colour, #55555b); border-radius: 2px; }
+.ts-windowmenu .wm-window.wm-current { background: linear-gradient(90deg, rgba(93,146,246,.2), rgba(93,146,246,.05)); }
+.ts-windowmenu .wm-line .ld-num input[type="number"] { padding: 0 6px; }
+.ts-windowmenu .mc-iconbtn[aria-expanded="true"] { background: #255bc0; }
+.ts-windowmenu .mc-iconbtn.wm-hasmore:not([aria-expanded="true"]) { color: #91b5f5; }
+.ts-windowmenu .wm-more { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,.6fr) minmax(0,1.3fr); gap: 8px 7px; align-items: end; padding: 9px 10px 10px; background: #141416; border: 1px solid #333338; border-radius: 8px; }
+.ts-windowmenu .wm-more label.ld-field { display: block; float: none; width: auto; margin: 0; padding: 0; text-align: left; }
+.ts-windowmenu .wm-more .ld-fieldlabel { display: block; margin: 0 0 5px; color: var(--ld-label); font-size: 11.5px; font-weight: 500; line-height: 1.2; }
+.ts-windowmenu .wm-more .ld-num input { padding: 0 8px; }
+.ts-windowmenu .wm-more .ld-num input::placeholder { color: #85858c; }
+.ts-windowmenu .wm-more-buttons { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 7px; }
+.ts-windowmenu .wm-more-buttons:not(:has(> :not([hidden]))) { display: none; }
+.ts-windowmenu .wm-check { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 10px; background: rgba(255,214,10,.1); border: 1px solid #a88a12; border-radius: 8px; color: #ffd60a; font-size: 12px; font-weight: 600; line-height: 1.35; }
+.ts-windowmenu .wm-check > span { flex: 1 1 0; min-width: 0; }
+.ts-windowmenu .wm-check > button { min-height: 25px; padding: 2px 9px; font-size: 11px; }
+.ts-windowmenu .wm-adds { display: flex; flex-wrap: wrap; gap: 8px; }
+.ts-windowmenu .wm-adds > .ld-add { width: fit-content; margin: 0; }
+.ts-windowmenu .wm-worked { display: flex; align-items: center; gap: 9px; color: var(--ld-muted); font-size: 11.5px; }
+.ts-windowmenu .wm-worked > button { min-height: 24px; padding: 2px 9px; font-size: 11px; }
+
+.wd-drawing .wd-spread { flex: 1 1 0; }
+.wd-drawing .cd-iconbtn > svg { width: 16px; height: 16px; }
+.wd-drawing .wd-tools > .cd-tool { height: 45px; }
+.wd-drawing .wd-tools > .cd-tool > svg { height: 17px; }
+.wd-drawing .cd-stage[data-tool="draw"] svg { cursor: crosshair !important; }
+.wd-drawing .cd-stage svg { touch-action: none; user-select: none; }
+.wd-drawing .wd-empty { position: absolute; inset: 0 0 50px 80px; display: grid; place-items: center; color: #6b7079; font-size: 14px; font-weight: 600; pointer-events: none; }
+.wd-drawing [hidden] { display: none !important; }
+/* the selected graphic's type and size, over the bottom of the drawing */
+.wd-drawing .wd-bar { position: absolute; bottom: 62px; left: 50%; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px; width: max-content; max-width: calc(100% - 20px); padding: 7px 8px; transform: translateX(-50%); background: rgba(23,23,25,.96); border: 1px solid #000; border-radius: 11px; box-shadow: inset 0 1px 2px rgba(255,255,255,.45), 0 6px 20px rgba(0,0,0,.45); scrollbar-width: none; }
+.wd-drawing .wd-bar > label { display: flex; float: none; align-items: center; gap: 5px; width: auto; margin: 0; padding: 0; color: var(--cd-muted); font: inherit; font-size: 11.5px; }
+.wd-drawing .wd-bar :is(input, select) { height: 31px; margin: 0; padding: 0 7px; background: var(--cd-field); border: 1px solid #000; border-radius: 7px; box-shadow: var(--cd-soft-shadow); color: #fff; font: inherit; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.wd-drawing .wd-bar input { width: 58px; text-align: center; appearance: textfield; -moz-appearance: textfield; }
+.wd-drawing .wd-bar input::-webkit-inner-spin-button { display: none; }
+.wd-drawing .wd-bar select { width: 168px; }
+.wd-drawing .wd-bar option { background: #343437; }
+.wd-drawing .wd-totals { display: flex; flex-wrap: wrap; gap: 5px 18px; min-height: 18px; color: var(--cd-muted); font-size: 12px; }
+.wd-drawing .wd-totals i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
+.wd-drawing .wd-totals b { color: #fff; font-weight: 600; }
+.wd-drawing .wd-totals strong { font-weight: 500; font-variant-numeric: tabular-nums; }
+/* the picture. .wd-px keeps its size on the screen: --wd-px is the mm in a screen pixel */
+.wd-drawing .wd-px { transform: scale(var(--wd-px)); }
+.wd-drawing .wd-frame { fill: #7d848e; stroke: #4c525b; vector-effect: non-scaling-stroke; }
+.wd-drawing .wd-ghost { fill: #c3c8ce; stroke: #8f969f; vector-effect: non-scaling-stroke; }
+.wd-drawing .wd-glass { fill: #f1f6f9; stroke: #565d67; vector-effect: non-scaling-stroke; }
+.wd-drawing .wd-piece { fill-opacity: .82; stroke: #20242a; vector-effect: non-scaling-stroke; }
+.wd-drawing .wd-clear { fill: transparent; stroke: #8f969f; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.wd-drawing .cd-stage text { fill: #14171b; font: 600 11.5px/1 Manrope, Inter, "Segoe UI", Arial, sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.wd-drawing .cd-stage text.wd-name { font-size: 12.5px; font-weight: 700; text-anchor: start; }
+.wd-drawing .cd-stage .wd-qty { fill: #1d5fd0; }
+.wd-drawing .cd-stage text.wd-dim { fill: #7b838d; font-weight: 500; }
+.wd-drawing .wd-measure path { fill: none; stroke: #6b727c; vector-effect: non-scaling-stroke; pointer-events: none; }
+.wd-drawing .cd-stage .wd-measure text { fill: #30353c; font-weight: 600; stroke: #f3f3f4; stroke-width: 5px; paint-order: stroke; }
+.wd-drawing .wd-selected { fill: none; stroke: #1d6fe0; stroke-width: 2.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
+.wd-drawing .wd-handle { fill: #fff; stroke: #1d6fe0; stroke-width: 1.6px; }
+.wd-drawing .wd-new { fill-opacity: .8; pointer-events: none; }
+.wd-drawing .wd-dragged { fill: none; stroke: #1d6fe0; stroke-width: 1.5px; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+.wd-drawing .cd-stage text.wd-tip { fill: #1248a5; font-size: 13px; font-weight: 700; text-anchor: start; stroke: #fff; stroke-width: 4px; paint-order: stroke; }
+
+/* windows from a photo or SVG */
+.wi-modal .wi-steps { display: grid; gap: 5px; margin: 0; padding: 0 0 0 19px; color: #e1e1e5; font-size: 13px; }
+.wi-modal .wi-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.wi-modal textarea { box-sizing: border-box; display: block; width: 100%; height: 130px; margin: 0; padding: 10px 11px; background: #09090a; border: 1px solid #000; border-radius: 9px; box-shadow: inset 0 2px 5px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.16); color: #d8d8dd; font: 12px/1.5 Consolas, monospace; resize: vertical; }
+.wi-modal .wi-found { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap: 15px; align-items: center; }
+.wi-modal .wi-found[hidden], .wi-modal [hidden] { display: none; }
+.wi-modal .wi-picture { padding: 8px; background: #f3f3f4; border-radius: 9px; }
+.wi-modal .wi-picture > svg { display: block; width: 100%; height: 190px; }
+.wi-modal .wi-facts { display: grid; gap: 11px; }
+.wi-modal .wi-facts > strong { color: #fff; font-size: 14px; font-weight: 650; }
+.wi-modal .wi-facts > label { float: none; width: auto; margin: 0; padding: 0; text-align: left; }
+.wi-modal .wi-facts > ul { display: grid; gap: 4px; margin: 0; padding: 0 0 0 17px; color: #ffd60a; font-size: 12.5px; }
+.wi-modal .wi-facts > ul:empty { display: none; }
+.wi-modal .wi-problem { grid-template-columns: minmax(0,1fr); }
+.wi-modal .wi-problem :is(.wi-picture, label, ul) { display: none; }
+.wi-modal .wi-problem strong { color: #ff9b93; }
 
 /* ===== Billboard menu (Billboard.js): the Lightbox menu's styles, and these ===== */
 .ts-billboardmenu .bb-layouts { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px,1fr)); gap: 7px; min-width: 0; }

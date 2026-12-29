@@ -493,14 +493,33 @@ Input: 1 × 2400 × 1200 mm, location "Main Fascia". Result **$764.33**:
 Defaults: the sheet is auto-chosen from the size (2440×1220 here). Panel Cutting Type = Guillotine (for rectangles; use Router or Laser for shapes or rounded corners; Cut By Hand for PVC/Corflute). Bleeds = "ACM" preset. Materials: ACM, Acrylic, Aluminium, Corflute, Foamed PVC, HDPE, PVC Rigid (PALRAM), Polycarb, Stainless, with sheet sizes 1000×1000 up to 4050×1500, thickness 2/3/4 mm and many finishes (Black Gloss/White Gloss, Primer/Primer, White Satin/Gloss…). **Adjust install time** to the real job: 30 min is the template default. Remove Install if it's pickup only.
 
 ### 5.2 Window graphics (Window tool)
-1. Click **Add Row**.
-2. **Type**: Whiteback / Greyback / Oneway Vision (Laminated) / Oneway Vision (Un-Laminated) / Whiteback Reverse (Inside Apply) / Frosting (Blank) / Frosting (Printed). **Cutting Type**: Rectangular (or contour).
-3. Production (1 Person $135/h) and Install (2 Person $270/h) minutes are **auto-calculated**. Click the 🔒 lock to override them. Tick "Include Setup/Travel" if needed, and pick a Travel Rate.
-4. Artwork block: Required ☑, enter Mins/Hours, "Create in New Product" option.
-5. Enter **Quantity, Width, Height** in the bottom row. **+** adds more size lines to this row. **Add Row** adds another window type.
-6. **Create Merged Product** (one product for all rows) or **Create Multiple Products** (one per row).
+New menu from script v10.851 (not yet tested on a live quote). It draws every window as you enter it.
 
-Test: 2 × 1000 × 1500 Oneway Vision (Laminated), artwork 30 min. Result product "WINDOW GRAPHICS" **$830.25**: Vinyl Oneway Shopfront 60/40 1 mm hole (Contravision Performance HD) 3 m² $333; Laminate 3M Vehicle Standardterm (3M 8518) 3 m² $180; Production 19 min $42.75; Artwork 30 min $67.50; Install 46 min 2-person $207. Rename it with a location afterwards.
+1. **Windows** card: type **Qty, Width, Height** (mm) and pick the **Graphic**: Whiteback / Greyback / Oneway Vision (Laminated) / Oneway Vision (Un-Laminated) / Whiteback Reverse (Inside Apply) / Frosting (Blank) / Frosting (Printed). **Add window** for the next size. There's no cutting type any more.
+2. **Mullions:** the panes button at the end of a row opens **Panes across**, **Panes down** and **Mullion**. Panes can be a number (`4`), equal sizes (`4 x 900`) or a list (`900, 1200, 900`).
+3. **Part coverage:** pick a graphic beside the drawing, then click a pane to cover it or drag for part of it. A drag is cut at the mullions by itself. Click a piece to type its exact size, or how far it is from the left and the bottom of the glass.
+4. **Production** and **Installation** times come from the sizes until you type over them. **Always enter your own install time** (never trust the automatic one). Artwork needs a time, or its Included switch turned off. There's no setup/travel here: use the Travel menu.
+5. **Create Product** (everything in one) or **Create a Product per Graphic Type**. The saved part's **Reload Menu** brings the whole menu back.
+
+**From a photo or sketch of measures (agents):** click **From a photo or SVG**, put an SVG in the box (`#window-svg`), check the preview and the notes, then **Use these windows**. To write the SVG yourself:
+- 1 unit = 1 mm. One `<g data-window="Front door" data-qty="1">` for each window, or bank of windows with only mullions between them.
+- In it, one `<rect data-pane="1" x y width height/>` for each piece of **glass** (what you can see, not the frame). The gap between panes is the mullion: 50 mm if it isn't given, and say so in `data-check`.
+- `data-graphic="Frosting (Blank)"` on the `<g>` for what's on all its glass, and `<rect data-graphic="..." .../>` over the glass for part of it. Use the exact names above.
+- **Never leave a guess unmarked:** put `data-check="Height is hard to read: 600 or 660?"` on the `<g>`. It shows in amber until the salesperson presses Checked. Don't press Checked yourself unless they've told you the answer.
+- **Copy instructions for AI** in that window has the full rules and an example, for giving a photo to another AI.
+
+```
+<svg xmlns="http://www.w3.org/2000/svg" data-window-layout="1" viewBox="0 0 3100 2100">
+  <g data-window="Shopfront" data-qty="1">
+    <rect data-pane="1" x="0" y="0" width="900" height="2100"/>
+    <rect data-pane="1" x="950" y="0" width="1200" height="2100"/>
+    <rect data-pane="1" x="2200" y="0" width="900" height="2100"/>
+    <rect data-graphic="Frosting (Blank)" x="0" y="900" width="3100" height="400"/>
+  </g>
+</svg>
+```
+
+Test in the old menu: 2 × 1000 × 1500 Oneway Vision (Laminated), artwork 30 min. Result product "WINDOW GRAPHICS" **$830.25**: Vinyl Oneway Shopfront 60/40 1 mm hole (Contravision Performance HD) 3 m² $333; Laminate 3M Vehicle Standardterm (3M 8518) 3 m² $180; Production 19 min $42.75; Artwork 30 min $67.50; Install 46 min 2-person $207. Rename it with a location afterwards.
 
 ### 5.3 3D letters (3D Letters → 3D Non-lit Letters)
 Components: PRODUCT DETAILS, **SVG CUTFILE** (Qty, Path Length mm, Shape Areas m², Bounding Rect Areas m², SVG text or file, Material Usage method 1 = bounding rects / method 2 = shape areas, 3D Viewer, Visualiser), COIL (returns), **LASER WELD PRODUCTION (Requires Your Input – enter hours)**, STAINLESS SHEET, CELUKA SHEET, COMPOSITE POUNCE, PAINTING, ARTWORK, INSTALL.

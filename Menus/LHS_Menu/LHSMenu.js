@@ -601,7 +601,7 @@ async function initLHSMenu() {
     menu_Lightbox = new LightboxMenu("1100px", windowHeight, "Lightbox", "Lightbox");
     menu_Billboard = new BillboardMenu("1200px", windowHeight, "Billboard", "Billboard");
     menu_ProductCompare = new ProductCompareMenu("800px", windowHeight, "Compare", "Compare");
-    menu_Window = new WindowMenu("800px", windowHeight, "Window", "Window");
+    menu_Window = new WindowMenu("1600px", windowHeight, "Window", "Window");
     menu_Vehicle = new VehicleMenu("1600px", windowHeight, "Vehicle", "Vehicle");
     menu_creditCardSurcharge = new CreditSurchargeMenu("400px", windowHeight, "CreditSurchargeMenu", "Credit Card Surcharge");
     menu_3D = new Menu3D("900px", windowHeight, "3DLetterMenu", "3D Letters");
