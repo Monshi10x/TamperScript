@@ -531,8 +531,9 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     // --- payment notes and terms
     const S = ASSETS.shop, digits = (t) => t.replace(/\D/g, ''), blocks = (ls) => (ls.length ? unwrap(ls, Math.max(...ls.map((l) => l.end)) - Math.min(...ls.map((l) => l.x)) + 6) : []).filter((l) => !isRule(l.text));
     // no longer printed (Tristan, 29 Dec 2026): cards aren't accepted any more, and who owns the signage until it's paid for
-    const GONE = [/^we (also )?accept\b.*\b(visa|mastercard|amex|credit cards?)\b/i, /^all signage remains the property of signarama springwood until full payment is received\.?$/i];
-    q.notes = blocks(tail.notes).filter((l) => !GONE.some((re) => re.test(l.text))); const abnLine = (l) => /^ABN\b/i.test(l.text) && digits(l.text).startsWith(digits(S.abn)) && l.text.includes(S.payee);
+    const GONE = [/^we (also )?accept\b.*\b(visa|mastercard|amex|credit cards?)\b/i, /^all signage remains the property of signarama springwood until full payment is received\.?$/i, /^payments? by credit cards? incurs? an? [\d.]+% surcharge\.?$/i];
+    const gone = (l) => GONE.some((re) => re.test(l.text));
+    q.notes = blocks(tail.notes).filter((l) => !gone(l)); const abnLine = (l) => /^ABN\b/i.test(l.text) && digits(l.text).startsWith(digits(S.abn)) && l.text.includes(S.payee);
     // the payment steps take the place of exactly these lines, and only when the details match; every other line is kept word for word
     const has = { bsb: false, acc: false, abn: false, mail: false };
     q.payNotes = q.notes.filter((l) => {
@@ -547,7 +548,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     });
     q.bankOk = has.bsb && has.acc && has.abn && has.mail; if (!q.bankOk) q.valid = null; // then the notes are printed whole if (q.payNotes.length) q.payNotes[0].gap = false;
     q.source.push(...(q.bankOk ? q.payNotes : q.notes).map((l) => l.text));
-    q.terms = blocks(tail.terms).filter((l) => !abnLine(l)); if (!q.terms.length) fail('the terms were not found'); q.source.push(...q.terms.map((l) => l.text));
+    q.terms = blocks(tail.terms).filter((l) => !abnLine(l) && !gone(l)); if (!q.terms.length) fail('the terms were not found'); q.source.push(...q.terms.map((l) => l.text));
     return q;
   }
 
