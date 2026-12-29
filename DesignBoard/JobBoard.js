@@ -217,6 +217,7 @@ class JobBoard {
       // a separate presentation preference and never changes queue behaviour.
       static boardTheme = "light";
       static #appearanceKey = "tamperScript.boardAppearance";
+      static #jobAppearanceKey = "tamperScript.designJobAppearance";
 
       // Use the original queue colour without tinting or remapping it. Choose
       // black or white labels by WCAG relative luminance so pale and dark lanes
@@ -230,7 +231,10 @@ class JobBoard {
             return luminance >= .179128784747792 ? "#000" : "#fff";
       }
 
-      #darkMode = false;
+      // The design board itself is always dark (.ts-boardheader), so there the switch is only for the jobs opened from it. They're dark
+      // unless light is chosen, and that's saved apart from the production board's choice, which is for its whole page.
+      #isJobsOnly = document.documentElement.classList.contains("ts-boardheader");
+      #darkMode = this.#isJobsOnly;
       #themeToggle;
       #headerFilters;
 
@@ -258,13 +262,13 @@ class JobBoard {
                   this.#scrollableContainer.classList.add("boardLightTheme");
                   document.body.classList.add("boardModernPage");
                   try {
-                        this.#darkMode = window.localStorage.getItem(JobBoard.#appearanceKey) === "dark";
-                  } catch(error) { /* Storage may be blocked; keep the default light mode. */ }
+                        this.#darkMode = this.#isDarkChoice(window.localStorage.getItem(this.#storageKey));
+                  } catch(error) { /* Storage may be blocked; keep the default mode. */ }
                   this.#applyAppearance();
-                  // Both boards share the same origin. Keep other open board tabs in sync.
+                  // Keep other open tabs with the same setting in sync.
                   window.addEventListener("storage", event => {
-                        if(event.key === JobBoard.#appearanceKey || event.key === null) {
-                              this.#darkMode = event.newValue === "dark";
+                        if(event.key === this.#storageKey || event.key === null) {
+                              this.#darkMode = this.#isDarkChoice(event.newValue);
                               this.#applyAppearance();
                         }
                   });
@@ -346,7 +350,7 @@ class JobBoard {
                         this.#darkMode = !this.#darkMode;
                         this.#applyAppearance();
                         try {
-                              window.localStorage.setItem(JobBoard.#appearanceKey, this.#darkMode ? "dark" : "light");
+                              window.localStorage.setItem(this.#storageKey, this.#darkMode ? "dark" : "light");
                         } catch(error) { /* The toggle still works if persistence is unavailable. */ }
                   });
                   this.optionsHeader.appendChild(this.#themeToggle);
@@ -400,17 +404,24 @@ class JobBoard {
             }
       }
 
+      get #storageKey() {
+            return this.#isJobsOnly ? JobBoard.#jobAppearanceKey : JobBoard.#appearanceKey;
+      }
+
+      /** Whether a saved choice ("dark", "light", or null for none yet) means dark. */
+      #isDarkChoice(choice) {
+            return this.#isJobsOnly ? choice !== "light" : choice === "dark";
+      }
+
       #applyAppearance() {
             if(this.#darkMode) document.body.classList.add("boardDarkMode");
             else document.body.classList.remove("boardDarkMode");
             if(this.#themeToggle) {
-                  // The design board itself is always dark (.ts-boardheader), so there this is only for the jobs opened from it.
-                  let isJobsOnly = document.documentElement.classList.contains("ts-boardheader");
-                  this.#themeToggle.textContent = (this.#darkMode ? "☀  Light" : "☾  Dark") + (isJobsOnly ? " jobs" : "");
-                  this.#themeToggle.setAttribute("aria-label", isJobsOnly ? "Open jobs in dark mode" : "Dark mode");
+                  this.#themeToggle.textContent = (this.#darkMode ? "☀  Light" : "☾  Dark") + (this.#isJobsOnly ? " jobs" : "");
+                  this.#themeToggle.setAttribute("aria-label", this.#isJobsOnly ? "Open jobs in dark mode" : "Dark mode");
                   this.#themeToggle.setAttribute("aria-pressed", String(this.#darkMode));
                   let newMode = this.#darkMode ? "light" : "dark";
-                  this.#themeToggle.title = isJobsOnly ? "Open jobs in " + newMode + " mode" : "Switch to " + newMode + " mode";
+                  this.#themeToggle.title = this.#isJobsOnly ? "Open jobs in " + newMode + " mode" : "Switch to " + newMode + " mode";
             }
       }
 
