@@ -1854,8 +1854,8 @@
 .ts-boardheader .boardLightExpandedOverlay { --board-native-header-bottom: var(--q-headerheight); }
 .ts-boardheader body > .x-scrollable { height: calc(100vh - var(--q-headerheight) - 75px) !important; }
 
-/* narrower windows: this menu is longer than the quote page's, so it needs the room sooner. Under about 1220px it scrolls sideways */
-.ts-boardheader #divLinksWrapper { max-width: calc(100vw - var(--q-logowidth) - 400px); overflow-x: auto; scrollbar-width: none; }
+/* narrower windows: this menu is longer than the quote page's, so it needs the room sooner. Under about 1235px it scrolls sideways */
+.ts-boardheader #divLinksWrapper { max-width: calc(100vw - var(--q-logowidth) - 505px); overflow-x: auto; scrollbar-width: none; }
 @media (max-width: 1570px) { .ts-boardheader { --q-logowidth: 124px; --q-navpad: 6px; } }
 @media (max-width: 1460px) { .ts-boardheader #CurrentUserLabel { display: none; } .ts-boardheader #divLinksWrapper { max-width: calc(100vw - var(--q-logowidth) - 395px); } }
 @media (max-width: 1360px) { .ts-boardheader { --q-logowidth: 40px; } .ts-boardheader #Header .companyLogo { object-fit: cover; } }
