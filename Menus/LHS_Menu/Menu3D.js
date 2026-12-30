@@ -2,6 +2,8 @@ class Menu3D extends LHSMenuWindow {
 
       /** @ViewMode */
       #viewMode;
+      /** puts it back on the Cards view */
+      #showCards;
       #groupMaterialDuringPartCreation;
       #numProducts = 0;
       #creationOrder = [ProductDetails, Size, SVGCutfile, Coil, Sheet, FrameSubscribable, LED, Transformer, Painting, DirectPrint, Vinyl, Laminate, AppTaping, HandTrimming, PrintMounting, Finishing, ProductionSubscribable, ArtworkSubscribable, InstallSubscribable];
@@ -115,7 +117,7 @@ class Menu3D extends LHSMenuWindow {
 
             document.addEventListener("loadedPredefinedParts", () => {
                   Material.removeGroupMaterialCheckboxesOutsideSettings();
-                  const {templates, viewMode} = PartCard.addToolbar(this, {
+                  const {templates, viewMode, showCards} = PartCard.addToolbar(this, {
                         templates: this.quickTemplates,
                         onTemplate: () => this.addQuickTemplate(),
                         onViewMode: () => this.updateViewMode(),
@@ -124,13 +126,15 @@ class Menu3D extends LHSMenuWindow {
                         onSettings: () => this.#openSettingsModal(),
                         classTypes: this.#creationOrder,
                         onAdd: (classType, productNumber) => {
-                              this.addBlank(classType, this.page1, {productNumber});
+                              const added = this.addBlank(classType, this.page1, {productNumber});
                               this.updateViewMode();
+                              return added;
                         },
                         onDeleteProduct: productNumber => this.DeleteProduct(productNumber)
                   });
                   this.addQuickTemplateBtn = templates;
                   this.#viewMode = viewMode;
+                  this.#showCards = showCards;
             });
 
             this.useDarkLook();
@@ -924,6 +928,7 @@ class Menu3D extends LHSMenuWindow {
             this.#allMaterials.push(newItem);
 
             this.UpdateFromFields();
+            return newItem;
       }
 
       getProductNumber() {
@@ -1138,6 +1143,7 @@ class Menu3D extends LHSMenuWindow {
 
       hide() {
             super.hide();
+            this.#showCards?.();
             this.addQuickTemplateBtn?.close();
 
             if(this.#numProducts > 0) {

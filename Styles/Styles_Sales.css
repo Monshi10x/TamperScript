@@ -1501,6 +1501,17 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-travelmenu .tm-search > button { min-height: 34px; padding: 5px 11px; }
 .ts-travelmenu.ts-lightboxmenu .lb-form .tm-search p + input:not([type="checkbox"]) { padding: 0 12px !important; text-align: left !important; }
 .ts-travelmenu .lb-form input:disabled ~ div { display: none !important; } /* the reset arrow */
+.ts-travelmenu .tm-select { justify-self: start; min-height: 31px; padding: 5px 13px; }
+.ts-travelmenu.ts-lightboxmenu .lb-form div:has(> p + input:required:invalid) { border-color: #f00 !important; }
+.tm-picker { max-height: 46vh; }
+.tm-picker th { position: sticky; top: 0; z-index: 1; background: #232326; }
+.tm-picker :is(th, td):first-child { width: 86px; }
+.tm-picker td:nth-child(2) { width: 100%; max-width: 0; }
+.tm-picker td > small { display: block; color: #f5b942; font-size: 11.5px; }
+.tm-picker label { display: flex; float: none; align-items: center; gap: 9px; width: auto; margin: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tm-picker tbody tr { cursor: pointer; }
+.tm-picker tbody tr:hover { background: rgba(255,255,255,.05); }
+.tm-picker tbody tr:has(input:checked) { background: rgba(93,146,246,.2); }
 .ts-travelmenu .tm-map { position: sticky; top: 0; align-self: start; height: min(620px, calc(100vh - 270px)); padding: 7px; }
 .ts-travelmenu .tm-map > * { flex: 1; border-radius: 7px; }
 .ts-travelmenu .tm-dump { flex: 0 0 100%; grid-template-columns: minmax(0,1fr) auto; gap: 9px; align-items: end; padding-bottom: 11px; border-bottom: 1px solid var(--ld-edge); }
@@ -1516,6 +1527,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-capralmenu .cp-progress > div { flex: 1; height: 6px; overflow: hidden; background: #0a0a0b; border-radius: 6px; }
 .ts-capralmenu .cp-progress i { display: block; width: 0; height: 100%; background: #5d92f6; border-radius: 6px; transition: width .2s ease; }
 .ts-capralmenu .cp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px,1fr)); gap: 11px; }
+.ts-capralmenu .cp-more { height: 1px; }
 .ts-capralmenu .cp-card { display: flex; flex-direction: column; gap: 7px; min-width: 0; padding: 10px; background: var(--ld-card); border: 1px solid #000; border-radius: 11px; box-shadow: var(--ld-cardshadow); cursor: pointer; }
 .ts-capralmenu .cp-card:hover { background: #242427; }
 .cp-image { display: block; width: 100%; height: 130px; object-fit: contain; background: #fff; border-radius: 7px; }
@@ -1652,6 +1664,18 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .vm-drawing .vm-layouts > .cd-button[aria-pressed="true"] { background: #253c60; border-color: #78a2ee; }
 :is(.ts-vehiclemenu, .ts-windowmenu) .vm-pane { container-type: inline-size; min-width: 0; min-height: 0; margin: -2px; padding: 2px 8px 16px 2px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #4a4a4f transparent; }
 /* the graphics: lines between them, not boxes, and each has its drawing's colour down its side */
+/* Template or Blank from Scratch, with the chosen one's fields under its button */
+.ts-vehiclemenu .vm-start { display: grid; grid-template-columns: minmax(84px,.42fr) repeat(2, minmax(0,1fr)); gap: 9px; align-items: start; }
+.ts-vehiclemenu .vm-choice { display: grid; gap: 9px; min-width: 0; padding-top: 19px; }
+.ts-vehiclemenu .vm-startbtn { display: flex; align-items: center; justify-content: center; gap: 9px; min-width: 0; min-height: 36px; margin: 0; padding: 5px 9px; background: var(--ld-field); border: 1px solid #000; border-radius: 7px; box-shadow: var(--ld-shadow); color: #f3f3f5; font: 600 13px/1.25 Manrope, Inter, "Segoe UI", Arial, sans-serif; cursor: pointer; }
+.ts-vehiclemenu .vm-startbtn:hover { background: #424246; }
+.ts-vehiclemenu .vm-startbtn > .mc-icon { flex: none; width: 21px; height: 21px; }
+.ts-vehiclemenu .vm-startbtn[aria-pressed="true"] { background: #253c60; border-color: #78a2ee; color: #fff; }
+.ts-vehiclemenu .vm-startbtn:focus-visible { outline: 2px solid #91c9ff; outline-offset: 2px; }
+.ts-vehiclemenu .vm-under { display: grid; grid-template-columns: 24px minmax(0,1fr); gap: 5px; align-items: end; }
+.ts-vehiclemenu .vm-under:has(> div[style*="display: none"]) { display: none; }
+.ts-vehiclemenu .vm-under > .mc-icon { width: 24px; height: 24px; margin-bottom: 7px; color: #78a2ee; }
+@container (max-width: 520px) { .ts-vehiclemenu .vm-start { grid-template-columns: repeat(2, minmax(0,1fr)); } .ts-vehiclemenu .vm-start > div:not(.vm-choice, .mc-source) { grid-column: 1 / -1; } .ts-vehiclemenu .vm-choice { padding-top: 0; } }
 .ts-vehiclemenu .vm-rows:empty::before { content: "Add graphics with the buttons on the drawing."; display: block; padding: 14px 12px; color: var(--ld-muted); text-align: center; }
 .ts-vehiclemenu .vm-row { position: relative; display: grid; gap: 9px; min-width: 0; padding: 12px 0 12px 13px; border-bottom: 1px solid var(--ld-edge); }
 .ts-vehiclemenu .vm-row:first-child { padding-top: 2px; }
@@ -1738,6 +1762,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .wd-drawing .cd-iconbtn > svg { width: 16px; height: 16px; }
 .wd-drawing .wd-tools > .cd-tool { height: 45px; }
 .wd-drawing .wd-tools > .cd-tool > svg { height: 17px; }
+/* two columns when one would be cut off */
+@media (max-height: 970px) { .wd-drawing .wd-tools { display: grid; grid-template-columns: repeat(2, auto); } }
 .wd-drawing .cd-stage[data-tool="draw"] svg { cursor: crosshair !important; }
 .wd-drawing .cd-stage svg { touch-action: none; user-select: none; }
 .wd-drawing .wd-empty { position: absolute; inset: 0 0 50px 80px; display: grid; place-items: center; color: #6b7079; font-size: 14px; font-weight: 600; pointer-events: none; }
@@ -1773,8 +1799,9 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .wd-drawing .wd-frame { fill: #7d848e; stroke: #4c525b; vector-effect: non-scaling-stroke; }
 .wd-drawing .wd-ghost { fill: #c3c8ce; stroke: #8f969f; vector-effect: non-scaling-stroke; }
 .wd-drawing .wd-glass { fill: #f1f6f9; stroke: #565d67; vector-effect: non-scaling-stroke; }
-.wd-drawing .wd-piece { fill-opacity: .82; stroke: #20242a; vector-effect: non-scaling-stroke; }
-.wd-drawing .wd-ontop { fill-opacity: .93; stroke-width: 1.6px; }
+.wd-drawing .wd-piece { fill-opacity: .82; stroke: none; }
+.wd-drawing .wd-ontop { fill-opacity: .93; }
+.wd-drawing .wd-peel > .wd-px { transform: scale(calc(var(--wd-px) * var(--wd-peel, 1))); }
 .wd-drawing .wd-peel path { stroke: #20242a; stroke-width: 1px; stroke-linejoin: round; pointer-events: none; }
 .wd-drawing .wd-peel .wd-flap { fill: #fff; }
 .wd-drawing .cd-stage text { fill: #14171b; font: 600 11.5px/1 Manrope, Inter, "Segoe UI", Arial, sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
@@ -1947,6 +1974,15 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .cm-out::before { background: var(--pc-colour); border-color: #131315; box-shadow: 0 0 0 1.5px var(--pc-colour); }
 .cm-port:hover::before { transform: scale(1.35); }
 .cm-joining, .cm-joining * { cursor: crosshair !important; }
+/* what to add at the end of a line that was let go on nothing */
+.ts-darkmenu .cm-pick { position: absolute; z-index: 6; display: flex; flex-direction: column; width: 236px; overflow: hidden; background: #171719; border: 1px solid #000; border-radius: 10px; box-shadow: inset 0 1px 2px rgba(255,255,255,.5), 0 14px 40px rgba(0,0,0,.65); cursor: default; }
+.cm-pick > strong { flex: none; padding: 10px 12px 8px; overflow: hidden; color: #d0d0d3; font-size: 12px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.ts-darkmenu .cm-pick > input { flex: none; height: 32px; margin: 0 8px 7px; padding: 0 10px; background: var(--t-well, #0a0a0b); border: 1px solid #000; border-radius: 7px; box-shadow: var(--t-sunk, none); color: #fff; font: inherit; font-size: 12.5px; }
+.cm-picklist { flex: 1 1 auto; min-height: 0; padding: 0 6px 6px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #5a5a60 transparent; }
+.ts-darkmenu .cm-picklist > button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 32px; margin: 0; padding: 5px 8px; background: none; border: 0; border-radius: 6px; box-shadow: none; color: #fff; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.ts-darkmenu .cm-picklist > button[hidden] { display: none; }
+.ts-darkmenu .cm-picklist > button:is(:hover, :focus-visible) { background: var(--ld-hover); }
+.cm-picklist .mc-icon { flex: none; width: 17px; height: 17px; color: #c9d3e2; pointer-events: none; }
 .cm-joining .cm-node:not(.cm-can) { opacity: .42; }
 .cm-node.cm-can.cm-over { box-shadow: 0 0 0 2px #6fa0ff, 0 6px 14px rgba(0,0,0,.5); }
 .ts-darkmenu .cm-cut { position: absolute; z-index: 3; left: 0; top: 0; display: grid; place-items: center; width: 26px; height: 26px; min-height: 0; margin: 0; padding: 0; background: #aa3138; border: 1px solid #000; border-radius: 50%; box-shadow: inset 0 1px 2px rgba(255,255,255,.55), 0 3px 8px rgba(0,0,0,.6); color: #fff; cursor: pointer; }
@@ -2020,6 +2056,9 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 /* Product details, Size and SVG cutfile have their fields beside the name */
 .ts-darkmenu.ts-lightboxmenu .pc-card.lb-form > div:has(> p + input) { order: 4; flex: 1 1 88px; margin: 8px 0 9px !important; }
 .ts-darkmenu.ts-lightboxmenu .pc-card.lb-form:has(> .cf-field) > div:has(> p + input) { flex: 1 1 70px; }
+/* Product details: Qty is a third as wide as an equal share, and Location and Name take the rest (user request) */
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form:has(> .pc-narrowqty) > div:has(> p + input) { flex: 4 1 0; }
+.ts-darkmenu.ts-lightboxmenu .pc-card.lb-form > .pc-narrowqty.pc-narrowqty:has(> p + input) { flex: 1 1 0; }
 .ts-darkmenu.ts-lightboxmenu .pc-card.lb-form > .cf-field:has(> p + input) { flex-grow: 1.55; }
 /* room for the figure: the unit goes while the arrows show */
 .ts-darkmenu.ts-lightboxmenu .pc-card.lb-form > .cf-field > p + input:has(~ p):not([type="checkbox"]) { padding: 0 28px 0 26px !important; }

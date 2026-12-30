@@ -1,6 +1,7 @@
 /**
  * The Map view of Panel Signs and 3D Letters: each component card as a node, with a line from the card its sizes come from to the one that uses them.
- * Drag from a node's dot to another node to join them; the cross on a line separates them. Edit opens the card in its usual window.
+ * Drag from a node's dot to another node to join them, or let go on nothing to add a new one there that's already joined; the cross on a line separates them.
+ * Edit opens the card in its usual window.
  * The cards themselves stay in the menu, hidden, so everything else goes on reading them as before. The map only draws what the cards say (their subscriptions),
  * and joins and separates them with their own SubscribeTo / UnSubscribeFrom.
  * Styles: .cm-* in Styles_Sales.css. NODE and GAP below are the sizes used there too.
@@ -14,6 +15,10 @@ class ComponentMap {
     static #ZOOM = {least: 0.25, most: 2};
     /** a press that moves less than this is a click */
     static #CLICK_PX = 4;
+    /** a line let go nearer to its dot than this was only a click on the dot */
+    static #LEAST_LINE_PX = 24;
+    /** the list of components, at its biggest */
+    static #PICKER = {width: 236, height: 330};
     static #SVG = "http://www.w3.org/2000/svg";
     static #PENCIL = '<path d="M12 20h9M16.500 3.500a2.100 2.100 0 0 1 3 3L7 19l-4 1 1-4z"/>';
     static #maps = new Set();
@@ -45,10 +50,12 @@ class ComponentMap {
     #links = new Map();
     /** while a link is being drawn: {item, isFromSource, ghost, over} */
     #joining = null;
+    /** closes the list of components a line was let go for. null when there isn't one */
+    #closePicker = null;
 
     /**
      * @param {LHSMenuWindow} menu with allMaterials
-     * @param {{classTypes: Function[], onAdd: (classType: Function, productNumber: number) => void, onDeleteProduct: (productNumber: number) => void}} options
+     * @param {{classTypes: Function[], onAdd: (classType: Function, productNumber: number) => object, onDeleteProduct: (productNumber: number) => void}} options
      */
     constructor(menu, {classTypes, onAdd, onDeleteProduct}) {
         this.#menu = menu;
@@ -59,7 +66,7 @@ class ComponentMap {
         this.element.className = "cm-map";
         this.element.hidden = true;
         this.element.innerHTML = `
-            <div class="cm-bar"><span class="cm-hint">Drag from a card's dot to another card to join them</span>
+            <div class="cm-bar"><span class="cm-hint">Drag from a card's dot to another card to join them, or to an empty spot to add a new one</span>
                 <button type="button" class="ld-smallbtn" data-do="tidy" title="Put every card back in rows">Tidy up</button>
                 <button type="button" class="ld-smallbtn" data-do="out" title="Zoom out" aria-label="Zoom out">−</button><output></output>
                 <button type="button" class="ld-smallbtn" data-do="in" title="Zoom in" aria-label="Zoom in">+</button>
@@ -87,6 +94,7 @@ class ComponentMap {
     set isOn(isOn) {
         this.#isOn = isOn;
         this.element.hidden = !isOn;
+        this.#closePicker?.();
         if(!isOn) return;
         this.#refresh();
         this.#fit();
@@ -105,9 +113,11 @@ class ComponentMap {
     /* ===== what the cards say ===== */
 
     /** what sizes itself (Size, SVG cutfile, Product details) takes nothing from another card */
-    static #takesSizes(item) {return item instanceof Material;}
-
-    static #givesSizes(item) {return !(item instanceof ProductDetails);}
+    static #takesSizes(item) {return ComponentMap.#canTake(item.constructor);}
+    static #givesSizes(item) {return ComponentMap.#canGive(item.constructor);}
+    /** the same for a kind of component */
+    static #canTake(classType) {return classType.prototype instanceof Material;}
+    static #canGive(classType) {return classType !== ProductDetails;}
 
     /** why target can't take its sizes from source, or "" when it can */
     static #whyNot(source, target) {
@@ -144,8 +154,12 @@ class ComponentMap {
     /** opens the card in its usual window */
     #edit(item) {
         if(item.onPopOut) return item.onPopOut();
-        const isSmall = !(item instanceof SVGCutfile);
-        PartCard.darkModal(new ModalProductPopOut(PartCard.nameOf(item), () => PartCard.refreshSoon(), item.container), isSmall ? {width: 860, height: 230} : {});
+        const isSmall = !(item instanceof SVGCutfile), wasMinimized = !!item.isMinimized;
+        if(wasMinimized) item.Maximize();
+        PartCard.darkModal(new ModalProductPopOut(PartCard.nameOf(item), () => {
+            if(wasMinimized) item.Minimize();
+            PartCard.refreshSoon();
+        }, item.container), isSmall ? {width: 860, height: 230} : {});
     }
 
     /* ===== drawing ===== */
@@ -486,12 +500,109 @@ class ComponentMap {
         draw(event);
         this.#follow(event, draw, last => {
             const other = last && nodeAt(last);
-            ghost.remove();
             this.#joining = null;
             this.element.classList.remove("cm-joining");
             this.#nodes.forEach(({element}) => element.classList.remove("cm-can", "cm-over"));
+            const isOnNothing = last && !other && document.elementFromPoint(last.clientX, last.clientY)?.closest(".cm-stage") === this.#stage;
+            //the line stays while something is picked for its end
+            if(isOnNothing && Math.hypot(last.clientX - event.clientX, last.clientY - event.clientY) > ComponentMap.#LEAST_LINE_PX) return this.#pickNew(item, isFromSource, last, ghost);
+            ghost.remove();
             if(other && other !== item) this.#join(...pair(other));
         });
+    }
+
+    /* ===== a new node at the end of a line ===== */
+
+    /**
+     * Lists the components that can be joined to a node, where its line was let go. The one that's picked is added there and joined.
+     * @param {boolean} isFromSource true = the line comes from the node's sizes, so the new one takes them
+     * @param {{clientX: number, clientY: number}} event where it was let go
+     * @param {SVGElement} ghost the line, taken away once this closes
+     */
+    #pickNew(item, isFromSource, event, ghost) {
+        this.#closePicker?.();
+        const at = this.#toWorld(event), stage = this.#stage.getBoundingClientRect(), {width, height} = ComponentMap.#PICKER;
+        const picker = document.createElement("div"), search = document.createElement("input"), list = document.createElement("div");
+        picker.className = "cm-pick";
+        picker.setAttribute("role", "dialog");
+        picker.setAttribute("aria-label", "Add a component");
+        picker.innerHTML = "<strong></strong>";
+        picker.firstChild.textContent = isFromSource ? "Add, using sizes from " + PartCard.nameOf(item) : "Add, giving sizes to " + PartCard.nameOf(item);
+        search.type = "text";
+        search.placeholder = "Search...";
+        search.setAttribute("aria-label", "Search the components");
+        search.dataset.serializationSkip = "true";
+        list.className = "cm-picklist";
+        this.#classTypes.filter(classType => isFromSource ? ComponentMap.#canTake(classType) : ComponentMap.#canGive(classType)).forEach(classType => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.innerHTML = PartCard.iconHtml(classType.name) + "<span></span>";
+            button.lastChild.textContent = PartCard.sentence(classType.DISPLAY_NAME);
+            button.addEventListener("click", () => {
+                close();
+                this.#addAt(classType, item, isFromSource, at);
+            });
+            list.append(button);
+        });
+        picker.append(search, list);
+        //beside where the line ends, and all of it in the map
+        const within = (value, size, whole) => Math.max(6, Math.min(value, whole - size - 6)), x = event.clientX - stage.left, y = event.clientY - stage.top;
+        picker.style.left = within(isFromSource ? x + 8 : x - width - 8, width, stage.width) + "px";
+        picker.style.top = within(y - 24, Math.min(height, stage.height - 12), stage.height) + "px";
+        picker.style.maxHeight = Math.min(height, stage.height - 12) + "px";
+
+        const shown = () => [...list.children].filter(button => !button.hidden);
+        const onOutside = ({target}) => {if(!picker.contains(target)) close();};
+        const close = () => {
+            window.removeEventListener("pointerdown", onOutside, true);
+            picker.remove();
+            ghost.remove();
+            this.#closePicker = null;
+        };
+        this.#closePicker = close;
+        window.addEventListener("pointerdown", onOutside, true);
+        ["wheel", "pointerdown", "dblclick"].forEach(type => picker.addEventListener(type, inside => inside.stopPropagation()));
+        search.addEventListener("input", () => {
+            const wanted = search.value.trim().toLowerCase();
+            [...list.children].forEach(button => {button.hidden = !button.textContent.toLowerCase().includes(wanted);});
+        });
+        picker.addEventListener("keydown", key => {
+            if(key.key === "Escape") close();
+            else if(key.key === "ArrowDown" || key.key === "ArrowUp") {
+                const buttons = shown(), now = buttons.indexOf(document.activeElement), next = now + (key.key === "ArrowDown" ? 1 : -1);
+                (next < 0 ? search : buttons[Math.min(next, buttons.length - 1)])?.focus();
+            } else return;
+            key.preventDefault();
+            key.stopPropagation();
+        });
+        //Enter in a menu is caught before it gets here, and tells its field instead: see catchEnter
+        search.addEventListener("change", change => {
+            change.stopPropagation();
+            if(!change.isTrusted && search.value.trim()) shown()[0]?.click();
+        });
+        this.#stage.append(picker);
+        search.focus({preventScroll: true});
+    }
+
+    /** Adds a component with its dot at a place in the world, in the product that's there or else its neighbour's, and joins the two */
+    #addAt(classType, neighbour, isFromSource, at) {
+        const isIn = ({x, y, width, height}) => at.x >= x && at.x <= x + width && at.y >= y && at.y <= y + height;
+        const own = Number(neighbour.productNumber), number = [...this.#products].find(([, product]) => isIn(product))?.[0] ?? own;
+        const {width, height} = ComponentMap.#NODE, {side, top} = ComponentMap.#PAD, product = this.#products.get(number);
+        const place = {x: Math.round(at.x - product.x - side - (isFromSource ? 0 : width)), y: Math.round(at.y - product.y - top - height / 2)};
+        const others = [...this.#nodes].filter(([item]) => Number(item.productNumber) === number);
+        //past the product's left or top edge: everything in it moves over instead, and the view with it
+        const over = {x: Math.max(0, -place.x), y: Math.max(0, -place.y)};
+        if(over.x || over.y) {
+            others.forEach(([item, node]) => {node.place = item.mapPlace = {x: node.place.x + over.x, y: node.place.y + over.y};});
+            place.x += over.x;
+            place.y += over.y;
+            this.#setView({x: this.#view.x - over.x * this.#view.scale, y: this.#view.y - over.y * this.#view.scale});
+        }
+        while(others.some(([, node]) => Math.abs(node.place.x - place.x) < width + 10 && Math.abs(node.place.y - place.y) < height + 10)) place.y += ComponentMap.#GAP.y;
+        const added = this.#onAdd(classType, number);
+        added.mapPlace = place;
+        this.#join(...(isFromSource ? [neighbour, added] : [added, neighbour]));
     }
 
     /* ===== zoom ===== */

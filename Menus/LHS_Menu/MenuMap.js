@@ -26,6 +26,8 @@ class MenuMap extends LHSMenuWindow {
       #f_fuelSummary;
       #f_dumpItems;
       #f_dumpRemainingTravelBtn;
+      /** the cards' lines under their titles */
+      #syncs = [];
 
       static TRAVEL_PART_DESCRIPTION = "TRAVEL [Automatic]";
       /** Fuel for the trip, added/updated/removed alongside every TRAVEL [Automatic] part.
@@ -103,18 +105,24 @@ class MenuMap extends LHSMenuWindow {
 
             ///TIMES
             const timesRow = MenuCard.addRow(addressBody);
-            this.#f_travelDistanceMeters = createInput_Infield("Distance there", 0, null, () => { }, timesRow, false, 1, {postfix: "km"});
-            setFieldDisabled(true, this.#f_travelDistanceMeters[1], this.#f_travelDistanceMeters[0]);
-
+            //from Google, until another is typed in
+            this.#f_travelDistanceMeters = createInput_Infield("Distance there", 0, null, () => {this.updateFuelSummary();}, timesRow, false, 1, {postfix: "km"});
             this.#f_travelTimeMins = createInput_Infield("Travel time there", 0, null, () => { }, timesRow, false, 1, {postfix: "mins"});
-            setFieldDisabled(true, this.#f_travelTimeMins[1], this.#f_travelTimeMins[0]);
+            [this.#f_travelDistanceMeters, this.#f_travelTimeMins].forEach(field => CalculatedField.add(field));
 
             ///MOBILISATION
-            this.#f_mobilisationContainer = MenuCard.addRow(MenuCard.add(form, "Mobilisation", "truck"));
+            const mobilisationBody = MenuCard.add(form, "Mobilisation", "truck");
+            this.#f_mobilisationContainer = MenuCard.addRow(mobilisationBody);
 
             this.#f_truckPackingAndSetupTime = createInput_Infield("Truck packing and setup", 30, null, () => { }, this.#f_mobilisationContainer, false, 5, {postfix: "mins"});
 
-            this.#f_numberOfMobilisations = createInput_Infield("Number of mobilisations", 1, null, () => {this.updateFuelSummary();}, this.#f_mobilisationContainer, false, 1, {postfix: ""});
+            //nothing in it to start with, so that it's always somebody's decision (user rule)
+            this.#f_numberOfMobilisations = createInput_Infield("Number of mobilisations", null, null, () => {this.updateFuelSummary();}, this.#f_mobilisationContainer, false, 1, {postfix: ""});
+            this.#f_numberOfMobilisations[1].required = true;
+            this.#syncs.push(MenuCard.addSummary(mobilisationBody.parentElement, () => {
+                  const count = this.#mobilisations;
+                  return [count > 0 ? {text: count + (count === 1 ? " mobilisation" : " mobilisations")} : {text: "Mobilisations not entered", isMissing: true}];
+            }));
 
             ///FUEL (added/updated with travel)
             const fuelBody = MenuCard.add(form, "Fuel", "fuel");
@@ -158,6 +166,13 @@ class MenuMap extends LHSMenuWindow {
 
             this.#f_setting_addToSpecificProductsOnly = createTextarea("Only these products, e.g. 1,3,5 (empty = all of them)", "", null, () => { }, settingsBody);
             this.#f_setting_addToSpecificProductsOnly.setAttribute("aria-label", "Add to these products only");
+            const selectButton = MenuMap.#makeButton("Select products", "ld-smallbtn tm-select", () => this.#openProductPicker());
+            selectButton.title = "Pick them from a list of the quote's products";
+            settingsBody.append(selectButton);
+            this.#syncs.push(MenuCard.addSummary(settingsBody.parentElement, () => {
+                  const text = this.#f_setting_addToSpecificProductsOnly.value.trim();
+                  return [{text: text ? "Only " + text : "All of them"}];
+            }));
 
             ///DUMP REMAINING TRAVEL (items added after the customer agreed the travel: only these items change)
             const dumpRow = document.createElement("div");
@@ -212,10 +227,18 @@ class MenuMap extends LHSMenuWindow {
             let ko = getKOStorageVariable();
             if(!ko) return;
 
-            if(ko.travelDistance) $(this.#f_travelDistanceMeters[1]).val(ko.travelDistance);
-            if(ko.travelTime) $(this.#f_travelTimeMins[1]).val(ko.travelTime);
+            this.#calculatedFields.forEach(({field, key, flag}) => {
+                  const calculated = CalculatedField.of(field);
+                  if(!ko[key] || calculated.isManual) return;
+                  if(ko.typedTravel & flag) {
+                        field[1].value = ko[key];
+                        calculated.setManual();
+                  } else calculated.set(ko[key]);
+            });
             if(ko.numberOfMobilisations) $(this.#f_numberOfMobilisations[1]).val(ko.numberOfMobilisations);
             if(ko.truckPackingAndSetupTime) $(this.#f_truckPackingAndSetupTime[1]).val(ko.truckPackingAndSetupTime);
+            this.#syncs.forEach(sync => sync());
+            this.updateFuelSummary();
 
             if(!ko.formattedInstallAddress) return;
 
@@ -369,10 +392,7 @@ class MenuMap extends LHSMenuWindow {
 
             koStorageObject.formattedInstallAddress = this.formattedAddressString;
             //koStorageObject.installAddress = this.#f_searchField[1].value;
-            koStorageObject.travelDistance = this.#f_travelDistanceMeters[1].value || 0;
-            koStorageObject.travelTime = this.#f_travelTimeMins[1].value || 0;
-            koStorageObject.numberOfMobilisations = this.#f_numberOfMobilisations[1].value || 0;
-            koStorageObject.truckPackingAndSetupTime = this.#f_truckPackingAndSetupTime[1].value || 0;
+            this.#putTravelFigures(koStorageObject);
 
             if(this.SHOW_DEBUG) console.log(JSON.stringify(koStorageObject));
 
@@ -384,8 +404,8 @@ class MenuMap extends LHSMenuWindow {
 
             let updatedStats = await GoogleMap.getTravelStats(destinationAddress);
 
-            $(this.#f_travelDistanceMeters[1]).val(roundNumber(updatedStats.distance / 1000, 2)).change();
-            $(this.#f_travelTimeMins[1]).val(roundNumber(updatedStats.duration / 60, 2)).change();
+            CalculatedField.of(this.#f_travelDistanceMeters).set(roundNumber(updatedStats.distance / 1000, 2), {hasChange: true});
+            CalculatedField.of(this.#f_travelTimeMins).set(roundNumber(updatedStats.duration / 60, 2), {hasChange: true});
             this.updateFuelSummary();
       }
 
@@ -404,6 +424,10 @@ class MenuMap extends LHSMenuWindow {
                   setTextIfChanged(this.#f_fuelSummary, "Fuel will not be added (and existing " + MenuMap.FUEL_PART_DESCRIPTION + " parts are removed on Create).");
                   return;
             }
+            if(!(this.#mobilisations > 0)) {
+                  setTextIfChanged(this.#f_fuelSummary, "Worked out once the number of mobilisations is entered.");
+                  return;
+            }
             const fuel = this.getTripFuel();
             setTextIfChanged(this.#f_fuelSummary, "Trip: " + roundNumber(fuel.totalKm, 1) + " km (return x mobilisations) x " + this.fuelUsagePer100km + " L/100km = "
                   + roundNumber(fuel.litres, 2) + " L, split across products like travel and priced at the part's own $/L rate in Corebridge.");
@@ -413,7 +437,98 @@ class MenuMap extends LHSMenuWindow {
             super.hide();
       }
 
+      get #mobilisations() {return zeroIfNaNNullBlank(this.#f_numberOfMobilisations[1].value);}
+
+      /** Google's figures. key = its name in the quote's storage, flag = its bit in typedTravel there, which says it's the user's own */
+      get #calculatedFields() {
+            return [{field: this.#f_travelDistanceMeters, key: "travelDistance", flag: 1}, {field: this.#f_travelTimeMins, key: "travelTime", flag: 2}];
+      }
+
+      /** the menu's figures, into the quote's storage object */
+      #putTravelFigures(stored) {
+            this.#calculatedFields.forEach(({field, key}) => {stored[key] = field[1].value || 0;});
+            const typed = this.#calculatedFields.reduce((flags, {field, flag}) => flags | (CalculatedField.of(field).isManual ? flag : 0), 0);
+            if(typed) stored.typedTravel = typed;
+            else delete stored.typedTravel;
+            stored.numberOfMobilisations = this.#f_numberOfMobilisations[1].value || 0;
+            stored.truckPackingAndSetupTime = this.#f_truckPackingAndSetupTime[1].value || 0;
+      }
+
+      /** @returns {boolean} false, and says so, while the number of mobilisations hasn't been entered */
+      #checkMobilisations() {
+            if(this.#mobilisations > 0) return true;
+            const [container, input] = this.#f_numberOfMobilisations;
+            MenuCard.show(container);
+            input.focus();
+            Toast.error("Enter the number of mobilisations first.", 5000, {position: "top-right"});
+            return false;
+      }
+
+      /** @returns {number[]|null} the products typed in or selected, none = all of them. null, and says so, if one isn't on the quote */
+      #readProductNumbers() {
+            const numProducts = getNumProducts(), {numbers, invalid} = MenuMap.parseItemNumbers(this.#f_setting_addToSpecificProductsOnly.value, numProducts);
+            if(!invalid.length) return numbers;
+            Toast.error("Not a product on this quote: " + invalid.join(", ") + " (products are 1 to " + numProducts + ")", 6000, {position: "top-right"});
+            return null;
+      }
+
+      /** The quote's products as a list to tick, for "Only these products" */
+      #openProductPicker() {
+            const list = this.#f_setting_addToSpecificProductsOnly, names = getProductNames();
+            if(!names.length) return Toast.notify("There are no products on the quote yet.", 4000, {position: "top-right"});
+            const use = (numbers) => {
+                  list.value = numbers.join(", ");
+                  $(list).change();
+            };
+            const ticked = () => ticks.filter(tick => tick.checked).map(tick => Number(tick.value));
+            const {body} = LHSMenuWindow.openPopUp({
+                  title: "Select products", path: "Travel", width: 620,
+                  html: `<p>Travel and fuel are shared between the products you tick, and taken off any others.</p>
+                        <div class="lp-tablebox tm-picker"><table><thead><tr><th><label><input type="checkbox" aria-label="All of them">Item</label></th><th>Product</th><th>Price</th></tr></thead><tbody></tbody></table></div>`,
+                  buttons: [{text: "Cancel"}, {text: "All products", onClick: () => use([])}, {text: "Use these", isMain: true, onClick: () => use(ticked())}]
+            });
+            const table = body.querySelector("tbody"), all = body.querySelector("thead input"), useButton = body.querySelector(".lp-main");
+            const chosen = MenuMap.parseItemNumbers(list.value, names.length).numbers;
+            const ticks = names.map((name, i) => {
+                  const row = table.insertRow(), label = document.createElement("label"), tick = document.createElement("input");
+                  tick.type = "checkbox";
+                  tick.value = i + 1;
+                  tick.checked = chosen.includes(i + 1);
+                  tick.setAttribute("aria-label", "Item " + (i + 1) + ", " + name);
+                  label.append(tick, String(i + 1));
+                  row.insertCell().append(label);
+                  row.insertCell().textContent = name;
+                  row.cells[1].title = name;
+                  const setting = [["ewp", this.#f_setting_excludeEWPs, "Exclude EWPs"], ["artwork", this.#f_setting_excludeArtwork, "Exclude artwork"]].find(([word, [, box]]) => box.checked && name.toLowerCase().includes(word));
+                  if(setting) {
+                        const note = document.createElement("small");
+                        note.textContent = "Gets none while " + setting[2] + " is ticked";
+                        row.cells[1].append(note);
+                  }
+                  row.insertCell().textContent = "$" + roundNumber(zeroIfNaNNullBlank(getProductPrice(i + 1)), 2).toFixed(2);
+                  //anywhere on the row
+                  row.addEventListener("click", ({target}) => {if(!target.closest("label")) tick.click();});
+                  return tick;
+            });
+            const sync = () => {
+                  const count = ticked().length;
+                  all.checked = count === ticks.length;
+                  all.indeterminate = count > 0 && count < ticks.length;
+                  useButton.disabled = !count;
+                  setTextIfChanged(useButton, count ? "Use " + (count === 1 ? "this product" : "these " + count + " products") : "Use these");
+            };
+            all.addEventListener("change", () => {
+                  ticks.forEach(tick => {tick.checked = all.checked;});
+                  sync();
+            });
+            table.addEventListener("change", sync);
+            sync();
+      }
+
       async Create(method) {
+            if(!this.#checkMobilisations()) return;
+            const productNumbersToAddTo = this.#readProductNumbers();
+            if(!productNumbersToAddTo) return;
             this.minimize();
 
             await this.onsetOrderInstallAddress();
@@ -429,8 +544,6 @@ class MenuMap extends LHSMenuWindow {
             let totalTravelMins = zeroIfNaNNullBlank(this.#f_travelTimeMins[1].value) * 2 * numberOfMobilisations + zeroIfNaNNullBlank(this.#f_truckPackingAndSetupTime[1].value);
             let totalTravelDistance = zeroIfNaNNullBlank(this.#f_travelDistanceMeters[1].value) * 2 * numberOfMobilisations;
 
-            let productNumbersToAddTo = this.#f_setting_addToSpecificProductsOnly.value.replace(" ", "");
-            productNumbersToAddTo = productNumbersToAddTo ? productNumbersToAddTo.split(",").map(Number) : [];
             let priceOfProductsNotIncluded = 0;
 
             let domProducts = document.getElementsByClassName("ord-prod-model-item");
@@ -533,7 +646,8 @@ class MenuMap extends LHSMenuWindow {
 
             //if product numbers specified
             if(productNumbersToAddTo.length != 0) {
-                  numProductsToDivideAgainst = productNumbersToAddTo.length;
+                  //one that's on the list but left out as an EWP or artwork gets no share, so the others have all of it
+                  numProductsToDivideAgainst = productNumbersToAddTo.filter(productNo => !travelPrices[productNo - 1].excludedFromCalculations).length;
             }
 
             //Final Creation
@@ -650,10 +764,7 @@ class MenuMap extends LHSMenuWindow {
       #storeTravelFigures() {
             const stored = getKOStorageVariable();
             if(!stored) return;
-            stored.travelDistance = this.#f_travelDistanceMeters[1].value || 0;
-            stored.travelTime = this.#f_travelTimeMins[1].value || 0;
-            stored.numberOfMobilisations = this.#f_numberOfMobilisations[1].value || 0;
-            stored.truckPackingAndSetupTime = this.#f_truckPackingAndSetupTime[1].value || 0;
+            this.#putTravelFigures(stored);
             setKOStorageVariable(stored);
       }
 
@@ -688,6 +799,7 @@ class MenuMap extends LHSMenuWindow {
                   Toast.error("Type the item number(s) to put the remaining travel into, e.g. 6,7 or 6-8", 6000, {position: "top-right"});
                   return;
             }
+            if(!this.#checkMobilisations()) return;
             const requiredMins = this.#requiredTravelMinsFromFields();
             if(!(zeroIfNaNNullBlank(this.#f_travelTimeMins[1].value) > 0)) {
                   Toast.error("No travel time yet: set the install address first.", 6000, {position: "top-right"});
@@ -851,7 +963,8 @@ class MenuMap extends LHSMenuWindow {
             const oneWayMins = zeroIfNaNNullBlank(stored.travelTime);
             if(!(oneWayMins > 0)) return null;
 
-            return oneWayMins * 2 * zeroIfNaNNullBlank(stored.numberOfMobilisations) + zeroIfNaNNullBlank(stored.truckPackingAndSetupTime);
+            //one at least, while the number hasn't been entered
+            return oneWayMins * 2 * (zeroIfNaNNullBlank(stored.numberOfMobilisations) || 1) + zeroIfNaNNullBlank(stored.truckPackingAndSetupTime);
       }
 
       /** Travel minutes across every part of the quote ("Travel IH" modifiers, plus "Travel IH (ea)" x part qty), read from the Knockout view-models */

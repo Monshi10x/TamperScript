@@ -495,7 +495,7 @@ Defaults: the sheet is auto-chosen from the size (2440×1220 here). Panel Cuttin
 ### 5.2 Window graphics (Window tool)
 New menu from script v10.851, layers from v10.852 (not yet tested on a live quote). It draws every window as you enter it.
 
-1. **Windows** card: type **Qty, Width, Height** (mm) and pick the **Graphic**: Whiteback / Greyback / Oneway Vision (Laminated) / Oneway Vision (Un-Laminated) / Whiteback Reverse (Inside Apply) / Frosting (Blank) / Frosting (Printed). **Add window** for the next size. There's no cutting type any more.
+1. **Windows** card: type **Qty, Width, Height** (mm) and pick the **Graphic**: Whiteback / Greyback / Oneway Vision (Laminated) / Oneway Vision (Un-Laminated) / Whiteback Reverse (Inside Apply) / Frosting (Blank) / Frosting (Printed) / SAV (vinyl + gloss laminate) / Cut Vinyl (the same + app tape), the last two from v10.868. **Add window** for the next size. There's no cutting type any more.
 2. **Mullions:** the panes button at the end of a row opens **Panes across**, **Panes down** and **Mullion**. Panes can be a number (`4`), equal sizes (`4 x 900`) or a list (`900, 1200, 900`).
 3. **Belly bands and part coverage:** the graphic starts at the window's full size. Click it on the drawing, then drag its top and bottom edges in, or type **H** and **Up** (from the bottom of the glass). The window's own size doesn't change. Double-click for one pane only. **Full size** puts it back.
 4. **Layers:** pick another graphic beside the drawing and click a pane or drag over part of it. It goes **on top** of what's there, and **both are charged** (e.g. vinyl on frosting). The layers are listed under the window, the top one first, and show a peeled corner. If they shouldn't overlap, use **Cut out underneath**.
@@ -605,8 +605,8 @@ Test: `AFRAME - 600x900 (2x Replacement Face - ACM)` = **$253.77**: ACM Primer (
 ### 5.11 Travel (Travel tool, spread across products)
 1. Add all products first (travel is split over what exists).
 2. Open **Travel**, type the job address in the location search and pick it. Distance and travel time fill in (Logan Central test: 4.49 km, 9.1 min).
-3. Check **Truck packing/setup** (default 30 min), **Mobilisations** (default 1, raise for multi-day jobs) and **Travel Rate** (default "Travel 2 Persons Signarama (Min) $240/h").
-4. Options: **Exclude EWPs** and **Exclude Artwork** are ticked by default (leave them). You can limit travel to certain products by number (e.g. `2,3,5`).
+3. Check **Truck packing/setup** (default 30 min), **Mobilisations** (starts empty from script v10.868 and must be entered: 1 for a single visit, more for multi-day jobs) and **Travel Rate** (default "Travel 2 Persons Signarama (Min) $240/h").
+4. Options: **Exclude EWPs** and **Exclude Artwork** are ticked by default (leave them). You can limit travel to certain products by number (e.g. `2,3,5` or `2-4`), or press **Select products** and tick them in a list.
 5. **Set As Install Address** writes the install address onto the estimate. The panel then re-draws, so take a fresh look before the next click.
 6. **Create → Divide By $ Percentage** (usual) adds a `TRAVEL [Automatic]` part (Travel IH minutes) to each included product **in proportion to its price**. **Create → Split Equally** gives each product the same share. Test: about $192 of travel split as +$122.45 (3D letters), +$20.53 (flag), +$30.86 (pull-up), +$18.31 (A-frame faces), with nothing on the EWP products.
 
@@ -630,7 +630,7 @@ Make, model, **year**, body (single / space / dual cab, van wheelbase and roof h
 Open **Vehicles** in the left tool bar. The window has a left pane (settings and rows) and a right pane (drawing), plus a right-hand strip of buttons.
 - **Total Quantity**: number of identical vehicles.
 - **Vehicle Template** block: Required ☑; **Use Vinyl Specifics in wording** (adds a "Specific Materials Used" list to the customer text; off by default).
-  - **Standard or Custom.** *Standard* gives **Vehicle Type** + **Predefined Templates**. *Custom* gives **Custom Template**: `Custom Image` (blank canvas, use this with + Images), `Carola`, `Ranger`, `Tucson` (backgrounds only, no rows).
+  - **Template or Blank from Scratch** (two buttons from v10.868; they were *Standard* and *Custom* in a dropdown). *Template* gives **Vehicle Type** + **Predefined Templates**. *Blank from Scratch* gives **Blank template**: `Custom Image` (blank canvas, use this with + Images), `Carola`, `Ranger`, `Tucson` (backgrounds only, no rows).
   - Standard vehicle types (Art Station templates, true size): Ute - Ford Ranger 2022; Ute - Mazda BT50 Double Cab 2020 / Space Cab 2011 / Single Cab 2020; Ute - Toyota Hilux Double / Single Cab 2020; Sedan - Toyota Camry; Sedan - Toyota Rav 4; Sedan - Mazda CX3 2018 / CX5 2021; Van - Toyota Hiace 2019; Van - Ford Transit SWB 2024; Van - LDV G10; Hatch - Toyota Carola 2022. Ignore the `test` entry.
   - Predefined templates: only the **Ranger** has all five (Single Door, Double Door, Single Door + Tray Package, Double Door + Tray Package, Full Wrap). Every other vehicle only has **Single Door**.
 - **Rows** (one per rectangle on the drawing): Description, Qty, Width mm, Height mm, **3M** / **Py** buttons, Vinyl, Laminate, App Tape, red **X** to delete. Panel rows also show a **Panel** tick.
@@ -671,7 +671,7 @@ Open **Vehicles** in the left tool bar. The window has a left pane (settings and
 #### Path C: spec sheet → to-scale SVG (agents can do this alone)
 1. Google the manufacturer's spec sheet (or use the Signarama images details page): overall length, height, wheelbase, overhangs, and door/tub/tray sizes if listed.
 2. Draw a simple side profile SVG **in mm with width/height in mm**, e.g. `width="5265mm" height="1790mm" viewBox="0 0 5265 1790"`: body outline, windows, door seams, wheels at the right wheelbase. Name it `<Customer>_<Quote>_<Make-Model-Year-Body>_side_<L>x<H>mm_v1.svg` and deliver it as a file (no NAS access, see 12.6). Example: `/mnt/project-files/corebridge/svg/Testing_ISUZU-DMax-2020-crewcab_side_5265x1790mm_v1.svg`.
-3. Vehicles → Standard or Custom = **Custom** → Custom Template = **Custom Image** → **+ Images** → pick the SVG. It appears at true size (check: the image is as wide as the vehicle length).
+3. Vehicles → **Blank from Scratch** → Blank template = **Custom Image** → **+ Images** → pick the SVG. It appears at true size (check: the image is as wide as the vehicle length).
    - An agent driving the browser can't use the Windows file dialog. Set the file on the hidden `input[type=file]` inside `#Vehicle` from page JavaScript: build a `File` from the SVG text, put it in a `DataTransfer`, assign `input.files`, and dispatch a bubbling `change` event. (Tested 1 Dec 2026.)
 4. **Scaling a raster or wrongly sized image:** draw a + Vinyl rectangle over a known dimension (e.g. the wheelbase), right-click it → Rectangle Options → type the real size in **Target Width/Height** → **Calc Scale** → right-click the image → **Apply Copied Scale**. Or right-click the background → Width/Height Scale → Apply Scale.
 5. Add rectangles for each coverage area, set W/H/Qty/Description, press 3M or Py on every row, then Production / Install / Artwork → Create Product.
@@ -837,6 +837,7 @@ Tool total $3,129.21. After the powdercoat fix: **$3,203.83 ex GST**.
 - Use it only for profiles that aren't already in our RHS or aluminium angle parts.
 - Prices come from our Capral login, so they're current.
 - **What you see (tested 30 Nov 2026):** the menu scans Capral categories 25–40, 1,670 items in 14 categories: Angle, U Channel, Tee Section, Flat Bar, RHS, SHS, Square Solid, Round Hollow, Round Solid, Machining Round Bar, Sheet, Plate, Treadplate, Specialties. It takes about 20 s.
+  - **From v10.868** it opens at once after the first time, from a copy kept on that computer, and checks Capral's current prices in the background (the line under the filters says when they were last checked). It also has the products it used to miss, such as 162 more angles.
   - Filters: A, B, T, Radius, Length, Width, Height, Coating, Alloy, Temper, C, Radius2, Radius3, Radius4, T1, T2. Use **Reset Filters** to clear them and **Reload** to rescan.
   - Each card shows the profile, Capral code, sizes, stock length (e.g. 6500 mm), alloy and temper, coating (e.g. Mill Finish) and **cost per length** (e.g. Angle 40×12×1.6 at 6.5 m costs $14.09).
 - **Dropping:** drag a card's **Drag** button onto any **part row** of the product. It adds a `Custom Item Cost-Markup` part: qty 1, cost = Capral price per length, **markup 2.5**, description `<item> (Capral)`, with the Capral details in the part notes.

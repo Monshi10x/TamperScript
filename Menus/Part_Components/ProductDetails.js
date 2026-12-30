@@ -116,6 +116,7 @@ class ProductDetails extends SubscriptionManager {
             this.#typeLabel.classList.add("pc-name");
 
             this.#qty = createInput_Infield("Qty", 1, "width:80px;margin:0px 5px;box-shadow:none;box-sizing: border-box;", () => {this.UpdateFromFields();}, this.#container, true, 1);
+            this.#qty[0].classList.add("pc-narrowqty");
 
             this.#productLocationField = createInput_Infield("Product Location", null, "margin:0px 5px;box-shadow:none;box-sizing: border-box;width:180px;", null, this.#container, false, null);
             this.#productLocationField[1].placeholder = "i.e. Main Fascia";

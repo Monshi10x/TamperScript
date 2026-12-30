@@ -10,8 +10,11 @@ class WindowDrawing {
       static #CLICK_PX = 4;
       static #GRID_MM = 10;
       static #HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"];
-      /** room kept round the windows when they're fitted, for the labels and the buttons on the left */
-      static #ROOM_PX = {left: 138, right: 44, top: 66, bottom: 108};
+      /** room kept round the windows when they're fitted, for the labels. left = beside the buttons there */
+      static #ROOM_PX = {left: 62, right: 44, top: 66, bottom: 108};
+      /** the smallest and biggest a turned back corner is drawn. .wd-peel's paths are as big as the second */
+      static #PEEL_PX = [7, 20];
+      #tools;
 
       #layout;
       #onBefore;
@@ -115,7 +118,7 @@ class WindowDrawing {
             this.undoButton = button(shown, "cd-button cd-iconbtn wd-undo", icon('<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>'), "Undo (Ctrl+Z)", onUndo);
             this.redoButton = button(shown, "cd-button cd-iconbtn wd-undo", icon('<path d="m15 14 5-5-5-5M20 9H10a6 6 0 0 0 0 12h3"/>'), "Redo (Ctrl+Y)", onRedo);
 
-            const tools = element.querySelector(".cd-tools"), addTool = (tool, html, text, label) => {
+            const tools = this.#tools = element.querySelector(".cd-tools"), addTool = (tool, html, text, label) => {
                   const made = button(tools, "cd-tool vm-tool", html + "<span></span>", label, () => this.setTool(tool));
                   made.querySelector("span").textContent = text;
                   made.dataset.tool = tool;
@@ -205,26 +208,29 @@ class WindowDrawing {
                   return label(piece.spot, [this.#shows.names && short, this.#shows.names && on, this.#shows.sizes && (window.isFree || !WindowLayout.isWhole(window, piece)) && size(piece)].filter(Boolean), {isPeeled: !!piece.under.length});
             }).join("")
                   + (window.isFree && this.#shows.sizes ? panes.filter((pane, i) => !covered.has(i)).map(pane => label(pane, [size(pane)], {className: "wd-dim"})).join("") : "");
-            /** a corner turned back where it's stuck on another, in that one's colour */
+            /** a corner turned back where it's stuck on another, in that one's colour. #fitLabels makes it smaller where there's little room, but it always shows (user request) */
             const peel = (piece) => {
-                  const right = piece.x + piece.w, below = piece.under.find(under => WindowLayout.overlap(under, {x: right - 2, y: piece.y, w: 2, h: 2}));
-                  return below ? `<g class="wd-label wd-peel" transform="translate(${f(right + x)} ${f(piece.y + y)})" data-w="${f(piece.w)}" data-h="${f(piece.h)}"><g class="wd-px"><path d="M-17 0H0V17Z" fill="${WindowLayout.typeOf(below.type).colour}"/><path class="wd-flap" d="M-17 0V17H0Z"/></g></g>` : "";
+                  const corner = WindowLayout.peelOf(pieces, piece), long = WindowDrawing.#PEEL_PX[1];
+                  return corner ? `<g class="wd-peel" transform="translate(${f(corner.x + x)} ${f(corner.y + y)}) scale(${-corner.right} ${corner.down})" data-w="${f(corner.w)}" data-h="${f(corner.h)}"><g class="wd-px"><path d="M${-long} 0H0V${long}Z" fill="${WindowLayout.typeOf(corner.below.type).colour}"/><path class="wd-flap" d="M${-long} 0V${long}H0Z"/></g></g>` : "";
             };
             const caption = (name || "Window " + (this.#layout.windows.indexOf(window) + 1)), top = (this.#shows.sizes ? Math.max(...sizes.filter(({isUp}) => !isUp).map(({row}) => row)) * 19 : 0) + 11;
             return `<g data-index="${index}">` + (qty > 1 ? [2, 1].map(n => `<g style="transform:translate(calc(var(--wd-px) * ${n * 4}px), calc(var(--wd-px) * ${n * 4}px))">${rect({x: -edge, y: -edge, w: width + 2 * edge, h: height + 2 * edge}, "wd-ghost")}</g>`).join("") : "")
                   + rect({x: -edge, y: -edge, w: width + 2 * edge, h: height + 2 * edge}, "wd-frame") + panes.map(pane => rect(pane, "wd-glass")).join("")
-                  + pieces.map(piece => rect(piece, "wd-piece" + (piece.under.length ? " wd-ontop" : ""), `fill="${WindowLayout.typeOf(piece.type).colour}"`) + peel(piece)).join("") + labels + measures
+                  + pieces.map(piece => rect(piece, "wd-piece" + (piece.under.length ? " wd-ontop" : ""), `fill="${WindowLayout.typeOf(piece.type).colour}"`)).join("") + pieces.map(peel).join("") + labels + measures
                   + `<g transform="translate(${f(x - edge)} ${f(y - edge)})"><g class="wd-px"><text class="wd-name" y="${-top}">${text(caption)}${qty > 1 ? `<tspan class="wd-qty" dx="6">×${qty}</tspan>` : ""}</text></g></g></g>`;
       }
 
-      /** labels only show where there's room for them */
+      /** labels only show where there's room for them, and a turned back corner is smaller where there isn't */
       #fitLabels() {
-            const {scale} = this.#viewer.panZoomInstance.getTransform();
+            const {scale} = this.#viewer.panZoomInstance.getTransform(), [least, most] = WindowDrawing.#PEEL_PX;
+            this.#layer.querySelectorAll(".wd-peel").forEach(peel => {
+                  const room = Math.min(peel.dataset.w, peel.dataset.h) * scale * 0.6;
+                  peel.style.setProperty("--wd-peel", String(roundNumber(Math.min(most, Math.max(least, room)) / most, 3)));
+            });
             this.#layer.querySelectorAll(".wd-label").forEach(label => {
                   const across = label.dataset.w * scale, lines = [...label.querySelectorAll("text")];
-                  if(!lines.length) return void (label.style.display = across >= 44 && label.dataset.h * scale >= 24 ? "" : "none");
                   let tall = label.dataset.h * scale;
-                  const clear = label.hasAttribute("data-peeled") && tall < 80 ? 34 : 0;//of the peeled corner
+                  const clear = label.hasAttribute("data-peeled") && tall < 80 ? 2 * WindowDrawing.#PEEL_PX[1] : 0;//of the peeled corner
                   lines.forEach(line => {
                         const fits = tall >= 15 && across - clear >= line.dataset.chars * 6.2 + 6;
                         line.style.display = fits ? "" : "none";
@@ -249,7 +255,7 @@ class WindowDrawing {
       fit() {
             const box = this.#layout.bounds, {width, height} = this.#viewer?.svg.getBoundingClientRect() ?? {};
             if(!box || !(width > 0)) return;
-            const {left, right, top, bottom} = WindowDrawing.#ROOM_PX, across = Math.max(60, width - left - right), down = Math.max(60, height - top - bottom);
+            const {right, top, bottom} = WindowDrawing.#ROOM_PX, left = WindowDrawing.#ROOM_PX.left + this.#tools.offsetWidth, across = Math.max(60, width - left - right), down = Math.max(60, height - top - bottom);
             const scale = this.#fitScale = Math.min(across / box.w, down / box.h, 0.6), view = this.#viewer.panZoomInstance;
             view.moveTo(0, 0);
             view.zoomAbs(0, 0, scale);

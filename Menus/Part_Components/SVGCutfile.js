@@ -39,6 +39,8 @@ class SVGCutfile extends SubscriptionManager {
       #svg3dViewer;
       #f_svgFile;
       #f_deleteBtn;
+      #f_minimizeBtn;
+      #isMinimized = false;
       #f_fileChooser;
       #f_setting_IncludeSizeInDescription;
 
@@ -209,6 +211,10 @@ class SVGCutfile extends SubscriptionManager {
             this.#f_deleteBtn = createIconButton(GM_getResourceURL("Icon_Bin"), "", "display: block; float: right; width: 35px;height:40px; border:none;padding:0px; color:white;min-height: 20px; margin: 0px; box-shadow: rgba(0, 0, 0, 0.2) 0px 4px 8px 0px;background-color:" + COLOUR.Red + ";", () => {this.Delete();}, this.#f_container);
             this.#f_deleteBtn.classList.add("pc-delete");
 
+            this.#f_minimizeBtn = createButton("-", "display:block;float:right;width:35px;height:40px;border:none;padding:2px;margin:0px;", () => {this.toggleMinimize();}, this.#f_container);
+            this.#f_minimizeBtn.classList.add("pc-min");
+            this.Maximize();
+
             let f_container_fileChooser = createDivStyle5(null, "File", this.#f_container)[1];
 
             createText("Paste SVG code, choose a file, or start with a blank drawing", "width:100%;", f_container_fileChooser);
@@ -296,8 +302,9 @@ class SVGCutfile extends SubscriptionManager {
             this.#buildNestSettings(f_container_materialUsage);
             this.#showMethod();
 
-            let f_container_outputSizes = createDivStyle5(null, "Output Sizes", this.#f_container)[1];
-
+            //only for the cards that take their sizes from this one, so it isn't shown (user request). It keeps its place, which saved menus restore by
+            const [f_outputSizes, f_container_outputSizes] = createDivStyle5(null, "Output Sizes", this.#f_container);
+            f_outputSizes.style.display = "none";
 
             this.#f_width = createInput_Infield("Width", null, "width:20%;margin:0px 5px;box-shadow:none;box-sizing: border-box;", () => {this.UpdateFromFields();}, f_container_outputSizes, true, 100, {postfix: "mm"});
             setFieldDisabled(true, this.#f_width[1], this.#f_width[0]);
@@ -307,6 +314,26 @@ class SVGCutfile extends SubscriptionManager {
 
             this.UpdateFromFields();
       }
+
+      toggleMinimize() {
+            if(this.#isMinimized) this.Maximize();
+            else this.Minimize();
+      }
+
+      Maximize() {this.#setMinimized(false);}
+      Minimize() {this.#setMinimized(true);}
+
+      /** folded up, only its name and the row of figures show */
+      #setMinimized(isMinimized) {
+            this.#isMinimized = isMinimized;
+            this.#f_container.classList.toggle("pc-closed", isMinimized);
+            const label = isMinimized ? "Open" : "Collapse";
+            this.#f_minimizeBtn.title = label;
+            this.#f_minimizeBtn.setAttribute("aria-label", label + " SVG cutfile");
+            this.#f_minimizeBtn.setAttribute("aria-expanded", String(!isMinimized));
+      }
+
+      get isMinimized() {return this.#isMinimized;}
 
       #openVisualiser() {
             try {

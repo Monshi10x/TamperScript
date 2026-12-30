@@ -333,12 +333,13 @@ class VehicleMenu extends LHSMenuWindow {
             form.className = "lb-form";
             const vehicle = MenuCard.add(form, "Vehicle", "truck", {canCollapse: false}), relabel = ([container], text) => {container.querySelector("p").textContent = text;};
             relabel(quantity, "Total quantity");
-            relabel(template.l_standardCustom, "Standard or custom");
             relabel(template.l_vehicleTypes, "Vehicle type");
             relabel(template.l_predefinedTemplate, "Template");
-            relabel(template.l_customTemplate, "Custom template");
+            relabel(template.l_customTemplate, "Blank template");
             relabel(template.l_wordingSpecific, "Use vinyl specifics in wording");
-            MenuCard.addRow(vehicle).append(quantity[0], template.l_standardCustom[0], template.l_vehicleTypes[0], template.l_predefinedTemplate[0], template.l_customTemplate[0]);
+            const start = this.#makeStartChoice();
+            start.prepend(quantity[0]);
+            vehicle.append(start);
 
             const graphicsCard = MenuCard.fromSubMenu(template, "Graphics", "layers");
             graphicsCard.classList.add("lb-card");
@@ -360,6 +361,48 @@ class VehicleMenu extends LHSMenuWindow {
                   }),
                   ...workSyncs
             ];
+      }
+
+      /**
+       * Template or Blank from Scratch, as two buttons, each with its own fields under it. They work the "Standard or Custom" dropdown, which stays the field that's read and saved
+       * (Standard = Template)
+       */
+      #makeStartChoice() {
+            const template = VehicleMenu_Template, [dropdownBox, dropdown] = template.l_standardCustom, start = document.createElement("div");
+            const icon = (paths) => '<svg class="mc-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + paths + "</svg>";
+            dropdownBox.classList.add("mc-source");
+            start.className = "vm-start";
+            start.append(dropdownBox);
+            const choices = [
+                  {value: "Standard", text: "Template", tip: "Start with a vehicle's ready-made graphics", fields: [template.l_vehicleTypes, template.l_predefinedTemplate],
+                        paths: '<path d="M14 16H9m10 0h2a1 1 0 0 0 1-1v-2.500a2 2 0 0 0-1.500-1.900L16 9.500l-2.500-3a2 2 0 0 0-1.500-.7H5.700a2 2 0 0 0-1.700 1L2.500 9.500a4 4 0 0 0-.5 1.900V15a1 1 0 0 0 1 1h1"/><circle cx="6.500" cy="16.500" r="2"/><circle cx="16.500" cy="16.500" r="2"/>'},
+                  {value: "Custom", text: "Blank from Scratch", tip: "Start with nothing on it and add your own graphics", fields: [template.l_customTemplate],
+                        paths: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 11.500v6M9 14.500h6"/>'}
+            ].map(({value, text, tip, fields, paths}) => {
+                  const choice = document.createElement("div"), button = document.createElement("button");
+                  choice.className = "vm-choice";
+                  button.type = "button";
+                  button.className = "vm-startbtn";
+                  button.title = tip;
+                  button.innerHTML = icon(paths) + "<span></span>";
+                  button.lastChild.textContent = text;
+                  //starting again takes the graphics off, so not for the one that's already on
+                  button.addEventListener("click", () => {if(dropdown.value !== value) dropdownSetSelectedValue(dropdown, value);});
+                  choice.append(button, ...fields.map(([field]) => {
+                        const under = document.createElement("div");
+                        under.className = "vm-under";
+                        under.innerHTML = icon('<path d="M5 2v11a3 3 0 0 0 3 3h11M15 12l4 4-4 4"/>');
+                        under.append(field);
+                        return under;
+                  }));
+                  start.append(choice);
+                  return {value, button};
+            });
+            const sync = () => choices.forEach(({value, button}) => button.setAttribute("aria-pressed", String(dropdown.value === value)));
+            //jQuery's, because a restored menu and the buttons fire different kinds of event
+            $(dropdown).on("change", sync);
+            sync();
+            return start;
       }
 
       #syncCards(options) {

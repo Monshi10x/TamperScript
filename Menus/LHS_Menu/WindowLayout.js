@@ -30,7 +30,11 @@ class WindowLayout {
             {name: "Oneway Vision (Un-Laminated)", short: "Oneway", colour: "#a5cf45", isLaminated: false, wording: "Digitally printed Oneway Vinyl, no laminate", parts: () => [VinylLookup["Oneway Shopfront"]]},
             {name: "Whiteback Reverse (Inside Apply)", short: "Inside apply", colour: "#f2a33c", isLaminated: true, wording: "Digitally printed Clear Vinyl Laminated in White (for Inside Apply)", parts: () => [VinylLookup["Clear"], VinylLookup["Whiteback"]]},
             {name: "Frosting (Blank)", short: "Frosting", colour: "#4fa8ea", isLaminated: false, wording: "Blank Light-silver Frosting", parts: () => [VinylLookup["Frosting"]]},
-            {name: "Frosting (Printed)", short: "Printed frost", colour: "#a276e8", isLaminated: false, wording: "Digitally-printed Light-silver Frosting", parts: () => [VinylLookup["Frosting Printed"]]}
+            {name: "Frosting (Printed)", short: "Printed frost", colour: "#a276e8", isLaminated: false, wording: "Digitally-printed Light-silver Frosting", parts: () => [VinylLookup["Frosting Printed"]]},
+            //the vinyl and laminate a new Vinyl and Laminate card start with
+            {name: "SAV", short: "SAV", colour: "#d9b51c", isLaminated: true, wording: "Digitally printed Self-Adhesive Vinyl Laminated in gloss", parts: () => [VinylLookup["Air Release"], LaminateLookup["Gloss"]]},
+            //SAV with app tape (user request)
+            {name: "Cut Vinyl", short: "Cut vinyl", colour: "#e667ad", isLaminated: true, wording: "Digitally printed Cut Vinyl Laminated in gloss, with application tape", parts: () => [VinylLookup["Air Release"], LaminateLookup["Gloss"], AppTapeLookup["Medium Tack"]]}
       ];
 
       /** "Whiteback", "on Frosting" */
@@ -172,6 +176,27 @@ class WindowLayout {
                   const seen = pieces.slice(i + 1).filter(above => isOver(above, piece)).reduce((parts, above) => parts.flatMap(part => WindowLayout.#cutOut(part, above)), [piece]);
                   return {...piece, under: pieces.slice(0, i).filter(below => isOver(below, piece)).reverse(), spot: seen.reduce((best, part) => !best || part.w * part.h > best.w * best.h ? part : best, null)};
             });
+      }
+
+      /**
+       * Where to turn a corner of a piece back to show what it's stuck on, so that there's always one that can be seen: its own top right corner if it can be,
+       * else another of its corners, else a corner of the part that's on something (a band right across a strip has none of its own there).
+       * @param {object[]} pieces layered()'s
+       * @param {object} piece one of them
+       * @returns {{x: number, y: number, right: 1|-1, down: 1|-1, below: object, w: number, h: number}|null} the corner's point, which way the piece lies from it (right = 1: to its
+       *   right), the one that shows under it, and the room there is. null when it isn't on anything, or none of that can be seen
+       */
+      static peelOf(pieces, piece) {
+            if(!piece.under.length) return null;
+            const above = pieces.slice(pieces.indexOf(piece) + 1).filter(other => other.pane === piece.pane), SPOT = 2;
+            const cornersOf = (box) => [[1, 0], [0, 0], [1, 1], [0, 1]].map(([across, along]) => ({x: box.x + across * box.w, y: box.y + along * box.h, right: across ? -1 : 1, down: along ? -1 : 1, w: box.w, h: box.h}));
+            const seen = piece.under.flatMap(under => above.reduce((parts, over) => parts.flatMap(part => WindowLayout.#cutOut(part, over)), [WindowLayout.overlap(piece, under)])).sort((a, b) => b.w * b.h - a.w * a.h);
+            for(const corner of [piece, ...seen].flatMap(cornersOf)) {
+                  const spot = {x: corner.right > 0 ? corner.x : corner.x - SPOT, y: corner.down > 0 ? corner.y : corner.y - SPOT, w: SPOT, h: SPOT};
+                  const below = piece.under.find(under => WindowLayout.overlap(under, spot));
+                  if(below && !above.some(over => WindowLayout.overlap(over, spot))) return {...corner, below};
+            }
+            return null;
       }
 
       /** the graphics one is stuck on, the nearest first */
@@ -607,11 +632,12 @@ Example: a bank of three panes with a frosted band 400 high, and two identical t
             const drawn = this.drawn.map(window => {
                   const at = (part) => ({...part, x: part.x + window.x, y: part.y + window.y}), {qty, width, height, panes} = window, edge = WindowLayout.frameOf(window), pieces = this.layered(window), measures = WindowLayout.measuresOf(window);
                   const frame = (off) => ({x: window.x - edge + off, y: window.y - edge + off, w: width + 2 * edge, h: height + 2 * edge});
-                  const peels = pieces.map((piece, i) => {
-                        const size = Math.min(18 * px, piece.h * 0.45, piece.w * 0.3), right = piece.x + piece.w, corner = {x: right - size, y: piece.y, w: size, h: size};
-                        const below = piece.under.find(under => WindowLayout.overlap(under, {x: right - 2, y: piece.y, w: 2, h: 2}));
-                        if(!below || pieces.slice(i + 1).some(above => above.pane === piece.pane && WindowLayout.overlap(above, corner))) return "";
-                        const {x, y} = at(corner), points = (...list) => "M" + list.map(([dx, dy]) => f(x + dx * size) + " " + f(y + dy * size)).join("L") + "Z";
+                  const peels = pieces.map(piece => {
+                        const corner = WindowLayout.peelOf(pieces, piece);
+                        if(!corner) return "";
+                        //0, 0 to 1, 1 is the turned back square, with the piece's corner at 1, 0
+                        const {below, right, down} = corner, size = Math.min(20 * px, corner.h * 0.6, corner.w * 0.6), {x, y} = at(corner);
+                        const points = (...list) => "M" + list.map(([dx, dy]) => f(x + (1 - dx) * right * size) + " " + f(y + dy * down * size)).join("L") + "Z";
                         return `<path d="${points([0, 0], [1, 0], [1, 1])}" fill="${WindowLayout.typeOf(below.type).colour}" stroke="#20242a" data-tsvg-stroke="1"/><path d="${points([0, 0], [0, 1], [1, 1])}" fill="#fff" stroke="#20242a" data-tsvg-stroke="1"/>`;
                   }).join("");
                   const labels = pieces.filter(({spot}) => spot).map(piece => label(at(piece.spot), [...WindowLayout.labelOf(piece), ...(window.isFree || !WindowLayout.isWhole(window, piece) ? [Math.round(piece.w) + " × " + Math.round(piece.h)] : [])], {clear: piece.under.length && piece.spot.h < 85 * px ? 18 * px : 0})).join("");
@@ -619,7 +645,7 @@ Example: a bank of three panes with a frosted band 400 high, and two identical t
                   return {
                         under: (qty > 1 ? [2, 1].map(n => rect(frame(n * 4 * px), 'fill="#c3c8ce" stroke="#8f969f"')).join("") : "") + rect(frame(0), 'fill="#7d848e" stroke="#4c525b"') + panes.map(pane => rect(at(pane), 'fill="#f1f6f9" stroke="#565d67"')).join(""),
                         //the viewer draws the first shape on top
-                        shapes: pieces.map(piece => rect(at(piece), `data-tsvg-translucent="1" opacity="${piece.under.length ? 0.93 : 0.82}" fill="${WindowLayout.typeOf(piece.type).colour}" stroke="#20242a"`)).reverse().join(""),
+                        shapes: pieces.map(piece => rect(at(piece), `data-tsvg-translucent="1" opacity="${piece.under.length ? 0.93 : 0.82}" fill="${WindowLayout.typeOf(piece.type).colour}" stroke="none"`)).reverse().join(""),
                         above: peels + labels + measures.map(each => measure(window, each, edge)).join("")
                               + `<text x="${f(window.x - edge)}" y="${f(window.y - edge - (rows * 19 + 11) * px)}" dominant-baseline="central" ${font} font-weight="700" fill="#14171b">${text(window.name || "Window " + (this.windows.indexOf(window) + 1))}${qty > 1 ? `<tspan dx=".45em" fill="#1d5fd0">×${qty}</tspan>` : ""}</text>`
                   };

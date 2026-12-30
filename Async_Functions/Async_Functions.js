@@ -267,6 +267,11 @@ class CatalogueCache {
         return CatalogueCache.#entries.get(name)?.text ?? null;
     }
 
+    /** When the list was last the same as the server's, in ms. 0 if there isn't one yet */
+    static getCheckedAt(name) {
+        return CatalogueCache.#entries.get(name)?.checkedAt ?? 0;
+    }
+
     /**
      * Compares the saved copy with Corebridge's, and swaps it if it changed. Never rejects.
      * @param {object} [options] @param {number} [options.ifOlderThanMs] skips the check if the copy was checked more recently

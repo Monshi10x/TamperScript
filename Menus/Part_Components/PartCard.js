@@ -66,7 +66,8 @@ class PartCard {
      * @param {LHSMenuWindow} menu a dark one
      * @param {{templates: object[], onTemplate: () => void, onViewMode: () => void, onOpenAll: () => void, onCloseAll: () => void, onSettings: () => void,
      *   classTypes: Function[], onAdd: (classType: Function, productNumber: number) => void, onDeleteProduct: (productNumber: number) => void}} options the last three are for the map
-     * @returns {{templates: TemplateRing, viewMode: [HTMLElement, HTMLSelectElement]}}
+     * onAdd returns the new card.
+     * @returns {{templates: TemplateRing, viewMode: [HTMLElement, HTMLSelectElement], showCards: () => void}} showCards = back to the Cards view, for when the menu closes
      */
     static addToolbar(menu, {templates, onTemplate, onViewMode, onOpenAll, onCloseAll, onSettings, classTypes, onAdd, onDeleteProduct}) {
         menu.container.classList.add("ts-lightboxmenu", "ts-buildmenu");
@@ -81,16 +82,16 @@ class PartCard {
         bar.querySelectorAll(":scope > button").forEach((button, i) => button.addEventListener("click", [onOpenAll, onCloseAll, onSettings][i]));
         const map = new ComponentMap(menu, {classTypes, onAdd, onDeleteProduct});
         bar.after(map.element);
-        PartCard.#addViewSwitch(bar, page, map);
+        const showCards = PartCard.#addViewSwitch(bar, page, map);
         const add = document.createElement("div");
         add.className = "bm-add";
         page.append(add);
-        return {templates: new TemplateRing(add, templates, onTemplate), viewMode};
+        return {templates: new TemplateRing(add, templates, onTemplate), viewMode, showCards};
     }
 
-    /** Cards or Map, whichever was used last on this computer */
+    /** Cards or Map. A menu always opens on Cards (user rule). @returns {() => void} shows the cards */
     static #addViewSwitch(bar, page, map) {
-        const KEY = "componentMap_isOn", box = document.createElement("div");
+        const box = document.createElement("div");
         box.className = "bm-views";
         box.setAttribute("role", "group");
         box.setAttribute("aria-label", "View");
@@ -101,13 +102,11 @@ class PartCard {
             [...box.children].forEach((button, i) => button.setAttribute("aria-pressed", String(!!i === isMap)));
             map.isOn = isMap;
         };
-        [...box.children].forEach((button, i) => button.addEventListener("click", () => {
-            set(!!i);
-            GM_setValue(KEY, !!i);
-        }));
-        set(GM_getValue(KEY, false) === true);
+        [...box.children].forEach((button, i) => button.addEventListener("click", () => set(!!i)));
+        set(false);
         //its size is only known once the menu is on the page, and it changes with the window
         new ResizeObserver(() => map.onResize()).observe(map.element);
+        return () => set(false);
     }
 
     /**

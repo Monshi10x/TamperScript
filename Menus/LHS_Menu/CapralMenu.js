@@ -1,4 +1,18 @@
+/**
+ * Capral's catalogue: filter it, look at a product, and drag one onto a quote product as a part.
+ * Fast because (v10.868): every category is asked for at once; the list is saved on this computer (CatalogueCache), so it opens straight away and is then checked against Capral;
+ * each product's filter values are worked out once; and only the cards near the screen are made. Capral gives 250 products a page at most, whatever the limit in the address says.
+ */
 class CapralMenu extends LHSMenuWindow {
+      static #LIST_NAME = "capral";
+      static #PAGE_SIZE = 250;
+      static #MOST_PAGES = 20;
+      /** a list checked more recently than this is taken as current */
+      static #CURRENT_MS = 10 * 60 * 1000;
+      /** cards made at a time */
+      static #BATCH = 48;
+      static #PREFERRED_ORDER = ["A", "B", "T", "RADIUS", "LENGTH", "WIDTH", "HEIGHT", "COATING", "ALLOY", "TEMPER"];
+      static #collator = new Intl.Collator(undefined, {numeric: true, sensitivity: "base"});
 
       #statusText;
       #productGrid;
@@ -7,19 +21,25 @@ class CapralMenu extends LHSMenuWindow {
       #loadingProgressText;
       #categoryDropdown;
       #categoryDropdownContainer;
-      #filterDropdowns = [];
+      /** label -> {dropdown, key}: key = the choices it has now, so it's only filled again with others */
+      #filterDropdowns = new Map();
       #filterDropdownContainer;
-      #cardProducts = new WeakMap();
       #isUpdatingFilters = false;
-      #draggedProduct;
+      #draggedEntry;
       #onDrop;
 
-      #productsByCategory = new Map();
-      #cards = [];
-      #imageCache = new Map();
-      #categoryImages = new Map();
+      /** every product: {key, category, product, values: Map of filter label -> value, card} */
+      #entries = [];
+      /** the ones the filters leave, and how many of them have been put on the page */
+      #matches = [];
+      #shownCount = 0;
+      /** at the end of the cards: coming near it makes the next ones */
+      #more;
       #isLoading = false;
-      #hasAttemptedLoad = false;
+      #hasLoaded = false;
+      /** while the list is being compared with Capral's */
+      #checking = null;
+      #failedCategories = [];
 
       #CAPRAL_CATEGORY_MIN = 25;
       #CAPRAL_CATEGORY_MAX = 40;
@@ -54,11 +74,8 @@ class CapralMenu extends LHSMenuWindow {
       show() {
             super.show();
             this.registerDropListener();
-            if(!this.#hasAttemptedLoad) {
-                  this.loadAllCategories();
-            } else {
-                  this.applyFilter();
-            }
+            if(this.#hasLoaded) this.#check();
+            else this.loadAllCategories();
       }
 
       hide() {
@@ -77,13 +94,18 @@ class CapralMenu extends LHSMenuWindow {
             this.#categoryDropdownContainer = document.createElement("div");
             this.#categoryDropdownContainer.className = "cp-category";
             filters.append(this.#categoryDropdownContainer);
-            this.buildCategoryDropdown([{label: "All categories (loading…)", value: "all", img: ""}], "all");
+            this.#categoryDropdown = new TDropdown({
+                  label: "Category",
+                  options: [{label: "All categories (loading…)", value: "all", img: ""}],
+                  defaultValue: "all",
+                  parent: this.#categoryDropdownContainer,
+                  onChange: () => this.applyFilter()
+            });
             this.setCategoryDropdownDisabled(true);
 
             this.#filterDropdownContainer = document.createElement("div");
             this.#filterDropdownContainer.className = "cp-dropdowns";
             filters.append(this.#filterDropdownContainer);
-            this.buildFilterDropdowns();
 
             const bottomRow = document.createElement("div");
             bottomRow.className = "cp-status";
@@ -97,7 +119,8 @@ class CapralMenu extends LHSMenuWindow {
                   return button;
             });
             resetButton.addEventListener("click", () => this.resetFilters());
-            reloadButton.addEventListener("click", () => this.loadAllCategories(true));
+            reloadButton.title = "Ask Capral for the list again";
+            reloadButton.addEventListener("click", () => this.#hasLoaded ? this.#check({isForced: true}) : this.loadAllCategories());
             bottomRow.append(this.#statusText, resetButton, reloadButton);
 
             this.#loadingProgress = document.createElement("div");
@@ -110,146 +133,130 @@ class CapralMenu extends LHSMenuWindow {
 
             this.#productGrid = document.createElement("div");
             this.#productGrid.className = "cp-grid";
-            form.append(this.#productGrid);
+            this.#more = document.createElement("div");
+            this.#more.className = "cp-more";
+            form.append(this.#productGrid, this.#more);
+            new IntersectionObserver(([{isIntersecting}]) => {if(isIntersecting) this.#showMore();}, {root: this.getPage(0), rootMargin: "900px 0px"}).observe(this.#more);
       }
 
-      async loadAllCategories(forceReload = false) {
+      // ----- loading -----
+
+      /** From this computer if it's saved here, and then checked against Capral. Otherwise from Capral, showing each category as it comes */
+      async loadAllCategories() {
             if(this.#isLoading) return;
-            if(this.#hasAttemptedLoad && !forceReload) return;
-
-            this.#hasAttemptedLoad = true;
             this.#isLoading = true;
-            this.#productsByCategory.clear();
-            this.#cards = [];
-            this.#categoryImages.clear();
-            this.#cardProducts = new WeakMap();
-            this.#productGrid.innerHTML = "";
-            this.buildCategoryDropdown([{label: "All categories (loading…)", value: "all", img: ""}], "all");
-            this.setCategoryDropdownDisabled(true);
-            this.buildFilterDropdowns();
-            this.updateStatus("Scanning Capral categories " + this.#CAPRAL_CATEGORY_MIN + "-" + this.#CAPRAL_CATEGORY_MAX + "…");
-            this.showLoadingProgress(true);
-
-            const failedCategories = [];
-            const totalCategories = this.#CAPRAL_CATEGORY_MAX - this.#CAPRAL_CATEGORY_MIN + 1;
-            let loadedCategories = 0;
-            for(let category = this.#CAPRAL_CATEGORY_MIN; category <= this.#CAPRAL_CATEGORY_MAX; category++) {
-                  this.updateStatus("Loading category " + category + " of " + this.#CAPRAL_CATEGORY_MAX + "…");
-                  const {products, failed, categoryImage} = await this.fetchCategory(category);
-                  loadedCategories += 1;
-                  this.updateLoadingProgress(loadedCategories, totalCategories);
-                  if(failed) failedCategories.push(category);
-                  if(products.length > 0) {
-                        this.#productsByCategory.set(category, products);
-                        const resolvedCategoryImage = categoryImage || this.extractCategoryImageFromProducts(products);
-                        if(resolvedCategoryImage) {
-                              this.#categoryImages.set(category, resolvedCategoryImage);
-                        } else {
-                              console.log("Capral category missing image, using product fallback failed", {category, products});
-                        }
-                        this.renderCards(category, products);
-                  }
-            }
-
-            this.#isLoading = false;
-            this.setCategoryDropdownDisabled(this.#productsByCategory.size === 0);
-            this.buildCategoryDropdown(this.buildCategoryOptions(), "all");
-            this.updateFilterDropdowns();
-            this.showLoadingProgress(false);
-
-            if(this.#productsByCategory.size === 0) {
-                  this.updateStatus("No Capral products were returned. Check your connection or try again" + (failedCategories.length ? " (failed categories: " + failedCategories.join(", ") + ")" : "") + ".");
-            } else {
-                  const failedSuffix = failedCategories.length > 0 ? " • " + failedCategories.length + " categories failed: " + failedCategories.join(", ") : "";
-                  this.updateStatus("Loaded " + this.totalProductCount() + " products across " + this.#productsByCategory.size + " categories." + failedSuffix);
-                  this.applyFilter();
-            }
-      }
-
-      buildCategoryOptions() {
-            const options = [{label: "All categories", value: "all", img: ""}];
-            for(const [category, products] of this.#productsByCategory) {
-                  const categoryLabel = this.#CAPRAL_CATEGORY_LABELS.get(category) || ("Category " + category);
-                  options.push({
-                        label: categoryLabel + " (" + products.length + ")",
-                        value: String(category),
-                        img: this.#categoryImages.get(category) || ""
+            try {
+                  //the same download is used for checking later, when a part of the list mustn't take the place of all of it
+                  const list = await CatalogueCache.get(CapralMenu.#LIST_NAME, () => this.#download(this.#isLoading ? {onCategory: (categories) => this.#useCategories(categories)} : {}), {
+                        onChange: (changed) => this.#useCategories(changed),
+                        isComplete: () => !this.#failedCategories.length
                   });
+                  this.#useCategories(list);
+                  this.#hasLoaded = this.#entries.length > 0 && CatalogueCache.getCheckedAt(CapralMenu.#LIST_NAME) > 0;
+            } finally {
+                  this.#isLoading = false;
+                  this.showLoadingProgress(false);
+                  this.setCategoryDropdownDisabled(!this.#entries.length);
             }
-            return options;
+            this.#showStatus();
+            if(this.#hasLoaded) this.#check();
       }
 
-      buildCategoryDropdown(options, defaultValue) {
-            if(this.#categoryDropdown?.element?.parentNode) {
-                  this.#categoryDropdown.element.parentNode.removeChild(this.#categoryDropdown.element);
+      /** Compares the list with Capral's, if that hasn't been done lately. @returns {Promise<void>} */
+      #check({isForced = false} = {}) {
+            const age = Date.now() - CatalogueCache.getCheckedAt(CapralMenu.#LIST_NAME);
+            if(!this.#checking && (isForced || age > CapralMenu.#CURRENT_MS)) {
+                  this.#checking = CatalogueCache.recheck(CapralMenu.#LIST_NAME, {ifOlderThanMs: 0}).finally(() => {
+                        this.#checking = null;
+                        this.#showStatus();
+                  });
+                  this.#showStatus();
             }
+            return this.#checking ?? Promise.resolve();
+      }
 
-            this.#categoryDropdown = new TDropdown({
-                  label: "Category",
-                  options: options,
-                  defaultValue: defaultValue,
-                  parent: this.#categoryDropdownContainer,
-                  onChange: () => {
-                        if(this.#isUpdatingFilters) return;
-                        this.updateFilterDropdowns();
-                        this.applyFilter();
+      get #isCurrent() {return Date.now() - CatalogueCache.getCheckedAt(CapralMenu.#LIST_NAME) < 60 * 60 * 1000;}
+
+      /**
+       * @param {{onCategory?: (categories: object[]) => void}} [options] told what there is so far, after each category
+       * @returns {Promise<{category: number, image: string|null, products: object[]}[]>} the categories that have products, in order. #failedCategories says which couldn't be read
+       */
+      async #download({onCategory} = {}) {
+            const numbers = Array.from({length: this.#CAPRAL_CATEGORY_MAX - this.#CAPRAL_CATEGORY_MIN + 1}, (_, i) => this.#CAPRAL_CATEGORY_MIN + i), found = new Map(), failed = [];
+            const inOrder = () => numbers.filter(number => found.get(number)?.products.length).map(number => found.get(number));
+            let done = 0;
+            if(onCategory) this.showLoadingProgress(true);
+            await Promise.all(numbers.map(async (number) => {
+                  try {
+                        found.set(number, await this.fetchCategory(number));
+                  } catch(error) {
+                        console.error("Capral fetch error for category " + number, error);
+                        failed.push(number);
                   }
-            });
+                  done++;
+                  if(!onCategory) return;
+                  this.updateLoadingProgress(done, numbers.length);
+                  onCategory(inOrder());
+            }));
+            this.#failedCategories = failed.sort((a, b) => a - b);
+            return inOrder();
+      }
+
+      /** One category, however many pages it takes. Throws if Capral doesn't answer */
+      async fetchCategory(category) {
+            const products = [];
+            let image = null;
+            for(let page = 1; page <= CapralMenu.#MOST_PAGES; page++) {
+                  const response = await fetch(this.#CAPRAL_ENDPOINT + "?include=variants,custom_fields&limit=" + CapralMenu.#PAGE_SIZE + "&page=" + page + "&category=" + category + "&group_id=2670", {
+                        method: "GET", mode: "cors", credentials: "omit", headers: {"Accept": "application/json"}
+                  });
+                  if(!response.ok) throw new Error("HTTP " + response.status);
+                  const data = await response.json(), found = this.extractProducts(data);
+                  image ??= this.extractCategoryImage(data);
+                  products.push(...found);
+                  if(found.length < CapralMenu.#PAGE_SIZE) break;
+            }
+            return {category, image: image || this.extractCategoryImageFromProducts(products), products: products.map(product => this.#slim(product))};
+      }
+
+      /** What's used of a product. Capral's own is about 13 kB, mostly settings of its web shop */
+      #slim({id, name, title, description, sku, type, product_type, category, custom_fields, variants, ...rest}) {
+            return {
+                  id, name, title, description, sku, type: type || product_type, category, image: this.extractImageUrl({custom_fields, variants, ...rest}),
+                  custom_fields: (Array.isArray(custom_fields) ? custom_fields : []).map(({name: field, value}) => ({name: field, value})),
+                  variants: (Array.isArray(variants) ? variants : []).map(({sku: code, price}) => ({sku: code, price}))
+            };
+      }
+
+      /** Shows a list, keeping the filters and the place it's scrolled to */
+      #useCategories(categories) {
+            this.#entries = categories.flatMap(({category, products}) => products.map(product => ({
+                  key: category + "/" + product.id, category: String(category), product, values: new Map(this.getDimensionPairs(product).map(({label, value}) => [label, value])), card: null
+            })));
+            this.#categoryDropdown.setOptions([{label: "All categories", value: "all", img: ""}, ...categories.map(({category, image, products}) => ({
+                  label: this.#categoryName(category) + " (" + products.length + ")", value: String(category), img: image || ""
+            }))]);
+            this.applyFilter({isSamePlace: true});
+      }
+
+      #categoryName(category) {return this.#CAPRAL_CATEGORY_LABELS.get(Number(category)) || "Category " + category;}
+
+      #showStatus() {
+            const total = this.#entries.length, failed = this.#failedCategories, checkedAt = CatalogueCache.getCheckedAt(CapralMenu.#LIST_NAME);
+            if(!total) return this.updateStatus(this.#isLoading ? "Loading from Capral…" : "No Capral products were returned. Check your connection or try again" + (failed.length ? " (failed categories: " + failed.join(", ") + ")" : "") + ".");
+            const count = this.#matches.length === total ? total + " products" : this.#matches.length + " of " + total + " products", mins = Math.round((Date.now() - checkedAt) / 60000);
+            const age = mins < 2 ? "just now" : mins < 90 ? mins + " min ago" : new Date(checkedAt).toLocaleString("en-AU", {day: "numeric", month: "short", hour: "numeric", minute: "2-digit"});
+            this.updateStatus(count + (this.#isLoading ? " so far…" : this.#checking ? ". Checking Capral's current prices…" : checkedAt ? ". Prices checked " + age + "." : ".")
+                  + (failed.length && !this.#isLoading && !this.#checking ? " Couldn't load " + (failed.length > 4 ? failed.length + " categories" : failed.map(number => this.#categoryName(number)).join(", ")) + "." : ""));
       }
 
       setCategoryDropdownDisabled(disabled) {
-            if(!this.#categoryDropdown) return;
             this.#categoryDropdown.element.style.pointerEvents = disabled ? "none" : "auto";
             this.#categoryDropdown.element.style.opacity = disabled ? "0.6" : "1";
       }
 
-      applyFilter() {
-            const filter = this.#categoryDropdown?.getValue() || "all";
-            const activeFilters = this.getActiveFilters();
-            for(const card of this.#cards) {
-                  const cardProduct = this.#cardProducts.get(card);
-                  if(!cardProduct) {
-                        card.style.display = "none";
-                        continue;
-                  }
-                  const matchesCategory = filter === "all" || cardProduct.category === filter;
-                  const matchesFilters = this.productMatchesFilters(cardProduct.product, activeFilters);
-                  card.style.display = matchesCategory && matchesFilters ? "flex" : "none";
-            }
-      }
-
       updateStatus(text) {
-            this.#statusText.innerText = text;
-      }
-
-      async fetchCategory(category) {
-            const url = this.#CAPRAL_ENDPOINT + "?include=variants,custom_fields&limit=1000&page=1&category=" + category + "&group_id=2670";
-            try {
-                  const response = await fetch(url, {
-                        method: "GET",
-                        mode: "cors",
-                        credentials: "omit",
-                        headers: {
-                              "Accept": "application/json"
-                        }
-                  });
-
-                  if(!response.ok) {
-                        throw new Error("HTTP " + response.status);
-                  }
-
-                  const data = await response.json();
-                  const categoryImage = this.extractCategoryImage(data, category);
-                  const products = this.extractProducts(data);
-                  if(products.length === 0) {
-                        return {products: [], failed: false, categoryImage: categoryImage};
-                  }
-                  return {products: products, failed: false, categoryImage: categoryImage};
-            } catch(error) {
-                  console.error("Capral fetch error for category " + category, error);
-                  this.updateStatus("Category " + category + " failed: " + error.message);
-                  return {products: [], failed: true, categoryImage: null};
-            }
+            setTextIfChanged(this.#statusText, text);
       }
 
       extractProducts(apiResponse) {
@@ -289,68 +296,65 @@ class CapralMenu extends LHSMenuWindow {
             return null;
       }
 
-      renderCards(category, products) {
-            for(const product of products) {
-                  const card = document.createElement("div");
-                  card.className = "cp-card";
-                  card.dataset.category = String(category);
+      // ----- the cards -----
 
-                  const imageUrl = this.extractImageUrl(product);
-                  if(imageUrl) {
-                        const image = this.createCardImage(imageUrl, product.name || product.title || "Capral product image");
-                        card.appendChild(image);
+      /** The filters' products, from the first again. @param {{isSamePlace?: boolean}} [options] isSamePlace = with as many of them made as there were */
+      #showMatches({isSamePlace = false} = {}) {
+            const count = Math.max(CapralMenu.#BATCH, isSamePlace ? this.#shownCount : 0);
+            this.#shownCount = Math.min(count, this.#matches.length);
+            this.#productGrid.replaceChildren(...this.#matches.slice(0, this.#shownCount).map(entry => entry.card ??= this.#makeCard(entry)));
+            this.#more.hidden = this.#shownCount >= this.#matches.length;
+            if(!isSamePlace) this.getPage(0).scrollTop = 0;
+      }
+
+      #showMore() {
+            if(this.#shownCount >= this.#matches.length) return;
+            const next = this.#matches.slice(this.#shownCount, this.#shownCount + CapralMenu.#BATCH);
+            this.#productGrid.append(...next.map(entry => entry.card ??= this.#makeCard(entry)));
+            this.#shownCount += next.length;
+            //hidden and shown again, or the observer wouldn't say anything while it stays in reach
+            this.#more.hidden = true;
+            if(this.#shownCount < this.#matches.length) requestAnimationFrame(() => {this.#more.hidden = this.#shownCount >= this.#matches.length;});
+      }
+
+      #makeCard(entry) {
+            const {product, category} = entry, card = document.createElement("div");
+            card.className = "cp-card";
+            card.dataset.category = category;
+            if(product.image) card.append(this.createCardImage(product.image, product.name || product.title || "Capral product image"));
+
+            const add = (parent, className, text) => {
+                  const element = document.createElement("div");
+                  element.className = className;
+                  if(text) element.textContent = text;
+                  parent.append(element);
+                  return element;
+            };
+            const head = add(card, "cp-cardhead");
+            add(head, "cp-title", product.description || "N/A");
+            const dragButton = document.createElement("button");
+            dragButton.type = "button";
+            dragButton.className = "ld-smallbtn cp-drag";
+            dragButton.title = "Drag onto a product to add it as a part";
+            dragButton.innerHTML = MenuCard.iconHtml("grip") + "Drag";
+            dragButton.draggable = true;
+            dragButton.addEventListener("dragstart", (event) => {
+                  this.#draggedEntry = entry;
+                  if(event.dataTransfer) {
+                        event.dataTransfer.setData("text/plain", "capral-product");
                   }
+            });
+            head.append(dragButton);
+            add(card, "cp-name", product.name || product.title || "Unnamed product");
 
-                  const headerRow = document.createElement("div");
-                  headerRow.className = "cp-cardhead";
+            const dimensionPills = this.createDimensionPills(product);
+            if(dimensionPills) card.append(dimensionPills);
 
-                  const description = document.createElement("div");
-                  description.innerText = product.description || "N/A";
-                  description.className = "cp-title";
-                  headerRow.appendChild(description);
-
-                  const dragButton = document.createElement("button");
-                  dragButton.type = "button";
-                  dragButton.className = "ld-smallbtn cp-drag";
-                  dragButton.title = "Drag onto a product to add it as a part";
-                  dragButton.innerHTML = MenuCard.iconHtml("grip") + "Drag";
-                  dragButton.draggable = true;
-                  dragButton.addEventListener("dragstart", (event) => {
-                        this.#draggedProduct = product;
-                        if(event.dataTransfer) {
-                              event.dataTransfer.setData("text/plain", "capral-product");
-                        }
-                  });
-                  headerRow.appendChild(dragButton);
-                  card.appendChild(headerRow);
-
-                  const name = document.createElement("div");
-                  name.innerText = product.name || product.title || "Unnamed product";
-                  name.className = "cp-name";
-                  card.appendChild(name);
-
-                  const dimensionPills = this.createDimensionPills(product);
-                  if(dimensionPills) {
-                        card.appendChild(dimensionPills);
-                  }
-
-                  const price = document.createElement("div");
-                  const variantPrices = this.extractVariantPrices(product);
-                  price.innerText = "Cost: " + (variantPrices.length ? this.formatPrices(variantPrices) : "N/A");
-                  price.className = "cp-price";
-                  card.appendChild(price);
-
-                  const categoryBadge = document.createElement("div");
-                  categoryBadge.innerText = "Category " + category;
-                  categoryBadge.className = "cp-badge";
-                  card.appendChild(categoryBadge);
-
-                  card.onclick = () => this.showProductModal(product, category);
-
-                  this.#productGrid.appendChild(card);
-                  this.#cards.push(card);
-                  this.#cardProducts.set(card, {product: product, category: String(category)});
-            }
+            const variantPrices = this.extractVariantPrices(product);
+            add(card, "cp-price", "Cost: " + (variantPrices.length ? this.formatPrices(variantPrices) : "N/A"));
+            add(card, "cp-badge", "Category " + category);
+            card.addEventListener("click", () => this.showProductModal(product, category));
+            return card;
       }
 
       extractVariantPrices(product) {
@@ -368,14 +372,6 @@ class CapralMenu extends LHSMenuWindow {
             return values.map((value) => "$" + Number(value).toFixed(2)).join(" | ");
       }
 
-      totalProductCount() {
-            let count = 0;
-            for(const [, products] of this.#productsByCategory) {
-                  count += products.length;
-            }
-            return count;
-      }
-
       showProductModal(product, category) {
             const {body} = LHSMenuWindow.openPopUp({
                   title: product.name || "Product",
@@ -384,7 +380,7 @@ class CapralMenu extends LHSMenuWindow {
                   buttons: [{text: "Close"}]
             });
 
-            const imageUrl = this.extractImageUrl(product);
+            const imageUrl = product.image;
             if(imageUrl) body.querySelector(".lp-content").prepend(this.createCardImage(imageUrl, product.name || product.title || "Capral product image"));
 
             const variantPrices = this.extractVariantPrices(product);
@@ -522,137 +518,79 @@ class CapralMenu extends LHSMenuWindow {
             return fieldName;
       }
 
-      buildFilterDropdowns() {
-            if(!this.#filterDropdownContainer) return;
-            this.#filterDropdownContainer.innerHTML = "";
-            this.#filterDropdowns = [];
-            this.updateFilterDropdowns();
-      }
+      // ----- the filters -----
 
       resetFilters() {
             this.#isUpdatingFilters = true;
-            this.#filterDropdowns.forEach((entry) => entry.dropdown.setValue(""));
+            this.#filterDropdowns.forEach(({dropdown}) => dropdown.setValue(""));
             this.#isUpdatingFilters = false;
-            this.updateFilterDropdowns();
             this.applyFilter();
       }
 
-      updateFilterDropdowns() {
-            if(!this.#filterDropdownContainer) return;
-            const category = this.#categoryDropdown?.getValue() || "all";
-            const baseProducts = this.getProductsForCategory(category);
-            const previousSelections = new Map(this.#filterDropdowns.map((entry) => [entry.label, entry.dropdown.getValue()]));
-            const nextDropdowns = [];
-            const labels = this.getFilterLabels(baseProducts);
-
-            this.#isUpdatingFilters = true;
-            this.#filterDropdownContainer.innerHTML = "";
-
-            for(const label of labels) {
-                  const otherFilters = this.getActiveFilters().filter((filter) => filter.label !== label);
-                  const scopedProducts = this.filterProductsByFilters(baseProducts, otherFilters);
-                  const options = this.buildFilterOptionsForLabel(scopedProducts, label);
-                  const currentValue = previousSelections.get(label) || "";
-                  const hasCurrentValue = options.some((option) => option.value === currentValue);
-                  const dropdown = new TDropdown({
-                        label: label,
-                        options: options,
-                        defaultValue: "",
-                        parent: this.#filterDropdownContainer,
-                        onChange: () => {
-                              if(this.#isUpdatingFilters) return;
-                              this.updateFilterDropdowns();
-                              this.applyFilter();
-                        }
-                  });
-                  dropdown.setValue(hasCurrentValue ? currentValue : "");
-                  nextDropdowns.push({label: label, dropdown: dropdown});
+      /** Shows what the category and filters leave, and offers each filter only the values that would leave something. @param {{isSamePlace?: boolean}} [options] see #showMatches */
+      applyFilter(options) {
+            //a dropdown also calls this as it's being made
+            if(this.#isUpdatingFilters || !this.#productGrid) return;
+            const category = this.#categoryDropdown?.getValue() || "all", inCategory = category === "all" ? this.#entries : this.#entries.filter(entry => entry.category === category);
+            const labels = CapralMenu.#sortLabels(new Set(inCategory.flatMap(({values}) => [...values.keys()])));
+            let chosen = new Map([...this.#filterDropdowns].map(([label, {dropdown}]) => [label, dropdown.getValue()]).filter(([label, value]) => value && labels.includes(label)));
+            let {matches, choices} = CapralMenu.#filter(inCategory, chosen, labels);
+            //another category may not have a value that was chosen
+            while([...chosen].some(([label, value]) => !choices.get(label).has(value))) {
+                  chosen = new Map([...chosen].filter(([label, value]) => choices.get(label).has(value)));
+                  ({matches, choices} = CapralMenu.#filter(inCategory, chosen, labels));
             }
+            this.#matches = matches;
+            this.#fillFilters(labels, choices, chosen);
+            this.#showMatches(options);
+            this.#showStatus();
+      }
 
-            this.#filterDropdowns = nextDropdowns;
+      /**
+       * One pass over the products. One that every filter lets through counts for every filter's choices; one that only a single filter stops, for that filter's
+       * @returns {{matches: object[], choices: Map<string, Set<string>>}}
+       */
+      static #filter(entries, chosen, labels) {
+            const matches = [], choices = new Map(labels.map(label => [label, new Set()])), wanted = [...chosen];
+            for(const entry of entries) {
+                  let stopped = 0, stoppedBy = null;
+                  for(const [label, value] of wanted) {
+                        if(entry.values.get(label) === value) continue;
+                        stoppedBy = label;
+                        if(++stopped > 1) break;
+                  }
+                  if(stopped > 1) continue;
+                  if(stopped) {
+                        if(entry.values.has(stoppedBy)) choices.get(stoppedBy).add(entry.values.get(stoppedBy));
+                        continue;
+                  }
+                  matches.push(entry);
+                  for(const [label, value] of entry.values) choices.get(label).add(value);
+            }
+            return {matches, choices};
+      }
+
+      /** a dropdown for each label. They're kept, and only given other choices when those have changed */
+      #fillFilters(labels, choices, chosen) {
+            this.#isUpdatingFilters = true;
+            for(const label of labels) {
+                  if(!this.#filterDropdowns.has(label)) this.#filterDropdowns.set(label, {dropdown: new TDropdown({label, options: [], defaultValue: "", onChange: () => this.applyFilter()}), key: ""});
+                  const filter = this.#filterDropdowns.get(label), values = [...choices.get(label)].sort(CapralMenu.#collator.compare), key = values.join("|");
+                  if(filter.key !== key) {
+                        filter.key = key;
+                        filter.dropdown.setOptions(values.map(value => ({label: value, value, img: ""})));
+                  }
+                  if(filter.dropdown.getValue() !== (chosen.get(label) ?? "")) filter.dropdown.setValue(chosen.get(label) ?? "");
+            }
+            const elements = labels.map(label => this.#filterDropdowns.get(label).dropdown.element), now = this.#filterDropdownContainer.children;
+            if(now.length !== elements.length || elements.some((element, i) => element !== now[i])) this.#filterDropdownContainer.replaceChildren(...elements);
+            this.#filterDropdowns.forEach(({dropdown}, label) => {if(!labels.includes(label) && dropdown.getValue()) dropdown.setValue("");});
             this.#isUpdatingFilters = false;
       }
 
-      buildFilterOptions(products) {
-            const optionsMap = new Map();
-            for(const product of products) {
-                  const pairs = this.getDimensionPairs(product);
-                  for(const pair of pairs) {
-                        const key = pair.label + "::" + pair.value;
-                        if(!optionsMap.has(key)) {
-                              optionsMap.set(key, {label: pair.label + ": " + pair.value, value: key, img: ""});
-                        }
-                  }
-            }
-            return Array.from(optionsMap.values()).sort((a, b) => a.label.localeCompare(b.label));
-      }
-
-      buildFilterOptionsForLabel(products, label) {
-            const optionsMap = new Map();
-            for(const product of products) {
-                  const pairs = this.getDimensionPairs(product).filter((pair) => pair.label === label);
-                  for(const pair of pairs) {
-                        const key = pair.label + "::" + pair.value;
-                        if(!optionsMap.has(key)) {
-                              optionsMap.set(key, {label: pair.value, value: key, img: ""});
-                        }
-                  }
-            }
-            return Array.from(optionsMap.values()).sort((a, b) => a.label.localeCompare(b.label));
-      }
-
-      getActiveFilters() {
-            return this.#filterDropdowns
-                  .map((entry) => entry.dropdown.getValue())
-                  .filter((value) => value)
-                  .map((value) => {
-                        const [label, val] = value.split("::");
-                        return {label: label, value: val};
-                  });
-      }
-
-      filterProductsByFilters(products, filters) {
-            if(filters.length === 0) return products;
-            return products.filter((product) => this.productMatchesFilters(product, filters));
-      }
-
-      productMatchesFilters(product, filters) {
-            if(filters.length === 0) return true;
-            const pairs = this.getDimensionPairs(product);
-            return filters.every((filter) => pairs.some((pair) => pair.label === filter.label && pair.value === filter.value));
-      }
-
-      getProductsForCategory(category) {
-            if(category === "all") {
-                  const allProducts = [];
-                  for(const products of this.#productsByCategory.values()) {
-                        allProducts.push(...products);
-                  }
-                  return allProducts;
-            }
-            const categoryNumber = Number(category);
-            return this.#productsByCategory.get(categoryNumber) || [];
-      }
-
-      getFilterLabels(products) {
-            const labels = new Set();
-            for(const product of products) {
-                  const pairs = this.getDimensionPairs(product);
-                  for(const pair of pairs) {
-                        labels.add(pair.label);
-                  }
-            }
-            const preferredOrder = ["A", "B", "T", "RADIUS", "LENGTH", "WIDTH", "HEIGHT", "COATING", "ALLOY", "TEMPER"];
-            return Array.from(labels).sort((a, b) => {
-                  const aIndex = preferredOrder.indexOf(a);
-                  const bIndex = preferredOrder.indexOf(b);
-                  if(aIndex !== -1 || bIndex !== -1) {
-                        if(aIndex === -1) return 1;
-                        if(bIndex === -1) return -1;
-                        return aIndex - bIndex;
-                  }
-                  return a.localeCompare(b);
-            });
+      static #sortLabels(labels) {
+            const place = label => (CapralMenu.#PREFERRED_ORDER.indexOf(label) + 1) || 100;
+            return [...labels].sort((a, b) => place(a) - place(b) || CapralMenu.#collator.compare(a, b));
       }
 
       getDimensionPairs(product) {
@@ -670,18 +608,12 @@ class CapralMenu extends LHSMenuWindow {
       }
 
       createCardImage(url, altText) {
-            let cachedImage = this.#imageCache.get(url);
-            if(!cachedImage) {
-                  cachedImage = document.createElement("img");
-                  cachedImage.src = url;
-                  cachedImage.loading = "lazy";
-                  cachedImage.className = "cp-image";
-                  cachedImage.alt = altText;
-                  this.#imageCache.set(url, cachedImage);
-            }
-
-            const image = cachedImage.cloneNode(true);
+            const image = document.createElement("img");
+            image.loading = "lazy";
+            image.decoding = "async";
+            image.className = "cp-image";
             image.alt = altText;
+            image.src = url;
             return image;
       }
 
@@ -690,14 +622,22 @@ class CapralMenu extends LHSMenuWindow {
                   document.removeEventListener("dropEvent", this.#onDrop);
             }
             this.#onDrop = async (event) => {
-                  if(!this.#draggedProduct || !event?.detail?.productNo) return;
-                  const productNo = event.detail.productNo;
-                  const cost = this.getDraggedProductCost(this.#draggedProduct);
-                  const description = this.getDraggedProductDescription(this.#draggedProduct);
+                  if(!this.#draggedEntry || !event?.detail?.productNo) return;
+                  const productNo = event.detail.productNo, {key, product: dragged} = this.#draggedEntry;
+                  this.#draggedEntry = null;
+                  //the saved list's price could be an old one
+                  if(this.#hasLoaded && !this.#isCurrent) this.#check({isForced: true});
+                  if(this.#checking) {
+                        Toast.notify("Checking Capral's current price first…", 3000, {position: "top-right"});
+                        await this.#checking;
+                  }
+                  const product = this.#entries.find(entry => entry.key === key)?.product ?? dragged;
+                  if(this.#hasLoaded && !this.#isCurrent) Toast.warn("Capral's current price couldn't be checked, so " + (product.description || product.name) + " went on at the last one saved here. Check it before the quote goes out.", 10000, {position: "top-right"});
+                  const cost = this.getDraggedProductCost(product);
+                  const description = this.getDraggedProductDescription(product);
                   const partNo = getNumPartsInProduct(productNo);
                   const createdPartNo = await q_AddPart_CostMarkup(productNo, partNo, true, false, 1, cost, 2.5, description);
-                  await setPartNotes(productNo, createdPartNo, this.buildPartNotes(this.#draggedProduct));
-                  this.#draggedProduct = null;
+                  await setPartNotes(productNo, createdPartNo, this.buildPartNotes(product));
             };
             document.addEventListener("dropEvent", this.#onDrop);
       }
