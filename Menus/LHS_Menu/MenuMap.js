@@ -100,7 +100,7 @@ class MenuMap extends LHSMenuWindow {
             addressBody.append(searchRow);
             this.#f_searchField = createInput_Infield("Search", null, null, async () => { }, searchRow, false, null);
 
-            this.#f_setInstallBtn = MenuMap.#makeButton("Set as install address", "ld-smallbtn", () => this.onsetOrderInstallAddress());
+            this.#f_setInstallBtn = MenuMap.#makeButton("Set as install address", "ld-smallbtn", () => {if(this.#checkMobilisations()) this.onsetOrderInstallAddress();});
             searchRow.append(this.#f_setInstallBtn);
 
             ///TIMES
@@ -118,7 +118,7 @@ class MenuMap extends LHSMenuWindow {
 
             //nothing in it to start with, so that it's always somebody's decision (user rule)
             this.#f_numberOfMobilisations = createInput_Infield("Number of mobilisations", null, null, () => {this.updateFuelSummary();}, this.#f_mobilisationContainer, false, 1, {postfix: ""});
-            this.#f_numberOfMobilisations[1].required = true;
+            Object.assign(this.#f_numberOfMobilisations[1], {required: true, min: 1, placeholder: "Required"});//red until it's entered (.ts-travelmenu in the CSS)
             this.#syncs.push(MenuCard.addSummary(mobilisationBody.parentElement, () => {
                   const count = this.#mobilisations;
                   return [count > 0 ? {text: count + (count === 1 ? " mobilisation" : " mobilisations")} : {text: "Mobilisations not entered", isMissing: true}];
@@ -155,7 +155,7 @@ class MenuMap extends LHSMenuWindow {
                   if(!rates) return;
                   dropdownSetSelectedValue(this.#f_travelRate[1], rates.find(({people}) => people === 2).value);
                   this.#f_mobilisationContainer.prepend(WorkCards.rateButtons(this.#f_travelRate, rates, "People travelling and hourly rate").buttons);
-                  this.#f_mobilisationContainer.style.gridTemplateColumns = "minmax(140px,1.2fr) repeat(2, minmax(0,1fr))";
+                  this.#f_mobilisationContainer.style.gridTemplateColumns = "minmax(140px,1.2fr) minmax(0,1fr) minmax(0,1.2fr)";
             });
 
             ///SETTINGS

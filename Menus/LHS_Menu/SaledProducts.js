@@ -279,7 +279,7 @@ class SaledProducts {
       getListStatus(foundCount, shownCount) {
             return `${foundCount} product${foundCount === 1 ? "" : "s"}` + (foundCount > shownCount ? `, showing ${shownCount}.` : ".")
                   + ` Catalogue prices from ${this.catalogue.fetchedAt}, ex GST. The live price is fetched when you add a part.`
-                  + (this.arePhotosBlocked() ? " SA-LED's website is refusing photos, so they're off until you reload the page." : "");
+                  + (this.arePhotosBlocked() ? " SA-LED's website doesn't let its photos show here, so these are drawings. Click one to see the photo." : "");
       }
 
       /* --------------------- photos --------------------- */
@@ -298,8 +298,9 @@ class SaledProducts {
                         const box = waiting.shift();
                         const image = this.arePhotosBlocked() ? null : await this.loadPhoto(box.dataset.src);
                         box.removeAttribute("data-src");
-                        if(image) box.replaceChildren(image);
-                        else box.textContent = "No photo";
+                        if(!image) continue;//our drawing stays
+                        box.replaceChildren(image);
+                        box.title = "Open on SA-LED's website";
                   }
             };
             await Promise.all(Array.from({length: SaledProducts.PHOTOS_AT_ONCE}, worker));
@@ -332,7 +333,7 @@ class SaledProducts {
             const other = !this.hasUnit(p) || !p.price ? "" : isUnit ? `Sold in ${p.packQty} ${this.escape(p.packUnit)} packs at ${this.money(p.price)}` : `${p.packQty} ${this.escape(p.packUnit)} pack = ${this.money(p.unitPrice)} / ${this.escape(p.packUnit)}`;
             const bulk = p.tiers.slice(1).map((t) => `${t.min}+ ${this.money(t.price)}`).join(", ");
             return `<div class="sledCard" data-id="${p.id}" draggable="${p.price ? "true" : "false"}">
-<div class="sledPhoto" data-src="${this.escape(p.image)}"></div>
+<a class="sledPhoto" data-src="${this.escape(p.image)}" href="${this.escape(p.url)}" target="_blank" rel="noopener" draggable="false" title="A drawing of this type of product. Click to see SA-LED's photo">${SaledPictures.of(p)}</a>
 <div class="sledBody">
 <div class="sledName">${this.escape(p.name)}</div>
 <div class="sledMeta">${this.escape(p.sku)}${p.option ? " · " + this.escape(p.option) : ""}</div>

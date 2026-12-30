@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.868
+// @version      10.869
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -128,6 +128,7 @@
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/LHS_Menu/MenuMap.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/LHS_Menu/OrderedVinyls.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/LHS_Menu/CapralMenu.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/LHS_Menu/SaledPictures.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/LHS_Menu/SaledProducts.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Menus/LHS_Menu/ConsoleMenu.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/Modal.js
@@ -147,6 +148,7 @@
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalSheetJoins.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalVinylJoins.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalSVG.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/Studio3D.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalSVG3DViewer.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/LightboxSplit.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/LEDWiringPlan.js

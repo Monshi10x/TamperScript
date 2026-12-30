@@ -252,7 +252,9 @@ class SVGCutfile extends SubscriptionManager {
             this.#f_importStatus = createText("", "width:calc(50% - 10px);box-sizing:border-box;margin:5px;font-size:11px;color:" + COLOUR.DarkGrey + ";", f_container_fileChooser);
 
             this.#svg3dViewer = new ModalSVG3DViewer(f_container_fileChooser, {
-                  svgTextProvider: () => this.#f_svgFile
+                  svgTextProvider: () => this.#f_svgFile,
+                  //letters made with a coil are as deep as it's wide (user rule)
+                  depthProvider: () => this.subscribers.find(subscriber => subscriber instanceof Coil)?.returnDepth
             });
 
             this.#f_visualiserBtn = createIconButton("https://cdn.gorilladash.com/images/media/6195615/signarama-australia-searching-63ad3d8672602.png", "Visualiser", "width:calc(100% - 10px);display:none;height:40px;margin:5px;background-color:" + COLOUR.Orange + ";", () => this.#openVisualiser(), f_container_fileChooser, true);

@@ -204,7 +204,13 @@ async function injectSvg3DViewerImportMap() {
       svg3dViewerImportMapInjected = true;
 }
 
+/**
+ * An SVG cutfile's shapes as solid letters. The lights, paints, reflections and shadows are Studio3D's, the same as the Lightbox viewer's. It only draws when something has changed,
+ * and gives its WebGL view back when it's closed (the browser only allows a few). 1 unit = 1 pt.
+ */
 class ModalSVG3DViewer {
+      static #DEPTH_MM = 10;
+      static #METAL = "Bare metal";
       #options;
       #button;
       #modal;
@@ -221,19 +227,28 @@ class ModalSVG3DViewer {
       #mesh;
       #measureGroup;
       #resizeObserver;
-      #initialized = false;
+      #initializing = null;
       #svgText;
       #settingsContainer;
       #settingsContent;
       #fpsElement;
       #fpsFrames = 0;
-      #fpsLastTime = 0;
-      #fpsLastReport = 0;
+      #fpsSpent = 0;
+      #lastDrawn = 0;
+      #wasDrawn = false;
+      #needsDraw = false;
+      #preparing = 0;
+      #oldMaterials = [];
+      #reflections;
+      #shadowLights = [];
+      #setDepth;
+      #defaultDepth;
 
       #THREE;
       #OrbitControls;
       #SVGLoader;
       #GLTFExporter;
+      #toCreasedNormals;
       #settings;
 
       constructor(parentToAppendTo, options = {}) {
@@ -243,8 +258,10 @@ class ModalSVG3DViewer {
                   buttonStyle: "margin:5px;min-height:40px;height:40px;width:calc(50% - 10px);box-sizing:border-box;",
                   modalWidth: 900,
                   modalHeight: 650,
-                  backgroundColor: "#151517",
+                  backgroundColor: Studio3D.BACKGROUND,
                   svgTextProvider: null,
+                  /** () => mm, how deep the shapes are to start with (a coil's width). 0 = it isn't known */
+                  depthProvider: null,
                   startHidden: true
             };
             Object.assign(this.#options, options);
@@ -264,7 +281,10 @@ class ModalSVG3DViewer {
 
             this.#settings = {
                   scale: 1,
-                  depth: 10,
+                  depth: ModalSVG3DViewer.#DEPTH_MM,
+                  colour: "#ffffff",
+                  finish: "Gloss",
+                  shadows: true,
                   curveSegments: 50,
                   flipX: false,
                   flipY: false,
@@ -316,10 +336,21 @@ class ModalSVG3DViewer {
             if(!this.#modal) this.#createModal();
             this.#modal.show();
             await this.#ensureInitialized();
+            if(!this.#renderer) return;
+            this.#useDefaultDepth();
             this.loadSvgText(svgText);
             this.#fitRendererToCanvas();
-            //first open starts it in #ensureInitialized; later opens restart it (it stops itself while hidden)
+            this.#resetView();
+            await this.#prepareMaterials();
             this.#startAnimation();
+      }
+
+      /** the return depth to start with. One that's been set here stays, until the default is another (another coil) */
+      #useDefaultDepth() {
+            const depth = zeroIfNaNNullBlank(this.#options.depthProvider?.()) || ModalSVG3DViewer.#DEPTH_MM;
+            if(depth === this.#defaultDepth) return;
+            this.#defaultDepth = depth;
+            this.#setDepth(depth);
       }
 
       /** the dark visualiser frame (ModalJoinHelper): the canvas in its drawing area, the settings in its panel */
@@ -339,10 +370,6 @@ class ModalSVG3DViewer {
             this.#viewerContainer.style = `position:absolute;inset:0;background-color:${this.#options.backgroundColor};`;
             this.#modal.stageElement.appendChild(this.#viewerContainer);
 
-            this.#canvas = document.createElement("canvas");
-            this.#canvas.style = "width:100%;height:100%;display:block;";
-            this.#viewerContainer.appendChild(this.#canvas);
-
             this.#fpsElement = document.createElement("div");
             this.#fpsElement.style = "position:absolute;top:8px;left:8px;padding:4px 6px;background:rgba(0,0,0,0.6);color:#fff;font-size:12px;border-radius:4px;display:none;z-index:2;";
             this.#fpsElement.textContent = "FPS: --";
@@ -357,27 +384,43 @@ class ModalSVG3DViewer {
             });
       }
 
+      /** once at a time: the button can be pressed again while three.js is still loading */
       async #ensureInitialized() {
-            if(this.#initialized) return;
+            if(this.#renderer) return;
+            this.#initializing ??= this.#initialize().finally(() => {this.#initializing = null;});
+            await this.#initializing;
+      }
 
-            await injectSvg3DViewerImportMap();
-            const THREE = await import("three");
-            const {OrbitControls} = await import("three/examples/jsm/controls/OrbitControls.js");
-            const {SVGLoader} = await import("three/examples/jsm/loaders/SVGLoader.js");
-            const {GLTFExporter} = await import("three/examples/jsm/exporters/GLTFExporter.js");
-
-            this.#THREE = THREE;
-            this.#OrbitControls = OrbitControls;
-            this.#SVGLoader = SVGLoader;
-            this.#GLTFExporter = GLTFExporter;
-
-            this.#buildScene();
-            this.#startAnimation();
-            this.#initialized = true;
+      async #initialize() {
+            try {
+                  if(!this.#THREE) {
+                        await injectSvg3DViewerImportMap();
+                        const [THREE, {OrbitControls}, {SVGLoader}, {GLTFExporter}, {toCreasedNormals}] = await Promise.all([
+                              import("three"), import("three/examples/jsm/controls/OrbitControls.js"), import("three/examples/jsm/loaders/SVGLoader.js"), import("three/examples/jsm/exporters/GLTFExporter.js"),
+                              import("https://unpkg.com/three@0.160.0/examples/jsm/utils/BufferGeometryUtils.js")//the import map can't be added to once a page has it
+                        ]);
+                        this.#OrbitControls = OrbitControls;
+                        this.#SVGLoader = SVGLoader;
+                        this.#GLTFExporter = GLTFExporter;
+                        this.#toCreasedNormals = toCreasedNormals;
+                        this.#THREE = THREE;
+                  }
+                  this.#buildScene();
+            } catch(error) {
+                  console.error("[TamperScript] 3D viewer could not start", error);
+                  this.#free();
+                  Toast.error("The 3D viewer couldn't start. Check the internet connection and open it again.", 6000, {position: "top-right"});
+            }
       }
 
       #buildScene() {
             const THREE = this.#THREE;
+
+            //a new one each time, because the old one's view was given back
+            this.#canvas?.remove();
+            this.#canvas = document.createElement("canvas");
+            this.#canvas.style = "width:100%;height:100%;display:block;";
+            this.#viewerContainer.prepend(this.#canvas);
 
             this.#renderer = new THREE.WebGLRenderer({
                   canvas: this.#canvas,
@@ -385,35 +428,28 @@ class ModalSVG3DViewer {
                   alpha: false,
                   preserveDrawingBuffer: true
             });
+            this.#renderer.debug.checkShaderErrors = false;//checking waits for the graphics card, with the page frozen
             this.#renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
             this.#renderer.outputColorSpace = THREE.SRGBColorSpace;
 
             this.#scene = new THREE.Scene();
-            this.#scene.background = new THREE.Color(this.#options.backgroundColor);
+            this.#scene.background = new THREE.Color(this.#settings.bgColor);
 
-            const w = this.#canvas.clientWidth || 800;
-            const h = this.#canvas.clientHeight || 500;
-
-            this.#camera = new THREE.PerspectiveCamera(55, w / h, 0.1, 200000);
-            this.#camera.position.set(0, 250, 500);
+            this.#camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200000);
+            const {key, back} = Studio3D.addLights(THREE, this.#scene, this.#camera);
+            this.#shadowLights = [key, back];
+            this.#renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            this.#renderer.shadowMap.autoUpdate = false;//they only change when the shapes do, not as the view turns
+            this.#reflections = Studio3D.makeReflections(THREE, this.#renderer);
+            this.#scene.environment = this.#reflections.texture;
 
             this.#controls = new this.#OrbitControls(this.#camera, this.#canvas);
-            this.#controls.enableDamping = true;
-            this.#controls.dampingFactor = 0.08;
+            this.#controls.enableDamping = false;//it stops when the mouse does
             this.#controls.screenSpacePanning = true;
-            this.#controls.target.set(0, 60, 0);
-            this.#controls.addEventListener("change", () => this.#modal?.refreshZoomLabel());
-
-            const ambient = new THREE.AmbientLight(0xffffff, 0.75);
-            this.#scene.add(ambient);
-
-            const dir1 = new THREE.DirectionalLight(0xffffff, 1.2);
-            dir1.position.set(300, 600, 450);
-            this.#scene.add(dir1);
-
-            const dir2 = new THREE.DirectionalLight(0xffffff, 0.65);
-            dir2.position.set(-350, 400, -250);
-            this.#scene.add(dir2);
+            this.#controls.addEventListener("change", () => {
+                  this.#needsDraw = true;
+                  this.#modal?.refreshZoomLabel();
+            });
 
             this.#grid = new THREE.GridHelper(2000, 40, 0xff0000, 0xff0000);
             this.#grid.position.y = 0;
@@ -432,26 +468,78 @@ class ModalSVG3DViewer {
 
             this.#resizeObserver = new ResizeObserver(() => this.#fitRendererToCanvas());
             this.#resizeObserver.observe(this.#viewerContainer);
-            window.addEventListener("resize", () => this.#fitRendererToCanvas(), {passive: true});
+      }
+
+      /** gives back everything the graphics card holds. The settings stay for the next time it's opened */
+      #free() {
+            this.#resizeObserver?.disconnect();
+            this.#controls?.dispose();
+            if(this.#scene) {
+                  this.#clearSvg();
+                  Studio3D.dispose(this.#scene);
+            }
+            this.#shadowLights.forEach(light => light.dispose());
+            this.#shadowLights = [];
+            this.#reflections?.dispose();
+            this.#renderer?.dispose();
+            this.#renderer?.forceContextLoss();
+            this.#renderer = this.#scene = this.#camera = this.#controls = this.#reflections = this.#grid = this.#svgRoot = this.#measureGroup = null;
+      }
+
+      /** gets the graphics card ready in the background, or the next picture would freeze the page while it's done */
+      async #prepareMaterials() {
+            if(!this.#renderer) return;
+            const renderer = this.#renderer;
+            this.#preparing++;
+            try {
+                  await renderer.compileAsync(this.#scene, this.#camera);
+            } catch(error) {
+                  console.warn("[TamperScript] 3D viewer materials will be prepared as they're drawn", error);
+            }
+            this.#preparing--;
+            if(!this.#preparing) this.#oldMaterials.splice(0).forEach(material => material.dispose());
+            this.#needsDraw = true;
+      }
+
+      /** one that's still being got ready can't be disposed of yet: three.js would wait for it for ever */
+      #discard(material) {
+            if(!material) return;
+            if(this.#preparing) this.#oldMaterials.push(material);
+            else material.dispose();
       }
 
       #animationFrameId = null;
 
-      /** Renders every frame while the modal is visible. Stops itself once the modal is hidden (any close path) - it used to keep
-       * rendering WebGL at ~60fps for the rest of the session after the viewer was first opened. open() restarts it. */
+      /** Draws when something has changed, while the modal is visible. Once it's hidden (any close path) it stops and frees the view; open() starts it again */
       #startAnimation() {
             if(this.#animationFrameId !== null) return;
-            const renderLoop = () => {
+            const renderLoop = (now) => {
                   if(!this.#isModalVisible()) {
                         this.#animationFrameId = null;
+                        //while it's being opened again, that one is in use
+                        if(!this.#preparing) this.#free();
                         return;
                   }
-                  this.#updateFpsCounter();
-                  this.#controls?.update();
-                  this.#renderer?.render(this.#scene, this.#camera);
+                  if(this.#needsDraw && !this.#preparing && this.#renderer) this.#draw(now);
+                  else this.#wasDrawn = false;
                   this.#animationFrameId = requestAnimationFrame(renderLoop);
             };
             this.#animationFrameId = requestAnimationFrame(renderLoop);
+      }
+
+      #draw(now = performance.now()) {
+            this.#needsDraw = false;
+            this.#renderer.render(this.#scene, this.#camera);
+            //nothing is drawn while the view is still, so a pause doesn't count
+            if(this.#wasDrawn) {
+                  this.#fpsFrames++;
+                  this.#fpsSpent += now - this.#lastDrawn;
+            }
+            this.#lastDrawn = now;
+            this.#wasDrawn = true;
+            if(this.#fpsSpent < 300) return;
+            setTextIfChanged(this.#fpsElement, "FPS: " + Math.round(1000 * this.#fpsFrames / this.#fpsSpent));
+            this.#fpsFrames = this.#fpsSpent = 0;
       }
 
       #isModalVisible() {
@@ -465,6 +553,7 @@ class ModalSVG3DViewer {
             this.#renderer.setSize(w, h, false);
             this.#camera.aspect = w / h;
             this.#camera.updateProjectionMatrix();
+            this.#needsDraw = true;
       }
 
       loadSvgText(svgText) {
@@ -575,6 +664,28 @@ class ModalSVG3DViewer {
             actionSection.appendChild(makeButton("Reset view", () => this.#resetView()));
             actionSection.appendChild(makeButton("Clear", () => this.#clearSvg()));
 
+            const finishSection = this.#modal.addInspectorSection("Finish");
+            const colourRow = makeRow();
+            colourRow.appendChild(makeLabel("Colour"));
+            const colour = document.createElement("input");
+            colour.type = "color";
+            colour.value = this.#settings.colour;
+            colourRow.appendChild(colour);
+            finishSection.appendChild(colourRow);
+
+            const finishRow = makeRow();
+            finishRow.appendChild(makeLabel("Finish"));
+            const finish = document.createElement("select");
+            finish.append(...[...Studio3D.FINISHES, ModalSVG3DViewer.#METAL].map(name => new Option(name, name, false, name === this.#settings.finish)));
+            finishRow.appendChild(finish);
+            finishSection.appendChild(finishRow);
+
+            const shadowRow = makeRow();
+            shadowRow.appendChild(makeLabel("Shadows"));
+            const shadows = makeCheckbox(this.#settings.shadows);
+            shadowRow.appendChild(shadows);
+            finishSection.appendChild(shadowRow);
+
             const settingsSection = this.#modal.addInspectorSection("Shape");
             this.#settingsContainer = settingsSection;
             this.#settingsContent = document.createElement("div");
@@ -588,7 +699,7 @@ class ModalSVG3DViewer {
             this.#settingsContent.appendChild(scaleRow);
 
             const depthRow = makeRow();
-            depthRow.appendChild(makeLabel("Depth"));
+            depthRow.appendChild(makeLabel("Return depth"));
             const depthRange = makeRange(0, 500, 0.1, this.#settings.depth);
             const depthNumber = makeNumber(0, 500, 0.1, this.#settings.depth);
             depthRow.appendChild(depthRange);
@@ -764,13 +875,30 @@ class ModalSVG3DViewer {
                   };
                   range.addEventListener("input", () => apply(range.value));
                   number.addEventListener("input", () => apply(number.value));
+                  return apply;
             };
+
+            colour.addEventListener("input", () => {
+                  this.#settings.colour = colour.value;
+                  this.#useFinish();
+            });
+            finish.addEventListener("change", () => {
+                  this.#settings.finish = finish.value;
+                  colour.disabled = finish.value === ModalSVG3DViewer.#METAL;
+                  this.#useFinish();
+                  this.#prepareMaterials();
+            });
+            shadows.addEventListener("change", () => {
+                  this.#settings.shadows = shadows.checked;
+                  this.#castShadows();
+                  this.#prepareMaterials();
+            });
 
             syncPair(scaleRange, scaleNumber, (value) => {
                   this.#settings.scale = Math.max(0, Math.min(10, Number(value)));
                   this.#applyUserTransforms();
             });
-            syncPair(depthRange, depthNumber, (value) => {
+            this.#setDepth = syncPair(depthRange, depthNumber, (value) => {
                   this.#settings.depth = Math.max(0, Math.min(500, Number(value)));
                   this.#rebuildExtrude();
             });
@@ -804,11 +932,13 @@ class ModalSVG3DViewer {
             showGrid.addEventListener("change", () => {
                   this.#settings.showGrid = showGrid.checked;
                   if(this.#grid) this.#grid.visible = !!this.#settings.showGrid;
+                  this.#needsDraw = true;
             });
 
             bgColor.addEventListener("input", () => {
                   this.#settings.bgColor = bgColor.value;
                   if(this.#scene?.background) this.#scene.background.set(this.#settings.bgColor);
+                  this.#needsDraw = true;
             });
 
             showFPS.addEventListener("change", () => {
@@ -881,12 +1011,12 @@ class ModalSVG3DViewer {
 
       #clearSvg() {
             if(this.#svgUserGroup) {
-                  this.#svgRoot.remove(this.#svgUserGroup);
+                  this.#svgRoot?.remove(this.#svgUserGroup);
             }
 
             if(this.#mesh) {
                   this.#mesh.geometry?.dispose?.();
-                  this.#mesh.material?.dispose?.();
+                  this.#discard(this.#mesh.material);
             }
 
             this.#mesh = null;
@@ -894,41 +1024,20 @@ class ModalSVG3DViewer {
             this.#svgFixGroup = null;
             this.#clearMeasures();
             this.#updateHeadline();
+            this.#needsDraw = true;
       }
 
       #setFpsVisible(isVisible) {
             if(!this.#fpsElement) return;
             this.#fpsElement.style.display = isVisible ? "block" : "none";
-            if(isVisible) {
-                  this.#fpsLastTime = performance.now();
-                  this.#fpsLastReport = this.#fpsLastTime;
-                  this.#fpsFrames = 0;
-            }
-      }
-
-      #updateFpsCounter() {
-            if(!this.#settings.showFPS || !this.#fpsElement) return;
-            const now = performance.now();
-            if(this.#fpsLastTime === 0) {
-                  this.#fpsLastTime = now;
-                  this.#fpsLastReport = now;
-            }
-            this.#fpsFrames += 1;
-            const delta = now - this.#fpsLastReport;
-            if(delta >= 500) {
-                  const fps = (this.#fpsFrames / delta) * 1000;
-                  this.#fpsElement.textContent = `FPS: ${fps.toFixed(1)}`;
-                  this.#fpsFrames = 0;
-                  this.#fpsLastReport = now;
-            }
+            if(isVisible) this.#fpsFrames = this.#fpsSpent = 0;
       }
 
       /** back to the starting angle, framing the whole model (it used to jump to a fixed spot, which missed large or off-centre models) */
       #resetView() {
             if(!this.#camera || !this.#controls) return;
-            this.#camera.position.set(0, 250, 500);
-            this.#controls.target.set(0, 60, 0);
-            this.#controls.update();
+            this.#controls.target.set(0, 0, 0);
+            this.#camera.position.set(0.6, 0.3, 1);
             this.#fitToModel();
       }
 
@@ -979,49 +1088,60 @@ class ModalSVG3DViewer {
             const fz = this.#settings.flipZ ? -1 : 1;
 
             this.#svgUserGroup.scale.set(s * fx, s * fy, s * fz);
+            this.#castShadows();
             this.#updateMeasures();
+      }
+
+      /** paints the shapes. The room they reflect is as big as they are, so it goes by their size too */
+      #useFinish() {
+            if(!this.#mesh) return;
+            const THREE = this.#THREE, {colour, finish} = this.#settings, size = this.#mesh.geometry.boundingBox.getSize(new THREE.Vector3());
+            const material = finish === ModalSVG3DViewer.#METAL ? Studio3D.metal(THREE) : Studio3D.paint(THREE, colour, finish);
+            this.#discard(this.#mesh.material);
+            this.#mesh.material = Studio3D.reflective(THREE, material, Math.max(size.x, size.y) * 0.75 + svg_mmToPixel(1200));
+            this.#applyMaterialFlags();
+      }
+
+      #castShadows() {
+            if(!this.#renderer || !this.#mesh || !this.#svgUserGroup) return;
+            const {shadows, wireframe} = this.#settings, isOn = shadows && !wireframe;
+            this.#renderer.shadowMap.enabled = isOn;
+            this.#shadowLights.forEach(light => {light.castShadow = isOn;});
+            this.#mesh.castShadow = this.#mesh.receiveShadow = isOn;
+            this.#mesh.material.needsUpdate = true;
+            this.#needsDraw = true;
+            if(!isOn) return;
+            const bounds = new this.#THREE.Box3().setFromObject(this.#svgUserGroup).getBoundingSphere(new this.#THREE.Sphere());
+            bounds.radius = Math.max(1, bounds.radius) * 1.05;
+            Studio3D.fitShadows(this.#shadowLights, bounds);
+            this.#renderer.shadowMap.needsUpdate = true;
       }
 
       #applyMaterialFlags() {
             if(!this.#mesh?.material) return;
             this.#mesh.material.wireframe = !!this.#settings.wireframe;
             this.#mesh.material.side = this.#settings.doubleSided ? this.#THREE.DoubleSide : this.#THREE.FrontSide;
-            this.#mesh.material.needsUpdate = true;
+            this.#castShadows();
       }
 
-      #fitCameraToObject(box, {padding = 1.25} = {}) {
-            const THREE = this.#THREE;
-            const size = new THREE.Vector3();
-            const center = new THREE.Vector3();
-            box.getSize(size);
-            box.getCenter(center);
-
-            //bounding sphere: the whole box stays in view from any angle
-            const radius = size.length() * 0.5;
-            if(!Number.isFinite(radius) || radius <= 0) return;
-
-            const fov = (this.#camera.fov * Math.PI) / 180;
-            const aspect = this.#camera.aspect || 1;
-
-            const fitHeightDist = radius / Math.tan(fov / 2);
-            const fitWidthDist = radius / (Math.tan(fov / 2) * aspect);
-            //no upper limit: it was 15000 units (about 5 m), so bigger signs never fitted
-            const dist = Math.max(Math.max(fitHeightDist, fitWidthDist) * padding, 10);
-
-            const dir = new THREE.Vector3();
-            dir.copy(this.#camera.position).sub(this.#controls.target).normalize();
-            if(!Number.isFinite(dir.x)) dir.set(0.4, 0.35, 0.75).normalize();
+      #fitCameraToObject(box) {
+            const THREE = this.#THREE, center = box.getCenter(new THREE.Vector3());
+            const direction = this.#camera.position.clone().sub(this.#controls.target).normalize();
+            const distance = Studio3D.fitDistance(THREE, this.#camera, direction, box);
+            if(!Number.isFinite(distance) || distance <= 0) return;
 
             this.#controls.target.copy(center);
-            this.#camera.position.copy(center).add(dir.multiplyScalar(dist));
-            this.#fitDistance = dist;
-            this.#updateClipping(dist);
+            this.#camera.position.copy(center).addScaledVector(direction, distance);
+            this.#fitDistance = distance;
+            this.#updateClipping(distance);
             this.#controls.update();
+            this.#needsDraw = true;
             this.#modal?.refreshZoomLabel();
       }
 
       #clearMeasures() {
             if(!this.#measureGroup) return;
+            this.#needsDraw = true;
             while(this.#measureGroup.children.length) {
                   const child = this.#measureGroup.children.pop();
                   this.#measureGroup.remove(child);
@@ -1145,7 +1265,7 @@ class ModalSVG3DViewer {
       }
 
       #rebuildExtrude() {
-            if(!this.#svgText) return;
+            if(!this.#svgText || !this.#renderer) return;
 
             const THREE = this.#THREE;
             const SVGLoader = this.#SVGLoader;
@@ -1188,19 +1308,13 @@ class ModalSVG3DViewer {
             };
 
             this.#shapeCount = shapes.length;
-            const geometry = new THREE.ExtrudeGeometry(shapes, extrudeSettings);
+            //rounded returns are shaded as one smooth surface, or every facet would reflect by itself; the edges stay sharp
+            const facets = new THREE.ExtrudeGeometry(shapes, extrudeSettings), geometry = this.#toCreasedNormals(facets, Math.PI / 6);
+            if(geometry !== facets) facets.dispose();
             geometry.computeBoundingBox();
-            geometry.computeVertexNormals();
 
-            const material = new THREE.MeshStandardMaterial({
-                  color: 0xeaeaea,
-                  metalness: 0.15,
-                  roughness: 0.45,
-                  wireframe: !!this.#settings.wireframe,
-                  side: this.#settings.doubleSided ? THREE.DoubleSide : THREE.FrontSide
-            });
-
-            this.#mesh = new THREE.Mesh(geometry, material);
+            this.#mesh = new THREE.Mesh(geometry);
+            this.#useFinish();
 
             const bb = geometry.boundingBox;
             const center = new THREE.Vector3();
@@ -1216,16 +1330,13 @@ class ModalSVG3DViewer {
             this.#svgUserGroup.add(this.#svgFixGroup);
             this.#svgUserGroup.position.y = 1;
 
-            this.#applyUserTransforms();
             this.#svgRoot.add(this.#svgUserGroup);
-
-            const newBox = new THREE.Box3().setFromObject(this.#svgUserGroup);
-            this.#fitCameraToObject(newBox);
-            this.#updateMeasures();
+            this.#applyUserTransforms();
       }
 
       async #exportViewToPNG() {
             if(!this.#renderer) return;
+            this.#draw();
             const dataUrl = this.#renderer.domElement.toDataURL("image/png");
             const link = document.createElement("a");
             link.href = dataUrl;

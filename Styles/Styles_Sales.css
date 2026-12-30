@@ -1502,7 +1502,11 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-travelmenu.ts-lightboxmenu .lb-form .tm-search p + input:not([type="checkbox"]) { padding: 0 12px !important; text-align: left !important; }
 .ts-travelmenu .lb-form input:disabled ~ div { display: none !important; } /* the reset arrow */
 .ts-travelmenu .tm-select { justify-self: start; min-height: 31px; padding: 5px 13px; }
-.ts-travelmenu.ts-lightboxmenu .lb-form div:has(> p + input:required:invalid) { border-color: #f00 !important; }
+/* the number of mobilisations until it's entered (user rule): red, with rings going out from it */
+.ts-travelmenu.ts-lightboxmenu .lb-form p + input:required:invalid { border-color: #f00 !important; animation: tmRequired 1.6s ease-out infinite; }
+.ts-travelmenu.ts-lightboxmenu .lb-form input:required:invalid::placeholder { color: #ff8f8f; opacity: 1; }
+@keyframes tmRequired { from { outline: 1px solid rgba(255,0,0,.9); outline-offset: 0; } to { outline: 5px solid rgba(255,0,0,0); outline-offset: 3px; } }
+@media (prefers-reduced-motion: reduce) { .ts-travelmenu.ts-lightboxmenu .lb-form p + input:required:invalid { animation: none; } }
 .tm-picker { max-height: 46vh; }
 .tm-picker th { position: sticky; top: 0; z-index: 1; background: #232326; }
 .tm-picker :is(th, td):first-child { width: 86px; }
@@ -1579,6 +1583,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-darkmenu .sledCard { display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: var(--ld-card); border: 1px solid #000; border-radius: 11px; box-shadow: var(--ld-cardshadow); }
 .ts-darkmenu .sledCard[draggable="true"] { cursor: grab; }
 .ts-darkmenu .sledPhoto { display: flex; align-items: center; justify-content: center; height: 118px; margin: 7px 7px 0; overflow: hidden; background: #101012; border-radius: 7px; color: #88888d; font-size: 12px; }
+.ts-darkmenu .sledPhoto svg { width: 100%; height: 100%; padding: 6px; background: radial-gradient(#fff, #dde2e8); }
 .ts-darkmenu .sledPhoto img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
 .ts-darkmenu .sledMore { display: flex; justify-content: center; padding: 14px; }
 .ts-darkmenu .sledBody { display: flex; flex: 1; flex-direction: column; gap: 4px; padding: 10px; }
@@ -1802,8 +1807,8 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .wd-drawing .wd-piece { fill-opacity: .82; stroke: none; }
 .wd-drawing .wd-ontop { fill-opacity: .93; }
 .wd-drawing .wd-peel > .wd-px { transform: scale(calc(var(--wd-px) * var(--wd-peel, 1))); }
-.wd-drawing .wd-peel path { stroke: #20242a; stroke-width: 1px; stroke-linejoin: round; pointer-events: none; }
-.wd-drawing .wd-peel .wd-flap { fill: #fff; }
+.wd-drawing .wd-peel path { stroke: none; pointer-events: none; } /* no outline (user rule), so the turned back part is grey */
+.wd-drawing .wd-peel .wd-flap { fill: #dfe3e8; }
 .wd-drawing .cd-stage text { fill: #14171b; font: 600 11.5px/1 Manrope, Inter, "Segoe UI", Arial, sans-serif; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .wd-drawing .cd-stage text.wd-name { font-size: 12.5px; font-weight: 700; text-anchor: start; }
 .wd-drawing .cd-stage .wd-qty { fill: #1d5fd0; }

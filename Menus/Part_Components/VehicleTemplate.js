@@ -125,7 +125,8 @@ class VehicleMenu extends LHSMenuWindow {
       #showRectangles = true;
       #showHandles = true;
       #suspendZoomRefresh = false;
-      #hasRestoredSerializedState = false;
+      /** Blank from Scratch, as it was at the last change */
+      #isBlank = false;
       #backgroundLoadToken = 0;
 
       #onKeyDownHandler = (event) => {this.#handleKeyDown(event);};
@@ -152,7 +153,7 @@ class VehicleMenu extends LHSMenuWindow {
       }
 
       onStateRestored(payload = {}, assets = {}) {
-            this.#hasRestoredSerializedState = true;
+            this.#isBlank = !VehicleMenu_Template.isStandardTemplate;
             this.#backgroundLoadToken++;
             this.#suspendZoomRefresh = true;
             this.#debugLog("onStateRestored:start", {
@@ -203,6 +204,8 @@ class VehicleMenu extends LHSMenuWindow {
                         [this.#svgLayers.images, this.#svgLayers.rects, this.#svgLayers.measures, this.#svgLayers.labels, this.#svgLayers.handles].forEach(layer => {if(layer) layer.innerHTML = "";});
                   }
             }
+            //blank templates were saved without their picture until v10.869
+            if(!this.#svgLayers.background?.querySelector("image")) this.initBackground();
             this.#applyLayout();
             this.#syncViewButtons();
             this.#syncCards({openIfChanged: true});
@@ -279,7 +282,7 @@ class VehicleMenu extends LHSMenuWindow {
       }
 
       createContent() {
-            this.#hasRestoredSerializedState = false;
+            this.#isBlank = false;
             this.#suspendZoomRefresh = false;
             const page = this.getPage(0), pane = this.#pane;
             pane.replaceChildren();
@@ -287,7 +290,7 @@ class VehicleMenu extends LHSMenuWindow {
 
             //the fields, in the original order: see the class comment
             VehicleMenu_TotalQuantity = new TotalQuantity(pane, null, () => { });
-            VehicleMenu_Template = new VehicleTemplate(pane, null, () => {this.initRects(); this.refresh(); this.initBackground();}, () => {this.updateRectsFromFields();}, (rowNumber) => {this.deleteRect(rowNumber);});
+            VehicleMenu_Template = new VehicleTemplate(pane, null, () => this.#onTemplateChange(), () => {this.updateRectsFromFields();}, (rowNumber) => {this.deleteRect(rowNumber);});
             VehicleMenu_Production = new Production(pane, null, () => { });
             VehicleMenu_Production.requiredName = "Production";
             VehicleMenu_Install = new Install(pane, null, () => { });
@@ -702,6 +705,19 @@ class VehicleMenu extends LHSMenuWindow {
 
       set rects(val) {this._rects = val;}
 
+      /** Another template or vehicle. On a blank one it's only the picture behind that changes: the graphics and images already on it stay */
+      #onTemplateChange() {
+            const isStaying = this.#isBlank && !VehicleMenu_Template.isStandardTemplate;
+            this.#isBlank = !VehicleMenu_Template.isStandardTemplate;
+            if(!isStaying) {
+                  this.#images = [];
+                  this.initRects();
+            }
+            this.refresh();
+            this.#syncCards();
+            this.initBackground();
+      }
+
       initRects() {
             if(!VehicleMenu_Template.isStandardTemplate) {
                   this.rects = [];
@@ -744,30 +760,22 @@ class VehicleMenu extends LHSMenuWindow {
             this.updateFromTemplateFields();
       }
 
+      /** the vehicle's picture, at its real size. Custom Image has none */
       initBackground() {
-            const loadToken = ++this.#backgroundLoadToken;
+            //also stops one that's still loading, such as the first vehicle's while a saved menu is put back
+            const loadToken = ++this.#backgroundLoadToken, [, url, width, height] = VehicleMenu_Template.templateData;
             this.#svgLayers.background.innerHTML = "";
-            this.#images = [];
-
-            if(VehicleMenu_Template.isStandardTemplate) {
-                  const img = new Image();
-                  const tem = VehicleMenu_Template.templateData;
-                  img.src = tem[1];
-                  img.onload = () => {
-                        if(loadToken !== this.#backgroundLoadToken) return;
-                        if(this.#hasRestoredSerializedState) return;
-                        const imageEl = vehicle_createSvgElement('image', {
-                              href: img.src,
-                              width: tem[2],
-                              height: tem[3],
-                              x: 0,
-                              y: 0,
-                              preserveAspectRatio: 'none'
-                        });
-                        this.#svgLayers.background.appendChild(imageEl);
-                        this.#fitDrawing();
-                  };
-            }
+            if(!url) return;
+            const img = new Image();
+            img.onload = () => {
+                  if(loadToken !== this.#backgroundLoadToken) return;
+                  this.#svgLayers.background.appendChild(vehicle_createSvgElement('image', {href: url, width, height, x: 0, y: 0, preserveAspectRatio: 'none'}));
+                  this.#fitDrawing();
+            };
+            img.onerror = () => {
+                  if(loadToken === this.#backgroundLoadToken) vehicleToast("The vehicle's picture couldn't be loaded", 'error');
+            };
+            img.src = url;
       }
 
       refresh() {

@@ -638,7 +638,7 @@ Example: a bank of three panes with a frosted band 400 high, and two identical t
                         //0, 0 to 1, 1 is the turned back square, with the piece's corner at 1, 0
                         const {below, right, down} = corner, size = Math.min(20 * px, corner.h * 0.6, corner.w * 0.6), {x, y} = at(corner);
                         const points = (...list) => "M" + list.map(([dx, dy]) => f(x + (1 - dx) * right * size) + " " + f(y + dy * down * size)).join("L") + "Z";
-                        return `<path d="${points([0, 0], [1, 0], [1, 1])}" fill="${WindowLayout.typeOf(below.type).colour}" stroke="#20242a" data-tsvg-stroke="1"/><path d="${points([0, 0], [0, 1], [1, 1])}" fill="#fff" stroke="#20242a" data-tsvg-stroke="1"/>`;
+                        return `<path d="${points([0, 0], [1, 0], [1, 1])}" fill="${WindowLayout.typeOf(below.type).colour}"/><path d="${points([0, 0], [0, 1], [1, 1])}" fill="#dfe3e8"/>`;
                   }).join("");
                   const labels = pieces.filter(({spot}) => spot).map(piece => label(at(piece.spot), [...WindowLayout.labelOf(piece), ...(window.isFree || !WindowLayout.isWhole(window, piece) ? [Math.round(piece.w) + " × " + Math.round(piece.h)] : [])], {clear: piece.under.length && piece.spot.h < 85 * px ? 18 * px : 0})).join("");
                   const rows = Math.max(...measures.filter(({isUp}) => !isUp).map(({row}) => row));
