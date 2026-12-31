@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CoreBridge - Edit & re-attach quote PDF in Email Estimate
 // @namespace    signarama-springwood
-// @version      2.9.1
+// @version      2.9.2
 // @description  In the Email Estimate / Email Invoice window: replaces CoreBridge's fixed PDF with the white Signarama design as the window opens. Product summaries keep their own formatting (boxes, tables, lists, images, inline SVG). Figures are copied and checked; if anything is unclear, CoreBridge's own PDF stays attached. Also: number suffix, discount badge, preview, restore. Print Estimate, Print Invoice and Packing Slip open the same design.
 // @match        https://sar10686.corebridge.net/SalesModule/Orders/Order.aspx*
 // @require      https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js#sha256=0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f
@@ -633,8 +633,9 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     const text = (t, x, top, s, o) => { t = String(t); drawn.push(t); put(pg, t, x, top, s, o); };
     // A soft shadow: the shape's outline, drawn wider and wider and nearly clear each time. It's all shapes, no pictures, so it stays sharp and small
     const shade = (path, x, top, { dy = 3, dark = 0.2, c = C.shadow } = {}) => { const n = 16, at = { x, y: HT - top - dy }; pg.drawSvgPath(path, { ...at, color: c, opacity: dark / 2 }); for (let i = 1; i <= n; i++) pg.drawSvgPath(path, { ...at, borderColor: c, borderWidth: 11 * Math.pow(i / n, 1.5), borderOpacity: dark / n }); };
-    // a solid edge under a shape, as if it were thick, with its shadow: the shape again, a little lower each time
-    const raise = (path, x, top, deep, c, shadow) => { shade(path, x, top + deep, { dy: 0.4, ...shadow }); for (let d = deep; d > 0; d -= 0.3) pg.drawSvgPath(path, { x, y: HT - top - d, color: c }); };
+    // a solid edge under a shape, as if it were thick, with its shadow: the shape again, a little lower each time. bw = the width of the shape's own line, which is half
+    // outside it, so the edge needs it too or their corners don't meet. whole = the edge as one shape, for a slanted side that steps would leave ragged
+    const raise = (path, x, top, deep, c, { bw = 0, whole = null, ...shadow } = {}) => { shade(path, x, top + deep, { dy: 0.4, ...shadow }); if (whole) return pg.drawSvgPath(whole, { x, y: HT - top, color: c }); for (let d = deep; d > 0; d -= 0.3) pg.drawSvgPath(path, { x, y: HT - top - d, color: c, ...(bw ? { borderColor: c, borderWidth: bw } : {}) }); };
     // lift: true = a soft shadow under it. deep = the thickness of a solid edge under it, in the colour side
     const box = (x, top, w, h, r, { fill, edge = null, bw = 0.75, lift = false, deep = 0, side = null } = {}) => { const k = r * 0.5523, p = `M ${r} 0 H ${w - r} C ${w - r + k} 0 ${w} ${r - k} ${w} ${r} V ${h - r} C ${w} ${h - r + k} ${w - r + k} ${h} ${w - r} ${h} H ${r} C ${r - k} ${h} 0 ${h - r + k} 0 ${h - r} V ${r} C 0 ${r - k} ${r - k} 0 ${r} 0 Z`; if (deep) raise(p, x, top, deep, side, { dark: 0.34, c: side }); else if (lift) { shade(p, x, top); edge = C.soft; } pg.drawSvgPath(p, { x, y: HT - top, color: fill, borderColor: edge || undefined, borderWidth: edge ? bw : 0 }); };
     const rule = (x1, x2, top, c = C.line, t = 0.75) => pg.drawLine({ start: { x: x1, y: HT - top }, end: { x: x2, y: HT - top }, thickness: t, color: c });
@@ -726,7 +727,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
 
     // --- page 1: banner and cards
     newPage(true);
-    { const band = 'M -4 0 H 531 L 494 73 H -4 Z'; /* its left end is off the page. A lighter line runs between the face and the dark edge, as on the white cards */ raise(band, 0, y, DEEP.banner, C.redSide); pg.drawSvgPath(band, { x: 0, y: HT - y, color: C.red, borderColor: C.redEdge, borderWidth: 1.1 }); }
+    { const band = 'M -4 0 H 531 L 494 73 H -4 Z', bw = 1.1, o = bw / 2, D = DEEP.banner, at = (v) => 531 + o * Math.hypot(37, 73) / 73 - v * 37 / 73; /* at(v): the outside of the line down its slanted side, v below the top */ /* its left end is off the page. A lighter line runs between the face and the dark edge, as on the white cards */ raise(band, 0, y, DEEP.banner, C.redSide, { bw, whole: `M -4 0 H 500 L ${at(-o)} ${-o} V ${D - o} L ${at(73 + o)} ${73 + o + D} H -4 Z` }); pg.drawSvgPath(band, { x: 0, y: HT - y, color: C.red, borderColor: C.redEdge, borderWidth: bw }); }
     const s1 = fit(heading + number, 420, 32, 800, 14); put(pg, heading, L, y + 5, s1, { w: 800, c: C.white }); if (inv) drawn.push(q.heading); text(number, L + width(heading, s1, 800) + 26, y + 5, s1, { w: 800, c: C.white });
     if (q.title) { const t = wrap(plain(q.title), 455, fit(q.title, 455, 12.5, 700, 8), 700)[0].length ? q.title : ''; text(t, L, y + 47, fit(t, 455, 12.5, 700, 5), { w: 700, c: C.white }); }
     y += 83 + DEEP.banner;
@@ -777,7 +778,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
       const w = R - L, e = cx - L, k = 0.5523, j = 1 - k, r = isLow(h) ? Math.min(RING, h / 2) : RING, c = CORNER, d = r * 2;
       const right = `M ${r} 0 H ${w - c} C ${w - c * j} 0 ${w} ${c * j} ${w} ${c} V ${h - c} C ${w} ${h - c * j} ${w - c * j} ${h} ${w - c} ${h}`, round = `C ${r * j} ${d} 0 ${d - r * j} 0 ${r} C 0 ${r * j} ${r * j} 0 ${r} 0 Z`;
       const left = isLow(h) ? `H ${r} C ${r * j} ${h} 0 ${h - r * j} 0 ${h - r} V ${r} C 0 ${r * j} ${r * j} 0 ${r} 0 Z` : `H ${e + c} C ${e + c * j} ${h} ${e} ${h - c * j} ${e} ${h - c} V ${d + BEND} C ${e} ${d + BEND * j} ${e - BEND * j} ${d} ${e - BEND} ${d} H ${r} ${round}`;
-      const path = right + ' ' + left; raise(path, L, top, DEEP.item, C.itemSide); pg.drawSvgPath(path, { x: L, y: HT - top, color: C.item, borderColor: C.itemEdge, borderWidth: 0.75 });
+      const path = right + ' ' + left; raise(path, L, top, DEEP.item, C.itemSide, { bw: 0.75 }); pg.drawSvgPath(path, { x: L, y: HT - top, color: C.item, borderColor: C.itemEdge, borderWidth: 0.75 });
     };
     const itemBlocks = (it) => {
       const isInfo = info.includes(it), lines = (isInfo || it.rich ? [] : it.desc).flatMap((d) => wrap(d.segs, DW, DS).map((l, i) => ({ l, gap: d.gap && !i })));

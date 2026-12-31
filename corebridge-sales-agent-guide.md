@@ -1111,7 +1111,7 @@ CoreBridge's grey "Product Discount Applied: (10.00%) $39.90" line is gone. The 
 
 ## 11. Edit and re-attach the quote PDF in Email Estimate (Tampermonkey helper)
 
-> **v2.9.1 (31 Dec 2026): what it does now.** File: `OrderHome/corebridge-email-pdf-editor.user.js` in this repo. The older notes under this box describe v1.x.
+> **v2.9.2 (31 Dec 2026): what it does now.** File: `OrderHome/corebridge-email-pdf-editor.user.js` in this repo. The older notes under this box describe v1.x.
 > - **Automatic.** Opening Email Estimate or Email Invoice makes the white Signarama design and swaps it in for CoreBridge's PDF, with no click. Send is greyed out until it's done. The panel then offers a suffix, the two ticks, **Update PDF**, **Preview** and **Restore original**.
 > - **Printing (v2.2.0).** Print Estimate / Print Invoice open the same design in a new tab, with Print, Download and "CoreBridge's own PDF" buttons. Files are named by number: `INV-22170.pdf`, `QT-22169.pdf`, `INV-22170 Packing Slip.pdf` (v2.8.0). Chrome's own PDF bar is hidden there, because its download button gives the file a random name. Preview in the email window opens the same tab. If it can't be made, the tab shows CoreBridge's PDF and says why. Ctrl+click still opens CoreBridge's PDF directly. Work orders and the Grouped Products print are not changed.
 > - **Packing slip (v2.3.0).** The Packing Slip button opens report `AddressPackingSlip` in the white design: products and quantities, no prices, a signature box under the products, then Other Information. That report has no product numbers, so a product's name is the first line of its text. `PackingSlip.Open` calls `window.open`; the script catches only that call.
