@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CoreBridge - Edit & re-attach quote PDF in Email Estimate
 // @namespace    signarama-springwood
-// @version      2.7.0
+// @version      2.8.0
 // @description  In the Email Estimate / Email Invoice window: replaces CoreBridge's fixed PDF with the white Signarama design as the window opens. Product summaries keep their own formatting (boxes, tables, lists, images, inline SVG). Figures are copied and checked; if anything is unclear, CoreBridge's own PDF stays attached. Also: number suffix, discount badge, preview, restore. Print Estimate, Print Invoice and Packing Slip open the same design.
 // @match        https://sar10686.corebridge.net/SalesModule/Orders/Order.aspx*
 // @require      https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js#sha256=0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f
@@ -18,7 +18,7 @@
     If anything in CoreBridge's PDF can't be read for certain, CoreBridge's own PDF stays attached and the panel says why.
  3. Optional: type a suffix in "Number suffix" (A, B, -2, REV1...) or change a tick, then click "Update PDF".
     Untick "White design" for CoreBridge's layout with the suffix and badge. "Restore original" puts CoreBridge's PDF back.
- PRINTING (v2.2): Print Estimate, Print Invoice and (v2.3) Packing Slip open the white design in a new tab, with Print, Save and "CoreBridge's own PDF".
+ PRINTING (v2.2): Print Estimate, Print Invoice and (v2.3) Packing Slip open the white design in a new tab, with Print, Download (INV-22170.pdf) and "CoreBridge's own PDF".
     If it can't be made, that tab shows CoreBridge's PDF and says why. Ctrl+click opens CoreBridge's PDF straight away.
  Notes: every figure is copied from the PDF that "Print Estimate" / "Print Invoice" makes, and the sums are checked.
  Nothing is changed in CoreBridge itself.
@@ -588,7 +588,8 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
       });
     });
     if (!q.items.length) fail('no products were found');
-    q.items.forEach((it) => {
+    q.items.forEach((it, i) => {
+      it.no = String(i + 1); // the report has no numbers. addHtml gives them the invoice's own when a product isn't on the slip
       const ls = flow(it.lines, D.w); if (!ls.length) fail('a product has no name'); it.name = ls[0].text; if (!it.figs.qty) fail('the quantity of "' + it.name.slice(0, 40) + '" was not found');
       it.desc = ls.slice(1).filter((l) => !DISC.test(l.text) && !GREY.test(l.text)); // no prices on a packing slip
       q.source.push(it.name, it.figs.qty, ...it.desc.map((l) => l.text));
@@ -619,7 +620,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
   async function build(q, opts) {
     opts = Object.assign({ suffix: '', badge: true, now: new Date() }, opts);
     const inv = q.kind === 'invoice', slip = q.kind === 'slip', heading = inv || slip ? q.heading.toUpperCase() : 'QUOTATION', number = q.number + (opts.suffix || ''), pdf = await PDFDocument.create(); pdf.registerFontkit(fontkit);
-    pdf.setTitle((inv || slip ? q.heading : 'Quotation') + ' ' + number); pdf.setAuthor(ASSETS.shop.name);
+    pdf.setTitle(number + (slip ? ' Packing Slip' : '')); /* also the file's name when it's printed to a PDF */ pdf.setAuthor(ASSETS.shop.name);
     const F = {}; for (const w of [500, 700, 800]) F[w] = await pdf.embedFont(ASSETS['m' + w], { subset: true });
     const helv = await pdf.embedFont(StandardFonts.HelveticaBold), LG = ASSETS.logo; // red vector logo
     const has = new Set(F[500].getCharacterSet()), hasH = new Set(helv.getCharacterSet()); const drawn = [], later = []; let pg = null, y = 0;
@@ -762,13 +763,21 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     // --- products
     const info = q.items.filter((it) => /^\??\s*other information\b/i.test(it.name) && it.desc.length > 3);
     const cx = L + 26, cwid = R - cx, xr = R - 10, colX = slip ? { qty: xr } : { qty: xr - 158, unit: xr - 84, amt: xr }, nx = cx + 10, DW = slip ? cwid - 80 : 300, DS = 7.7, DP = DS * 1.38;
+    // A product's card. Its top left corner goes round the product's number (Tristan, 31 Dec 2026). TX = the numbers' middle, RING = the card's radius round one
+    const RING = 11.5, TX = L + RING, CORNER = 6, BEND = 9, isLow = (h) => h < RING * 2 + BEND + CORNER; // too low for the bend: the whole left end is round
+    const card = (top, h) => {
+      const w = R - L, e = cx - L, k = 0.5523, j = 1 - k, r = isLow(h) ? Math.min(RING, h / 2) : RING, c = CORNER, d = r * 2;
+      const right = `M ${r} 0 H ${w - c} C ${w - c * j} 0 ${w} ${c * j} ${w} ${c} V ${h - c} C ${w} ${h - c * j} ${w - c * j} ${h} ${w - c} ${h}`, round = `C ${r * j} ${d} 0 ${d - r * j} 0 ${r} C 0 ${r * j} ${r * j} 0 ${r} 0 Z`;
+      const left = isLow(h) ? `H ${r} C ${r * j} ${h} 0 ${h - r * j} 0 ${h - r} V ${r} C 0 ${r * j} ${r * j} 0 ${r} 0 Z` : `H ${e + c} C ${e + c * j} ${h} ${e} ${h - c * j} ${e} ${h - c} V ${d + BEND} C ${e} ${d + BEND * j} ${e - BEND * j} ${d} ${e - BEND} ${d} H ${r} ${round}`;
+      pg.drawSvgPath(right + ' ' + left, { x: L, y: HT - top, color: C.field, borderColor: C.line, borderWidth: 0.75 });
+    };
     const itemBlocks = (it) => {
       const isInfo = info.includes(it), lines = (isInfo || it.rich ? [] : it.desc).flatMap((d) => wrap(d.segs, DW, DS).map((l, i) => ({ l, gap: d.gap && !i })));
       const nameLines = wrap([{ t: it.name, bold: true, color: [0, 0, 0] }], colX.qty - nx - (slip ? 60 : 31), 8.8, 700), greyOffer = it.offer && !opts.badge, line = isInfo || it.rich || lines.length || greyOffer ? 7 : 0; // room for the short line between the name and its text
       const offH = it.offer && opts.badge ? 28 : 0, optH = it.options.length ? it.options.length * 15 + 5 : 0; const chunk = [];
       const hd = nameLines.length * 12.5 + line, h = (ls) => 12 + hd + (isInfo ? DP + 1 : 0) + Math.max(ls.reduce((n, o) => n + DP + (o.gap ? 4 : 0), 0) + (greyOffer ? DP : 0), offH ? offH - 0 + 2 : 0);
       const draw = (ls, cont, last, ht) => (top) => {
-        box(cx, top, cwid, ht, 6, { fill: C.field, edge: C.line }); let t = top + 5;
+        card(top, ht); let t = top + 5;
         nameLines.forEach((l, i) => { lineOut(l, nx, t, 8.8, C.ink); if (!i && cont) put(pg, '(continued)', xr, t, 8, { c: C.muted, align: 'right' }); if (!i && !cont) { text(it.figs.qty, colX.qty, t, 8.8, { w: slip ? 700 : 500, c: slip ? C.ink : C.text, align: 'right' }); if (!slip) { text(it.figs.unit, colX.unit, t, 8.8, { align: 'right' }); text(it.figs.amt, colX.amt, t, 8.8, { w: 700, c: C.ink, align: 'right' }); } } t += 12.5; });
         if (line) { rule(nx, nx + 34, t + 2.5, C.grey, 1); t += line; }
         const dt = t; if (isInfo) { const p = pg, tt = t; later.push(() => put(p, 'See Other Information on page ' + it.infoPage + '.', nx, tt, DS)); t += DP; }
@@ -790,7 +799,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     };
     // The items hang off a timeline down the left (Tristan, 29 Dec 2026): a numbered dot for each, and where the list goes on over the page
     // the line turns to dashes and says how many are still to come. It stops at the last item, so its end is the end of the list.
-    const queue = q.items.map((it) => Object.assign(itemBlocks(it), { it })), TX = L + 9, MORE = 25, BAR = 24, tint = C.grey; let first = true;
+    const queue = q.items.map((it) => Object.assign(itemBlocks(it), { it })), MORE = 25, BAR = 24, tint = C.grey; let first = true;
     const vline = (y1, y2, dashed) => { if (y2 > y1) pg.drawLine({ start: { x: TX, y: HT - y1 }, end: { x: TX, y: HT - y2 }, thickness: 1.5, color: tint, ...(dashed ? { dashArray: [2.5, 2.5] } : {}) }); };
     const dot = (mid, rad, fill, edge) => pg.drawCircle({ x: TX, y: HT - mid, size: rad, color: fill, ...(edge ? { borderColor: edge, borderWidth: 1.25 } : {}) });
     while (queue.length) {
@@ -803,14 +812,14 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
       if (here.length) {
         let t = y; if (first) { icon('box', L, t + 1, 15, C.text); put(pg, 'PRODUCT SUMMARY', L + 22, t + 1, 13, { w: 800, c: C.ink }); t += 24; }
         box(L, t, R - L, 21, 6, { fill: C.dark }); [['PRODUCT', nx, 'left'], ['QTY', colX.qty, 'right'], ...(slip ? [] : [['UNIT PRICE', colX.unit, 'right'], ['TOTAL (+ GST)', colX.amt, 'right']])].forEach(([a, x, align]) => put(pg, a, x, t + 5.5, 7.5, { w: 700, c: C.white, align })); t += BAR;
-        const mids = []; here.forEach((b) => { t += 5; mids.push(t + 11); b.draw(t); t += b.full; });
-        if (!first) vline(t - used + BAR - 3, mids[0], true); vline(mids[0], mids[mids.length - 1]);
+        const mids = [], ends = []; here.forEach((b) => { t += 5; mids.push(t + RING); ends.push(t + (isLow(b.full) ? b.full : RING * 2)); b.draw(t); t += b.full; });
+        if (!first) vline(t - used + BAR - 3, mids[0] - RING, true); ends.slice(0, -1).forEach((end, i) => vline(end, mids[i + 1] - RING)); // the line runs between the cards, never through one
         const left = queue.filter((b) => !b.cont).length;
         if (queue.length) { // still more to come
-          const mid = t + 15, more = left + (left === 1 ? ' more item' : ' more items') + ' to come'; vline(mids[mids.length - 1], mid - 7, true); dot(mid, 7, C.field, C.grey); icon('down', TX - 5, mid - 5, 10, C.dark);
-          const say = (queue[0].cont ? (slip ? 'This item' : 'Item ' + queue[0].it.no) + ' continues' + (left ? ', ' + more : '') : more), sw = width(say, 8, 700); put(pg, say, cx, mid - 5, 8, { w: 700, c: C.ink }); put(pg, 'from page ' + (pdf.getPageCount() + 1), cx + sw + 4, mid - 5, 8, { c: C.muted });
+          const mid = t + 15, more = left + (left === 1 ? ' more item' : ' more items') + ' to come'; vline(ends[ends.length - 1], mid - 7, true); dot(mid, 7, C.field, C.grey); icon('down', TX - 5, mid - 5, 10, C.dark);
+          const say = (queue[0].cont ? 'Item ' + queue[0].it.no + ' continues' + (left ? ', ' + more : '') : more), sw = width(say, 8, 700); put(pg, say, cx, mid - 5, 8, { w: 700, c: C.ink }); put(pg, 'from page ' + (pdf.getPageCount() + 1), cx + sw + 4, mid - 5, 8, { c: C.muted });
         }
-        here.forEach((b, i) => { if (slip) { dot(mids[i], 4.5, b.cont ? C.white : C.dark, C.dark); return; } const no = b.it.no; dot(mids[i], 8.5, b.cont ? C.white : C.dark, C.dark); put(pg, no, TX, mids[i] - 4.6, no.length > 2 ? 6.5 : 8, { w: 800, c: b.cont ? C.dark : C.white, align: 'center' }); });
+        here.forEach((b, i) => { const no = b.it.no; dot(mids[i], 8.5, b.cont ? C.white : C.dark, C.dark); put(pg, no, TX, mids[i] - 4.6, no.length > 2 ? 6.5 : 8, { w: 800, c: b.cont ? C.dark : C.white, align: 'center' }); });
         y = t + (queue.length ? 0 : 10); first = false;
       } else if (y < 75) fail('a product is too long for a page');
       if (queue.length) newPage();
@@ -914,6 +923,10 @@ function CBRichHtml(ASSETS) {
   function addHtml(q, rows) {
     const used = new Set(), esc = (t) => t.replace(/[&<>]/g, (c) => '&#' + c.charCodeAt(0) + ';'), line = (l) => '<div>' + l.segs.map((s) => (s.bold ? '<b>' + esc(s.t) + '</b>' : esc(s.t))).join('') + '</div>';
     rows.forEach((r) => { r.doc = parse(r.html || ''); withoutOffer(r.doc); withoutWord(r.doc, r.html || ''); });
+    if (q.kind === 'slip') { // a slip can be for some of the products only: number them as on the invoice, which has them in the page's order
+      let at = -1; const nos = q.items.map((it) => (at = rows.findIndex((r, n) => n > at && same(r.name, it.name)), at < 0 ? (at = rows.length, 0) : at + 1));
+      if (nos.every(Boolean)) q.items.forEach((it, i) => { it.no = String(nos[i]); });
+    }
     q.items.forEach((it, i) => {
       const wants = /^\??\s*other information\b/i.test(it.name) ? wide : needed; // those pages have their own layout, with headings
       const lines = it.desc.map((l) => l.text.replace(MARKS, '')), order = rows.map((r, n) => ({ r, n })).filter(({ n }) => !used.has(n)).sort((a, b) => (b.n === i) - (a.n === i));
@@ -1161,7 +1174,7 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
 
   // State for the open modal. Reset every time the modal closes.
   let S = null;
-  const fresh = () => ({ originalName: '', shownNo: '', removed: false, busy: false, auto: false, seen: '', file: null, docN: null, url: null });
+  const fresh = () => ({ originalName: '', shownNo: '', removed: false, busy: false, auto: false, seen: '', file: null, docN: null, bytes: null });
 
   // ---- Send button: greyed out while the quote PDF is removed and nothing has been re-attached ----
   function pdfsAttached() { return [...document.querySelectorAll('#' + ID.list + ' .attachName')].filter((s) => /\.pdf$/i.test(s.textContent.trim())).length; }
@@ -1281,9 +1294,8 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
       const { bytes, report } = made, newNo = useWhite ? made.number : report.newNumber || number || 'Quote', name = newNo + '.pdf';
       if (S.docN) { detachFile(S.docN); S.docN = null; }
       removeOriginal();
-      S.file = new File([bytes], name, { type: 'application/pdf' });
+      S.file = new File([bytes], name, { type: 'application/pdf' }); S.bytes = bytes;
       S.docN = attachFile(S.file);
-      if (S.url) URL.revokeObjectURL(S.url); S.url = URL.createObjectURL(S.file);
       setSubjectNo(S.shownNo || number, newNo); // "... QT-22169" -> "... QT-22169A"
       if (useWhite) {
         const k = made.q.items.length;
@@ -1332,16 +1344,16 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
   #print{background:#1f57c8}button:focus-visible,a.b:focus-visible{outline:2px solid #fff;outline-offset:2px}iframe{flex:1;border:0;width:100%;background:#2a2a2d}
   </style></head><body><header><span id="msg" role="status">Making the PDF…</span><button type="button" id="print" hidden>Print</button><a class="b" id="save" hidden>Save</a><a class="b" id="own" hidden>CoreBridge's own PDF</a></header><iframe id="pdf" title="PDF"></iframe>
   <script>
-  var el = function (id) { return document.getElementById(id); }, own = '', shown = false;
+  var el = function (id) { return document.getElementById(id); }, own = '', shown = false; // Chrome's own PDF bar is off: its download button names the file after the blob's address, a row of random letters
   function start(href) { own = href; el('own').href = href; setTimeout(function () { if (!shown) location.replace(own); }, 60000); } // the order page was left before the PDF was made
   function show(o) {
     shown = true; document.title = o.title; el('msg').textContent = o.msg; el('msg').className = o.bad ? 'bad' : '';
-    var url = URL.createObjectURL(new Blob([o.bytes], { type: 'application/pdf' })); el('pdf').src = url;
-    el('save').href = url; el('save').download = o.name; el('save').textContent = 'Save ' + o.name; el('save').hidden = el('print').hidden = false; el('own').hidden = !!o.bad;
+    var url = URL.createObjectURL(new Blob([o.bytes], { type: 'application/pdf' })); el('pdf').src = url + '#toolbar=0';
+    el('save').href = url; el('save').download = o.name; el('save').textContent = 'Download ' + o.name; el('save').hidden = el('print').hidden = false; el('own').hidden = !!o.bad || !own;
   }
   function printPdf() { var w = el('pdf').contentWindow; w.focus(); w.print(); }
   el('print').onclick = printPdf;
-  addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && shown) { e.preventDefault(); printPdf(); } });
+  addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && shown) { e.preventDefault(); el('save').click(); return; } if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'p' && shown) { e.preventDefault(); printPdf(); } });
   </scr` + `ipt></body></html>`;
   async function printWhite(tab, href, number) {
     let buf = null;
@@ -1358,9 +1370,13 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
     }
   }
   // -> the new tab, or null when pop-ups are blocked (CoreBridge's PDF then opens as usual)
+  function openTab() {
+    const tab = window.open('', '_blank'); if (!tab) return null;
+    tab.document.open(); tab.document.write(PRINT_PAGE); tab.document.close(); return tab;
+  }
   function openWhite(address) {
-    const tab = window.open('', '_blank'), href = new URL(address, location.href).href; if (!tab) return null;
-    tab.document.open(); tab.document.write(PRINT_PAGE); tab.document.close(); tab.start(href);
+    const tab = openTab(), href = new URL(address, location.href).href; if (!tab) return null;
+    tab.start(href);
     printWhite(tab, href, (document.title.match(/\b(?:QT|EST|INV)-?\d{3,}\w*/i) || [''])[0]);
     return tab;
   }
@@ -1438,7 +1454,7 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
     else { chip.textContent = 'Original'; chip.className = 'cbpdf-chip'; }
     p.querySelector('#cbpdf-remove').hidden = S.removed;
     p.querySelector('#cbpdf-restore').hidden = !S.removed;
-    p.querySelector('#cbpdf-preview').hidden = !(S.url && S.docN);
+    p.querySelector('#cbpdf-preview').hidden = !(S.file && S.docN);
     p.querySelector('#cbpdf-make').disabled = S.busy;
     p.querySelector('#cbpdf-whiterow').hidden = !(white && hasWhite());
     p.querySelector('#cbpdf-kind').textContent = /^INV/i.test(orig) ? 'Invoice' : 'Quote';
@@ -1487,7 +1503,7 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
     p.querySelector('#cbpdf-suffix').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); makeAndAttach(); } });
     p.querySelector('#cbpdf-remove').onclick = (e) => { e.preventDefault(); removeOriginal(); syncSend(); setMsg('Removed. Send stays greyed out until a PDF is attached.', true); };
     p.querySelector('#cbpdf-restore').onclick = (e) => { e.preventDefault(); restoreOriginal(); syncSend(); };
-    p.querySelector('#cbpdf-preview').onclick = (e) => { e.preventDefault(); if (S.url) window.open(S.url, '_blank'); };
+    p.querySelector('#cbpdf-preview').onclick = (e) => { e.preventDefault(); if (!S.file) return; const { file, bytes } = S, tab = openTab(); if (tab) tab.show({ bytes, name: file.name, title: file.name.replace(/\.pdf$/i, ''), msg: file.name + ', as attached to the email' }); };
     render();
   }
 
@@ -1496,7 +1512,7 @@ const CB_WHITE_ASSETS = {"m500":"AAEAAAAOAIAAAwBgR1BPU0R2THUAAFNcAAAAIEdTVUIjfiS
     const m = el(ID.modal); const open = !!(m && $ && $(m).is(':visible') && (el(ID.name) || el('cbpdf-attach-placeholder')));
     if (open && !wasOpen) { S = fresh(); S.grouped = groupedClick; document.querySelectorAll('#' + ID.list + ' [data-cbpdf]').forEach((o) => detachFile(o.id.replace('docsObjId_', ''))); // ours, left from last time
       const old = el('cbpdf-panel'); if (old) old.remove(); }
-    if (!open && wasOpen) { putInputBack(); if (S && S.url) URL.revokeObjectURL(S.url); S = null; groupedClick = false; const old = el('cbpdf-panel'); if (old) old.remove(); }
+    if (!open && wasOpen) { putInputBack(); S = null; groupedClick = false; const old = el('cbpdf-panel'); if (old) old.remove(); }
     if (!open && el('cbpdf-attach-placeholder')) putInputBack();
     wasOpen = open;
     ensureWrap();
