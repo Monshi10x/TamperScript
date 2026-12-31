@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CoreBridge - Edit & re-attach quote PDF in Email Estimate
 // @namespace    signarama-springwood
-// @version      2.8.0
+// @version      2.9.0
 // @description  In the Email Estimate / Email Invoice window: replaces CoreBridge's fixed PDF with the white Signarama design as the window opens. Product summaries keep their own formatting (boxes, tables, lists, images, inline SVG). Figures are copied and checked; if anything is unclear, CoreBridge's own PDF stays attached. Also: number suffix, discount badge, preview, restore. Print Estimate, Print Invoice and Packing Slip open the same design.
 // @match        https://sar10686.corebridge.net/SalesModule/Orders/Order.aspx*
 // @require      https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js#sha256=0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f
@@ -614,8 +614,11 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
 
   // ---------- drawing ----------
   const hex = (h) => { const n = parseInt(h.slice(1), 16); return rgb((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
-  const C = { red: hex('#ce1026'), pink: hex('#fff0f1'), pinkEdge: hex('#ffd9dd'), ink: hex('#19191b'), text: hex('#454549'), muted: hex('#5c5c61'), grey: hex('#a9a9ae'), line: hex('#d9d9dc'), field: hex('#f5f5f6'), dark: hex('#343437'), white: rgb(1, 1, 1) };
-  const W = 595.28, HT = 841.89, L = 26, R = W - 26, FOOT = HT - 34, GAP = 7;
+  const C = { red: hex('#ce1026'), pink: hex('#fff0f1'), pinkEdge: hex('#ffd9dd'), ink: hex('#19191b'), text: hex('#454549'), muted: hex('#5c5c61'), grey: hex('#a9a9ae'), line: hex('#d9d9dc'), field: hex('#f5f5f6'), dark: hex('#343437'), white: rgb(1, 1, 1), black: rgb(0, 0, 0),
+    redSide: hex('#8c0a19'), item: hex('#f1f1f3'), itemEdge: hex('#d2d2d7'), itemSide: hex('#aeaeb6'), soft: hex('#e4e4e8'), shadow: hex('#1c1f2b') };
+  const W = 595.28, HT = 841.89, L = 26, R = W - 26, FOOT = HT - 34, GAP = 9;
+  // The raised look (Tristan, 31 Dec 2026). How thick the solid edges under things are, and the space before each product
+  const DEEP = { banner: 4, bar: 2.6, item: 3 }, BETWEEN = 11;
 
   async function build(q, opts) {
     opts = Object.assign({ suffix: '', badge: true, now: new Date() }, opts);
@@ -628,7 +631,12 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     const width = (t, s, w = 500) => parts(t, w).reduce((n, p) => n + p.f.widthOfTextAtSize(p.t, s), 0);
     const put = (page, t, x, top, s, { w = 500, c = C.text, align = 'left' } = {}) => { if (align === 'right') x -= width(t, s, w); if (align === 'center') x -= width(t, s, w) / 2; parts(t, w).forEach((p) => { page.drawText(p.t, { x, y: HT - top - s, size: s, font: p.f, color: c }); x += p.f.widthOfTextAtSize(p.t, s); }); };
     const text = (t, x, top, s, o) => { t = String(t); drawn.push(t); put(pg, t, x, top, s, o); };
-    const box = (x, top, w, h, r, { fill, edge = null, bw = 0.75 } = {}) => { const k = r * 0.5523, p = `M ${r} 0 H ${w - r} C ${w - r + k} 0 ${w} ${r - k} ${w} ${r} V ${h - r} C ${w} ${h - r + k} ${w - r + k} ${h} ${w - r} ${h} H ${r} C ${r - k} ${h} 0 ${h - r + k} 0 ${h - r} V ${r} C 0 ${r - k} ${r - k} 0 ${r} 0 Z`; pg.drawSvgPath(p, { x, y: HT - top, color: fill, borderColor: edge || undefined, borderWidth: edge ? bw : 0 }); };
+    // A soft shadow: the shape's outline, drawn wider and wider and nearly clear each time. It's all shapes, no pictures, so it stays sharp and small
+    const shade = (path, x, top, { dy = 3, dark = 0.2, c = C.shadow } = {}) => { const n = 16, at = { x, y: HT - top - dy }; pg.drawSvgPath(path, { ...at, color: c, opacity: dark / 2 }); for (let i = 1; i <= n; i++) pg.drawSvgPath(path, { ...at, borderColor: c, borderWidth: 11 * Math.pow(i / n, 1.5), borderOpacity: dark / n }); };
+    // a solid edge under a shape, as if it were thick, with its shadow: the shape again, a little lower each time
+    const raise = (path, x, top, deep, c, shadow) => { shade(path, x, top + deep, { dy: 0.4, ...shadow }); for (let d = deep; d > 0; d -= 0.3) pg.drawSvgPath(path, { x, y: HT - top - d, color: c }); };
+    // lift: true = a soft shadow under it. deep = the thickness of a solid edge under it, in the colour side
+    const box = (x, top, w, h, r, { fill, edge = null, bw = 0.75, lift = false, deep = 0, side = null } = {}) => { const k = r * 0.5523, p = `M ${r} 0 H ${w - r} C ${w - r + k} 0 ${w} ${r - k} ${w} ${r} V ${h - r} C ${w} ${h - r + k} ${w - r + k} ${h} ${w - r} ${h} H ${r} C ${r - k} ${h} 0 ${h - r + k} 0 ${h - r} V ${r} C 0 ${r - k} ${r - k} 0 ${r} 0 Z`; if (deep) raise(p, x, top, deep, side, { dark: 0.34, c: side }); else if (lift) { shade(p, x, top); edge = C.soft; } pg.drawSvgPath(p, { x, y: HT - top, color: fill, borderColor: edge || undefined, borderWidth: edge ? bw : 0 }); };
     const rule = (x1, x2, top, c = C.line, t = 0.75) => pg.drawLine({ start: { x: x1, y: HT - top }, end: { x: x2, y: HT - top }, thickness: t, color: c });
     const icon = (name, x, top, size, c) => ASSETS.icons[name].forEach((d) => pg.drawSvgPath(d, { x, y: HT - top, scale: size / 24, borderColor: c, borderWidth: 1.8, borderLineCap: 1 }));
     const fit = (t, max, s, w, min = 6) => { while (s > min && width(t, s, w) > max) s -= 0.25; return s; };
@@ -718,10 +726,10 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
 
     // --- page 1: banner and cards
     newPage(true);
-    pg.drawSvgPath('M 0 0 H 531 L 494 73 H 0 Z', { x: 0, y: HT - y, color: C.red });
+    { const band = 'M 0 0 H 531 L 494 73 H 0 Z'; raise(band, 0, y, DEEP.banner, C.redSide); pg.drawSvgPath(band, { x: 0, y: HT - y, color: C.red }); }
     const s1 = fit(heading + number, 420, 32, 800, 14); put(pg, heading, L, y + 5, s1, { w: 800, c: C.white }); if (inv) drawn.push(q.heading); text(number, L + width(heading, s1, 800) + 26, y + 5, s1, { w: 800, c: C.white });
     if (q.title) { const t = wrap(plain(q.title), 455, fit(q.title, 455, 12.5, 700, 8), 700)[0].length ? q.title : ''; text(t, L, y + 47, fit(t, 455, 12.5, 700, 5), { w: 700, c: C.white }); }
-    y += 83;
+    y += 83 + DEEP.banner;
     const cw = (R - L - GAP) / 2, V = (k) => (q.head[k] ? q.head[k].v : []);
     const phones = (v) => { const o = []; v.forEach((t) => { const ph = /^[\d\s()+-]{8,}$/.test(t); if (ph && o.length && o[o.length - 1].ph) o[o.length - 1].t += ' / ' + t; else o.push({ t, ph }); }); return o.map((p) => p.t); };
     const bill = V('bill').slice(), req = V('req'); if (req.length && (inv || slip)) { const ph = (t) => /^[\d\s()+-]{8,}$/.test(t); bill.push(...[req.filter((t) => !ph(t)).join(' | '), req.filter(ph).join(' / ')].filter(Boolean)); } else if (req.length) bill.push(req.join(' | '));
@@ -730,7 +738,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     for (let i = 0; i < cards.length; i += 2) {
       const set = cards.slice(i, i + 2).map(([ic, title, v, big]) => ({ ic, title, rows: v.flatMap((t, n) => { const s = big && !n ? fit(t, cw - 58, 10.5, 700, 9) : 8.3; return wrap(plain(t), cw - 58, s, big && !n ? 700 : 500).map((l) => ({ l, s, c: big && !n ? C.ink : C.text })); }) }));
       const h = Math.max(...set.map((c) => 27 + c.rows.reduce((n, r) => n + r.s * 1.42, 0)), 45);
-      set.forEach((c, n) => { const x = L + n * (cw + GAP); box(x, y, cw, h, 8, { fill: C.white, edge: C.line }); box(x + 10, y + 8, 28, 28, 6, { fill: C.field, edge: C.line }); icon(c.ic, x + 16.5, y + 14.5, 15, C.dark); put(pg, c.title, x + 48, y + 8, 7.5, { w: 700, c: C.muted }); let t = y + 19; c.rows.forEach((r) => { lineOut(r.l, x + 48, t, r.s, r.c); t += r.s * 1.42; }); });
+      set.forEach((c, n) => { const x = L + n * (cw + GAP); box(x, y, cw, h, 8, { fill: C.white, lift: true }); box(x + 10, y + 8, 28, 28, 6, { fill: C.field, edge: C.line }); icon(c.ic, x + 16.5, y + 14.5, 15, C.dark); put(pg, c.title, x + 48, y + 8, 7.5, { w: 700, c: C.muted }); let t = y + 19; c.rows.forEach((r) => { lineOut(r.l, x + 48, t, r.s, r.c); t += r.s * 1.42; }); });
       y += h + GAP;
     }
     y += 1;
@@ -749,8 +757,8 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     } else { const ls = q.notes.flatMap((n) => wrap(n.segs, lw - 22, 7.9)); pay = { h: 32 + ls.length * 11, draw: (top) => ls.forEach((l, i) => lineOut(l, L + 11, top + 24 + i * 11, 7.9)) }; }
     const others = q.below.filter((t) => t !== q.deposit), totH = 8 + q.above.length * 17 + 6 + 38 + (q.deposit ? 29 : 0) + others.length * 17 + (q.valid ? 26 : 8), bh = Math.max(pay.h, totH);
     if (y + bh > LIMIT + 6) newPage(); if (y + bh > LIMIT + 6) fail('the payment notes are too long for a page');
-    box(L, y, lw, bh, 8, { fill: C.white, edge: C.line }); put(pg, 'PAYMENT DETAILS', L + 11, y + 8, 9, { w: 700, c: C.red }); pay.draw(y);
-    box(rx, y, rw, bh, 8, { fill: C.white, edge: C.line }); let t = y + 8; const tx = rx + 11, tr = R - 11;
+    box(L, y, lw, bh, 8, { fill: C.white, lift: true }); put(pg, 'PAYMENT DETAILS', L + 11, y + 8, 9, { w: 700, c: C.red }); pay.draw(y);
+    box(rx, y, rw, bh, 8, { fill: C.white, lift: true }); let t = y + 8; const tx = rx + 11, tr = R - 11;
     const nice = (s) => (/^tax(es)?$/i.test(s) ? 'GST' : s);
     const row = (o) => { put(pg, nice(o.label), tx, t + 2, 9.5); text(o.amt, tr, t + 2, 9.5, { w: 700, c: C.ink, align: 'right' }); t += 17; };
     q.above.forEach(row); t += 6; box(tx, t, tr - tx, 38, 6, { edge: C.red, bw: 1.5 }); put(pg, 'GRAND TOTAL', tx + 10, t + 13, 9.5, { w: 700, c: C.red }); const gs = fit(q.grand.amt, tr - tx - 100, 23, 800, 10); text(q.grand.amt, tr - 10, t + 17 - gs * 0.55, gs, { w: 800, c: C.red, align: 'right' }); t += 43;
@@ -769,7 +777,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
       const w = R - L, e = cx - L, k = 0.5523, j = 1 - k, r = isLow(h) ? Math.min(RING, h / 2) : RING, c = CORNER, d = r * 2;
       const right = `M ${r} 0 H ${w - c} C ${w - c * j} 0 ${w} ${c * j} ${w} ${c} V ${h - c} C ${w} ${h - c * j} ${w - c * j} ${h} ${w - c} ${h}`, round = `C ${r * j} ${d} 0 ${d - r * j} 0 ${r} C 0 ${r * j} ${r * j} 0 ${r} 0 Z`;
       const left = isLow(h) ? `H ${r} C ${r * j} ${h} 0 ${h - r * j} 0 ${h - r} V ${r} C 0 ${r * j} ${r * j} 0 ${r} 0 Z` : `H ${e + c} C ${e + c * j} ${h} ${e} ${h - c * j} ${e} ${h - c} V ${d + BEND} C ${e} ${d + BEND * j} ${e - BEND * j} ${d} ${e - BEND} ${d} H ${r} ${round}`;
-      pg.drawSvgPath(right + ' ' + left, { x: L, y: HT - top, color: C.field, borderColor: C.line, borderWidth: 0.75 });
+      const path = right + ' ' + left; raise(path, L, top, DEEP.item, C.itemSide); pg.drawSvgPath(path, { x: L, y: HT - top, color: C.item, borderColor: C.itemEdge, borderWidth: 0.75 });
     };
     const itemBlocks = (it) => {
       const isInfo = info.includes(it), lines = (isInfo || it.rich ? [] : it.desc).flatMap((d) => wrap(d.segs, DW, DS).map((l, i) => ({ l, gap: d.gap && !i })));
@@ -799,35 +807,35 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
     };
     // The items hang off a timeline down the left (Tristan, 29 Dec 2026): a numbered dot for each, and where the list goes on over the page
     // the line turns to dashes and says how many are still to come. It stops at the last item, so its end is the end of the list.
-    const queue = q.items.map((it) => Object.assign(itemBlocks(it), { it })), MORE = 25, BAR = 24, tint = C.grey; let first = true;
+    const queue = q.items.map((it) => Object.assign(itemBlocks(it), { it })), MORE = 28, BAR = 24, tint = C.grey; let first = true;
     const vline = (y1, y2, dashed) => { if (y2 > y1) pg.drawLine({ start: { x: TX, y: HT - y1 }, end: { x: TX, y: HT - y2 }, thickness: 1.5, color: tint, ...(dashed ? { dashArray: [2.5, 2.5] } : {}) }); };
     const dot = (mid, rad, fill, edge) => pg.drawCircle({ x: TX, y: HT - mid, size: rad, color: fill, ...(edge ? { borderColor: edge, borderWidth: 1.25 } : {}) });
     while (queue.length) {
       const room = LIMIT + 6 - y; let used = (first ? 24 : 0) + BAR; const here = [];
       while (queue.length) {
-        const b = queue[0], keep = queue.length > 1 ? MORE : 0; if (used + 5 + b.full + keep <= room) { here.push(queue.shift()); used += 5 + b.full; continue; }
-        const tooLong = b.full > LIMIT - 70 - BAR - 5 - MORE, sp = tooLong && b.split && b.split(room - used - 5 - MORE);
-        if (sp) { queue.shift(); here.push(Object.assign(sp[0], { it: b.it, cont: b.cont })); used += 5 + sp[0].full; queue.unshift(Object.assign(sp[1], { it: b.it, cont: true })); } break;
+        const b = queue[0], keep = queue.length > 1 ? MORE : 0; if (used + BETWEEN + b.full + keep <= room) { here.push(queue.shift()); used += BETWEEN + b.full; continue; }
+        const tooLong = b.full > LIMIT - 70 - BAR - BETWEEN - MORE, sp = tooLong && b.split && b.split(room - used - BETWEEN - MORE);
+        if (sp) { queue.shift(); here.push(Object.assign(sp[0], { it: b.it, cont: b.cont })); used += BETWEEN + sp[0].full; queue.unshift(Object.assign(sp[1], { it: b.it, cont: true })); } break;
       }
       if (here.length) {
         let t = y; if (first) { icon('box', L, t + 1, 15, C.text); put(pg, 'PRODUCT SUMMARY', L + 22, t + 1, 13, { w: 800, c: C.ink }); t += 24; }
-        box(L, t, R - L, 21, 6, { fill: C.dark }); [['PRODUCT', nx, 'left'], ['QTY', colX.qty, 'right'], ...(slip ? [] : [['UNIT PRICE', colX.unit, 'right'], ['TOTAL (+ GST)', colX.amt, 'right']])].forEach(([a, x, align]) => put(pg, a, x, t + 5.5, 7.5, { w: 700, c: C.white, align })); t += BAR;
-        const mids = [], ends = []; here.forEach((b) => { t += 5; mids.push(t + RING); ends.push(t + (isLow(b.full) ? b.full : RING * 2)); b.draw(t); t += b.full; });
-        if (!first) vline(t - used + BAR - 3, mids[0] - RING, true); ends.slice(0, -1).forEach((end, i) => vline(end, mids[i + 1] - RING)); // the line runs between the cards, never through one
+        box(L, t, R - L, 21, 6, { fill: C.dark, deep: DEEP.bar, side: C.black }); [['PRODUCT', nx, 'left'], ['QTY', colX.qty, 'right'], ...(slip ? [] : [['UNIT PRICE', colX.unit, 'right'], ['TOTAL (+ GST)', colX.amt, 'right']])].forEach(([a, x, align]) => put(pg, a, x, t + 5.5, 7.5, { w: 700, c: C.white, align })); t += BAR;
+        const mids = [], ends = []; here.forEach((b) => { t += BETWEEN; mids.push(t + RING); ends.push(t + DEEP.item + (isLow(b.full) ? b.full : RING * 2)); b.draw(t); t += b.full; });
+        if (!first) vline(t - used + BAR - 3 + DEEP.bar, mids[0] - RING, true); ends.slice(0, -1).forEach((end, i) => vline(end, mids[i + 1] - RING)); // the line runs between the cards, never through one
         const left = queue.filter((b) => !b.cont).length;
         if (queue.length) { // still more to come
-          const mid = t + 15, more = left + (left === 1 ? ' more item' : ' more items') + ' to come'; vline(ends[ends.length - 1], mid - 7, true); dot(mid, 7, C.field, C.grey); icon('down', TX - 5, mid - 5, 10, C.dark);
+          const mid = t + 18, more = left + (left === 1 ? ' more item' : ' more items') + ' to come'; vline(ends[ends.length - 1], mid - 7, true); dot(mid, 7, C.field, C.grey); icon('down', TX - 5, mid - 5, 10, C.dark);
           const say = (queue[0].cont ? 'Item ' + queue[0].it.no + ' continues' + (left ? ', ' + more : '') : more), sw = width(say, 8, 700); put(pg, say, cx, mid - 5, 8, { w: 700, c: C.ink }); put(pg, 'from page ' + (pdf.getPageCount() + 1), cx + sw + 4, mid - 5, 8, { c: C.muted });
         }
         here.forEach((b, i) => { const no = b.it.no; dot(mids[i], 8.5, b.cont ? C.white : C.dark, C.dark); put(pg, no, TX, mids[i] - 4.6, no.length > 2 ? 6.5 : 8, { w: 800, c: b.cont ? C.dark : C.white, align: 'center' }); });
-        y = t + (queue.length ? 0 : 10); first = false;
+        y = t + (queue.length ? 0 : 12); first = false;
       } else if (y < 75) fail('a product is too long for a page');
       if (queue.length) newPage();
     }
 
     // --- a packing slip is signed for under its products
     if (slip) {
-      if (y + 74 > LIMIT + 6) newPage(); box(L, y, R - L, 74, 8, { fill: C.white, edge: C.line });
+      if (y + 74 > LIMIT + 6) newPage(); box(L, y, R - L, 74, 8, { fill: C.white, lift: true });
       [['PRINTED NAME', 14, 190], ['SIGNATURE', 206, 396], ['DATE', 412, R - L - 14]].forEach(([a, x1, x2]) => { put(pg, a, L + x1, y + 10, 8, { w: 700, c: C.red }); rule(L + x1, L + x2, y + 60, C.ink); });
     }
 
@@ -840,20 +848,20 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
         if (hd && !g.madeUp) drawn.push(hd);
         do { const top = pad * 1.5 + (hd ? 15 : 0), room = LIMIT - y - top; let k = ls.length; while (k > 0 && size(ls.slice(0, k)) > room) k--;
           if (k < ls.length && (k < 3 || size(ls) < LIMIT - 105 - top)) { if (y > 105) { newPage(); heading(); continue; } if (k < 1) fail(title + ' is too long for a page'); }
-          const part = ls.slice(0, k), h = top + size(part); box(L, y, R - L, h, 8, { fill: C.white, edge: C.line }); let t2 = y + pad * 0.7; if (hd) { put(pg, hd, L + pad, t2, 9, { w: 700, c: C.red }); t2 += 15; } part.forEach((o) => { t2 += o.gap; lineOut(o.l, L + pad, t2 + 1, s); t2 += P; }); y += h + GAP; ls = ls.slice(k); hd = null;
+          const part = ls.slice(0, k), h = top + size(part); box(L, y, R - L, h, 8, { fill: C.white, lift: true }); let t2 = y + pad * 0.7; if (hd) { put(pg, hd, L + pad, t2, 9, { w: 700, c: C.red }); t2 += 15; } part.forEach((o) => { t2 += o.gap; lineOut(o.l, L + pad, t2 + 1, s); t2 += P; }); y += h + 7; ls = ls.slice(k); hd = null;
         } while (ls.length || hd);
       });
     };
     const isHead = (p) => p.text.length < 60 && !/[.,]$/.test(p.text) && ((p.text === p.text.toUpperCase() && /[A-Z]{3}/.test(p.text)) || (p.segs.every((g) => g.bold || !g.t.trim())) || /^SWMS and inductions$/i.test(p.text));
     const richPages = (title, X) => {
       const heading = () => { newPage(); pg.drawRectangle({ x: L, y: HT - y - 20.5, width: 4, height: 20.5, color: C.red }); put(pg, title, L + 14, y + 0.5, 17, { w: 800, c: C.ink }); y += 31; };
-      for (let a = X.top; a < X.bottom - 0.5;) { heading(); const room = LIMIT - y - 20, b = (X.bottom - a) * X.k <= room ? X.bottom : cutAt(X, a, room); if (b == null) fail(title + ' has something too tall for a page'); const h = (b - a) * X.k + 20; box(L, y, R - L, h, 8, { fill: C.white, edge: C.line }); drawRich(X, a, b, L + 10, y + 10); y += h + GAP; a = b; }
+      for (let a = X.top; a < X.bottom - 0.5;) { heading(); const room = LIMIT - y - 20, b = (X.bottom - a) * X.k <= room ? X.bottom : cutAt(X, a, room); if (b == null) fail(title + ' has something too tall for a page'); const h = (b - a) * X.k + 20; box(L, y, R - L, h, 8, { fill: C.white, lift: true }); drawRich(X, a, b, L + 10, y + 10); y += h + GAP; a = b; }
     };
     info.forEach((it) => { const at = pdf.getPageCount() + 1; if (it.rich) richPages('OTHER INFORMATION', it.rich); else textPages('OTHER INFORMATION', it.desc.map((p) => (isHead(p) ? { head: p.text } : p)), 8.8, 10); it.infoPage = at; });
     if (!slip) {
     const madeUp = [[/^terms of payment/i, 'PAYMENT & COLLECTION'], [/^customer['’]?s['’]? acceptance/i, 'CUSTOMER ACCEPTANCE']];
     textPages(inv ? 'INVOICE TERMS' : 'TERMS & ACCEPTANCE', q.terms.map((p) => { if (isHead(p)) return { head: p.text }; const m = madeUp.find(([re]) => re.test(p.text)); return m ? { ...p, head: m[1] } : p; }), 9, 14);
-    if (!inv || q.sign) { if (y + 125 > LIMIT) newPage(); y += 2; box(L, y, R - L, 96, 8, { fill: C.white, edge: C.line }); put(pg, 'SIGNATURE', L + 14, y + 12, 9, { w: 700, c: C.red }); put(pg, 'DATE', L + 366, y + 12, 9, { w: 700, c: C.red }); rule(L + 14, L + 350, y + 80, C.ink); rule(L + 366, R - 14, y + 80, C.ink); y += 108; } else if (y + 14 > LIMIT) newPage();
+    if (!inv || q.sign) { if (y + 125 > LIMIT) newPage(); y += 2; box(L, y, R - L, 96, 8, { fill: C.white, lift: true }); put(pg, 'SIGNATURE', L + 14, y + 12, 9, { w: 700, c: C.red }); put(pg, 'DATE', L + 366, y + 12, 9, { w: 700, c: C.red }); rule(L + 14, L + 350, y + 80, C.ink); rule(L + 366, R - 14, y + 80, C.ink); y += 108; } else if (y + 14 > LIMIT) newPage();
     put(pg, ASSETS.shop.payee + ' / ABN ' + ASSETS.shop.abn, L, y, 8, { c: C.muted });
     }
     later.forEach((fn) => fn(pdf.getPageCount()));
