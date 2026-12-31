@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CoreBridge - Edit & re-attach quote PDF in Email Estimate
 // @namespace    signarama-springwood
-// @version      2.9.0
+// @version      2.9.1
 // @description  In the Email Estimate / Email Invoice window: replaces CoreBridge's fixed PDF with the white Signarama design as the window opens. Product summaries keep their own formatting (boxes, tables, lists, images, inline SVG). Figures are copied and checked; if anything is unclear, CoreBridge's own PDF stays attached. Also: number suffix, discount badge, preview, restore. Print Estimate, Print Invoice and Packing Slip open the same design.
 // @match        https://sar10686.corebridge.net/SalesModule/Orders/Order.aspx*
 // @require      https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js#sha256=0f9a5cad07941f0826586c94e089d89b918c46e5c17cf2d5a3c6f666e3bc694f
@@ -615,7 +615,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
   // ---------- drawing ----------
   const hex = (h) => { const n = parseInt(h.slice(1), 16); return rgb((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); };
   const C = { red: hex('#ce1026'), pink: hex('#fff0f1'), pinkEdge: hex('#ffd9dd'), ink: hex('#19191b'), text: hex('#454549'), muted: hex('#5c5c61'), grey: hex('#a9a9ae'), line: hex('#d9d9dc'), field: hex('#f5f5f6'), dark: hex('#343437'), white: rgb(1, 1, 1), black: rgb(0, 0, 0),
-    redSide: hex('#8c0a19'), item: hex('#f1f1f3'), itemEdge: hex('#d2d2d7'), itemSide: hex('#aeaeb6'), soft: hex('#e4e4e8'), shadow: hex('#1c1f2b') };
+    redSide: hex('#8c0a19'), redEdge: hex('#e24759'), item: hex('#f1f1f3'), itemEdge: hex('#d2d2d7'), itemSide: hex('#aeaeb6'), soft: hex('#e4e4e8'), shadow: hex('#1c1f2b') };
   const W = 595.28, HT = 841.89, L = 26, R = W - 26, FOOT = HT - 34, GAP = 9;
   // The raised look (Tristan, 31 Dec 2026). How thick the solid edges under things are, and the space before each product
   const DEEP = { banner: 4, bar: 2.6, item: 3 }, BETWEEN = 11;
@@ -726,7 +726,7 @@ function CBWhiteQuote(PDFLib, fontkit, ASSETS) {
 
     // --- page 1: banner and cards
     newPage(true);
-    { const band = 'M 0 0 H 531 L 494 73 H 0 Z'; raise(band, 0, y, DEEP.banner, C.redSide); pg.drawSvgPath(band, { x: 0, y: HT - y, color: C.red }); }
+    { const band = 'M -4 0 H 531 L 494 73 H -4 Z'; /* its left end is off the page. A lighter line runs between the face and the dark edge, as on the white cards */ raise(band, 0, y, DEEP.banner, C.redSide); pg.drawSvgPath(band, { x: 0, y: HT - y, color: C.red, borderColor: C.redEdge, borderWidth: 1.1 }); }
     const s1 = fit(heading + number, 420, 32, 800, 14); put(pg, heading, L, y + 5, s1, { w: 800, c: C.white }); if (inv) drawn.push(q.heading); text(number, L + width(heading, s1, 800) + 26, y + 5, s1, { w: 800, c: C.white });
     if (q.title) { const t = wrap(plain(q.title), 455, fit(q.title, 455, 12.5, 700, 8), 700)[0].length ? q.title : ''; text(t, L, y + 47, fit(t, 455, 12.5, 700, 5), { w: 700, c: C.white }); }
     y += 83 + DEEP.banner;
