@@ -54,7 +54,8 @@ class QuoteBackup {
 		if(!response.ok) throw new Error("The file couldn't be downloaded (" + response.status + ")");
 		let text = await new Response((await response.blob()).stream().pipeThrough(new DecompressionStream("gzip"))).text();
 		let backup = JSON.parse(text);
-		if(backup.format !== "corebridge-quote-backup" || backup.version > QuoteBackup.#VERSION) throw new Error("This backup was made by a newer version of the script");
+		if(backup.format !== "corebridge-quote-backup") throw new Error("This file isn't a backup that can be restored");
+		if(backup.version > QuoteBackup.#VERSION) throw new Error("This backup was made by a newer version of the script");
 		if(Number(backup.orderId) !== Number(orderId)) throw new Error("This backup is from another quote");
 		return backup;
 	}
