@@ -3399,19 +3399,19 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-salesdashboard .ajax__tab_header > span { display: block; margin: 0; padding: 0; background: none; border: 1px solid transparent; border-radius: 7px; }
 .ts-salesdashboard .ajax__tab_header > span[style*="none"] { display: none; }
 .ts-salesdashboard .ajax__tab_header :is(.ajax__tab_outer, .ajax__tab_inner, .ajax__tab_tab) { display: block; box-sizing: border-box; float: none; width: auto; height: 30px; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; }
-.ts-salesdashboard .ajax__tab_header .ajax__tab_tab { padding: 0 14px !important; color: var(--q-label) !important; font-size: 13px; font-weight: 500; line-height: 30px; }
+.ts-salesdashboard .ajax__tab_header .ajax__tab_tab { padding: 0 14px !important; color: var(--q-label) !important; font-size: 13px; font-weight: 600; line-height: 30px; }
 .ts-salesdashboard .ajax__tab_header .ajax__tab_tab span { color: inherit; font-size: inherit; line-height: inherit; }
 .ts-salesdashboard .ajax__tab_header > span:hover { background: var(--q-hover); }
 .ts-salesdashboard .ajax__tab_header > span.ajax__tab_active { background: var(--q-control); border-color: var(--q-rim); box-shadow: var(--q-shadow); }
-.ts-salesdashboard .ajax__tab_header > .ajax__tab_active .ajax__tab_tab { color: #fff !important; font-weight: 650; }
+.ts-salesdashboard .ajax__tab_header > .ajax__tab_active .ajax__tab_tab { color: #fff !important; }
 .ts-salesdashboard .ajax__tab_body { box-sizing: border-box; width: 100%; height: auto !important; margin: 10px 0 0; padding: 14px 16px 18px; background: var(--q-panel) !important; border: 1px solid var(--q-rim) !important; border-radius: 10px; box-shadow: var(--q-cardshadow); color: var(--q-ink); }
 
 /* ----- every table: a grey heading, and thin lines between the rows ----- */
 .ts-salesdashboard #MainContent :is(.dataTable, [id$="Report"], #upCompanyWideSales table) { width: 100% !important; border: 0; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
-.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > thead, .ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > thead > tr { background: none; }
-.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > thead th { box-sizing: border-box; background-color: var(--q-panelhead) !important; border: 0 !important; color: #fff !important; font-size: 12.5px; font-weight: 600; }
-.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > thead th:first-child { border-radius: 8px 0 0 8px; }
-.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > thead th:last-child { border-radius: 0 8px 8px 0; }
+.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > thead, .ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > thead > tr { height: auto; background: none; }
+.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) th { box-sizing: border-box; background-color: var(--q-panelhead) !important; border: 0 !important; color: #fff !important; font-size: 12.5px; font-weight: 600; }
+.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) th:first-child { padding-left: 8px; border-radius: 8px 0 0 8px; }
+.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) th:last-child { border-radius: 0 8px 8px 0; }
 .ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr { background: none !important; }
 .ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr > td { background: none !important; border: 0 !important; border-bottom: 1px solid var(--q-edge) !important; color: var(--q-ink); font-size: 12.5px; }
 .ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr:last-child > td { border-bottom: 0 !important; }
@@ -3425,6 +3425,7 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-salesdashboard #divAlertsTableWrapper { width: 100%; }
 .ts-salesdashboard #tblAlerts_filter { color: var(--q-muted); }
 .ts-salesdashboard #MainContent :is(#tblAlerts_filter input, #divAlertsTableWrapper .buttonStyle) { box-sizing: border-box; height: 32px; }
+.ts-salesdashboard #MainContent #divAlertsTableWrapper a.buttonStyle { display: inline-flex; align-items: center; }
 .ts-salesdashboard #MainContent #tblAlerts_filter input { width: 220px; padding: 0 10px; }
 .ts-salesdashboard #MainContent #tblAlerts { border: 0; }
 .ts-salesdashboard #MainContent #tblAlerts > tbody td { padding: 9px 10px; }
@@ -3436,12 +3437,12 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-salesdashboard #MainContent .dataTables_paginate a.paginate_button_disabled { background: none; border-color: transparent; box-shadow: none; color: #77777e; cursor: default; }
 
 /* ----- goals. The chart is canvases, so its light colours are turned round: light paper to dark, and the dark grey bars to light ----- */
-.ts-salesdashboard #MainContent [id$="_upGoals"] > .modalSectionBg { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; height: auto; margin: 0 !important; padding: 12px 14px; background: var(--q-inset); border: 1px solid var(--q-rim); border-radius: 8px; color: var(--q-muted); }
+.ts-salesdashboard #MainContent [id$="_upGoals"] > .modalSectionBg { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; height: auto; margin: 0 !important; padding: 12px 14px; background: var(--q-inset); border: 1px solid var(--q-rim); border-radius: 8px; color: var(--q-muted); white-space: nowrap; }
 .ts-salesdashboard #MainContent [id$="_upGoals"] .buttonStyle { height: 32px; padding: 0 14px; background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; font-weight: 600; }
 .ts-salesdashboard #MainContent [id$="_upGoals"] .buttonStyle:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff) !important; }
-.ts-salesdashboard #MainContent [id$="_upGoals"] select { height: 32px; }
+.ts-salesdashboard #MainContent [id$="_upGoals"] select { flex: none; width: 190px; height: 32px; margin-right: 14px; }
 .ts-salesdashboard .jqplot-target { color: var(--q-label); font-family: var(--q-font); }
-.ts-salesdashboard .jqplot-target > canvas:not(.jqplot-event-canvas), .ts-salesdashboard .jqplot-axis canvas, .ts-salesdashboard div.jqplot-table-legend-swatch { filter: invert(1) hue-rotate(180deg); }
+.ts-salesdashboard .jqplot-target > canvas:not(.jqplot-event-canvas), .ts-salesdashboard .jqplot-axis canvas, .ts-salesdashboard div.jqplot-table-legend-swatch { filter: invert(1) hue-rotate(180deg) brightness(1.6); }
 .ts-salesdashboard .jqplot-series-shadowCanvas { display: none; }
 .ts-salesdashboard .jqplot-title { color: #fff; font-size: 14px; font-weight: 650; }
 .ts-salesdashboard table.jqplot-table-legend { background: var(--q-inset); border: 1px solid var(--q-rim); border-radius: 7px; color: var(--q-ink); }
@@ -3449,12 +3450,15 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-salesdashboard :is(.jqplot-highlighter-tooltip, .jqplot-canvasOverlay-tooltip) { background: var(--q-chrome); border-color: var(--q-rim); color: #fff; }
 
 /* ----- company-wide sales ----- */
-.ts-salesdashboard #upCompanyWideSales > div > br { display: none; }
+.ts-salesdashboard #upCompanyWideSales .translate > div:first-child > br { display: none; }
 .ts-salesdashboard #MainContent #upCompanyWideSales .swapper { box-sizing: border-box; height: 34px; margin: 0 6px 0 0; padding: 0 14px; border: 1px solid var(--q-rim) !important; border-radius: 7px !important; color: #fff !important; font-size: 12.5px; font-weight: 600; }
 .ts-salesdashboard #MainContent #upCompanyWideSales .swapper.buttonStyleSelected { background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; }
 .ts-salesdashboard #MainContent #upCompanyWideSales .reportItemsLabel { color: #fff; font-weight: 600; }
 .ts-salesdashboard #MainContent #upCompanyWideSales .buttonStyle:not(.swapper) { height: 30px; font-weight: 600; }
-.ts-salesdashboard #MainContent #upCompanyWideSales img.help { filter: brightness(0) invert(.75); }
+.ts-salesdashboard #MainContent #upCompanyWideSales img.help { filter: invert(1); }
+.ts-salesdashboard #MainContent #upCompanyWideSales select { width: 170px; height: 30px; }
+.ts-salesdashboard #upCompanyWideSales .swapDiv > div { margin-bottom: 8px; }
+.ts-salesdashboard #MainContent #companywideReport th:first-child { width: 176px !important; }
 .ts-salesdashboard :is(#spnLastUpdateLog, #spnLastUpdateLog2) { color: var(--q-muted); }
 /* today and yesterday, this and last month, this and last year: a line before each pair */
 .ts-salesdashboard #MainContent #companywideReport > tbody > tr > td:is(:nth-child(2), :nth-child(4), :nth-child(6)) { border-left: 1px solid var(--q-border) !important; }
@@ -3472,13 +3476,14 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-salesdashboard div.ctoolbar div.fbutton.fcurrent { background: var(--q-primary); border-color: var(--q-rim); box-shadow: var(--q-primaryshadow); }
 .ts-salesdashboard div.ctoolbar div.fbutton > div, .ts-salesdashboard div.ctoolbar div.fbutton:hover > div, .ts-salesdashboard div.ctoolbar div.fbutton.fcurrent > div { box-sizing: border-box; display: flex; align-items: center; height: 30px; padding: 0 12px; border: 0; }
 .ts-salesdashboard #MainContent div.ctoolbar div.fbutton span { height: auto; padding: 0; background: none; color: #fff; font-size: 12.5px; font-weight: 600; line-height: 1; }
-.ts-salesdashboard #MainContent div.ctoolbar :is(#sfprevbtn, #sfnextbtn) > div { padding: 0 9px; }
+.ts-salesdashboard #MainContent div.ctoolbar :is(#sfprevbtn, #sfnextbtn) { display: grid; place-items: center; width: 32px; }
+.ts-salesdashboard #MainContent div.ctoolbar :is(.fprev, .fnext) { display: flex; width: auto; }
 .ts-salesdashboard #MainContent div.ctoolbar :is(.fprev, .fnext)::before { content: ""; display: block; width: 14px; height: 14px; background: #fff; -webkit-mask: var(--qi-up) center / contain no-repeat; mask: var(--qi-up) center / contain no-repeat; rotate: -90deg; }
 .ts-salesdashboard #MainContent div.ctoolbar .fnext::before { rotate: 90deg; }
 .ts-salesdashboard div.ctoolbar div.fshowdatep { background: none !important; border-color: transparent !important; box-shadow: none; }
 .ts-salesdashboard .chromeColor { display: none; }
 .ts-salesdashboard :is(.calmain, #gridcontainer, .wk-top, .mv-daynames-table, .wk-dummyth) { background: var(--q-inset); border-color: var(--q-edge); }
-.ts-salesdashboard .calmain { border-radius: 8px; }
+.ts-salesdashboard .calmain { border-width: 0; border-radius: 8px; }
 .ts-salesdashboard .mv-event-container { background: var(--q-inset); }
 .ts-salesdashboard :is(.mv-daynames-table, .wk-dayname, .wk-daylink, .lk, .st-more) { color: var(--q-label) !important; font-weight: 600; }
 .ts-salesdashboard .st-bg { border-color: var(--q-edge); }
@@ -3500,3 +3505,16 @@ td > .cf-field > .cf-badge { left: 2px; }
 /* adding or opening an event */
 .ts-salesdashboard .bubble-sprite { filter: invert(.9); }
 .ts-salesdashboard :is(.bubble-top, .bubble-mid, .bubble-bottom) { background: var(--q-chrome); border-color: var(--q-border); color: var(--q-ink); }
+.ts-salesdashboard #bbit-cal-what { box-sizing: border-box; height: 28px; padding: 0 8px; background: var(--q-well); border: 1px solid var(--q-fieldedge); border-radius: 6px; box-shadow: var(--q-sunk); color: #fff; }
+.ts-salesdashboard #bbit-cal-quickAddBTN { height: 28px; margin-right: 10px; padding: 0 12px; background: var(--q-primary); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-primaryshadow); color: #fff; font: 600 12px/1 var(--q-font); cursor: pointer; }
+.ts-salesdashboard .cb-example { color: var(--q-muted); }
+/* its event window holds a page of its own, which none of this reaches, so that page's colours are turned round. The same for the small date picker */
+.ts-salesdashboard .bbit-window { overflow: hidden; background: var(--q-chrome); border: 1px solid var(--q-rim); border-radius: 11px; box-shadow: inset 0 1px 2px rgba(255,255,255,.5), 0 10px 40px rgba(0,0,0,.6); }
+.ts-salesdashboard .bbit-window :is(.bbit-window-tl, .bbit-window-tr, .bbit-window-tc, .bbit-window-ml, .bbit-window-mr, .bbit-window-mc, .bbit-window-bl, .bbit-window-br, .bbit-window-bc) { background: none; border-color: transparent; }
+.ts-salesdashboard .bbit-window .bbit-window-header-text { padding-left: 4px; background: none; color: #fff; font: 650 13px/18px var(--q-font); }
+.ts-salesdashboard .bbit-window .bbit-tool { filter: grayscale(1) invert(1); }
+.ts-salesdashboard :is(.bbit-window iframe, .bbit-dp .bbit-dp-inner, .bbit-dp .bbit-dp-bottom, .bbit-dp .bbit-dp-mp) { filter: invert(.89) hue-rotate(180deg); }
+.ts-salesdashboard body > div[style*="z-index: 998"][style*="opacity"] { background: #000 !important; } /* the white haze behind it */
+.ts-salesdashboard .bbit-dp { overflow: hidden; background: #1c1c1c; border-color: var(--q-rim); border-radius: 7px; box-shadow: 0 10px 24px rgba(0,0,0,.6); }
+.ts-salesdashboard .bbit-dp .bbit-dp-top { background: var(--q-panelhead); }
+.ts-salesdashboard .bbit-dp .bbit-dp-inner { background: #fff; }
