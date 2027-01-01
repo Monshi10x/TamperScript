@@ -1,6 +1,6 @@
 /**
- * Ctrl+Z for parts and products that were deleted by mistake (user's request). The last few are kept until the quote is saved or the page is left, and go back at the
- * bottom of their product, or of the quote (user rule).
+ * Ctrl+Z for parts and products that were deleted by mistake (user's request). The last ten are kept until the quote is saved or the page is left, and go back where
+ * they were, or at the bottom when nothing that was round them is left (user rule).
  *
  * It's the very same Knockout model that goes back, with its own saved number, as Corebridge does itself when its server refuses a delete (ProductPart_RemovePartProcess,
  * Product_RemoveProductPopulate). On a saved quote the server only hears of a delete when the quote is saved, so for the server nothing has happened. After a save
@@ -8,10 +8,10 @@
  * Keeping them costs nothing until something is deleted, and then only the memory it already had.
  */
 class QuoteUndo {
-	static #LIMIT = 4;
+	static #LIMIT = 10; //the biggest product seen was 0.5 MB, on a page of over 100 MB
 	static #TOAST_MS = 10000;
 
-	static #deleted = []; //{product, part (null = the product itself), name, toast}, the last one last
+	static #deleted = []; //{product, part (null = the product itself), name, before, after (what was round it, the nearest first), mates (the other parts of its group), toast}, the last one last
 	static #ownDeletes = new WeakSet(); //parts our own code is taking out: a move, or travel that's worked out again
 	static #isInstalled = false;
 	static #isBusy = false;
@@ -34,14 +34,17 @@ class QuoteUndo {
 		//both only ask. The model's own function runs once the answer is yes
 		let removePart = step2.ProductPart_RemovePartProcess;
 		step2.ProductPart_RemovePartProcess = function(part, product) {
-			QuoteUndo.#watch(product, "RemovePart", () => product.Parts(), part => {
-				if(!QuoteUndo.#ownDeletes.delete(part)) QuoteUndo.#note({product, part, name: part.PartDescription() || part.Part?.DetailedName || "part"});
+			QuoteUndo.#watch(product, "RemovePart", () => product.Parts(), (part, before) => {
+				if(QuoteUndo.#ownDeletes.delete(part)) return;
+				let mates = part.LineItemLabelMinor() ? before.filter(other => other !== part && other.LineItemLabelMinor() && other.LineItemLabelMajor() === part.LineItemLabelMajor()) : [];
+				for(let other of QuoteUndo.#deleted) if(other.mates.includes(part)) mates.push(other.part); //a whole group deleted one by one
+				QuoteUndo.#note({product, part, name: part.PartDescription() || part.Part?.DetailedName || "part", mates}, before);
 			});
 			return removePart.apply(this, arguments);
 		};
 		let removeProduct = step2.Product_RemoveProductPopulate;
 		step2.Product_RemoveProductPopulate = function() {
-			QuoteUndo.#watch(page.CurrentOrder, "RemoveOrderProduct", () => page.CurrentOrder.OrderProducts(), product => QuoteUndo.#note({product, part: null, name: product.Description() || "product"}));
+			QuoteUndo.#watch(page.CurrentOrder, "RemoveOrderProduct", () => page.CurrentOrder.OrderProducts(), (product, before) => QuoteUndo.#note({product, part: null, name: product.Description() || "product", mates: []}, before));
 			return removeProduct.apply(this, arguments);
 		};
 		let save = step3.Order_SaveOrder;
@@ -62,19 +65,57 @@ class QuoteUndo {
 			let before = [...getList()];
 			let result = remove.apply(this, arguments);
 			let after = getList();
-			for(let item of before) if(!after.includes(item)) onRemoved(item);
+			for(let item of before) if(!after.includes(item)) onRemoved(item, before);
 			return result;
 		};
 		model[functionName].isTamperWatched = true;
 	}
 
-	static #note(entry) {
+	/** @param {Array} list what was in the product, or on the quote, just before the delete */
+	static #note(entry, list) {
+		//with the ones deleted before it in their places too, so that they can be undone in any order
+		let whole = [...list];
+		for(let other of [...QuoteUndo.#deleted].reverse()) {
+			if(Boolean(other.part) !== Boolean(entry.part) || (entry.part && !QuoteUndo.#isSame(other.product, entry.product))) continue;
+			whole.splice(QuoteUndo.#findPlace(other, whole).index, 0, other.part ?? other.product);
+		}
+		let index = whole.indexOf(entry.part ?? entry.product);
+		entry.before = whole.slice(0, index).reverse();
+		entry.after = whole.slice(index + 1);
+
 		QuoteUndo.#deleted.push(entry);
 		if(QuoteUndo.#deleted.length > QuoteUndo.#LIMIT) QuoteUndo.#drop(QuoteUndo.#deleted[0]);
 		entry.toast = Toast.notify("Deleted " + QuoteUndo.#short(entry.name), QuoteUndo.#TOAST_MS, {
 			position: "top-right", icon: "\u21b6", closeOnClick: false,
 			actions: [{label: "Undo (Ctrl+Z)", onClick: () => QuoteUndo.#undo(entry)}]
 		});
+	}
+
+	/** Corebridge can have made an item's model again since. A new one has no saved number yet, so there it goes by its place number and name */
+	static #isSame(a, b) {
+		if(a === b) return true;
+		if(a.Id !== b.Id) return false;
+		let getName = item => (item.PartDescription ?? item.Description)();
+		return a.Id > 0 || (a.Index === b.Index && getName(a) === getName(b));
+	}
+
+	/** Beside the nearest thing that was beside it and still is there. Nothing left: the bottom */
+	static #findPlace({before, after, mates}, list) {
+		let isMate = item => mates.includes(item);
+		let find = items => {
+			for(let item of items) {
+				let index = list.findIndex(other => QuoteUndo.#isSame(other, item));
+				if(index > -1) return index;
+			}
+			return -1;
+		};
+		for(let [above, below] of [[before.filter(isMate), after.filter(isMate)], [before, after]]) { //its own group first
+			let previous = find(above);
+			if(previous > -1) return {index: previous + 1, isOldPlace: true};
+			let next = find(below);
+			if(next > -1) return {index: next, isOldPlace: true};
+		}
+		return {index: list.length, isOldPlace: list.length === 0};
 	}
 
 	static #short(name) {return name.length > 70 ? name.slice(0, 67) + "\u2026" : name;}
@@ -112,7 +153,7 @@ class QuoteUndo {
 			}
 			if(!QuoteUndo.#deleted.includes(entry)) return; //saved meanwhile
 			QuoteUndo.#drop(entry);
-			let element = entry.part ? QuoteUndo.#putBackPart(entry) : QuoteUndo.#putBackProduct(entry.product);
+			let element = entry.part ? QuoteUndo.#putBackPart(entry) : QuoteUndo.#putBackProduct(entry);
 			if(!element) return;
 			element.toggleAttribute("data-put-back", true);
 			element.addEventListener("animationend", event => {if(event.target === element) element.removeAttribute("data-put-back");});
@@ -130,10 +171,10 @@ class QuoteUndo {
 		if(others.some(other => other.Index === item.Index)) item.Index = page.GenerateIndex(others);
 	}
 
-	static #putBackPart({product, part, name}) {
+	static #putBackPart(entry) {
+		let {part, name} = entry;
 		let page = getCorebridgePageWindow(), products = page.CurrentOrder.OrderProducts();
-		//Corebridge can have made the product's model again since
-		product = products.find(other => other === product) ?? products.find(other => other.Index === product.Index && other.Id === product.Id && other.Id > 0);
+		let product = products.find(other => other === entry.product) ?? products.find(other => QuoteUndo.#isSame(other, entry.product));
 		if(!product) {
 			Toast.warn("Not put back: the product it was in isn't on the quote any more", 6000, {position: "top-right"});
 			return null;
@@ -142,18 +183,37 @@ class QuoteUndo {
 		if(parts.includes(part) || (part.Id > 0 && parts.some(other => other.Id === part.Id))) return null; //Corebridge has put it back itself
 
 		QuoteUndo.#makeIndexFree(part, parts, page);
-		//at the bottom, so it can't be in its group any more: a group's parts are together
-		part.LineItemLabelMajor(page.GenerateLineItemMajor(parts));
-		part.LineItemLabelMinor(null);
+		let {index, isOldPlace} = QuoteUndo.#findPlace(entry, parts);
+		let group = QuoteUndo.#findGroup(entry, parts, index);
+		if(group) {
+			part.LineItemLabelMajor(group.LineItemLabelMajor());
+			part.LineItemLabelMinor(part.LineItemLabelMinor() || 1); //PartsMoveEvent gives it its letter
+		} else {
+			while(QuoteUndo.#isInsideGroup(parts, index)) index++; //one made since: a group's parts have to stay together
+			part.LineItemLabelMajor(page.GenerateLineItemMajor(parts));
+			//the rest of its group can still be undone as well, and joins it then
+			if(!entry.mates.some(mate => QuoteUndo.#deleted.some(other => other.part === mate))) part.LineItemLabelMinor(null);
+		}
 		part.SetParentObject(product);
 		if(part.ModeId() !== 2) part.ModeId(2); //it was being edited
-		product.Parts.push(part);
+		product.Parts.splice(index, 0, part);
 		product.PartsMoveEvent({item: part}); //the numbers, and its drawing: the same as after Corebridge's own drag
 		page.Pe_Recalc.RecalculatePricing(page.OrderProperties.UseTheLatestProductSetupfee, product.Index);
 		page.OrderStep2.Product_RefreshMultiQuantities(product.Index);
 		QuoteUndo.#saveDraft(page);
-		Toast.success("Put back " + QuoteUndo.#short(name) + ", at the bottom of product " + product.LineItemOrder(), 4000, {position: "top-right"});
+		Toast.success("Put back " + QuoteUndo.#short(name) + (isOldPlace ? " in product " : ", at the bottom of product ") + product.LineItemOrder()
+			+ (entry.mates.length && !part.LineItemLabelMinor() ? ". It isn't in its group any more" : ""), 4000, {position: "top-right"});
 		return document.getElementById("ord_prod_part_" + product.Index + "_" + part.Index);
+	}
+
+	/** A part of the group it was in that's beside its place, if that's still a group */
+	static #findGroup({mates}, parts, index) {
+		return [parts[index - 1], parts[index]].find(other => other?.LineItemLabelMinor() && mates.some(mate => QuoteUndo.#isSame(mate, other))) ?? null;
+	}
+
+	static #isInsideGroup(parts, index) {
+		let previous = parts[index - 1], next = parts[index];
+		return Boolean(previous?.LineItemLabelMinor() && next?.LineItemLabelMinor() && previous.LineItemLabelMajor() === next.LineItemLabelMajor());
 	}
 
 	/** A quote that hasn't been saved yet has a draft on the server, and Corebridge saved it again without the deleted item */
@@ -168,18 +228,20 @@ class QuoteUndo {
 		}, true, false);
 	}
 
-	static #putBackProduct(product) {
+	static #putBackProduct(entry) {
+		let {product} = entry;
 		let page = getCorebridgePageWindow(), order = page.CurrentOrder, products = order.OrderProducts();
 		if(products.includes(product) || (product.Id > 0 && products.some(other => other.Id === product.Id))) return null;
 
 		QuoteUndo.#makeIndexFree(product, products, page);
 		product.SetParentObject(order);
-		order.OrderProducts.push(product);
+		let {index, isOldPlace} = QuoteUndo.#findPlace(entry, products);
+		order.OrderProducts.splice(index, 0, product);
 		order.OrderProductsMoveEvent({item: product});
 		page.Pe_Recalc.RecalculatePricing(page.OrderProperties.UseTheLatestProductSetupfee);
 		for(let part of product.Parts()) page.OrderStep2.ProductPart_Visiblity(part, false, true, false, null); //closed
 		QuoteUndo.#saveDraft(page);
-		Toast.success("Put back " + QuoteUndo.#short(product.Description() || "the product") + ", as product " + product.LineItemOrder(), 4000, {position: "top-right"});
+		Toast.success("Put back " + QuoteUndo.#short(product.Description() || "the product") + (isOldPlace ? ", as product " : ", at the bottom, as product ") + product.LineItemOrder(), 4000, {position: "top-right"});
 		return document.getElementById("ord_prod_model_item_" + product.Index);
 	}
 }
