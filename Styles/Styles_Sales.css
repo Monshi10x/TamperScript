@@ -3524,6 +3524,8 @@ td > .cf-field > .cf-badge { left: 2px; }
    so the cards here are drawn with shadows and no borders. Each row of an estimate or an order is a table of its own, in a div that its details open in */
 .ts-search #MainContent { margin-top: calc(var(--q-headerheight) + 14px) !important; padding-bottom: 24px; border-radius: 0; font-size: 13px; }
 .ts-search #MainContent :is(input, select, textarea, button, table, td, th, a, span, label) { font-family: var(--q-font); }
+.ts-search #MainContent :is(.fal, .fas, .far) { font-family: "Font Awesome 5 Pro"; }
+.ts-search #MainContent .fad { font-family: "Font Awesome 5 Duotone"; }
 .ts-search #MainContentInner { display: flow-root; }
 .ts-search #divFooterLogoWrapper { background: none; opacity: .35; }
 /* what to search for */
@@ -3535,6 +3537,7 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-search #MainContent #OrderSearchFieldsDiv input[id$="_submitButton"] { box-sizing: border-box; height: 34px; padding: 0 45px !important; background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; font-size: 13px; font-weight: 650; }
 .ts-search #MainContent #OrderSearchFieldsDiv input[id$="_submitButton"]:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff) !important; }
 .ts-search #OrderSearchFieldsDiv label { color: var(--q-ink); }
+.ts-search #MainContent #OrderSearchFieldsDiv input[type="checkbox"] { min-width: 17px; }
 .ts-search #MainContent img:is([src*="icon-circle-expand"], [src*="icon-circle-collapse"], #imgProductCollapser, [id*="_expanderImage"]) { box-sizing: content-box; content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23343437' stroke='%237b808d'/%3E%3Cpath d='m7.5 10 4.5 4.5 4.5-4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .ts-search #MainContent img:is([src*="collapse" i], [src*="minus" i]):is(#imgProductCollapser, [id*="_expanderImage"]) { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23343437' stroke='%237b808d'/%3E%3Cpath d='m7.5 14 4.5-4.5 4.5 4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 /* the results */
@@ -3547,7 +3550,7 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-search #MainContent .AccountSearchHeaders > :last-child { border-radius: 0 9px 0 0; }
 .ts-search #MainContent .AccountSearchHeaders a:is(:link, :visited, :hover) { color: #fff; }
 .ts-search :is([id$="_pnlOrderResults"], .AccountSearchResultsStyle > tbody) { background: var(--q-panel); }
-.ts-search [id$="_pnlOrderResults"] { box-shadow: 0 0 0 1px var(--q-rim), var(--q-drop); border-radius: 0 0 9px 9px; overflow: hidden; }
+.ts-search [id$="_pnlOrderResults"] { box-shadow: 0 0 0 1px var(--q-rim), var(--q-drop); border-radius: 0 0 9px 9px; } /* no overflow here: it follows a float, and would be pushed out of sight */
 .ts-search #MainContent .AccountSearchResultsStyle > tbody > tr:not(.AccountSearchHeaders) { background: var(--q-panel) !important; }
 .ts-search #MainContent .AccountSearchResultsStyle > tbody > tr:not(.AccountSearchHeaders) > td { height: 30px; background: none; border: 0 !important; border-bottom: 1px solid var(--q-edge) !important; color: var(--q-ink); }
 .ts-search .tblOrderSearch { border-color: var(--q-edge); background: none; }
@@ -3557,6 +3560,18 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-search #MainContent :is(.tblOrderSearch, .AccountSearchResultsStyle > tbody > tr:not(.AccountSearchHeaders)) a:is(:link, :visited, a) { color: var(--q-link); font-weight: 550; }
 .ts-search #MainContent .order-search-description { color: #fff; }
 .ts-search #MainContent .tdOrderContact > img.help { filter: brightness(0) invert(.7); }
+/* an estimate or an order opened in the list: its buttons, products and totals */
+.ts-search [id*="_pnlOrderResultsSummary"] { background: var(--q-inset); }
+.ts-search [id*="_pnlOrderResultsSummary"] div[style*="border-left"] { border-left-color: var(--q-edge) !important; color: var(--q-label); }
+.ts-search #MainContent [id*="_pnlOrderResultsSummary"] a.btnAddProduct { box-sizing: border-box; display: inline-flex; align-items: center; height: 32px; padding: 0 11px; font-size: 12.5px; font-weight: 600; }
+.ts-search #MainContent [id*="_pnlOrderResultsSummary"] a.btnAddProduct > span { color: inherit !important; }
+.ts-search #MainContent .OrderSearchProductTable { margin-top: 10px; border: 0; border-collapse: separate; border-spacing: 0; }
+.ts-search #MainContent .OrderSearchProductTable td { padding: 7px 4px !important; border: 0 !important; border-bottom: 1px solid var(--q-edge) !important; color: var(--q-ink); }
+.ts-search #MainContent .OrderSearchProductTable tr:last-child > td { border-bottom: 0 !important; }
+.ts-search #MainContent .OrderSearchProductTable td.OrderSearchProductTableHeader { background: var(--q-panelhead) !important; border: 0 !important; color: #fff; font-weight: 600; }
+.ts-search #MainContent .OrderSearchProductTableHeader:first-child { border-radius: 7px 0 0 7px; }
+.ts-search #MainContent .OrderSearchProductTableHeader:last-child { border-radius: 0 7px 7px 0; }
+.ts-search .OrderSearchProductTable tr[id="clickable_row"]:hover > td { background: rgba(255,255,255,.05); }
 .ts-search .custom-invoice-number { color: var(--q-muted); }
 /* pages */
 .ts-search .paginator :is(a, .cpb) { display: inline-block; box-sizing: border-box; min-width: 34px; height: 32px; margin: 0 6px 0 0 !important; padding: 0 12px !important; background: var(--q-control) !important; border: 1px solid var(--q-rim) !important; border-radius: 7px; box-shadow: var(--q-shadow); color: #fff !important; font-size: 12.5px; font-weight: 600; line-height: 30px; text-align: center; }
