@@ -123,8 +123,7 @@ class QuickSearch {
 		const lists = {}, columns = [];
 		for(const [kind, {title, none}] of Object.entries(this.#COLUMNS)) {
 			const list = lists[kind] = this.#make("div", "qs-list");
-			//Corebridge fills in what has come into view when its own box scrolls
-			list.addEventListener("scroll", () => results.dispatchEvent(new Event("scroll")), {passive: true});
+			list.addEventListener("scroll", () => this.#fillIn(results), {passive: true});
 			for(const order of Orders) {
 				if(kind !== (order.InvoiceNumber || order.OrderStatusId === this.#ORDER_DRAFT ? "order" : "quote")) continue;
 				const item = document.getElementById("divOrderWrapper_" + order.Id);
@@ -142,7 +141,17 @@ class QuickSearch {
 		results.replaceChildren(...columns);
 		if(Orders.length >= this.#MOST_RESULTS) results.append(this.#make("div", "qs-most", {}, "Only the first " + Orders.length + " are shown. Type more of the name or number to narrow it down."));
 		document.getElementById("simplemodal-container")?.setAttribute("data-quick-search", "found");
-		results.dispatchEvent(new Event("scroll"));
+		this.#fillIn(results);
+	}
+
+	/** Corebridge asks for the products of what's in view when its own box scrolls. It misses every other one, so it's told again until there are none left */
+	static #fillIn(results) {
+		const waiting = results.getElementsByClassName("ord-prod-model-item-unbinded");
+		let before;
+		do {
+			before = waiting.length;
+			if(before) results.dispatchEvent(new Event("scroll"));
+		} while(waiting.length < before);
 	}
 
 	static #make(tag, className, data = {}, text = "") {
