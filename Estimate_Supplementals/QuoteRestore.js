@@ -4,10 +4,12 @@
  * It follows what Corebridge does itself, with Corebridge's own code: a product is unpacked and built the way the edit page loads it, and then copied the way
  * Clone Product copies one. The difference is the saved numbers: a clone keeps the original's, for the server to copy from, but here the original may be gone. So they're
  * taken off, as on something newly added. Checked on QT-22190: the product that was stored is the same as the original but for its numbers.
- * The parts' prices come with the backup, so a product comes back at its old price. Nothing goes to the server until the quote is saved.
+ * The parts' prices and the product's discount come with the backup, so a product comes back at its old price. What that was is also written down in an internal note on the
+ * product, for when it's priced again later. Nothing goes to the server until the quote is saved.
  */
 class QuoteRestore {
 	static #LATER = "quoteRestoreFor"; //set by Restore Backup on the quote's main page
+	static #SALES_NOTE = 1;
 	static #isAsked = null;
 
 	/** Each tick: opens the window if that's what the edit page was opened for */
@@ -28,18 +30,29 @@ class QuoteRestore {
 		return page.OrderProperties.IsDraft ? 0 : Number(page.CurrentOrder?.Id) || 0;
 	}
 
-	/** @returns {{name: string, quantity: number, total: number, partNames: string[], saved: object, parts: object[], quantities: object[]}[]} */
-	static unpack(backup) {
+	/**
+	 * @param {string} label what the backup is called in the note
+	 * @returns {{products: {name: string, quantity: number, total: number, discount: string, saved: object, parts: object[], quantities: object[]}[], quote: object}} total: after
+	 * the product's own discount, before the quote's. quote: the discount, shipping and postage of the whole quote
+	 */
+	static unpack(backup, label = "a backup") {
 		let page = getCorebridgePageWindow(), {order, parts, quantities} = structuredClone(backup);
 		let info = page.PopulateOrderExtractMinify(order.OrderInformation.OrderInformation);
 		page.IntegratePart(info.OrderProducts, order.OrderInformation.Parts);
 		page.SetIndexValueHelper(info);
 		page.SetVariableAndPropertyByBaseTemplateJsonHelper(info, true);
 		let charts = Array.isArray(order.PartDiscountQuantitiesByPartId) ? order.PartDiscountQuantitiesByPartId : [];
-		return info.OrderProducts.map(saved => {
+		let quote = {
+			label, discountType: info.OrderDiscountTypeId, discountShare: info.DiscountPercentage, discountAmount: info.DiscountPrice, shipping: info.ManualShippingAmount, postage: info.PostageAmount,
+			discount: QuoteRestore.#describeDiscount(info.OrderDiscountTypeId, (Number(info.DiscountPercentage) || 0) * 100, info.DiscountPrice)
+		};
+		let subtotal = Number(info.SubTotalPrice) || 0;
+		quote.leftShare = subtotal ? 1 - (Number(info.DiscountPrice) || 0) / subtotal : 1;
+		let products = info.OrderProducts.map(saved => {
 			let shortParts = (saved.PartPeekViews?.length ? saved.PartPeekViews : saved.Parts) ?? [];
 			return {
-				name: saved.Description?.trim() || "(no name)", quantity: saved.Qty, total: Number(saved.TotalPrice) || 0, partNames: shortParts.map(part => part.PartDescription), saved,
+				name: saved.Description?.trim() || "(no name)", quantity: saved.Qty, total: Number(saved.TotalPrice) || 0, saved, quote,
+				discount: QuoteRestore.#describeDiscount(saved.DiscountTypeId, saved.DiscountPercentage, saved.DiscountPrice),
 				quantities: quantities?.[saved.Id] ?? [], charts,
 				parts: shortParts.map((short, index) => {
 					let reply = parts[short.Id];
@@ -54,24 +67,39 @@ class QuoteRestore {
 				})
 			};
 		});
+		return {products, quote};
 	}
 
-	/** The quote's own discount (Step 3) isn't put back, so the window says if it's another one now. @returns {string} "" if it had none */
-	static describeDiscount(backup) {
-		let info = getCorebridgePageWindow().PopulateOrderExtractMinify(structuredClone(backup.order.OrderInformation.OrderInformation));
-		return QuoteRestore.#describe(Number(info.DiscountPercentage) || 0, Number(info.DiscountPrice) || 0);
+	/** The discount on the whole quote (Step 3) as it is now. "" if there's none */
+	static get currentDiscount() {
+		let {CurrentOrder: order} = getCorebridgePageWindow();
+		return QuoteRestore.#describeDiscount(order.OrderDiscountTypeId(), (Number(order.DiscountPercentage()) || 0) * 100, order.DiscountPrice());
 	}
-	static describeCurrentDiscount() {
-		let {CurrentOrder} = getCorebridgePageWindow();
-		return QuoteRestore.#describe(Number(CurrentOrder.DiscountPercentage()) || 0, Number(CurrentOrder.DiscountPrice()) || 0);
+
+	static #describeDiscount(type, percentage, amount) {
+		let {OrderDiscountType} = getCorebridgePageWindow().Enums;
+		percentage = Number(percentage) || 0;
+		amount = Number(amount) || 0;
+		if(Number(type) === OrderDiscountType.Amount || !percentage) return amount ? "$" + amount.toFixed(2) : "";
+		return roundNumber(percentage, 2) + "%";
 	}
-	static #describe(share, amount) {
-		return share ? roundNumber(share * 100, 2) + "%" : amount ? "$" + amount.toFixed(2) : "";
+
+	/** As Step 3 does it: Corebridge's pricing reads these */
+	static #setQuotePrices({discountType, discountShare, discountAmount, shipping, postage}) {
+		let {CurrentOrder: order} = getCorebridgePageWindow();
+		order.OrderDiscountTypeId.PauseSubscription(); //it's only for Step 3's own fields
+		order.OrderDiscountTypeId(discountType ?? null);
+		order.DiscountPercentage(discountShare ?? 0);
+		order.DiscountPrice(discountAmount ?? 0);
+		order.OrderDiscountTypeId.PlaySubscription();
+		order.ManualShippingAmount(shipping ?? null);
+		order.PostageAmount(postage ?? 0);
 	}
 
 	/**
 	 * Adds them at the bottom. If one can't be added, the ones before it are taken off again, so it's all or nothing.
-	 * @param {object[]} entries from unpack() @param {{isWhole?: boolean}} [options] isWhole: then everything that was on the quote before is taken off
+	 * @param {object[]} entries products from unpack() @param {{isWhole?: boolean}} [options] isWhole: then everything that was on the quote before is taken off, and the quote's
+	 * own discount, shipping and postage go back too
 	 * @returns {Promise<{product: object, entry: object}[]>}
 	 */
 	static async addProducts(entries, {isWhole = false} = {}) {
@@ -94,6 +122,7 @@ class QuoteRestore {
 		if(isWhole) {
 			for(let product of before) order.RemoveOrderProduct(product.Index);
 			order.OrderProductsMoveEvent({item: added[0].product}); //numbers them from 1
+			QuoteRestore.#setQuotePrices(entries[0].quote);
 		}
 		page.Pe_Recalc.RecalculatePricing(page.OrderProperties.UseTheLatestProductSetupfee);
 		for(let {product} of added) for(let part of product.Parts()) page.OrderStep2.ProductPart_Visiblity(part, false, true, false, null); //closed
@@ -101,7 +130,8 @@ class QuoteRestore {
 		return added;
 	}
 
-	static #build({saved, parts, quantities, charts}, others) {
+	static #build(entry, others) {
+		let {saved, parts, quantities, charts} = entry;
 		let page = getCorebridgePageWindow(), {ko: pageKo, CurrentOrder: order, Enums} = page, CLONE = Enums.ItemAction.Clone;
 		//1. the way the edit page loads it
 		let loaded = new page.Product();
@@ -129,7 +159,9 @@ class QuoteRestore {
 		product.Id = 0;
 		product.Index = page.GenerateIndex(others);
 		product.LineItemOrder(page.GenerateLineItemOrder(others));
-		product.ProductNoteList = [];
+		let note = new page.OrderProductNoteData();
+		note.SetValues({Index: 1, Id: 0, NoteTypeId: QuoteRestore.#SALES_NOTE, Note: QuoteRestore.#writePriceRecord(entry)}, product);
+		product.ProductNoteList = [note];
 		product.MultiQuantitiesIsLoaded(true); //or Corebridge asks its server for them
 		product.MultiQuantityExists(quantities.length > 0);
 		for(let part of product.Parts()) {
@@ -138,6 +170,16 @@ class QuoteRestore {
 		}
 		if(product.Parts().length !== parts.length) throw new Error("Not all of its parts could be put back: " + (saved.Description ?? ""));
 		return product;
+	}
+
+	/** What it cost then, part by part. Customers don't see product notes */
+	static #writePriceRecord({saved, parts, total, discount, quote}) {
+		let money = amount => "$" + (Number(amount) || 0).toFixed(2), safe = text => String(text ?? "").replace(/[&<>]/g, letter => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"})[letter]);
+		let lines = ["PRICE RECORD: restored from " + safe(quote.label) + ".", "Price then: " + money(total) + " +GST" + (discount ? ", after its " + discount + " discount (" + money(saved.CalculatedPartsTotalRetail) + " before)." : ".")];
+		if(quote.discount) lines.push("With the " + quote.discount + " discount on the whole quote: " + money(total * quote.leftShare) + ".");
+		let priced = parts.filter(part => Number(part.CalculatedPartTotalRetailTotal) > 0);
+		if(priced.length) lines.push("Parts then" + (discount ? ", before the discount" : "") + ":", ...priced.map(part => safe(part.PartDescription || part.Part?.DetailedName) + ": " + money(part.CalculatedPartTotalRetailTotal)));
+		return lines.join("<br>");
 	}
 
 	/** Corebridge's own question before it deletes a product */

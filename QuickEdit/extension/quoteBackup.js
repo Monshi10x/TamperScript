@@ -12,7 +12,7 @@ class QuoteBackup {
 	static #TIMEOUT_MS = 60000;
 	static #AT_ONCE = 8; //parts asked for together. The server gets no faster above this
 	//Corebridge's short names, from Order.FromMinify, Product.FromMinify and PartPeekView
-	static #KEYS = {subtotal: "F3", products: "H2", productId: "A2", partId: "H8"};
+	static #KEYS = {subtotal: "F3", discount: "F1", products: "H2", productId: "A2", partId: "H8"};
 
 	/** Reads the quote as it was last saved, and puts it in the quote's files. @returns {Promise<object>} the backup, as list() gives it */
 	static async save(orderId, {name = "", onProgress = () => {}} = {}) {
@@ -20,7 +20,8 @@ class QuoteBackup {
 		let backup = await QuoteBackup.#gather(orderId, share => onProgress("Reading the quote\u2026", share * .5));
 		let info = backup.order.OrderInformation.OrderInformation, count = info[QuoteBackup.#KEYS.products].length;
 		if(!count) throw new Error("There are no products on this quote");
-		let fileName = QuoteBackup.#toFileName({count, total: info[QuoteBackup.#KEYS.subtotal], name});
+		let total = (Number(info[QuoteBackup.#KEYS.subtotal]) || 0) - (Number(info[QuoteBackup.#KEYS.discount]) || 0); //after the quote's own discount, before shipping and GST
+		let fileName = QuoteBackup.#toFileName({count, total, name});
 		onProgress("Saving it in the quote's files\u2026", .6);
 		let zipped = await new Response(new Blob([JSON.stringify(backup)]).stream().pipeThrough(new CompressionStream("gzip"))).blob();
 		await QuoteBackup.#upload(orderId, new File([zipped], fileName, {type: "application/gzip"}));
@@ -102,7 +103,7 @@ class QuoteBackup {
 		let now = new Date(), two = number => String(number).padStart(2, "0");
 		let date = [now.getFullYear(), two(now.getMonth() + 1), two(now.getDate())].join("-"), time = [now.getHours(), now.getMinutes(), now.getSeconds()].map(two).join(".");
 		name = name.normalize("NFD").replace(/[^A-Za-z0-9 _.,()-]/g, "").replace(/\s+/g, " ").trim().slice(0, 50).trim();
-		return "Backup " + date + " " + time + " - " + count + (count === 1 ? " product" : " products") + " - " + (Number(total) || 0).toFixed(2) + (name ? " - " + name : "") + ".json.gz";
+		return "Backup " + date + " " + time + " - " + count + (count === 1 ? " product" : " products") + " - " + total.toFixed(2) + (name ? " - " + name : "") + ".json.gz";
 	}
 
 	/** Through Corebridge's own file window, out of sight: it has the permission to store files, and reloads itself once the file is in */

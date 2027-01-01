@@ -8,6 +8,7 @@ class ModalRestoreBackup extends Modal {
       #isBusy = false;
       #backup = null; //the one that's picked, once it's been read
       #entries = [];
+      #quote = null; //the discount, shipping and postage in the backup
       #ticks = [];
       #reading = 0; //only the last one that was picked counts
       #modeButtons;
@@ -105,7 +106,7 @@ class ModalRestoreBackup extends Modal {
             const row = document.createElement("label");
             row.className = "cw-row rb-backup";
             row.innerHTML = '<input type="radio" name="tsBackup"><span class="mp-name"><b></b><small></small></span><span class="mp-price"></span>';
-            const when = backup.savedAt.toLocaleString("en-AU", {day: "numeric", month: "short", year: backup.savedAt.getFullYear() === new Date().getFullYear() ? undefined : "numeric", hour: "numeric", minute: "2-digit"});
+            const when = ModalRestoreBackup.#when(backup);
             row.querySelector("b").textContent = backup.name || when;
             row.querySelector("small").textContent = (backup.name ? when + " \u00b7 " : "") + ModalRestoreBackup.#plural(backup.count, "product");
             row.querySelector(".mp-price").textContent = "$" + backup.total.toFixed(2);
@@ -113,19 +114,25 @@ class ModalRestoreBackup extends Modal {
             return row;
       }
 
+      static #when({savedAt}, hasYear = savedAt.getFullYear() !== new Date().getFullYear()) {
+            return savedAt.toLocaleString("en-AU", {day: "numeric", month: "short", year: hasYear ? "numeric" : undefined, hour: "numeric", minute: "2-digit"});
+      }
+
       async #pick(backup) {
             const turn = ++this.#reading;
-            this.#backup = null;
+            this.#backup = this.#quote = null;
             this.#entries = [];
             this.#ticks = [];
             ModalRestoreBackup.#note(this.#products, "Opening it\u2026");
             this.#say("");
             this.#show();
             try {
-                  const data = await QuoteBackup.read(this.#orderId, backup.fileName), entries = QuoteRestore.unpack(data);
+                  const data = await QuoteBackup.read(this.#orderId, backup.fileName);
+                  const {products: entries, quote} = QuoteRestore.unpack(data, (backup.name ? "the backup \u201c" + backup.name + "\u201d of " : "the backup of ") + ModalRestoreBackup.#when(backup, true));
                   if(turn !== this.#reading) return;
                   this.#backup = data;
                   this.#entries = entries;
+                  this.#quote = quote;
                   this.#products.replaceChildren();
                   this.#ticks = entries.map((entry, index) => this.#addProductRow(entry, index + 1));
             } catch(error) {
@@ -144,8 +151,8 @@ class ModalRestoreBackup extends Modal {
             tick.addEventListener("change", () => this.#show());
             place.textContent = number;
             name.textContent = entry.name;
-            row.title = [entry.name, ...entry.partNames.map(part => "  " + part)].join("\n");
-            note.textContent = (Number(entry.quantity) > 1 ? "Qty " + entry.quantity + " \u00b7 " : "") + ModalRestoreBackup.#plural(entry.parts.length, "part");
+            row.title = [entry.name, ...entry.parts.map(part => "  " + part.PartDescription + "  $" + (Number(part.CalculatedPartTotalRetailTotal) || 0).toFixed(2))].join("\n");
+            note.textContent = (Number(entry.quantity) > 1 ? "Qty " + entry.quantity + " \u00b7 " : "") + ModalRestoreBackup.#plural(entry.parts.length, "part") + (entry.discount ? " \u00b7 " + entry.discount + " off" : "");
             price.textContent = "$" + entry.total.toFixed(2);
             this.#products.append(row);
             return tick;
@@ -155,8 +162,8 @@ class ModalRestoreBackup extends Modal {
             const onQuote = getNumProducts();
             this.#modeButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(this.#isWhole === (index === 1))));
             this.#modeText.textContent = this.#isWhole
-                  ? "The quote goes back to this backup: what's on it now is taken off. The quote as it was last saved is backed up first."
-                  : "The ticked products are added at the bottom. Nothing that's on the quote now changes.";
+                  ? "The quote goes back to this backup, " + (this.#quote?.discount ? "its " + this.#quote.discount + " discount" : "discounts") + " and shipping too: what's on it now is taken off. The quote as it was last saved is backed up first."
+                  : "The ticked products are added at the bottom, with their own discounts. Nothing that's on the quote now changes." + this.#compareDiscounts();
             for(const tick of this.#ticks) tick.disabled = this.#isWhole;
             this.#products.toggleAttribute("data-whole", this.#isWhole);
             const ticked = this.#isWhole ? this.#ticks.length : this.#ticks.filter(tick => tick.checked).length;
@@ -166,6 +173,13 @@ class ModalRestoreBackup extends Modal {
             this.#applyButton.disabled = !this.#backup || !ticked;
             this.#applyButton.textContent = !this.#backup ? "Pick a backup" : !ticked ? "Tick a product first" : this.#isWhole
                   ? "Replace the " + ModalRestoreBackup.#plural(onQuote, "product") + " with these " + ticked : "Add " + ModalRestoreBackup.#plural(ticked, "product") + " at the bottom";
+      }
+
+      /** A product costs the customer something else if the discount on the whole quote is another one now */
+      #compareDiscounts() {
+            const then = this.#quote?.discount ?? "", now = QuoteRestore.currentDiscount;
+            if(!this.#quote || then === now) return "";
+            return " The whole quote had " + (then ? then + " off" : "no discount") + " then, and has " + (now ? now + " off" : "none") + " now.";
       }
 
       async #apply() {
@@ -181,9 +195,9 @@ class ModalRestoreBackup extends Modal {
                   await sleep(30); //so that's seen
                   const added = await QuoteRestore.addProducts(entries, {isWhole});
                   this.#isBusy = false;
-                  const notes = this.#getNotes(added, isWhole);
+                  const notes = this.#getNotes(added);
                   this.hide();
-                  Toast.success((isWhole ? "The quote is back to that backup" : ModalRestoreBackup.#plural(added.length, "product") + " added at the bottom") + ". Save the quote to keep " + (isWhole ? "this" : added.length > 1 ? "them" : "it"), 8000, {position: "top-right"});
+                  Toast.success((isWhole ? "The quote is back to that backup" : ModalRestoreBackup.#plural(added.length, "product") + " added at the bottom") + ". Save the quote to keep " + (isWhole ? "this" : added.length > 1 ? "them" : "it") + ". What " + (added.length > 1 ? "each" : "it") + " cost then is in its product notes", 9000, {position: "top-right"});
                   if(notes.length) Toast.warn(notes.join(" "), 0, {position: "top-right", closeButton: true});
                   document.getElementById("ord_prod_model_item_" + added[0].product.Index)?.scrollIntoView({behavior: "smooth", block: "start"});
             } catch(error) {
@@ -197,16 +211,11 @@ class ModalRestoreBackup extends Modal {
       }
 
       /** What's different from the backup */
-      #getNotes(added, isWhole) {
-            const notes = added.flatMap(({product, entry}) => {
+      #getNotes(added) {
+            return added.flatMap(({product, entry}) => {
                   const now = Number(product.TotalPrice()) || 0;
                   return Math.abs(now - entry.total) < .015 ? [] : ["Product " + product.LineItemOrder() + " is $" + now.toFixed(2) + " now. It was $" + entry.total.toFixed(2) + " in the backup."];
             });
-            if(isWhole) {
-                  const then = QuoteRestore.describeDiscount(this.#backup), now = QuoteRestore.describeCurrentDiscount();
-                  if(then !== now) notes.push("The discount on the whole quote was " + (then || "nothing") + " and is " + (now || "nothing") + " now. Change it on Step 3.");
-            }
-            return notes;
       }
 
       #say(text, share = null) {
