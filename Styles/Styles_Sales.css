@@ -3407,7 +3407,7 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-salesdashboard .ajax__tab_body { box-sizing: border-box; width: 100%; height: auto !important; margin: 10px 0 0; padding: 14px 16px 18px; background: var(--q-panel) !important; border: 1px solid var(--q-rim) !important; border-radius: 10px; box-shadow: var(--q-cardshadow); color: var(--q-ink); }
 
 /* ----- every table: a grey heading, and thin lines between the rows ----- */
-.ts-salesdashboard #MainContent :is(.dataTable, [id$="Report"], #upCompanyWideSales table) { width: 100% !important; border: 0; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) { width: 100% !important; border: 0; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
 .ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > thead, .ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > thead > tr { height: auto; background: none; }
 .ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) th { box-sizing: border-box; background-color: var(--q-panelhead) !important; border: 0 !important; color: #fff !important; font-size: 12.5px; font-weight: 600; }
 .ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) th:first-child { padding-left: 8px; border-radius: 8px 0 0 8px; }
@@ -3416,7 +3416,7 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr > td { background: none !important; border: 0 !important; border-bottom: 1px solid var(--q-edge) !important; color: var(--q-ink); font-size: 12.5px; }
 .ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr:last-child > td { border-bottom: 0 !important; }
 .ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr:hover > td { background: rgba(255,255,255,.035) !important; }
-.ts-salesdashboard .block-with-text::after { display: none; } /* Corebridge's own way of shortening a text: a white box over it */
+.ts-salesdashboard .block-with-text::before, .ts-salesdashboard .block-with-text::after { display: none; } /* Corebridge's own way of shortening a text: a white box over it */
 
 /* ----- alerts and messages ----- */
 .ts-salesdashboard .tabHome > div > div { box-sizing: border-box; float: none !important; padding: 0 !important; }
