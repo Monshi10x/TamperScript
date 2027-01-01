@@ -3152,14 +3152,14 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-orderhome #divNotes .trumbowyg-box { box-sizing: border-box; width: 898px; margin: 8px 0 10px; overflow: hidden; background: #fff; border-color: var(--q-rim); border-radius: 8px; }
 .ts-orderhome #divNotes .trumbowyg-editor { color: #222; }
 /* this page has a newer editor than the quote, with drawn icons instead of pictures */
-.ts-orderhome .trumbowyg-button-pane .trumbowyg-button-group { display: flex; gap: 3px; flex: none; }
-.ts-orderhome .trumbowyg-button-pane .trumbowyg-button-group + .trumbowyg-button-group::before { content: ""; align-self: center; width: 1px; height: 20px; margin: 0 4px 0 2px; background: #55555b; }
-.ts-orderhome .trumbowyg-button-pane .trumbowyg-button-group::after { display: none; }
-.ts-orderhome .trumbowyg-button-pane::before, .ts-orderhome .trumbowyg-button-pane::after { display: none; }
-.ts-orderhome .trumbowyg-button-pane .trumbowyg-button-group button { box-sizing: border-box; flex: none; width: 32px; height: 30px; margin: 0; padding: 0; background: transparent; border-radius: 7px; color: #fff; }
-.ts-orderhome .trumbowyg-button-pane .trumbowyg-button-group button:hover { background: var(--q-hover); }
-.ts-orderhome .trumbowyg-button-pane .trumbowyg-button-group button.trumbowyg-active { background: var(--q-primary); }
-.ts-orderhome .trumbowyg-button-pane svg { width: 16px; height: 16px; fill: #fff; color: #fff; }
+:is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane .trumbowyg-button-group { display: flex; gap: 3px; flex: none; }
+:is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane .trumbowyg-button-group + .trumbowyg-button-group::before { content: ""; align-self: center; width: 1px; height: 20px; margin: 0 4px 0 2px; background: #55555b; }
+:is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane .trumbowyg-button-group::after { display: none; }
+:is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane::before, :is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane::after { display: none; }
+:is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane .trumbowyg-button-group button { box-sizing: border-box; flex: none; width: 32px; height: 30px; margin: 0; padding: 0; background: transparent; border-radius: 7px; color: #fff; }
+:is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane .trumbowyg-button-group button:hover { background: var(--q-hover); }
+:is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane .trumbowyg-button-group button.trumbowyg-active { background: var(--q-primary); }
+:is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane svg { width: 16px; height: 16px; fill: #fff; color: #fff; }
 
 /* ----- history. Its colours say who did it, and Corebridge's black is white here, so the key goes by the colours themselves and not their names ----- */
 .ts-orderhome #gvOrderHistory, .ts-orderhome #gvOrderHistory td { border-color: var(--q-edge) !important; color: var(--q-ink); }
@@ -3204,10 +3204,10 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-orderhome #cbpdf-panel .cbpdf-btn.sec:hover { background: var(--q-hover); }
 .ts-orderhome #cbpdf-panel .cbpdf-preview b { color: #fff; }
 /* the email window: who it goes to is one sunk field with the names raised in it */
-.ts-orderhome .standardModal :is(.emailToField, #divClientEmailAttachments) { background: var(--q-well); border: 1px solid var(--q-fieldedge); border-radius: 6px; box-shadow: var(--q-sunk); }
-.ts-orderhome .standardModal .emailToField .searchBox { background: none !important; border-color: transparent; box-shadow: none; outline: 0; }
-.ts-orderhome .standardModal .eItem { background: var(--q-partfield); border-color: var(--q-rim); border-radius: 5px; color: #fff; }
-.ts-orderhome .standardModal .eItem :is(.recipient, .recipientCc, .recipientBcc, .eClose) { color: #c9c9d0; }
+:is(.ts-orderhome, .ts-orderproduct) .standardModal :is(.emailToField, #divClientEmailAttachments) { background: var(--q-well); border: 1px solid var(--q-fieldedge); border-radius: 6px; box-shadow: var(--q-sunk); }
+:is(.ts-orderhome, .ts-orderproduct) .standardModal .emailToField .searchBox { background: none !important; border-color: transparent; box-shadow: none; outline: 0; }
+:is(.ts-orderhome, .ts-orderproduct) .standardModal .eItem { background: var(--q-partfield); border-color: var(--q-rim); border-radius: 5px; color: #fff; }
+:is(.ts-orderhome, .ts-orderproduct) .standardModal .eItem :is(.recipient, .recipientCc, .recipientBcc, .eClose) { color: #c9c9d0; }
 .ts-orderhome .standardModal #imgAttach { background: #d9d9de; border-color: var(--q-rim); border-radius: 7px; }
 .ts-quotedark.ts-orderhome .standardModal #btnClientEmailFormOne { background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; font-weight: 650; }
 .ts-quotedark.ts-orderhome .standardModal #btnClientEmailFormOne:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff) !important; }
@@ -3260,3 +3260,243 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-quotedark.ts-orderhome .standardModal a:is(#hlPostOrderTransaction, #hlPostOrderPaymentNew).btnAddProduct:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff) !important; }
 .ts-quotedark.ts-orderhome .standardModal a:is(#hlPostOrderTransaction, #hlPostOrderPaymentNew) .cursign { color: #fff !important; }
 .ts-orderhome #modalViewPaymentHistory :is(table, th, td) { border-color: var(--q-edge) !important; }
+
+/* ===== Dark product page (Orders/OrderProduct.aspx, a product opened from an order or an estimate) =====
+   Scoped to .ts-orderproduct, which darkStart.js puts on <html> together with .ts-quotedark, so the header, fields, buttons and windows above are shared.
+   CSS only, nothing is moved. The page is small (2,000 elements). Corebridge builds each part as one table with five rows, drawn here with flex so that
+   every part's columns are the same width */
+.ts-orderproduct #MainContent { box-sizing: border-box; width: 1172px; max-width: none; margin-left: -586px; margin-top: calc(var(--q-headerheight) + 14px) !important; padding-bottom: 24px; border-radius: 0; font-size: 13px; }
+.ts-orderproduct #MainContent :is(input, select, textarea, button, table, td, th, a, span) { font-family: var(--q-font); }
+.ts-orderproduct #MainContent :is(.fal, .fas, .far) { font-family: "Font Awesome 5 Pro"; }
+.ts-orderproduct #MainContentInner { box-sizing: border-box; display: flow-root; width: 1172px; padding: 0; }
+.ts-orderproduct #divFooterLogoWrapper { background: none; opacity: .35; }
+.ts-orderproduct #MainContent hr { border: 0; border-top: 1px solid var(--q-edge); }
+.ts-orderproduct #MainContent .sectionTitle { color: #fff; font-size: 14px; font-weight: 650; text-transform: none; }
+
+/* ----- its heading: back and print buttons, whose order it is, and the product's name on the quote's blue strip ----- */
+.ts-orderproduct #MainContentInner > div[style*="float: right"] { display: flex; flex-direction: row-reverse; gap: 8px; width: auto !important; height: auto; margin: 0 !important; }
+.ts-orderproduct #MainContent :is(a.orderViewLinks, #hlWorkOrderSettings, #hlWorkOrderLink, a[id$="hlPrintAllWorkOrders"]):is(:link, :visited, a) { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 7px; float: none; width: auto; height: 36px; margin: 0 !important; padding: 0 14px;
+      background: var(--q-control) !important; border: 1px solid var(--q-rim) !important; border-radius: 8px !important; box-shadow: var(--q-shadow) !important; color: #fff; font-size: 13px; font-weight: 600; line-height: 1; text-decoration: none; transition: background .15s; }
+.ts-orderproduct #MainContent a.orderViewLinks:hover { background: var(--q-hover) !important; }
+.ts-orderproduct #MainContent a.btnAddProduct > img { float: none !important; margin: 0 !important; filter: brightness(0) invert(.9); }
+.ts-orderproduct #divCompanyNumberWrapper { box-sizing: border-box; width: 100%; height: auto; margin: 14px 0 0; padding: 0 4px 10px; overflow: hidden; }
+.ts-orderproduct #divCompanyNumberWrapper [id$="lblOrderCompanyName"] { color: #fff; font-size: 22px; font-weight: 700; letter-spacing: -.3px; }
+.ts-orderproduct #divOrderNumberIndex { color: var(--q-muted); font-size: 18px; font-weight: 500; }
+.ts-orderproduct #divOrderNumberIndex span { color: #fff; font-size: 20px; font-weight: 700 !important; }
+.ts-orderproduct #divProductDescription { box-sizing: border-box; display: flow-root; width: 100%; height: auto; min-height: 44px; margin: 0 0 14px; padding: 0 14px; background: var(--q-stripfill); border: 1px solid var(--q-rim); border-radius: 10px; box-shadow: inset 0 1px 2px var(--q-striplight), var(--q-drop); color: #fff; font-size: 14px; line-height: 42px; }
+.ts-orderproduct #divProductDescription :is(b, span) { color: #fff; font-size: 14px; }
+.ts-orderproduct #divProductDescription b { color: var(--q-label); font-weight: 500; }
+.ts-orderproduct #divProductDescription > span { margin-right: 0 !important; font-weight: 650; }
+.ts-orderproduct #MainContent #divProductDescription .ord-icon { box-sizing: border-box; display: grid; place-items: center; width: 28px; height: 28px; margin: 7px 0 0 10px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); }
+.ts-orderproduct #divProductDescription .ord-icon::before { content: ""; width: 15px; height: 15px; background: #fff; -webkit-mask: var(--qi-menu) center / contain no-repeat; mask: var(--qi-menu) center / contain no-repeat; }
+.ts-orderproduct #divProductDescription .ord-icon.summary-empty::before { opacity: .45; }
+.ts-orderproduct #MainContent #divProductDescription .ord-icon:hover { background: var(--q-hover); }
+
+/* ----- the two columns ----- */
+.ts-orderproduct #divGeneralInfo { box-sizing: border-box; float: left; width: 500px; margin: 0; padding: 0; }
+.ts-orderproduct #rightColumn { box-sizing: border-box; float: right; width: 658px; margin: 0; padding: 14px 16px 16px; background: var(--q-panel); border: 1px solid var(--q-rim); border-radius: 10px; box-shadow: var(--q-cardshadow); }
+.ts-orderproduct #MainContent #divGeneralInfo > .modalSectionBg { box-sizing: border-box; float: none; width: 100% !important; height: auto; margin: 0 0 14px !important; padding: 12px 16px 14px; background: var(--q-panel); border: 1px solid var(--q-rim); border-radius: 10px; box-shadow: var(--q-cardshadow); color: var(--q-ink); }
+.ts-orderproduct #divCompanyInfo table { width: 100%; }
+.ts-orderproduct #divCompanyInfo td { height: 32px; padding: 0 !important; border-top: 1px solid var(--q-edge); color: #fff; vertical-align: middle; }
+.ts-orderproduct #divCompanyInfo tr:first-child > td { border-top: 0; }
+.ts-orderproduct #divCompanyInfo td:first-child { width: 170px !important; }
+.ts-orderproduct #divCompanyInfo td:first-child > span { color: var(--q-muted); font-weight: 500 !important; }
+.ts-orderproduct #divCompanyInfo td + td > span { color: #fff; }
+.ts-orderproduct #divCompanyInfo td > span[style*="color: Red" i]:not(:empty) { color: #ff9ba0 !important; }
+.ts-orderproduct #MainContent #divCompanyInfo select { width: 250px !important; height: 27px; padding: 0 26px 0 9px; border-radius: 7px; font-size: 12.5px; }
+.ts-orderproduct #MainContent #divCompanyInfo select:disabled { opacity: .6; cursor: default; }
+.ts-orderproduct #MainContent [id^="imgShowOPATModal"] { margin-right: 5px; filter: brightness(0) invert(.85); }
+
+.ts-orderproduct #imgValidationFlag { width: 15px; height: 15px; margin-left: 6px; vertical-align: middle; content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23ff5a62' stroke='%23ff5a62' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 22V4a1 1 0 0 1 .4-.8C6 2 8 2 10 3s4 1 6 1 3-.5 4-1v11c-1 .5-2 1-4 1s-4 0-6-1-4-1-6 0'/%3E%3C/svg%3E"); } /* Corebridge's flag is a picture on white */
+
+/* ----- notes: the same tabs as an order's ----- */
+.ts-orderproduct #divProductNotesMgmt { width: 100%; }
+.ts-orderproduct :is(#divProductNotesMgmt, #divAddNotesContainerMgmt, #divSelectRecipientsMgmt) > br { display: none; }
+.ts-orderproduct #divProductNotesMgmt > .sectionTitle { clear: both; display: block; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--q-edge); }
+.ts-orderproduct #tabs1Mgmt { box-sizing: border-box; display: flow-root; width: 100% !important; margin: 8px 0 4px !important; padding: 0; background: none; border: 0; }
+.ts-orderproduct #tabs1Mgmt > .ui-tabs-nav { box-sizing: border-box; display: flex; gap: 2px; float: none; width: 100%; height: auto; margin: 0 0 8px; padding: 4px; background: var(--q-tabs); border: 0; border-radius: 10px; box-shadow: var(--q-sunk); }
+.ts-orderproduct #tabs1Mgmt > .ui-tabs-nav::before, .ts-orderproduct #tabs1Mgmt > .ui-tabs-nav::after { display: none; }
+.ts-orderproduct #tabs1Mgmt > .ui-tabs-nav > li { position: static; flex: 1; float: none; height: auto; margin: 0 !important; padding: 0; background: none; border: 1px solid transparent; border-radius: 7px; }
+.ts-orderproduct #tabs1Mgmt > .ui-tabs-nav > li:hover { background: var(--q-hover); }
+.ts-orderproduct #tabs1Mgmt > .ui-tabs-nav > li.ui-tabs-selected { background: var(--q-control); border-color: var(--q-rim); box-shadow: var(--q-shadow); }
+.ts-orderproduct #tabs1Mgmt > .ui-tabs-nav > li > a:is(:link, :visited) { box-sizing: border-box; display: flex; align-items: center; justify-content: center; float: none; height: 28px; padding: 0 4px; background: none; border: 0; color: var(--q-label); font-size: 12.5px; }
+.ts-orderproduct #tabs1Mgmt > .ui-tabs-nav > li.ui-tabs-selected > a:is(:link, :visited) { color: #fff; }
+.ts-orderproduct #tabs1Mgmt > .ui-tabs-nav > li.ui-tabs-selected span { font-weight: 650 !important; }
+.ts-orderproduct #tabs1Mgmt > .ui-tabs-panel { box-sizing: border-box; width: 100%; padding: 8px 10px; background: var(--q-well) !important; border: 1px solid var(--q-fieldedge) !important; border-radius: 8px; box-shadow: var(--q-sunk); color: var(--q-ink); scrollbar-width: thin; scrollbar-color: #5a5a60 transparent; }
+.ts-orderproduct #tabs1Mgmt > .ui-tabs-panel :is(div, span, p, b, i, td, li) { background: none !important; border-color: var(--q-edge) !important; color: inherit !important; }
+.ts-orderproduct #showDeletedNotesCheckbox { margin: 6px 0; }
+.ts-orderproduct #showDeletedNotesCheckbox label { color: var(--q-muted); }
+.ts-orderproduct #divAddNotesContainerMgmt { width: 100% !important; margin-top: 6px !important; }
+.ts-orderproduct :is(#divSelectRecipientsMgmt, #divAddNotesContainerMgmt) > b { display: block; margin: 0 0 6px; color: var(--q-muted); font-weight: 500; }
+.ts-orderproduct #divSelectRecipientsMgmt { width: 100%; height: auto; margin-bottom: 10px; }
+.ts-orderproduct #divSelectRecipientsMgmt label { color: var(--q-ink); cursor: pointer; }
+.ts-orderproduct #MainContent #txtAddNotesMgmt { box-sizing: border-box; width: 352px !important; height: 52px !important; padding: 7px 9px; }
+.ts-orderproduct #MainContent #divAddNotesContainerMgmt > .inputBtn { box-sizing: border-box; width: 104px; height: 36px; margin-top: 8px; font-weight: 600; }
+
+/* ----- proof, files and time ----- */
+.ts-orderproduct #divProductProof { width: 100%; margin: 0 !important; color: var(--q-ink); }
+.ts-orderproduct #divProductProof a:is(:link, :visited), .ts-orderproduct #stopwatch a:is(:link, :visited) { color: var(--q-link); }
+.ts-orderproduct #divProductProof > #hlEnlargeProof > img { max-width: 100% !important; border-radius: 6px; }
+.ts-orderproduct :is(#MainContent, .standardModal) img:is([src$="LoadLocalProof="], [src*="LoadLocalProof=&"]) { filter: grayscale(1) invert(1); mix-blend-mode: screen; opacity: .75; } /* the words NO PROOF, grey on white: turned round, and the black left out */
+.ts-orderproduct [id$="pnlProofControl"] { border-color: var(--q-edge) !important; }
+.ts-orderproduct :is(#MainContent, .standardModal) #lblInstructions { color: var(--q-muted) !important; }
+.ts-orderproduct :is(#MainContent, .standardModal) input[type="file"] { max-width: 330px; color: var(--q-muted); font-size: 12.5px; }
+.ts-orderproduct :is(#MainContent, .standardModal) input[type="file"]::file-selector-button, .ts-orderproduct :is(#MainContent, .standardModal) input[type="submit"] { box-sizing: border-box; height: 32px; margin-right: 10px; padding: 0 13px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; font: 600 12.5px/1 var(--q-font); cursor: pointer; transition: background .15s; }
+.ts-orderproduct :is(#MainContent, .standardModal) input[type="file"]::file-selector-button:hover, .ts-orderproduct :is(#MainContent, .standardModal) input[type="submit"]:hover { background: var(--q-hover); }
+.ts-orderproduct [id$="pnlNativeFilesControls"] { width: 100%; }
+.ts-orderproduct #MainContent [id$="pnlNativeFilesControls"] a.buttonStyle { box-sizing: border-box; display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 13px; font-size: 12.5px; font-weight: 600; }
+.ts-orderproduct #MainContent [id$="pnlNativeFilesControls"] a.buttonStyle > i { color: inherit !important; }
+.ts-orderproduct #MainContent #stopwatch { box-sizing: border-box; clear: both; width: 100%; height: auto; margin: 0 !important; padding: 13px 14px; background: var(--q-inset); border: 1px solid var(--q-rim); border-radius: 8px; box-shadow: none; color: var(--q-ink); }
+
+/* ----- parts: one container with thin lines between them, like a product on the quote ----- */
+.ts-orderproduct #divDividerRow { box-sizing: border-box; clear: both; display: flow-root; width: 100%; height: auto; margin: 0; padding: 14px 16px 6px; background: var(--q-product); border: 1px solid var(--q-rim); border-radius: 11px; box-shadow: inset 0 1px 2px var(--q-productlight), var(--q-drop); color: var(--q-ink); }
+.ts-orderproduct #divDividerRow > .sectionTitle { margin: 0 18px 0 0; font-size: 15px !important; }
+.ts-orderproduct #lblProductQuantity { color: var(--q-muted); font-weight: 500; }
+.ts-orderproduct #lblQuantity { color: #fff; font-weight: 650; }
+.ts-orderproduct #pnlOrderProductParts { box-sizing: border-box; width: 100%; margin: 10px 0 0; padding: 0; }
+.ts-orderproduct .pnlOrderProductPart { box-sizing: border-box; width: 100%; margin: 0; padding: 12px 0 14px; border-top: 1px solid var(--q-edge); }
+.ts-orderproduct .OPEVPartTable, .ts-orderproduct .OPEVPartTable > tbody { display: block; width: 100%; margin: 0; }
+.ts-orderproduct .OPEVPartTable > tbody > tr { display: flex; margin: 0 !important; background: none !important; border: 0 !important; color: inherit !important; }
+.ts-orderproduct .OPEVPartTable > tbody > tr > td { box-sizing: border-box; flex: 1 1 0; min-width: 0; padding: 7px 10px !important; border: 0 !important; color: var(--q-ink); font-size: 12.5px !important; line-height: 1.45; text-align: left !important; overflow-wrap: anywhere; }
+.ts-orderproduct .OPEVPartTable > tbody > tr > td:is(:first-child, :nth-child(2)):not([colspan]) { flex: 0 0 140px; }
+.ts-orderproduct .OPEVPartTable > tbody > tr > td[colspan="2"]:first-child { flex: 0 0 280px; max-width: none !important; }
+.ts-orderproduct .OPEVPartTable > tbody > tr > td[colspan="2"] { max-width: none !important; }
+.ts-orderproduct .OPEVPartTable > tbody > tr > td[colspan="6"] { padding: 0 0 9px !important; }
+.ts-orderproduct #MainContent .partName { color: #fff; font-size: 14px; font-weight: 650; }
+.ts-orderproduct #MainContent .partDescription { margin-left: 10px; color: var(--q-muted); font-size: 12.5px; }
+.ts-orderproduct #MainContent .lblPartDetails, .ts-orderproduct #MainContent .lblPartDetails :is(span, i) { color: var(--q-label); font-size: 12px; font-style: normal; }
+.ts-orderproduct #MainContent .lblPartDetails > i, .ts-orderproduct #MainContent .lblPartDetails > span > i { color: var(--q-muted); }
+.ts-orderproduct .OPEVPartTable td.PartTableHeader { background: var(--q-panelhead); color: #fff !important; font-size: 12px !important; font-weight: 600; }
+.ts-orderproduct .OPEVPartTable td.PartTableHeader:first-child { border-radius: 8px 0 0 8px; }
+.ts-orderproduct .OPEVPartTable td.PartTableHeader:last-child { border-radius: 0 8px 8px 0; }
+.ts-orderproduct .OPEVPartTable tr[id$="_TableRow3"] > td { padding-top: 8px !important; padding-bottom: 3px !important; color: var(--q-muted) !important; font-size: 12px !important; font-weight: 500; }
+.ts-orderproduct .OPEVPartTable td b, .ts-orderproduct .OPEVPartTable .tcModInfo > span { color: var(--q-muted); font-weight: 500 !important; }
+.ts-orderproduct .OPEVPartTable td.opevPartTableCell { max-height: 132px; padding-top: 3px !important; overflow: auto; background: none !important; color: #fff; scrollbar-width: thin; scrollbar-color: #5a5a60 transparent; } /* a saved menu or a drawing in the notes is over 1,000 px of code */
+.ts-orderproduct #MainContent .partProofUpload { border-bottom-color: var(--q-link); color: var(--q-link); cursor: pointer; }
+
+/* ----- windows on this page ----- */
+.ts-orderproduct .standardModal .modalSectionBg { background: var(--q-card); border-color: var(--q-rim); color: var(--q-ink); }
+.ts-orderproduct .standardModal :is(td, div)[style*="#666"] { border-color: var(--q-edge) !important; }
+.ts-orderproduct #divJobTimeTrackingData > div[style*="background"] { background: var(--q-panelhead) !important; border: 0 !important; border-radius: 7px; }
+.ts-orderproduct .standardModal td[style*="background: #333"] { background: var(--q-panelhead) !important; }
+.ts-quotedark.ts-orderproduct .standardModal input.inputBtnDisabled { background: #242427 !important; border: 1px solid var(--q-rim); border-radius: 7px; color: #96969d !important; }
+
+/* ===== Dark Sales Home (/sales/dashboard) =====
+   Scoped to .ts-salesdashboard, which darkStart.js puts on <html> together with .ts-quotedark. CSS only. Four tabs: alerts and messages (a DataTables table),
+   goals (a jqPlot chart, drawn on canvases), company-wide sales (tables with inline colours) and the calendar (an old jQuery one, with its own windows) */
+.ts-salesdashboard #MainContent { box-sizing: border-box; width: 1172px; max-width: none; margin-left: -586px; margin-top: calc(var(--q-headerheight) + 14px) !important; padding-bottom: 24px; border-radius: 0; font-size: 13px; }
+.ts-salesdashboard #MainContent :is(input, select, textarea, button, table, td, th, a, span, label) { font-family: var(--q-font); }
+.ts-salesdashboard #MainContentInner { box-sizing: border-box; display: flow-root; width: 1172px; padding: 0; }
+.ts-salesdashboard #divFooterLogoWrapper { background: none; opacity: .35; }
+.ts-salesdashboard #MainContent .sectionTitle { color: #fff; font-size: 14px; font-weight: 650; text-transform: none; }
+.ts-salesdashboard [id$="_upSales"] > div:first-child { padding: 0 4px 12px !important; }
+.ts-salesdashboard #MainContent [id$="_upSales"] > div:first-child > .sectionTitle { font-size: 22px; font-weight: 700; letter-spacing: -.3px; }
+.ts-salesdashboard #MainContent label { color: var(--q-ink); cursor: pointer; }
+.ts-salesdashboard #MainContent a:not([class]) { color: var(--q-link); }
+
+/* ----- the tabs: in a sunk track with the open one raised, like an order's ----- */
+.ts-salesdashboard .ajax__tab_header { display: inline-flex; gap: 2px; box-sizing: border-box; height: auto; margin: 0; padding: 4px; background: var(--q-tabs) !important; border: 0; border-radius: 10px; box-shadow: var(--q-sunk); }
+.ts-salesdashboard .ajax__tab_header > span { display: block; margin: 0; padding: 0; background: none; border: 1px solid transparent; border-radius: 7px; }
+.ts-salesdashboard .ajax__tab_header > span[style*="none"] { display: none; }
+.ts-salesdashboard .ajax__tab_header :is(.ajax__tab_outer, .ajax__tab_inner, .ajax__tab_tab) { display: block; box-sizing: border-box; float: none; width: auto; height: 30px; margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; }
+.ts-salesdashboard .ajax__tab_header .ajax__tab_tab { padding: 0 14px !important; color: var(--q-label) !important; font-size: 13px; font-weight: 500; line-height: 30px; }
+.ts-salesdashboard .ajax__tab_header .ajax__tab_tab span { color: inherit; font-size: inherit; line-height: inherit; }
+.ts-salesdashboard .ajax__tab_header > span:hover { background: var(--q-hover); }
+.ts-salesdashboard .ajax__tab_header > span.ajax__tab_active { background: var(--q-control); border-color: var(--q-rim); box-shadow: var(--q-shadow); }
+.ts-salesdashboard .ajax__tab_header > .ajax__tab_active .ajax__tab_tab { color: #fff !important; font-weight: 650; }
+.ts-salesdashboard .ajax__tab_body { box-sizing: border-box; width: 100%; height: auto !important; margin: 10px 0 0; padding: 14px 16px 18px; background: var(--q-panel) !important; border: 1px solid var(--q-rim) !important; border-radius: 10px; box-shadow: var(--q-cardshadow); color: var(--q-ink); }
+
+/* ----- every table: a grey heading, and thin lines between the rows ----- */
+.ts-salesdashboard #MainContent :is(.dataTable, [id$="Report"], #upCompanyWideSales table) { width: 100% !important; border: 0; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > thead, .ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > thead > tr { background: none; }
+.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > thead th { box-sizing: border-box; background-color: var(--q-panelhead) !important; border: 0 !important; color: #fff !important; font-size: 12.5px; font-weight: 600; }
+.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > thead th:first-child { border-radius: 8px 0 0 8px; }
+.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > thead th:last-child { border-radius: 0 8px 8px 0; }
+.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr { background: none !important; }
+.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr > td { background: none !important; border: 0 !important; border-bottom: 1px solid var(--q-edge) !important; color: var(--q-ink); font-size: 12.5px; }
+.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr:last-child > td { border-bottom: 0 !important; }
+.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr:hover > td { background: rgba(255,255,255,.035) !important; }
+.ts-salesdashboard .block-with-text::after { display: none; } /* Corebridge's own way of shortening a text: a white box over it */
+
+/* ----- alerts and messages ----- */
+.ts-salesdashboard .tabHome > div > div { box-sizing: border-box; float: none !important; padding: 0 !important; }
+.ts-salesdashboard .tabHome > div > div:not(.hide) + .messageAlertsWrappers { box-sizing: border-box; width: 100%; margin: 6px 0 20px; padding: 0; }
+.ts-salesdashboard #divMyMessages, .ts-salesdashboard #divMyMessages div { border-color: var(--q-edge) !important; color: var(--q-label); }
+.ts-salesdashboard #divAlertsTableWrapper { width: 100%; }
+.ts-salesdashboard #tblAlerts_filter { color: var(--q-muted); }
+.ts-salesdashboard #MainContent :is(#tblAlerts_filter input, #divAlertsTableWrapper .buttonStyle) { box-sizing: border-box; height: 32px; }
+.ts-salesdashboard #MainContent #tblAlerts_filter input { width: 220px; padding: 0 10px; }
+.ts-salesdashboard #MainContent #tblAlerts { border: 0; }
+.ts-salesdashboard #MainContent #tblAlerts > tbody td { padding: 9px 10px; }
+.ts-salesdashboard #MainContent #tblAlerts > thead th:is(.sorting, .sorting_asc, .sorting_desc):hover { background-color: var(--q-hover) !important; }
+.ts-salesdashboard .dataTables_info { color: var(--q-muted); }
+.ts-salesdashboard #MainContent .dataTables_paginate a.paginate_button, .ts-salesdashboard #MainContent .dataTables_paginate :is(a, span).paginate_active { display: inline-block; box-sizing: border-box; min-width: 28px; height: 28px; margin: 0 0 0 4px; padding: 0 9px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; font-size: 12px; line-height: 26px; text-align: center; text-decoration: none; cursor: pointer; }
+.ts-salesdashboard #MainContent .dataTables_paginate a.paginate_button:hover { background: var(--q-hover); }
+.ts-salesdashboard #MainContent .dataTables_paginate :is(a, span).paginate_active { background: var(--q-primary); box-shadow: var(--q-primaryshadow); }
+.ts-salesdashboard #MainContent .dataTables_paginate a.paginate_button_disabled { background: none; border-color: transparent; box-shadow: none; color: #77777e; cursor: default; }
+
+/* ----- goals. The chart is canvases, so its light colours are turned round: light paper to dark, and the dark grey bars to light ----- */
+.ts-salesdashboard #MainContent [id$="_upGoals"] > .modalSectionBg { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; height: auto; margin: 0 !important; padding: 12px 14px; background: var(--q-inset); border: 1px solid var(--q-rim); border-radius: 8px; color: var(--q-muted); }
+.ts-salesdashboard #MainContent [id$="_upGoals"] .buttonStyle { height: 32px; padding: 0 14px; background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; font-weight: 600; }
+.ts-salesdashboard #MainContent [id$="_upGoals"] .buttonStyle:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff) !important; }
+.ts-salesdashboard #MainContent [id$="_upGoals"] select { height: 32px; }
+.ts-salesdashboard .jqplot-target { color: var(--q-label); font-family: var(--q-font); }
+.ts-salesdashboard .jqplot-target > canvas:not(.jqplot-event-canvas), .ts-salesdashboard .jqplot-axis canvas, .ts-salesdashboard div.jqplot-table-legend-swatch { filter: invert(1) hue-rotate(180deg); }
+.ts-salesdashboard .jqplot-series-shadowCanvas { display: none; }
+.ts-salesdashboard .jqplot-title { color: #fff; font-size: 14px; font-weight: 650; }
+.ts-salesdashboard table.jqplot-table-legend { background: var(--q-inset); border: 1px solid var(--q-rim); border-radius: 7px; color: var(--q-ink); }
+.ts-salesdashboard .jqplot-table-legend-swatch-outline { border-color: var(--q-edge); }
+.ts-salesdashboard :is(.jqplot-highlighter-tooltip, .jqplot-canvasOverlay-tooltip) { background: var(--q-chrome); border-color: var(--q-rim); color: #fff; }
+
+/* ----- company-wide sales ----- */
+.ts-salesdashboard #upCompanyWideSales > div > br { display: none; }
+.ts-salesdashboard #MainContent #upCompanyWideSales .swapper { box-sizing: border-box; height: 34px; margin: 0 6px 0 0; padding: 0 14px; border: 1px solid var(--q-rim) !important; border-radius: 7px !important; color: #fff !important; font-size: 12.5px; font-weight: 600; }
+.ts-salesdashboard #MainContent #upCompanyWideSales .swapper.buttonStyleSelected { background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; }
+.ts-salesdashboard #MainContent #upCompanyWideSales .reportItemsLabel { color: #fff; font-weight: 600; }
+.ts-salesdashboard #MainContent #upCompanyWideSales .buttonStyle:not(.swapper) { height: 30px; font-weight: 600; }
+.ts-salesdashboard #MainContent #upCompanyWideSales img.help { filter: brightness(0) invert(.75); }
+.ts-salesdashboard :is(#spnLastUpdateLog, #spnLastUpdateLog2) { color: var(--q-muted); }
+/* today and yesterday, this and last month, this and last year: a line before each pair */
+.ts-salesdashboard #MainContent #companywideReport > tbody > tr > td:is(:nth-child(2), :nth-child(4), :nth-child(6)) { border-left: 1px solid var(--q-border) !important; }
+
+/* ----- calendar ----- */
+.ts-salesdashboard #calhead { padding: 0 !important; }
+.ts-salesdashboard div.cHead { height: auto; background: none; border: 0; }
+.ts-salesdashboard div.cHead div.ftitle { padding-left: 0; background: none; color: #fff; font: 650 14px/22px var(--q-font); }
+.ts-salesdashboard div.cHead div.loadicon { background: #5a2a30; border-radius: 6px; color: #ffb3b7; }
+.ts-salesdashboard div.cHead div.loaderror { background: #4b3a12; border-radius: 6px; color: #ffe2a0; }
+.ts-salesdashboard div.ctoolbar { box-sizing: border-box; display: flex; align-items: center; gap: 6px; height: 46px; background: none; border: 0; }
+.ts-salesdashboard div.ctoolbar :is(.btnseparator, .clear) { display: none; }
+.ts-salesdashboard div.ctoolbar div.fbutton { box-sizing: border-box; float: none; height: 32px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); cursor: pointer; transition: background .15s; }
+.ts-salesdashboard div.ctoolbar div.fbutton:hover { background: var(--q-hover); border-color: var(--q-rim); }
+.ts-salesdashboard div.ctoolbar div.fbutton.fcurrent { background: var(--q-primary); border-color: var(--q-rim); box-shadow: var(--q-primaryshadow); }
+.ts-salesdashboard div.ctoolbar div.fbutton > div, .ts-salesdashboard div.ctoolbar div.fbutton:hover > div, .ts-salesdashboard div.ctoolbar div.fbutton.fcurrent > div { box-sizing: border-box; display: flex; align-items: center; height: 30px; padding: 0 12px; border: 0; }
+.ts-salesdashboard #MainContent div.ctoolbar div.fbutton span { height: auto; padding: 0; background: none; color: #fff; font-size: 12.5px; font-weight: 600; line-height: 1; }
+.ts-salesdashboard #MainContent div.ctoolbar :is(#sfprevbtn, #sfnextbtn) > div { padding: 0 9px; }
+.ts-salesdashboard #MainContent div.ctoolbar :is(.fprev, .fnext)::before { content: ""; display: block; width: 14px; height: 14px; background: #fff; -webkit-mask: var(--qi-up) center / contain no-repeat; mask: var(--qi-up) center / contain no-repeat; rotate: -90deg; }
+.ts-salesdashboard #MainContent div.ctoolbar .fnext::before { rotate: 90deg; }
+.ts-salesdashboard div.ctoolbar div.fshowdatep { background: none !important; border-color: transparent !important; box-shadow: none; }
+.ts-salesdashboard .chromeColor { display: none; }
+.ts-salesdashboard :is(.calmain, #gridcontainer, .wk-top, .mv-daynames-table, .wk-dummyth) { background: var(--q-inset); border-color: var(--q-edge); }
+.ts-salesdashboard .calmain { border-radius: 8px; }
+.ts-salesdashboard .mv-event-container { background: var(--q-inset); }
+.ts-salesdashboard :is(.mv-daynames-table, .wk-dayname, .wk-daylink, .lk, .st-more) { color: var(--q-label) !important; font-weight: 600; }
+.ts-salesdashboard .st-bg { border-color: var(--q-edge); }
+.ts-salesdashboard .st-bg-today { background: color-mix(in srgb, var(--q-primary) 22%, var(--q-inset)); }
+.ts-salesdashboard .st-dtitle { background: var(--q-panel); border-color: var(--q-edge); color: #fff; }
+.ts-salesdashboard .st-dtitle-nonmonth { background: color-mix(in srgb, var(--q-panel) 60%, var(--q-inset)); color: #85858d; }
+.ts-salesdashboard .st-dtitle-today { background: var(--q-primary); color: #fff; font-weight: 650; }
+.ts-salesdashboard .month-row { border-color: var(--q-edge); }
+.ts-salesdashboard :is(.st-moreicon, .cc-titlebar) { background: var(--q-panelhead); color: #fff; }
+.ts-salesdashboard .cc { background: var(--q-chrome); border-color: var(--q-rim); }
+/* the day and the week */
+.ts-salesdashboard :is(.scolltimeevent, .wk-allday, .wk-allday .st-c, .tg-col, .tg-dualmarker, .tg-hourmarkers, .tg-timedevents, .tg-time, .tg-times) { border-color: var(--q-edge) !important; }
+.ts-salesdashboard .wk-allday { background: var(--q-panel); }
+.ts-salesdashboard .wk-today { background: var(--q-primary); border-color: var(--q-primary); }
+.ts-salesdashboard .wk-today .wk-daylink { color: #fff !important; }
+.ts-salesdashboard .tg-timedevents { background: var(--q-inset); }
+.ts-salesdashboard .tg-times { background: var(--q-panel); color: var(--q-muted); }
+.ts-salesdashboard .tg-today { background: color-mix(in srgb, var(--q-primary) 22%, var(--q-inset)); }
+/* adding or opening an event */
+.ts-salesdashboard .bubble-sprite { filter: invert(.9); }
+.ts-salesdashboard :is(.bubble-top, .bubble-mid, .bubble-bottom) { background: var(--q-chrome); border-color: var(--q-border); color: var(--q-ink); }

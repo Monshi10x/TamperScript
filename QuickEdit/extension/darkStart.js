@@ -5,12 +5,19 @@
   a moment on every load. Main.js keeps a copy of that styling in the browser (localStorage), and this puts it on before anything is drawn.
   There's nothing to keep in step: the copy is replaced whenever the styling changes, and Main.js takes this one off again when it adds its own.
   Without a copy (the first load on a computer) nothing happens here, and the page goes dark as before.
-  The page an estimate or an invoice opens on (Order.aspx) uses the same copy. OrderHome.js does the same there, for a computer without this extension.
+  The pages in OWN_STYLES use the same copy, and each has its own part of it, under a class of its own. OrderHome.js does the same for Order.aspx, for a
+  computer without this extension. The other two only have this, so they stay light there.
 */
 (function() {
 	"use strict";
 
 	const STYLES_KEY = "quoteDarkStyles"; //also in Main.js
+	//the end of a page's address, in lower case, and the class its styling goes by (Styles_Sales.css). A new page also needs its address in manifest.json
+	const OWN_STYLES = {
+		"/orders/order.aspx": "ts-orderhome", //an estimate or an invoice
+		"/orders/orderproduct.aspx": "ts-orderproduct", //one product of an order
+		"/sales/dashboard": "ts-salesdashboard" //Sales Home
+	};
 
 	let styles = null;
 	try {
@@ -20,9 +27,10 @@
 	}
 	if(!styles) return;
 
-	//the page an estimate or an invoice opens on has its own part of the styling, which a copy from before v10.844 hasn't got
-	let isOrderPage = location.pathname.toLowerCase().endsWith("/orders/order.aspx");
-	if(isOrderPage && !styles.includes(".ts-orderhome")) return;
+	let path = location.pathname.toLowerCase().replace(/\/+$/, "");
+	let ownClass = OWN_STYLES[Object.keys(OWN_STYLES).find(end => path.endsWith(end))];
+	//a copy from before the page had its own styling would only do half of it
+	if(ownClass && !styles.includes("." + ownClass)) return;
 
 	let addStyles = () => {
 		let element = document.createElement("style");
@@ -30,7 +38,7 @@
 		element.textContent = styles;
 		document.documentElement.appendChild(element);
 		document.documentElement.classList.add("ts-quotedark");
-		if(isOrderPage) document.documentElement.classList.add("ts-orderhome");
+		if(ownClass) document.documentElement.classList.add(ownClass);
 	};
 	if(document.documentElement) addStyles();
 	else new MutationObserver((changes, observer) => {
