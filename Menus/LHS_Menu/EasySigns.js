@@ -354,6 +354,8 @@ class EasySignsPicker {
       }
 
       partName() {
-            return "Easy Signs " + this.#product.name + ": " + this.choices.map(({text}) => text).filter(text => !/^no\b/i.test(text)).slice(0, 4).join(", ");
+            const typed = this.#shown.filter(({options}) => !options).map(({value}) => value);
+            const texts = this.choices.filter((choice, i) => this.#shown[i].options && !/^(no\b|custom size$)/i.test(choice.text)).map(({text}) => text);
+            return "Easy Signs " + this.#product.name + ": " + [typed.length ? typed.join(" x ") + "mm" : "", ...texts].filter(Boolean).slice(0, 4).join(", ");
       }
 }

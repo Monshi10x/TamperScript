@@ -401,7 +401,7 @@ A vertical tool bar appears on the left of Create Estimate (Step 2) and Quick Pr
 | **Vehicles** | Vehicle graphics builder with outline drawings (see 5.12). |
 | **Surcharge** | **Being discontinued (Tristan, 30 Nov 2026): Australian credit card surcharge rules have changed. Don't use it.** Since 1 Oct 2026, Visa, Mastercard and eftpos surcharges are banned (RBA reform; Amex is unchanged for now). A fee charged *because* the customer pays by card counts as a surcharge whatever it's called. Raise prices only when the salesperson explicitly asks (3.9 "Raising product prices"), and remind them of the rule. (It was "Credit Card Surcharge": balance due, take 50% / 100% / remaining / custom, surcharge %, Create Product.) |
 | **3D Letters** | Letter and shape builder with templates: **10mm Push-through Box, 3D Non-lit Letters, 3D Front-lit Letters, 3D Halo-lit Letters, 3D 10mm Acrylic Letters, 3D 20mm Acrylic Letters, 2D Cut ACM Letters, 2D Cut ACM Letters With Vinyl** (see 5.3, 5.4). |
-| **POS** | Bought-in print (business cards, flyers…): type, quantity, cost from supplier ex GST, markup, specs (dimensions, GSM, finish, sides, extras). Supplier links: IRS, Easy Signs, Inhouse Print, DisplayMe, Slimline Warehouse. Artwork block. Create Product. |
+| **POS** | Bought-in print (business cards, flyers…): type, quantity, cost from supplier ex GST, markup, specs (dimensions, GSM, finish, sides, extras). Supplier links: IRS, Easy Signs, Inhouse Print, DisplayMe, Slimline Warehouse. Artwork block. Create Product. **Live Easy Signs prices for flags and vinyl banners: 5.7.** |
 | **Travel** | Works out travel and spreads it over several products (see 5.11). |
 | **Ord. Vinyls** | **Being discontinued. Don't use it.** It pulled Spandex colour cards, but Spandex has merged with Spicers and the website no longer works (hence "Token fetch failed (HTTP 302)"). |
 | **Capral** | Capral (our aluminium supplier) catalogue with prices from our Capral login. Use it to price **custom extrusions and channel** that aren't in our RHS or aluminium angle parts. It takes a while to load (around 40 categories); refine with the filters, then **drag onto a part** to fill it in (see 5.16). |
@@ -593,7 +593,15 @@ Test: 1 × 3000 × 2400 mm, "Office Feature Wall". Result **$1,019.04**: Vinyl $
 
 Test: COMMERCIAL GRADE AFRAME – 600×900 = **$353.23**: price-note part ("Price updated 15 December 2025…") $0; AFrame 600×900 Componentry 0.54 m² $184; Vinyl Orafol 3651GRA × 2 faces $46.01; Laminate 215G × 2 $27.22; Production 40 min $90; Freight from supplier $6. **No artwork is included**, so add **Artwork** if the customer needs design.
 
-### 5.7 Flags (+ Add Quick Product → category Flags)
+### 5.7 Flags and vinyl banners
+**Preferred: POS tool with Easy Signs' live price** (v10.881). Teardrop, bow and rectangle flags, and vinyl banners.
+1. Open **POS**, enter the **Quantity**, and set **Price from** to the Easy Signs product. Its own options appear (size, sides, base, finishing…).
+2. Press **Get live price**. It fills in Cost and Freight (ex GST) and shows the production time. Change anything and it has to be pressed again. Only press it for a product you're quoting: Easy Signs agreed to one price at a time, not bulk lookups.
+3. Check the **Markup** (typically 1.5x to 2x; freight gets the same markup), and the artwork time. Then **Create Product**.
+4. The part's notes hold what was priced and when. The price is current, so no `?` is needed for it. If the status says delivery isn't given or the banner is joined from pieces, flag that with `?`.
+- If there's no live price (their website is down or has changed), look it up on their website and type the cost in, and prefix the product with `?`.
+
+**Older way: + Add Quick Product → category Flags**
 37 flag products, named with Easy Signs codes, e.g. `FLAG - 2.7m Single-sided, Tear-drop - MEDIUM - ESSST-M` (ESSST = single-sided teardrop, ESDST = double-sided teardrop, ESDSF = double-sided feather). Test: that flag = **$284.39**: note part "Easy signs - updated 23/05/2024" $0; Flag incl spike (Easy Signs) $284.39; spike $0. **No freight and no artwork part.**
 - **Always** flag current pricing and shipping to be checked with Easy Signs (the price note shows how old the price is). Prefix the product name with `?` until it's checked, add **Freight From Supplier (ea)** once shipping is known, and add **Artwork** if needed.
 
@@ -984,7 +992,7 @@ Gaps to fix by hand:
 17. Avoid Delete/Cancel buttons: they can open blocking confirm dialogs.
 18. Number boxes in tools and prompts are often pre-filled (EWP Days of Use = 1, vehicle install minutes). Select all before typing, then check the resulting part.
 19. Prefix uncertain items with `?` (red flag; `?` on a heading = yellow) and tell the human.
-20. Flags, pull-up banners and other Easy Signs items: always flag current pricing and shipping to be checked with Easy Signs.
+20. Flags, pull-up banners and other Easy Signs items: always flag current pricing and shipping to be checked with Easy Signs, unless the price came from the POS tool's **Get live price** (5.7).
 21. Don't use **Ord. Vinyls** (discontinued).
 22. Leaving an Edit Estimate page shows a "Leave site?" dialog if anything changed. Save first or ask.
 23. Tool-built parts can be left unsaved at $0 (PART PROPERTIES form still open). Click Save Part.
@@ -1360,7 +1368,7 @@ Follow the section 8 recipe, and also:
 - Prefix every assumption or uncertain item with `?` (red flag for review), e.g. sizes estimated from Street View.
 - Set the most relevant **Product Category** on each product (3.7). Enter **best-guess install times and crew** (1 or 2 installers by size, access and surface), flagged `?` for the salesperson to check.
 - Add relevant **Other Info** items (e.g. Removal if an old sign comes down, Sign Approvals, Illuminated Signage), and move **OTHER INFORMATION - Standard** with them to the **end** of the quote.
-- Bought-in items: flag Easy Signs pricing and shipping for checking (guardrail).
+- Bought-in items: flag Easy Signs pricing and shipping for checking (guardrail), unless it came from the POS tool's live price (5.7).
 - Save the estimate. Check the **Print Estimate** PDF; don't email it.
 
 ### 12.8 Hand-off to the salesperson (when the quote is ready for review)

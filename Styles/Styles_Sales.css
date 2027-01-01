@@ -1499,6 +1499,7 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-posmenu .ps-live > div { min-width: 0; color: var(--ld-label); font-size: 12.5px; line-height: 1.4; }
 .ts-posmenu .ps-live > div[data-kind="good"] { color: #8be0a0; }
 .ts-posmenu .ps-live > div[data-kind="bad"] { color: #ff9ba0; }
+.ts-posmenu .cf-field:has(> .cf-badge:not([hidden])) > p + p { visibility: hidden; } /* the $, where the badge is */
 .ts-posmenu .ps-markups { display: flex; gap: 7px; margin-top: 9px; }
 .ts-posmenu .ps-markups > button { min-width: 58px; }
 @media (prefers-reduced-motion: reduce) { .ts-posmenu .ps-live > button.ps-due { animation: none; } }
