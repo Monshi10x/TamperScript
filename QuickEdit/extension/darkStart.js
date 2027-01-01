@@ -6,7 +6,7 @@
   There's nothing to keep in step: the copy is replaced whenever the styling changes, and Main.js takes this one off again when it adds its own.
   Without a copy (the first load on a computer) nothing happens here, and the page goes dark as before.
   The pages in OWN_STYLES use the same copy, and each has its own part of it, under a class of its own. OrderHome.js does the same for Order.aspx, for a
-  computer without this extension. The other two only have this, so they stay light there.
+  computer without this extension. The others only have this, so they stay light there.
 */
 (function() {
 	"use strict";
@@ -16,7 +16,11 @@
 	const OWN_STYLES = {
 		"/orders/order.aspx": "ts-orderhome", //an estimate or an invoice
 		"/orders/orderproduct.aspx": "ts-orderproduct", //one product of an order
-		"/sales/dashboard": "ts-salesdashboard" //Sales Home
+		"/sales/dashboard": "ts-salesdashboard", //Sales Home
+		"/accounts/accountsearch.aspx": "ts-search", //the three searches have the same layout
+		"/estimates/estimatesearch.aspx": "ts-search",
+		"/orders/ordersearch.aspx": "ts-search",
+		"/accounts/account.aspx": "ts-account" //a customer
 	};
 
 	let styles = null;

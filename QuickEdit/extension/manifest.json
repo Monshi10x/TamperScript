@@ -1,8 +1,8 @@
 {
 	"manifest_version": 3,
 	"name": "Corebridge Quick Edit",
-	"version": "1.6",
-	"description": "Opens the edit page without waiting for the server to read the whole quote first (estimates only), and keeps the quote, estimate, invoice, product and Sales Home pages dark.",
+	"version": "1.7",
+	"description": "Opens the edit page without waiting for the server to read the whole quote first (estimates only), and keeps the quote, estimate, invoice, product, customer, search and Sales Home pages dark.",
 	"minimum_chrome_version": "111",
 	"content_scripts": [
 		{
@@ -24,7 +24,11 @@
 				"https://sar10686.corebridge.net/SalesModule/Orders/EditOrder*",
 				"https://sar10686.corebridge.net/SalesModule/Orders/Order.aspx*",
 				"https://sar10686.corebridge.net/SalesModule/Orders/OrderProduct.aspx*",
-				"https://sar10686.corebridge.net/sales/dashboard*"
+				"https://sar10686.corebridge.net/sales/dashboard*",
+				"https://sar10686.corebridge.net/SalesModule/Accounts/AccountSearch.aspx*",
+				"https://sar10686.corebridge.net/SalesModule/Estimates/EstimateSearch.aspx*",
+				"https://sar10686.corebridge.net/SalesModule/Orders/OrderSearch.aspx*",
+				"https://sar10686.corebridge.net/SalesModule/Accounts/Account.aspx*"
 			],
 			"js": [
 				"darkStart.js"

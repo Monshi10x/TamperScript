@@ -3407,16 +3407,16 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-salesdashboard .ajax__tab_body { box-sizing: border-box; width: 100%; height: auto !important; margin: 10px 0 0; padding: 14px 16px 18px; background: var(--q-panel) !important; border: 1px solid var(--q-rim) !important; border-radius: 10px; box-shadow: var(--q-cardshadow); color: var(--q-ink); }
 
 /* ----- every table: a grey heading, and thin lines between the rows ----- */
-.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) { width: 100% !important; border: 0; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
-.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > thead, .ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > thead > tr { height: auto; background: none; }
-.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) th { box-sizing: border-box; background-color: var(--q-panelhead) !important; border: 0 !important; color: #fff !important; font-size: 12.5px; font-weight: 600; }
-.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) th:first-child { padding-left: 8px; border-radius: 8px 0 0 8px; }
-.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) th:last-child { border-radius: 0 8px 8px 0; }
-.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr { background: none !important; }
-.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr > td { background: none !important; border: 0 !important; border-bottom: 1px solid var(--q-edge) !important; color: var(--q-ink); font-size: 12.5px; }
-.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr:last-child > td { border-bottom: 0 !important; }
-.ts-salesdashboard #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr:hover > td { background: rgba(255,255,255,.035) !important; }
-.ts-salesdashboard .block-with-text::before, .ts-salesdashboard .block-with-text::after { display: none; } /* Corebridge's own way of shortening a text: a white box over it */
+:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) { width: 100% !important; border: 0; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) > thead, :is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) > thead > tr { height: auto; background: none; }
+:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) th { box-sizing: border-box; background-color: var(--q-panelhead) !important; border: 0 !important; color: #fff !important; font-size: 12.5px; font-weight: 600; }
+:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) th:first-child { padding-left: 8px; border-radius: 8px 0 0 8px; }
+:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) th:last-child { border-radius: 0 8px 8px 0; }
+:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr { background: none !important; }
+:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr > td { background: none !important; border: 0 !important; border-bottom: 1px solid var(--q-edge) !important; color: var(--q-ink); font-size: 12.5px; }
+:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr:last-child > td { border-bottom: 0 !important; }
+:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr:hover > td { background: rgba(255,255,255,.035) !important; }
+:is(.ts-salesdashboard, .ts-account) .block-with-text::before, :is(.ts-salesdashboard, .ts-account) .block-with-text::after { display: none; } /* Corebridge's own way of shortening a text: a white box over it */
 
 /* ----- alerts and messages ----- */
 .ts-salesdashboard .tabHome > div > div { box-sizing: border-box; float: none !important; padding: 0 !important; }
@@ -3430,11 +3430,11 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-salesdashboard #MainContent #tblAlerts { border: 0; }
 .ts-salesdashboard #MainContent #tblAlerts > tbody td { padding: 9px 10px; }
 .ts-salesdashboard #MainContent #tblAlerts > thead th:is(.sorting, .sorting_asc, .sorting_desc):hover { background-color: var(--q-hover) !important; }
-.ts-salesdashboard .dataTables_info { color: var(--q-muted); }
-.ts-salesdashboard #MainContent .dataTables_paginate a.paginate_button, .ts-salesdashboard #MainContent .dataTables_paginate :is(a, span).paginate_active { display: inline-block; box-sizing: border-box; min-width: 28px; height: 28px; margin: 0 0 0 4px; padding: 0 9px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; font-size: 12px; line-height: 26px; text-align: center; text-decoration: none; cursor: pointer; }
-.ts-salesdashboard #MainContent .dataTables_paginate a.paginate_button:hover { background: var(--q-hover); }
-.ts-salesdashboard #MainContent .dataTables_paginate :is(a, span).paginate_active { background: var(--q-primary); box-shadow: var(--q-primaryshadow); }
-.ts-salesdashboard #MainContent .dataTables_paginate a.paginate_button_disabled { background: none; border-color: transparent; box-shadow: none; color: #77777e; cursor: default; }
+:is(.ts-salesdashboard, .ts-account) .dataTables_info { color: var(--q-muted); }
+:is(.ts-salesdashboard, .ts-account) #MainContent .dataTables_paginate a.paginate_button, :is(.ts-salesdashboard, .ts-account) #MainContent .dataTables_paginate :is(a, span).paginate_active { display: inline-block; box-sizing: border-box; min-width: 28px; height: 28px; margin: 0 0 0 4px; padding: 0 9px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; font-size: 12px; line-height: 26px; text-align: center; text-decoration: none; cursor: pointer; }
+:is(.ts-salesdashboard, .ts-account) #MainContent .dataTables_paginate a.paginate_button:hover { background: var(--q-hover); }
+:is(.ts-salesdashboard, .ts-account) #MainContent .dataTables_paginate :is(a, span).paginate_active { background: var(--q-primary); box-shadow: var(--q-primaryshadow); }
+:is(.ts-salesdashboard, .ts-account) #MainContent .dataTables_paginate a.paginate_button_disabled { background: none; border-color: transparent; box-shadow: none; color: #77777e; cursor: default; }
 
 /* ----- goals. The chart is canvases, so its light colours are turned round: light paper to dark, and the dark grey bars to light ----- */
 .ts-salesdashboard #MainContent [id$="_upGoals"] > .modalSectionBg { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; height: auto; margin: 0 !important; padding: 12px 14px; background: var(--q-inset); border: 1px solid var(--q-rim); border-radius: 8px; color: var(--q-muted); white-space: nowrap; }
@@ -3518,3 +3518,152 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-salesdashboard .bbit-dp { overflow: hidden; background: #1c1c1c; border-color: var(--q-rim); border-radius: 7px; box-shadow: 0 10px 24px rgba(0,0,0,.6); }
 .ts-salesdashboard .bbit-dp .bbit-dp-top { background: var(--q-panelhead); }
 .ts-salesdashboard .bbit-dp .bbit-dp-inner { background: #fff; }
+
+/* ===== Dark search pages (Accounts/AccountSearch.aspx, Estimates/EstimateSearch.aspx, Orders/OrderSearch.aspx) =====
+   One layout, so one class: .ts-search. CSS only. The page keeps Corebridge's own 1150 px: the heading and the rows are separate tables that only line up at that width,
+   so the cards here are drawn with shadows and no borders. Each row of an estimate or an order is a table of its own, in a div that its details open in */
+.ts-search #MainContent { margin-top: calc(var(--q-headerheight) + 14px) !important; padding-bottom: 24px; border-radius: 0; font-size: 13px; }
+.ts-search #MainContent :is(input, select, textarea, button, table, td, th, a, span, label) { font-family: var(--q-font); }
+.ts-search #MainContentInner { display: flow-root; }
+.ts-search #divFooterLogoWrapper { background: none; opacity: .35; }
+/* what to search for */
+.ts-search #OrderSearchFieldsDiv { box-sizing: border-box; display: flow-root; height: auto; margin-bottom: 14px; background: var(--q-panel) !important; border: 0; border-radius: 10px; box-shadow: 0 0 0 1px var(--q-rim), var(--q-cardshadow); color: var(--q-ink); }
+.ts-search #MainContent .SearchBoxLabels { color: var(--q-muted); font-size: 12px; font-weight: 500; }
+.ts-search #MainContent #OrderSearchFieldsDiv :is(input[type="text"], select) { box-sizing: border-box; height: 28px; margin: 2px 0 0; font-size: 12.5px; }
+.ts-search #MainContent #OrderSearchFieldsDiv input[type="text"] { padding: 0 9px; }
+.ts-search #MainContent #OrderSearchFieldsDiv select { padding: 0 24px 0 9px; }
+.ts-search #MainContent #OrderSearchFieldsDiv input[id$="_submitButton"] { box-sizing: border-box; height: 34px; padding: 0 45px !important; background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; font-size: 13px; font-weight: 650; }
+.ts-search #MainContent #OrderSearchFieldsDiv input[id$="_submitButton"]:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff) !important; }
+.ts-search #OrderSearchFieldsDiv label { color: var(--q-ink); }
+.ts-search #MainContent img:is([src*="icon-circle-expand"], [src*="icon-circle-collapse"], #imgProductCollapser, [id*="_expanderImage"]) { box-sizing: content-box; content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23343437' stroke='%237b808d'/%3E%3Cpath d='m7.5 10 4.5 4.5 4.5-4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.ts-search #MainContent img:is([src*="collapse" i], [src*="minus" i]):is(#imgProductCollapser, [id*="_expanderImage"]) { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23343437' stroke='%237b808d'/%3E%3Cpath d='m7.5 14 4.5-4.5 4.5 4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+/* the results */
+.ts-search [id$="_SearchResultsTitlePanel"] { background: none; }
+.ts-search #MainContent :is(#searchResultsTableHeader, .AccountSearchResultsStyle) { border: 0; }
+.ts-search #MainContent .AccountSearchHeaders { height: 36px; background: var(--q-panelhead); border: 0; }
+.ts-search #MainContent .AccountSearchHeaders > :is(td, th) { background-color: var(--q-panelhead); border: 0; color: #fff; font-size: 12.5px; font-weight: 600; }
+.ts-search #MainContent .AccountSearchHeaders > :is(td, th):hover { background-color: var(--q-hover); }
+.ts-search #MainContent .AccountSearchHeaders > :first-child { border-radius: 9px 0 0 0; }
+.ts-search #MainContent .AccountSearchHeaders > :last-child { border-radius: 0 9px 0 0; }
+.ts-search #MainContent .AccountSearchHeaders a:is(:link, :visited, :hover) { color: #fff; }
+.ts-search :is([id$="_pnlOrderResults"], .AccountSearchResultsStyle > tbody) { background: var(--q-panel); }
+.ts-search [id$="_pnlOrderResults"] { box-shadow: 0 0 0 1px var(--q-rim), var(--q-drop); border-radius: 0 0 9px 9px; overflow: hidden; }
+.ts-search #MainContent .AccountSearchResultsStyle > tbody > tr:not(.AccountSearchHeaders) { background: var(--q-panel) !important; }
+.ts-search #MainContent .AccountSearchResultsStyle > tbody > tr:not(.AccountSearchHeaders) > td { height: 30px; background: none; border: 0 !important; border-bottom: 1px solid var(--q-edge) !important; color: var(--q-ink); }
+.ts-search .tblOrderSearch { border-color: var(--q-edge); background: none; }
+.ts-search [id$="_pnlOrderResults"] > div:first-child > .tblOrderSearch { border-top-color: transparent; }
+.ts-search #MainContent .tblOrderSearch td { background: none; border-color: transparent !important; color: var(--q-ink); }
+.ts-search :is(.tblOrderSearch tr, .AccountSearchResultsStyle > tbody > tr:not(.AccountSearchHeaders)):hover > td { background: rgba(255,255,255,.035) !important; }
+.ts-search #MainContent :is(.tblOrderSearch, .AccountSearchResultsStyle > tbody > tr:not(.AccountSearchHeaders)) a:is(:link, :visited, a) { color: var(--q-link); font-weight: 550; }
+.ts-search #MainContent .order-search-description { color: #fff; }
+.ts-search #MainContent .tdOrderContact > img.help { filter: brightness(0) invert(.7); }
+.ts-search .custom-invoice-number { color: var(--q-muted); }
+/* pages */
+.ts-search .paginator :is(a, .cpb) { display: inline-block; box-sizing: border-box; min-width: 34px; height: 32px; margin: 0 6px 0 0 !important; padding: 0 12px !important; background: var(--q-control) !important; border: 1px solid var(--q-rim) !important; border-radius: 7px; box-shadow: var(--q-shadow); color: #fff !important; font-size: 12.5px; font-weight: 600; line-height: 30px; text-align: center; }
+.ts-search .paginator a:hover { background: var(--q-hover) !important; }
+.ts-search .paginator .cpb { background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow); }
+.ts-search .paginator a[disabled] { background: none !important; border-color: transparent !important; box-shadow: none; color: #77777e !important; cursor: default; }
+/* only on estimates: Export and Bulk Cancel */
+.ts-search #MainContent :is(.cbee-pill-outline, input.cbee-btn-danger) { height: 30px; border: 1px solid var(--q-rim) !important; border-radius: 7px !important; font: 600 12px/1 var(--q-font); }
+.ts-search #MainContent input.cbee-btn-danger { background: #2b1c20 !important; box-shadow: inset 0 1px 2px #e09a9f, 0 0 1px rgba(0,0,0,.5), 0 3px 6px rgba(0,0,0,.4) !important; color: #ffa8ab !important; }
+.ts-search #MainContent input.cbee-btn-danger:hover { background: #c62f38 !important; color: #fff !important; }
+.ts-search .cbee-danger-zone { border-left-color: var(--q-edge); }
+.ts-search #MainContent .cbee-dz-label { color: #ffa8ab; font-family: var(--q-font); }
+.ts-search .cbee-menu { overflow: hidden; background: var(--q-chrome); border: 1px solid var(--q-rim); border-radius: 9px; box-shadow: inset 0 1px 2px rgba(255,255,255,.5), 0 10px 30px rgba(0,0,0,.6); }
+.ts-search .cbee-menu .cbee-menu-item { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; color: #fff !important; font-family: var(--q-font); }
+.ts-search .cbee-menu .cbee-menu-item:hover { background: var(--q-hover) !important; }
+.ts-search .cbee-menu-item small { color: var(--q-muted); }
+.ts-search #cbEstimateExport { background: rgba(0,0,0,.6); color: var(--q-ink); font-family: var(--q-font); color-scheme: dark; }
+.ts-search #cbEstimateExport .cbee-modal { background: var(--q-chrome); border: 1px solid var(--q-rim); border-radius: 13px; box-shadow: inset 0 1px 2px rgba(255,255,255,.5), 0 10px 40px rgba(0,0,0,.6); }
+.ts-search #cbEstimateExport :is(.cbee-head, .cbee-steps, .cbee-foot) { border-color: var(--q-edge); }
+.ts-search #cbEstimateExport .cbee-steps { background: none; color: var(--q-muted); }
+.ts-search #cbEstimateExport :is(.cbee-title, .cbee-h3, .cbee-x:hover, .cbee-steps .cbee-on) { color: #fff; }
+.ts-search #cbEstimateExport :is(.cbee-label, .cbee-hint, .cbee-sub, .cbee-summary, .cbee-col-tools, .cbee-type .cbee-d, .cbee-custom-range .cbee-label) { color: var(--q-muted); }
+.ts-search #cbEstimateExport .cbee-link { color: var(--q-link); }
+.ts-search #cbEstimateExport .cbee-type { background: var(--q-control); border-color: var(--q-rim); box-shadow: var(--q-shadow); color: #fff; }
+.ts-search #cbEstimateExport .cbee-type.cbee-sel { background: #1a2740; border-color: var(--q-primaryedge); }
+.ts-search #cbEstimateExport :is(select, input).cbee-input { background-color: var(--q-well); border-color: var(--q-fieldedge); border-radius: 6px; box-shadow: var(--q-sunk); color: #fff; }
+.ts-search #cbEstimateExport .cbee-chip { background: var(--q-control); border-color: var(--q-rim); color: #fff; }
+.ts-search #cbEstimateExport .cbee-chip:is(.cbee-on, .cbee-locked), .ts-search #cbEstimateExport .cbee-type .cbee-count { background: #1f3d24; border-color: #34d86b; color: #c9f5d5; }
+.ts-search #cbEstimateExport .cbee-chip.cbee-off { background: var(--q-well); color: #85858d; }
+.ts-search #cbEstimateExport :is(.cbee-from-search, .cbee-toast, .cbee-csv) { background: var(--q-well); border-color: var(--q-edge); color: var(--q-ink); }
+.ts-search #cbEstimateExport .cbee-scope-note { background: #33280f; border-color: #6d5520; color: #ffe2a0; }
+.ts-search #cbEstimateExport :is(.cbee-error, .cbee-cap-note) { background: #3a1d20; border-color: #8f474d; color: #ffb3b7; }
+.ts-search #cbEstimateExport .cbee-pill { height: 32px; padding: 0 16px; background: var(--q-primary); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-primaryshadow); font-family: var(--q-font); }
+.ts-search #cbEstimateExport .cbee-pill.cbee-grey { background: var(--q-control); box-shadow: var(--q-shadow); }
+.ts-search #cbEstimateExport .cbee-pill:disabled { opacity: .5; }
+
+/* ===== Dark customer page (Accounts/Account.aspx) =====
+   Scoped to .ts-account. CSS only. Nine jQuery UI tabs; History has five more inside it and Pricing Options two. The tables are DataTables, as on Sales Home */
+.ts-account #MainContent { box-sizing: border-box; width: 1172px; max-width: none; margin-left: -586px; margin-top: calc(var(--q-headerheight) + 14px) !important; padding-bottom: 24px; border-radius: 0; font-size: 13px; }
+.ts-account #MainContent :is(input, select, textarea, button, table, td, th, a, span, label) { font-family: var(--q-font); }
+.ts-account #MainContent :is(.fal, .fas, .far) { font-family: "Font Awesome 5 Pro"; }
+.ts-account #MainContent .fad { font-family: "Font Awesome 5 Duotone"; }
+.ts-account #MainContentInner { box-sizing: border-box; display: flow-root; width: 1172px; padding: 0; }
+.ts-account #divFooterLogoWrapper { background: none; opacity: .35; }
+.ts-account #MainContent hr { border: 0; border-top: 1px solid var(--q-edge); }
+.ts-account #MainContent .sectionTitle { color: #fff; font-size: 14px; font-weight: 650; text-transform: none; }
+.ts-account #MainContent .account-label { color: var(--q-muted); font-weight: 500; }
+.ts-account #MainContent [style*="font-weight: 500"] { color: var(--q-muted); }
+.ts-account #MainContent :is([style*="#333"], [style*="rgb(51, 51, 51)"]) { border-color: var(--q-muted) !important; color: var(--q-ink) !important; }
+
+/* ----- who it is, and what you can do for them ----- */
+.ts-account #divAccountHeader { box-sizing: border-box; display: flow-root; width: 100%; height: auto; margin: 0 0 14px; padding: 12px 14px !important; background: var(--q-panel); border: 1px solid var(--q-rim); border-radius: 10px; box-shadow: var(--q-cardshadow); color: var(--q-muted); }
+.ts-account #MainContent #CompanyNameLabel { color: #fff; font-size: 23px !important; letter-spacing: -.3px; }
+.ts-account #divAccountInfoContainer > div, .ts-account #divAccountInfoContainer > div > span { color: var(--q-muted) !important; }
+.ts-account #MainContent [id$="_lblAccountStatus"] { color: #fff !important; }
+.ts-account #MainContent :is(.UpdateLink, .UpdateLink a, #divAccountInfoContainer a, #AddNotesLink, #AddFlagsLink):not([style*="gray" i]) { color: var(--q-link) !important; }
+.ts-account #MainContent #lbDeleteAccount { color: #ffa8ab !important; }
+.ts-account #MainContent a.UpdateLink[style*="gray" i] { color: #77777e !important; }
+.ts-account #MainContent .imgAccountHeaderLogo, .ts-account #MainContent #imgAccountHeaderLogo[src*="icon" i] { filter: brightness(0) invert(.8); }
+.ts-account #MainContent .customerImageUploadText { background: rgba(0,0,0,.7); color: #fff; }
+.ts-account #MainContent a.orderViewLinks:is(:link, :visited, a) { background: none; border-color: transparent; color: var(--q-ink); }
+.ts-account #MainContent a.orderViewLinks > :is(i, .fad) { --fa-primary-color: #fff; --fa-secondary-color: #a9c9ff; --fa-secondary-opacity: .75; color: #fff; }
+.ts-account #MainContent a.orderViewLinks:hover { background: var(--q-hover); border-radius: 8px; color: #fff; }
+.ts-account #MainContent a.orderViewLinks:has(> .icon-disabled) { opacity: .45; }
+.ts-account #divCreditOwedContainer { border-color: var(--q-edge); }
+.ts-account #divCreditOwedContainer > div { color: var(--q-muted) !important; }
+.ts-account #MainContent #divCreditOwedContainer > [id$="_divBalance"] { color: #ff9ba0 !important; }
+.ts-account #MainContent #divCreditOwedContainer span { color: #fff !important; font-weight: 600; }
+.ts-account #MainContent #hlMakePayment > i { color: var(--q-link) !important; }
+
+/* ----- the tabs: in a sunk track with the open one raised, like an order's ----- */
+.ts-account #MainContent :is(#accountTabs, #accountTabs .ui-tabs) { background: none; border: 0; }
+.ts-account #MainContent #accountTabs .ui-tabs-nav { display: inline-flex; gap: 2px; float: none; box-sizing: border-box; width: auto; height: auto; margin: 0; padding: 4px; background: var(--q-tabs); border: 0; border-radius: 10px; box-shadow: var(--q-sunk); }
+.ts-account #MainContent #accountTabs .ui-tabs-nav::before, .ts-account #MainContent #accountTabs .ui-tabs-nav::after { display: none; }
+.ts-account #MainContent #accountTabs .ui-tabs-nav > li { position: static; float: none; height: auto; margin: 0 !important; padding: 0; background: none; border: 1px solid transparent; border-radius: 7px; }
+.ts-account #MainContent #accountTabs .ui-tabs-nav > li[style*="none"] { display: none; }
+.ts-account #MainContent #accountTabs .ui-tabs-nav > li:hover { background: var(--q-hover); }
+.ts-account #MainContent #accountTabs .ui-tabs-nav > li.ui-tabs-selected { background: var(--q-control); border-color: var(--q-rim); box-shadow: var(--q-shadow); }
+.ts-account #MainContent #accountTabs .ui-tabs-nav > li > a:is(:link, :visited) { box-sizing: border-box; display: block; float: none; height: 30px; padding: 0 13px; background: none; border: 0; color: var(--q-label); font-size: 13px; font-weight: 600; line-height: 30px; }
+.ts-account #MainContent #accountTabs .ui-tabs-nav > li.ui-tabs-selected > a { color: #fff; }
+.ts-account #MainContent #accountTabs .ui-tabs-panel { box-sizing: border-box; background: none !important; border: 0 !important; color: var(--q-ink); }
+.ts-account #MainContent #accountTabs > .ui-tabs-panel { float: none; display: flow-root; width: 100%; margin: 10px 0 0; padding: 0; background: var(--q-panel) !important; border: 1px solid var(--q-rim) !important; border-radius: 10px; box-shadow: var(--q-cardshadow); }
+.ts-account #MainContent #accountTabs .ui-tabs-hide { display: none !important; }
+/* inside a tab nothing is a card again, only thin lines between the sections (user's rule) */
+.ts-account #MainContent #accountTabs .modalSectionBg { box-sizing: border-box; width: 100%; margin: 0 !important; padding: 14px 4px; background: none; border: 0; border-top: 1px solid var(--q-edge); border-radius: 0; box-shadow: none; color: var(--q-ink); }
+.ts-account #MainContent #accountTabs .modalSectionBg:first-child { border-top: 0; }
+.ts-account #MainContent .section-head-clean { border: 0; color: #fff; font-size: 14px; font-weight: 650; }
+.ts-account #divCustomerAddressAndLocationContainer .section-wrapper-clean > div { border-color: var(--q-edge) !important; }
+
+/* ----- each tab's own ----- */
+.ts-account #MainContent a:is(.contactLink, .contactLink:visited) { border-color: var(--q-edge); color: var(--q-link); }
+.ts-account #MainContent a:is(.inactiveContactLink, .inactiveContactLink:visited) { border-color: var(--q-edge); color: #85858d; }
+.ts-account #MainContent a:is(.contactLink, .inactiveContactLink):hover { background: var(--q-hover); color: #fff; }
+.ts-account #MainContent :is(#pnlPrimaryContact, #pnlBillingContact) a { color: var(--q-link); }
+.ts-account #MainContent .pbContactLabel { color: var(--q-muted); }
+.ts-account #MainContent :is(.slideThree) { box-shadow: var(--q-sunk); }
+.ts-account #MainContent :is(.historyTable, .creditTable) { border-color: var(--q-edge); }
+.ts-account #MainContent .creditTable :is(th, td) { border-color: var(--q-edge); }
+.ts-account #MainContent .royaltyGroup th { background: var(--q-panelhead); border: 0; }
+.ts-account #MainContent .royaltyGroup td { border: 0; border-bottom: 1px solid var(--q-edge); }
+.ts-account #MainContent .iscItemHeader { color: #fff; }
+.ts-account #MainContent div[style*="solid #ccc"] { border-color: var(--q-edge) !important; }
+/* analytics: two cards, which is what they are */
+.ts-account .twoColumnWidget { background: var(--q-inset); border: 1px solid var(--q-rim); border-radius: 9px; box-shadow: none; font-family: var(--q-font); }
+.ts-account .panelHeader { background: var(--q-panelhead); color: #fff; }
+.ts-account .widgetSubHeader { background: none; border-color: var(--q-edge); }
+.ts-account #MainContent .orderAverageSubHeaderLabel { background: none !important; color: var(--q-muted); font-weight: 600; }
+.ts-account :is(#divAverageClosedWrapper, #divTotalDollarClosedWrapper, .divAverageOrderLabelWrapperNB) { border-color: var(--q-edge); }
+.ts-account :is(.divAverageOrderLabelWrapper, .divAverageOrderLabelWrapperNB) { color: #fff; font-variant-numeric: tabular-nums; }
+.ts-account #divAnalysisWrapper label { color: var(--q-ink); }
