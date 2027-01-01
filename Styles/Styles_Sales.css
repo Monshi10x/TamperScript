@@ -2372,13 +2372,13 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-quotedark #MainContent { margin-top: calc(var(--q-headerheight) - 3px) !important; }
 .ts-quotedark #Header { box-sizing: border-box; display: flex; align-items: center; height: var(--q-headerheight); padding: 0 14px; background: var(--q-header) !important; border-bottom: 1px solid var(--q-rim);
       box-shadow: inset 0 1px 2px var(--q-panellight), 0 8px 14px rgba(0,0,0,.6); color-scheme: dark; }
-.ts-quotedark #Header, .ts-quotedark #Header :is(a, span), .ts-quotedark #ctl00_RibbonsTabs a { color: var(--q-ink); font-family: var(--q-font); font-size: 13px; text-decoration: none; }
-.ts-quotedark #ctl00_RibbonsTabs { position: fixed !important; z-index: 2003; top: 0; right: 0; left: calc(var(--q-logowidth) + 32px); display: flex; align-items: center; width: auto; min-width: 0; height: var(--q-headerheight); margin: 0;
+.ts-quotedark #Header, .ts-quotedark #Header :is(a, span), .ts-quotedark :is(#ctl00_RibbonsTabs, #ctl00_ctl00_RibbonsTabs) a { color: var(--q-ink); font-family: var(--q-font); font-size: 13px; text-decoration: none; }
+.ts-quotedark :is(#ctl00_RibbonsTabs, #ctl00_ctl00_RibbonsTabs) { position: fixed !important; z-index: 2003; top: 0; right: 0; left: calc(var(--q-logowidth) + 32px); display: flex; align-items: center; width: auto; min-width: 0; height: var(--q-headerheight); margin: 0;
       background: none !important; box-shadow: none; color-scheme: dark; pointer-events: none; }
-.ts-quotedark #ctl00_RibbonsTabs > * { pointer-events: auto; }
+.ts-quotedark :is(#ctl00_RibbonsTabs, #ctl00_ctl00_RibbonsTabs) > * { pointer-events: auto; }
 
 /* its icons, in place of Corebridge's */
-.ts-quotedark :is(#hlLogout, #lbMediaRepoModalHeader, #spanUserName, #ctl00_RibbonsTabs .bi-link, .SubNav > a, #ctl00_pnlContactsSub > a, .ModChooser)::before, .ts-quotedark #Header .ModChooser::after {
+.ts-quotedark :is(#hlLogout, #lbMediaRepoModalHeader, #spanUserName, :is(#ctl00_RibbonsTabs, #ctl00_ctl00_RibbonsTabs) .bi-link, .SubNav > a, :is(#ctl00_pnlContactsSub, #ctl00_ctl00_pnlContactsSub) > a, .ModChooser)::before, .ts-quotedark #Header .ModChooser::after {
       content: ""; flex: none; width: 16px; height: 16px; background: currentColor; -webkit-mask: var(--qi) center / contain no-repeat; mask: var(--qi) center / contain no-repeat; }
 .ts-quotedark :is(#hlLogout > span, #lbMediaRepoModalHeader > img, #Header .headerIcon, .bi-link > span, .SubNav > a > img) { display: none !important; }
 .ts-quotedark #hlLogout { --qi: var(--qi-signout); }
@@ -2386,12 +2386,12 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-quotedark #spanUserName { --qi: var(--qi-user); }
 .ts-quotedark #hlBi { --qi: var(--qi-chart); }
 .ts-quotedark #helpDropDown > li > a { --qi: var(--qi-help); }
-.ts-quotedark :is(#linkGlobalSearch, #ctl00_Hyperlink1, #ctl00_hlSearchEstimates, #ctl00_Hyperlink5) { --qi: var(--qi-search); }
-.ts-quotedark :is(#ctl00_hlSavedEstimates, #ctl00_hlSavedOrders) { --qi: var(--qi-clock); }
-.ts-quotedark #ctl00_Hyperlink4 { --qi: var(--qi-card); }
+.ts-quotedark :is(#linkGlobalSearch, :is(#ctl00_Hyperlink1, #ctl00_ctl00_Hyperlink1), :is(#ctl00_hlSearchEstimates, #ctl00_ctl00_hlSearchEstimates), :is(#ctl00_Hyperlink5, #ctl00_ctl00_Hyperlink5)) { --qi: var(--qi-search); }
+.ts-quotedark :is(:is(#ctl00_hlSavedEstimates, #ctl00_ctl00_hlSavedEstimates), :is(#ctl00_hlSavedOrders, #ctl00_ctl00_hlSavedOrders)) { --qi: var(--qi-clock); }
+.ts-quotedark :is(#ctl00_Hyperlink4, #ctl00_ctl00_Hyperlink4) { --qi: var(--qi-card); }
 .ts-quotedark #Hyperlink6 { --qi: var(--qi-users); }
 .ts-quotedark #hlContactsQueue { --qi: var(--qi-calendar); }
-.ts-quotedark :is(#ctl00_Hyperlink2, #ctl00_lbEstimates, #ctl00_hlCreateNewOrderDrop, #hlContactCreate) { --qi: var(--qi-plus); }
+.ts-quotedark :is(:is(#ctl00_Hyperlink2, #ctl00_ctl00_Hyperlink2), :is(#ctl00_lbEstimates, #ctl00_ctl00_lbEstimates), :is(#ctl00_hlCreateNewOrderDrop, #ctl00_ctl00_hlCreateNewOrderDrop), #hlContactCreate) { --qi: var(--qi-plus); }
 
 /* the logo. Corebridge's picture is one red on solid white: the filter makes the white clear (the less green, the more solid) and paints the rest red */
 .ts-quotedark #divLeftHeaderSection { position: relative; float: none; flex: none; display: flex; align-items: center; height: 100%; margin: 0; }
@@ -2412,9 +2412,9 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-quotedark #collapsedMenu { display: none; }
 .ts-quotedark #Header :is(#hlLogout, .ModChooser) { box-sizing: border-box; display: flex; align-items: center; justify-content: center; float: none; width: auto; height: 32px; background: var(--q-control) !important; border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); cursor: pointer; transition: background .15s; }
 .ts-quotedark #Header #hlLogout { width: 34px; padding: 0; }
-.ts-quotedark :is(#Header #lbMediaRepoModalHeader, #ctl00_RibbonsTabs .bi-link) { box-sizing: border-box; display: flex; align-items: center; justify-content: center; float: none; width: 32px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 7px; transition: background .15s; }
-.ts-quotedark #Header :is(#hlLogout, #lbMediaRepoModalHeader, #spanUserName):hover, .ts-quotedark #Header .boo:hover .ModChooser, .ts-quotedark #ctl00_RibbonsTabs .bi-link:hover { background: var(--q-hover) !important; color: #fff; }
-.ts-quotedark :is(#Header, #ctl00_RibbonsTabs) a:focus-visible { outline: 2px solid #91c9ff; outline-offset: 1px; }
+.ts-quotedark :is(#Header #lbMediaRepoModalHeader, :is(#ctl00_RibbonsTabs, #ctl00_ctl00_RibbonsTabs) .bi-link) { box-sizing: border-box; display: flex; align-items: center; justify-content: center; float: none; width: 32px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: 7px; transition: background .15s; }
+.ts-quotedark #Header :is(#hlLogout, #lbMediaRepoModalHeader, #spanUserName):hover, .ts-quotedark #Header .boo:hover .ModChooser, .ts-quotedark :is(#ctl00_RibbonsTabs, #ctl00_ctl00_RibbonsTabs) .bi-link:hover { background: var(--q-hover) !important; color: #fff; }
+.ts-quotedark :is(#Header, :is(#ctl00_RibbonsTabs, #ctl00_ctl00_RibbonsTabs)) a:focus-visible { outline: 2px solid #91c9ff; outline-offset: 1px; }
 
 /* the user, and how many alerts. Corebridge's brackets round the number are bare text, so they go by having no size */
 .ts-quotedark #divWelcomeWrapper { position: relative; display: flex; align-items: center; anchor-name: --q-headeruser; }
@@ -2426,9 +2426,9 @@ td > .cf-field > .cf-badge { left: 2px; }
 
 /* search, sales monitor and help, left of the user */
 .ts-quotedark :is(#linkGlobalSearch, #hlBi, #helpDropDown) { position: fixed; top: calc((var(--q-headerheight) - 32px) / 2); }
-.ts-quotedark #ctl00_RibbonsTabs #linkGlobalSearch { left: calc(anchor(--q-headeruser left, 900px) - 96px); }
-.ts-quotedark #ctl00_RibbonsTabs #hlBi { left: calc(anchor(--q-headeruser left, 900px) - 64px); }
-.ts-quotedark #ctl00_RibbonsTabs #helpDropDown { left: calc(anchor(--q-headeruser left, 900px) - 32px); float: none; }
+.ts-quotedark :is(#ctl00_RibbonsTabs, #ctl00_ctl00_RibbonsTabs) #linkGlobalSearch { left: calc(anchor(--q-headeruser left, 900px) - 96px); }
+.ts-quotedark :is(#ctl00_RibbonsTabs, #ctl00_ctl00_RibbonsTabs) #hlBi { left: calc(anchor(--q-headeruser left, 900px) - 64px); }
+.ts-quotedark :is(#ctl00_RibbonsTabs, #ctl00_ctl00_RibbonsTabs) #helpDropDown { left: calc(anchor(--q-headeruser left, 900px) - 32px); float: none; }
 .ts-quotedark #helpDropDown > li { padding: 0; }
 
 /* the module. This only runs in the Sales module, so its button just says Sales */
@@ -2454,7 +2454,7 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-quotedark #jsddm ul li:first-child a { background: var(--q-control); }
 .ts-quotedark .SubNav { min-width: 160px; margin-top: 15px; }
 .ts-quotedark .SubNav > a::before { color: var(--q-link); }
-.ts-quotedark #ctl00_hlBlank { visibility: hidden; } /* Corebridge evens up the Queues columns with an empty link */
+.ts-quotedark :is(#ctl00_hlBlank, #ctl00_ctl00_hlBlank) { visibility: hidden; } /* Corebridge evens up the Queues columns with an empty link */
 .ts-quotedark #helpDropDown ul { width: max-content; }
 .ts-quotedark #helpDropDown ul a :is(span, i) { margin: 0; color: var(--q-link); font-size: 15px; }
 .ts-quotedark #helpDropDown ul li { float: none; width: auto; border: 0; }
@@ -3152,14 +3152,14 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-orderhome #divNotes .trumbowyg-box { box-sizing: border-box; width: 898px; margin: 8px 0 10px; overflow: hidden; background: #fff; border-color: var(--q-rim); border-radius: 8px; }
 .ts-orderhome #divNotes .trumbowyg-editor { color: #222; }
 /* this page has a newer editor than the quote, with drawn icons instead of pictures */
-:is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane .trumbowyg-button-group { display: flex; gap: 3px; flex: none; }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane .trumbowyg-button-group + .trumbowyg-button-group::before { content: ""; align-self: center; width: 1px; height: 20px; margin: 0 4px 0 2px; background: #55555b; }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane .trumbowyg-button-group::after { display: none; }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane::before, :is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane::after { display: none; }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane .trumbowyg-button-group button { box-sizing: border-box; flex: none; width: 32px; height: 30px; margin: 0; padding: 0; background: transparent; border-radius: 7px; color: #fff; }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane .trumbowyg-button-group button:hover { background: var(--q-hover); }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane .trumbowyg-button-group button.trumbowyg-active { background: var(--q-primary); }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane svg { width: 16px; height: 16px; fill: #fff; color: #fff; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane .trumbowyg-button-group { display: flex; gap: 3px; flex: none; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane .trumbowyg-button-group + .trumbowyg-button-group::before { content: ""; align-self: center; width: 1px; height: 20px; margin: 0 4px 0 2px; background: #55555b; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane .trumbowyg-button-group::after { display: none; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane::before, :is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane::after { display: none; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane .trumbowyg-button-group button { box-sizing: border-box; flex: none; width: 32px; height: 30px; margin: 0; padding: 0; background: transparent; border-radius: 7px; color: #fff; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane .trumbowyg-button-group button:hover { background: var(--q-hover); }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane .trumbowyg-button-group button.trumbowyg-active { background: var(--q-primary); }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane svg { width: 16px; height: 16px; fill: #fff; color: #fff; }
 
 /* ----- history. Its colours say who did it, and Corebridge's black is white here, so the key goes by the colours themselves and not their names ----- */
 .ts-orderhome #gvOrderHistory, .ts-orderhome #gvOrderHistory td { border-color: var(--q-edge) !important; color: var(--q-ink); }
@@ -3204,10 +3204,10 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-orderhome #cbpdf-panel .cbpdf-btn.sec:hover { background: var(--q-hover); }
 .ts-orderhome #cbpdf-panel .cbpdf-preview b { color: #fff; }
 /* the email window: who it goes to is one sunk field with the names raised in it */
-:is(.ts-orderhome, .ts-orderproduct, .ts-account) .standardModal :is(.emailToField, #divClientEmailAttachments) { background: var(--q-well); border: 1px solid var(--q-fieldedge); border-radius: 6px; box-shadow: var(--q-sunk); }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account) .standardModal .emailToField .searchBox { background: none !important; border-color: transparent; box-shadow: none; outline: 0; }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account) .standardModal .eItem { background: var(--q-partfield); border-color: var(--q-rim); border-radius: 5px; color: #fff; }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account) .standardModal .eItem :is(.recipient, .recipientCc, .recipientBcc, .eClose) { color: #c9c9d0; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .standardModal :is(.emailToField, #divClientEmailAttachments) { background: var(--q-well); border: 1px solid var(--q-fieldedge); border-radius: 6px; box-shadow: var(--q-sunk); }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .standardModal .emailToField .searchBox { background: none !important; border-color: transparent; box-shadow: none; outline: 0; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .standardModal .eItem { background: var(--q-partfield); border-color: var(--q-rim); border-radius: 5px; color: #fff; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .standardModal .eItem :is(.recipient, .recipientCc, .recipientBcc, .eClose) { color: #c9c9d0; }
 .ts-orderhome .standardModal #imgAttach { background: #d9d9de; border-color: var(--q-rim); border-radius: 7px; }
 .ts-quotedark.ts-orderhome .standardModal #btnClientEmailFormOne { background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; font-weight: 650; }
 .ts-quotedark.ts-orderhome .standardModal #btnClientEmailFormOne:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff) !important; }
@@ -3407,16 +3407,16 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-salesdashboard .ajax__tab_body { box-sizing: border-box; width: 100%; height: auto !important; margin: 10px 0 0; padding: 14px 16px 18px; background: var(--q-panel) !important; border: 1px solid var(--q-rim) !important; border-radius: 10px; box-shadow: var(--q-cardshadow); color: var(--q-ink); }
 
 /* ----- every table: a grey heading, and thin lines between the rows ----- */
-:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) { width: 100% !important; border: 0; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
-:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) > thead, :is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) > thead > tr { height: auto; background: none; }
-:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) th { box-sizing: border-box; background-color: var(--q-panelhead) !important; border: 0 !important; color: #fff !important; font-size: 12.5px; font-weight: 600; }
-:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) th:first-child { padding-left: 8px; border-radius: 8px 0 0 8px; }
-:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) th:last-child { border-radius: 0 8px 8px 0; }
-:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr { background: none !important; }
-:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr > td { background: none !important; border: 0 !important; border-bottom: 1px solid var(--q-edge) !important; color: var(--q-ink); font-size: 12.5px; }
-:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr:last-child > td { border-bottom: 0 !important; }
-:is(.ts-salesdashboard, .ts-account) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr:hover > td { background: rgba(255,255,255,.035) !important; }
-:is(.ts-salesdashboard, .ts-account) .block-with-text::before, :is(.ts-salesdashboard, .ts-account) .block-with-text::after { display: none; } /* Corebridge's own way of shortening a text: a white box over it */
+:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) { width: 100% !important; border: 0; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) > thead, :is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) > thead > tr { height: auto; background: none; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) th { box-sizing: border-box; background-color: var(--q-panelhead) !important; border: 0 !important; color: #fff !important; font-size: 12.5px; font-weight: 600; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) th:first-child { padding-left: 8px; border-radius: 8px 0 0 8px; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) th:last-child { border-radius: 0 8px 8px 0; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr { background: none !important; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr > td { background: none !important; border: 0 !important; border-bottom: 1px solid var(--q-edge) !important; color: var(--q-ink); font-size: 12.5px; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr:last-child > td { border-bottom: 0 !important; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr:hover > td { background: rgba(255,255,255,.035) !important; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue) .block-with-text::before, :is(.ts-salesdashboard, .ts-account, .ts-queue) .block-with-text::after { display: none; } /* Corebridge's own way of shortening a text: a white box over it */
 
 /* ----- alerts and messages ----- */
 .ts-salesdashboard .tabHome > div > div { box-sizing: border-box; float: none !important; padding: 0 !important; }
@@ -3430,11 +3430,11 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-salesdashboard #MainContent #tblAlerts { border: 0; }
 .ts-salesdashboard #MainContent #tblAlerts > tbody td { padding: 9px 10px; }
 .ts-salesdashboard #MainContent #tblAlerts > thead th:is(.sorting, .sorting_asc, .sorting_desc):hover { background-color: var(--q-hover) !important; }
-:is(.ts-salesdashboard, .ts-account) .dataTables_info { color: var(--q-muted); }
-:is(.ts-salesdashboard, .ts-account) #MainContent .dataTables_paginate a.paginate_button, :is(.ts-salesdashboard, .ts-account) #MainContent .dataTables_paginate :is(a, span).paginate_active { display: inline-block; box-sizing: border-box; min-width: 28px; height: 28px; margin: 0 0 0 4px; padding: 0 9px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; font-size: 12px; line-height: 26px; text-align: center; text-decoration: none; cursor: pointer; }
-:is(.ts-salesdashboard, .ts-account) #MainContent .dataTables_paginate a.paginate_button:hover { background: var(--q-hover); }
-:is(.ts-salesdashboard, .ts-account) #MainContent .dataTables_paginate :is(a, span).paginate_active { background: var(--q-primary); box-shadow: var(--q-primaryshadow); }
-:is(.ts-salesdashboard, .ts-account) #MainContent .dataTables_paginate a.paginate_button_disabled { background: none; border-color: transparent; box-shadow: none; color: #77777e; cursor: default; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue) .dataTables_info { color: var(--q-muted); }
+:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent .dataTables_paginate a.paginate_button, :is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent .dataTables_paginate :is(a, span).paginate_active { display: inline-block; box-sizing: border-box; min-width: 28px; height: 28px; margin: 0 0 0 4px; padding: 0 9px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; font-size: 12px; line-height: 26px; text-align: center; text-decoration: none; cursor: pointer; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent .dataTables_paginate a.paginate_button:hover { background: var(--q-hover); }
+:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent .dataTables_paginate :is(a, span).paginate_active { background: var(--q-primary); box-shadow: var(--q-primaryshadow); }
+:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent .dataTables_paginate a.paginate_button_disabled { background: none; border-color: transparent; box-shadow: none; color: #77777e; cursor: default; }
 
 /* ----- goals. The chart is canvases, so its light colours are turned round: light paper to dark, and the dark grey bars to light ----- */
 .ts-salesdashboard #MainContent [id$="_upGoals"] > .modalSectionBg { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; height: auto; margin: 0 !important; padding: 12px 14px; background: var(--q-inset); border: 1px solid var(--q-rim); border-radius: 8px; color: var(--q-muted); white-space: nowrap; }
@@ -3538,8 +3538,8 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-search #MainContent #OrderSearchFieldsDiv input[id$="_submitButton"]:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff) !important; }
 .ts-search #OrderSearchFieldsDiv label { color: var(--q-ink); }
 .ts-search #MainContent #OrderSearchFieldsDiv input[type="checkbox"] { min-width: 17px; }
-.ts-search #MainContent img:is([src*="icon-circle-expand"], [src*="icon-circle-collapse"], #imgProductCollapser, [id*="_expanderImage"]) { box-sizing: content-box; content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23343437' stroke='%237b808d'/%3E%3Cpath d='m7.5 10 4.5 4.5 4.5-4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-.ts-search #MainContent img:is([src*="collapse" i], [src*="minus" i]):is(#imgProductCollapser, [id*="_expanderImage"]) { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23343437' stroke='%237b808d'/%3E%3Cpath d='m7.5 14 4.5-4.5 4.5 4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+:is(.ts-search, .ts-queue) #MainContent img:is([src*="icon-circle-expand"], [src*="icon-circle-collapse"], #imgProductCollapser, .clsExpanderIcon, [id*="_expanderImage"]) { box-sizing: content-box; content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23343437' stroke='%237b808d'/%3E%3Cpath d='m7.5 10 4.5 4.5 4.5-4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+:is(.ts-search, .ts-queue) #MainContent img:is([src*="collapse" i], [src*="minus" i]):is(#imgProductCollapser, .clsExpanderIcon, [id*="_expanderImage"]) { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23343437' stroke='%237b808d'/%3E%3Cpath d='m7.5 14 4.5-4.5 4.5 4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 /* the results */
 .ts-search :is([id$="_SearchResultsTitlePanel"], #BottomSection) { background: none; }
 .ts-search #MainContent :is(#searchResultsTableHeader, .AccountSearchResultsStyle) { border: 0; }
@@ -3576,7 +3576,7 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-search .OrderSearchProductTable tr[id="clickable_row"]:hover > td { background: rgba(255,255,255,.05); }
 .ts-search .custom-invoice-number { color: var(--q-muted); }
 /* the small date pickers (two kinds) are all light pictures and lines, so their colours are turned round */
-:is(.ts-search, .ts-account) :is(.ajax__calendar_container, #ui-datepicker-div) { filter: invert(.89) hue-rotate(180deg); }
+:is(.ts-search, .ts-account, .ts-queue) :is(.ajax__calendar_container, #ui-datepicker-div) { filter: invert(.89) hue-rotate(180deg); }
 /* pages */
 .ts-search .paginator :is(a, .cpb) { display: inline-block; box-sizing: border-box; min-width: 34px; height: 32px; margin: 0 6px 0 0 !important; padding: 0 12px !important; background: var(--q-control) !important; border: 1px solid var(--q-rim) !important; border-radius: 7px; box-shadow: var(--q-shadow); color: #fff !important; font-size: 12.5px; font-weight: 600; line-height: 30px; text-align: center; }
 .ts-search .paginator a:hover { background: var(--q-hover) !important; }
@@ -3697,3 +3697,77 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-account :is(#divAverageClosedWrapper, #divTotalDollarClosedWrapper, .divAverageOrderLabelWrapperNB) { border-color: var(--q-edge); }
 .ts-account :is(.divAverageOrderLabelWrapper, .divAverageOrderLabelWrapperNB) { color: #fff; font-variant-numeric: tabular-nums; }
 .ts-account #divAnalysisWrapper label { color: var(--q-ink); }
+
+/* ===== Dark queues (the Queues menu: SalesModule/MyJobs/*.aspx, /sales/estimate-queue and /sales/on-account-queue) =====
+   Eleven pages with one layout, so one class: .ts-queue. CSS only. Their ids start with ctl00_ctl00_ (a master page inside a master page), which the header's rules allow for.
+   The table is a DataTable (#tblQueue), as on Sales Home. Its colours mean something: the due date's (late, soon), and the corner of the priority square */
+.ts-queue #MainContent { box-sizing: border-box; width: 1172px; max-width: none; margin-left: -586px; margin-top: calc(var(--q-headerheight) + 14px) !important; padding-bottom: 24px; border-radius: 0; font-size: 13px; }
+.ts-queue #MainContent :is(input, select, textarea, button, table, td, th, a, span, label) { font-family: var(--q-font); }
+.ts-queue #MainContent :is(.fal, .fas, .far) { font-family: "Font Awesome 5 Pro"; }
+.ts-queue #MainContentInner { box-sizing: border-box; display: flow-root; width: 1172px; padding: 0; }
+.ts-queue #divFooterLogoWrapper { background: none; opacity: .35; }
+.ts-queue #MainContent .sectionTitle { color: #fff; font-size: 20px; font-weight: 700; letter-spacing: -.3px; text-transform: none; }
+
+/* ----- which queue: in a sunk track with the open one raised, like the tabs ----- */
+.ts-queue #ManagementSubNav { box-sizing: border-box; display: flex; justify-content: space-between; float: none; width: 100%; height: auto; margin: 0 0 14px; padding: 4px; background: var(--q-tabs); border: 0; border-radius: 10px; box-shadow: var(--q-sunk); }
+.ts-queue #MainContent #ManagementSubNav > a:is(:link, :visited, a) { position: static; box-sizing: border-box; display: flex; align-items: center; gap: 6px; float: none; width: auto; height: 32px; margin: 0; padding: 0 9px; background: none; border: 1px solid transparent; border-radius: 7px; color: var(--q-label); font-size: 12.5px; font-weight: 600; line-height: 1; text-decoration: none; white-space: nowrap; }
+.ts-queue #MainContent #ManagementSubNav > a:hover { background: var(--q-hover); color: #fff; }
+.ts-queue #MainContent #ManagementSubNav > a.SubNavSelected { background: var(--q-control); border-color: var(--q-rim); box-shadow: var(--q-shadow); color: #fff; }
+.ts-queue #MainContent #ManagementSubNav .queueAlert { position: static; box-sizing: border-box; min-width: 18px; height: 17px; margin: 0; padding: 0 5px; background: var(--q-partfield); border: 0; border-radius: 9px; box-shadow: none; color: #fff; font-size: 10.5px; font-weight: 650; line-height: 17px; text-align: center; }
+
+/* ----- what to show ----- */
+.ts-queue #divQueueHeader { position: relative; box-sizing: border-box; display: flow-root; float: none; width: 100%; height: auto; margin: 0 0 14px; padding: 12px 16px; background: var(--q-panel); border: 1px solid var(--q-rim); border-radius: 10px; box-shadow: var(--q-cardshadow); color: var(--q-ink); }
+.ts-queue #MainContent #divQueueHeader :is(.lblQueueFilterLabel, label) { color: var(--q-muted); font-weight: 500; }
+.ts-queue #MainContent #divQueueHeader select { box-sizing: border-box; height: 27px; padding: 0 24px 0 9px; font-size: 12.5px; }
+.ts-queue #MainContent a.filterPin { position: absolute; top: 12px; right: 14px; box-sizing: border-box; display: grid !important; place-items: center; float: none; width: 32px; height: 32px; margin: 0; padding: 0; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 8px; box-shadow: var(--q-shadow); }
+.ts-queue #MainContent a.filterPin:hover { background: var(--q-hover); }
+.ts-queue #MainContent a.filterPin > img { width: 17px; height: 17px; margin: 0; }
+.ts-queue #MainContent .toggleView { margin-right: 46px; }
+.ts-queue #MainContent .toggleView a:is(:link, :visited, a) { background: var(--q-control); border-color: var(--q-rim); box-shadow: var(--q-shadow); color: #fff; }
+.ts-queue #MainContent .toggleView a:hover { background: var(--q-hover); }
+.ts-queue #MainContent .toggleView a.active { background: var(--q-primary); box-shadow: var(--q-primaryshadow); }
+
+/* ----- the list ----- */
+.ts-queue #divQueueTable { box-sizing: border-box; display: flow-root; float: none; width: 100%; height: auto; min-height: 0; margin: 0; padding: 14px 16px 16px; background: var(--q-panel); border: 1px solid var(--q-rim); border-radius: 10px; box-shadow: var(--q-cardshadow); color: var(--q-ink); }
+.ts-queue #divTblLoading { background: var(--q-panel); }
+.ts-queue #MainContent #divQueueTable :is(#txSearch, #txtSearch) { box-sizing: border-box; height: 28px; padding: 0 9px; }
+.ts-queue #MainContent #divQueueTable :is(#btnSearch, .DTTT_button) { box-sizing: border-box; height: 28px; margin: 0 0 0 6px; padding: 0 12px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); color: #fff !important; font: 600 12px/26px var(--q-font); cursor: pointer; }
+.ts-queue #MainContent #divQueueTable :is(#btnSearch, .DTTT_button):hover { background: var(--q-hover); }
+.ts-queue #MainContent #divQueueTable .DTTT_button span { padding: 0; color: #fff; font-size: 12px; line-height: inherit; }
+.ts-queue #MainContent #divQueueTable :is(#imgPause, .imgPause, #btnForceRefresh img) { filter: brightness(0) invert(.9); }
+.ts-queue #MainContent #divQueueTable > .modalSectionBg { background: var(--q-inset); border: 1px solid var(--q-rim); border-radius: 8px; color: var(--q-ink); }
+.ts-queue #MainContent #tblQueue { border: 0; }
+.ts-queue #MainContent #tblQueue > thead th { height: auto; }
+.ts-queue #MainContent #tblQueue > thead img.assigned-to-header { filter: brightness(0) invert(1); }
+.ts-queue #MainContent #tblQueue > tbody > tr > td { font-size: 12px; }
+.ts-queue #MainContent #tblQueue a:is(:link, :visited, a):not(.btnAddProduct) { color: var(--q-link); }
+.ts-queue #MainContent #tblQueue a.invoice-number { font-weight: 600; }
+.ts-queue #MainContent #tblQueue .queueContactPhone { color: var(--q-muted); }
+/* due: late, and soon. The same colours are in the help tip's key */
+.ts-queue #MainContent #tblQueue > tbody > tr > td.queue-gradientRed { background: #66262b !important; color: #ffdfe1; font-weight: 600; }
+.ts-queue #MainContent #tblQueue > tbody > tr > td.queue-gradientOrange { background: #6a4519 !important; color: #ffe8cc; font-weight: 600; }
+.ts-queue #MainContent #tblQueue > tbody > tr > td.queue-gradientYellow { background: #57521c !important; color: #fffbd0; font-weight: 600; }
+.ts-queue :is(#divToolTip, #divQueueColorLegend) div[style*="background-color"] { border-color: var(--q-edge) !important; border-radius: 6px; color: #fff; }
+.ts-queue :is(#divToolTip, #divQueueColorLegend) div[style*="FF9999" i], .ts-queue :is(#divToolTip, #divQueueColorLegend) div[style*="255, 153, 153"] { background-color: #66262b !important; }
+.ts-queue :is(#divToolTip, #divQueueColorLegend) div[style*="FCE1C4" i], .ts-queue :is(#divToolTip, #divQueueColorLegend) div[style*="252, 225, 196"] { background-color: #6a4519 !important; }
+.ts-queue :is(#divToolTip, #divQueueColorLegend) div[style*="FFFDD1" i], .ts-queue :is(#divToolTip, #divQueueColorLegend) div[style*="255, 253, 209"] { background-color: #57521c !important; }
+/* the priority: its square is dark, its corner keeps the colour picked for it. A white corner means none */
+.ts-queue #MainContent #tblQueue [id^="divQueuePrioritization"] { background: var(--q-control) !important; border-radius: 6px; overflow: hidden; }
+.ts-queue #MainContent #tblQueue [id^="divQueuePrioritization"]:hover { background: var(--q-hover) !important; }
+.ts-queue #MainContent #tblQueue [id^="divQueuePrioritization"] span { color: #fff !important; }
+.ts-queue #MainContent #tblQueue [id^="divQueuePrioritization"] > div[style*="solid #fff"] { border-top-color: transparent !important; }
+
+/* ----- an opened product or order ----- */
+.ts-queue #MainContent #tblQueue .clsOpDetails { background: var(--q-inset); border: 1px solid var(--q-rim); border-radius: 9px; box-shadow: none; color: var(--q-ink); }
+.ts-queue #MainContent #tblQueue :is(.clsOpDetailsLeft, .clsOpDetailsRight) { border-color: var(--q-edge); color: var(--q-ink); }
+.ts-queue #MainContent #tblQueue .queue-detail-label { color: var(--q-muted); font-weight: 500; }
+.ts-queue #MainContent #tblQueue .clsOpDetailsRight div[style*="#666"] { background: var(--q-panelhead) !important; border-radius: 6px; }
+.ts-queue #MainContent #tblQueue .clsOpDetailsRight div[style*="#333"] { border-bottom-color: var(--q-edge) !important; color: var(--q-ink) !important; }
+.ts-queue #MainContent #tblQueue .clsOpDetailsRight span[style*="#ccc"] { border-right-color: var(--q-edge) !important; }
+.ts-queue #MainContent #tblQueue .clsOpDetails select { padding: 0 22px 0 7px; font-size: 12px; }
+.ts-queue #MainContent #tblQueue .clsOpDetails input[type="text"] { box-sizing: border-box; padding: 0 7px; }
+.ts-queue .skeleton-text { background-image: linear-gradient(90deg, #2a2a2d 25%, #3a3a3f 50%, #2a2a2d 75%); }
+/* who's responsible: a menu in a menu */
+.ts-queue #MainContent :is(ul#ddResponsibility, ul#ddResponsibility ul.sub-menu) { border-color: var(--q-rim); }
+.ts-queue #MainContent ul#ddResponsibility :is(li, div, li ul.sub-menu li div) { background: var(--q-control); color: #fff; }
+.ts-queue #MainContent ul#ddResponsibility li div:hover { background: var(--q-hover); }

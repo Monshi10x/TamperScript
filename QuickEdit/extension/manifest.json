@@ -1,8 +1,8 @@
 {
 	"manifest_version": 3,
 	"name": "Corebridge Quick Edit",
-	"version": "1.7",
-	"description": "Opens the edit page without waiting for the server to read the whole quote first (estimates only), and keeps the quote, estimate, invoice, product, customer, search and Sales Home pages dark.",
+	"version": "1.8",
+	"description": "Opens the edit page without waiting for the server to read the whole quote first (estimates only), and keeps the quote, estimate, invoice, product, customer, search, queue and Sales Home pages dark.",
 	"minimum_chrome_version": "111",
 	"content_scripts": [
 		{
@@ -28,7 +28,18 @@
 				"https://sar10686.corebridge.net/SalesModule/Accounts/AccountSearch.aspx*",
 				"https://sar10686.corebridge.net/SalesModule/Estimates/EstimateSearch.aspx*",
 				"https://sar10686.corebridge.net/SalesModule/Orders/OrderSearch.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/Accounts/Account.aspx*"
+				"https://sar10686.corebridge.net/SalesModule/Accounts/Account.aspx*",
+				"https://sar10686.corebridge.net/sales/estimate-queue*",
+				"https://sar10686.corebridge.net/sales/on-account-queue*",
+				"https://sar10686.corebridge.net/SalesModule/MyJobs/EstimateDesignNeededQueue.aspx*",
+				"https://sar10686.corebridge.net/SalesModule/MyJobs/SalesReviewQueue.aspx*",
+				"https://sar10686.corebridge.net/SalesModule/MyJobs/CustomerActionNeededQueue.aspx*",
+				"https://sar10686.corebridge.net/SalesModule/MyJobs/WIPSalesQueue.aspx*",
+				"https://sar10686.corebridge.net/SalesModule/MyJobs/SchedulingSales.aspx*",
+				"https://sar10686.corebridge.net/SalesModule/MyJobs/VendedQueue.aspx*",
+				"https://sar10686.corebridge.net/SalesModule/MyJobs/MultiAddressBuiltQueue.aspx*",
+				"https://sar10686.corebridge.net/SalesModule/MyJobs/PastDueQueue.aspx*",
+				"https://sar10686.corebridge.net/SalesModule/MyJobs/AllOrderQueue.aspx*"
 			],
 			"js": [
 				"darkStart.js"

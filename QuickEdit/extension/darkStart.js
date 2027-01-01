@@ -20,7 +20,18 @@
 		"/accounts/accountsearch.aspx": "ts-search", //the three searches have the same layout
 		"/estimates/estimatesearch.aspx": "ts-search",
 		"/orders/ordersearch.aspx": "ts-search",
-		"/accounts/account.aspx": "ts-account" //a customer
+		"/accounts/account.aspx": "ts-account", //a customer
+		"/sales/estimate-queue": "ts-queue", //the Queues menu has one layout
+		"/sales/on-account-queue": "ts-queue",
+		"/myjobs/estimatedesignneededqueue.aspx": "ts-queue",
+		"/myjobs/salesreviewqueue.aspx": "ts-queue",
+		"/myjobs/customeractionneededqueue.aspx": "ts-queue",
+		"/myjobs/wipsalesqueue.aspx": "ts-queue",
+		"/myjobs/schedulingsales.aspx": "ts-queue",
+		"/myjobs/vendedqueue.aspx": "ts-queue",
+		"/myjobs/multiaddressbuiltqueue.aspx": "ts-queue",
+		"/myjobs/pastduequeue.aspx": "ts-queue",
+		"/myjobs/allorderqueue.aspx": "ts-queue"
 	};
 
 	let styles = null;
