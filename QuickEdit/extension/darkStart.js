@@ -39,6 +39,8 @@
 		"/contacts/contactsqueue.aspx": "ts-lists",
 		"/myproducts/predefinedproductssearch.aspx": "ts-lists",
 		"/contacts/addcontact.aspx": "ts-addcontact",
+		"/accounts/addaccount.aspx": "ts-addcontact", //a new customer: nearly the same form
+		"/accounts/payments.aspx": "ts-payments",
 		"/myproducts/pdpeditor.aspx": "ts-pdpeditor" //a quick product, in a window of its own
 	};
 
