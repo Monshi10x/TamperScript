@@ -2285,7 +2285,7 @@ td > .cf-field > .cf-badge { left: 2px; }
    Corebridge's own controls are restyled in place: nothing is moved or replaced, because its code (and ours) finds them by id, class and position.
    !important beats Corebridge's two-id selectors and the inline styles from Corebridge and createButton (including createButton's hover colours).
    Speed: a quote can hold 100,000 elements, so no :has() and no bare "*" in here. Icons: Lucide (ISC licence, see MenuCard in LEDBuilder.js). */
-/* dark styles of 2027-01-01T13:25:18Z */
+/* dark styles of 2027-01-01T13:30:05Z */
 .ts-quotedark {
       /* the colours in the Colours panel (UI/QuoteColours.js). It reads its starting colours from here, so keep them as six-digit hex */
       --q-page: #08080a; --q-header: #1b1b1d; --q-tabs: #050506;
@@ -4001,7 +4001,6 @@ html.ts-pdpeditor, .ts-pdpeditor body { background: var(--q-page) !important; }
 #simplemodal-container[data-quick-search] #divSearchBoxesWrapper > .form-item-wrapper { float: none; margin: 0 !important; }
 #simplemodal-container[data-quick-search] #divSearchBoxesWrapper > [data-field] { flex: 1 1 auto; min-width: 0; }
 #simplemodal-container[data-quick-search] #divSearchBoxesWrapper > .form-item-wrapper:not([data-field], #divQuickSearchButton), #simplemodal-container[data-quick-search] #divSearchBoxesWrapper :is(.boxLabel, br) { display: none; }
-#simplemodal-container[data-quick-search] #divSearchBoxesWrapper[data-by="invoice"] > [data-field="company"], #simplemodal-container[data-quick-search] #divSearchBoxesWrapper[data-by="company"] > [data-field="invoice"] { display: none; }
 #simplemodal-container[data-quick-search] .tb-wrapper { display: block; float: none; }
 #simplemodal-container[data-quick-search] #modalMouseTrapHelp :is(#invoiceSearchData, #companySearchData) { box-sizing: border-box; width: 100% !important; height: 42px; margin: 0; padding: 0 14px; background: var(--q-well) !important; border: 1px solid var(--q-fieldedge); border-radius: 8px; box-shadow: var(--q-sunk); color: #fff; color-scheme: dark; font: 500 16px/40px var(--q-font); }
 #simplemodal-container[data-quick-search] #modalMouseTrapHelp :is(#invoiceSearchData, #companySearchData):focus { outline: 0; box-shadow: var(--q-sunk), 0 4px 12px rgba(0,0,0,.7); }
@@ -4009,6 +4008,9 @@ html.ts-pdpeditor, .ts-pdpeditor body { background: var(--q-page) !important; }
 #simplemodal-container[data-quick-search] #modalMouseTrapHelp .qs-option { box-sizing: border-box; display: flex; align-items: center; gap: 9px; height: 42px; margin: 0; padding: 0 15px 0 12px; background: var(--q-control) !important; border: 1px solid var(--q-rim); border-radius: 8px; box-shadow: var(--q-shadow); color: var(--q-label); font: 600 13.5px/1 var(--q-font); white-space: nowrap; cursor: pointer; }
 #simplemodal-container[data-quick-search] #modalMouseTrapHelp .qs-option:hover { background: var(--q-hover) !important; }
 #simplemodal-container[data-quick-search] #modalMouseTrapHelp .qs-option[aria-checked="true"] { background: #1d2c22 !important; color: #fff; }
+/* ticked by what's been typed, not by the user */
+#simplemodal-container[data-quick-search] #modalMouseTrapHelp .qs-option[data-auto] { position: relative; }
+#simplemodal-container[data-quick-search] .qs-option[data-auto]::after { content: "AUTO"; position: absolute; top: -7px; right: 9px; padding: 2px 6px; background: #34d86b; border-radius: 20px; color: #0b1a10; font-size: 9px; font-weight: 750; line-height: 1.1; letter-spacing: .04em; }
 #simplemodal-container[data-quick-search] .qs-tick { box-sizing: border-box; flex: none; width: 18px; height: 18px; background: var(--q-well); border: 1px solid var(--q-rim); border-radius: 5px; box-shadow: var(--q-sunk); }
 #simplemodal-container[data-quick-search] [aria-checked="true"] > .qs-tick { background: #0f2417 var(--q-tick) center / 13px 13px no-repeat; border-color: #34d86b; }
 #simplemodal-container[data-quick-search] .qs-icon { flex: none; width: 17px; height: 17px; background: currentColor; -webkit-mask: var(--qs-mask) center / contain no-repeat; mask: var(--qs-mask) center / contain no-repeat; }

@@ -5,14 +5,18 @@
  */
 class QuickSearch {
 	static #OPTIONS = {
-		invoice: {label: "Invoice / Estimate #", icon: "number", fieldId: "invoiceSearchData", placeholder: "Invoice or estimate number"},
-		company: {label: "Company name", icon: "company", fieldId: "companySearchData", placeholder: "Company name, or part of it"}
+		invoice: {label: "Invoice / Estimate #", icon: "number", placeholder: "Invoice or estimate number, or part of it"},
+		company: {label: "Company name", icon: "company", placeholder: "Company name, or part of it"}
 	};
+	static #JOB_NUMBER = /^(\d{5}|(qt|inv)[-\s]*\d+)$/i; //user's rule: five digits are a job's number, and anything else is a company
 	static #COLUMNS = {quote: {title: "Quotes", none: "No quotes found"}, order: {title: "Orders", none: "No orders found"}};
 	static #MOST_RESULTS = 100; //Corebridge never gives more
 	static #ORDER_DRAFT = 12; //the one order status that comes before there's an invoice number
 
 	static #shown = null; //the results that are in the columns
+	static #by = ""; //the option that's ticked. "" = nothing typed yet
+	static #isPicked = false; //ticked by the user, so what's typed doesn't change it
+	static #asked = null; //the search that was sent last
 
 	static install() {
 		if(typeof Mousetrap === "undefined" || !Mousetrap.OpenGSOrders) return;
@@ -40,85 +44,121 @@ class QuickSearch {
 	}
 
 	static get #box() {return document.getElementById("divSearchBoxesWrapper");}
-	static #fieldOf(name) {return document.getElementById(this.#OPTIONS[name].fieldId);}
+	/** The one field there is to type in: Corebridge's company field. Its invoice field stays hidden and empty */
+	static get #field() {return document.getElementById("companySearchData");}
 
 	static #setUp() {
-		const options = document.createElement("div");
-		options.className = "qs-options";
+		const options = this.#make("div", "qs-options");
 		options.setAttribute("role", "radiogroup");
 		options.setAttribute("aria-label", "Search by");
-		for(const [name, {label, icon, placeholder}] of Object.entries(this.#OPTIONS)) {
-			const button = document.createElement("button");
+		for(const [name, {label, icon}] of Object.entries(this.#OPTIONS)) {
+			const button = this.#make("button", "qs-option", {by: name});
 			button.type = "button";
-			button.className = "qs-option";
-			button.dataset.by = name;
 			button.tabIndex = -1;
-			button.title = "Tab changes between the two";
 			button.setAttribute("role", "radio");
 			button.append(this.#make("span", "qs-tick"), this.#make("span", "qs-icon", {icon}), label);
-			button.addEventListener("click", () => this.#choose(name));
+			button.addEventListener("click", () => this.#pick(name));
 			options.append(button);
-
-			const field = this.#fieldOf(name);
-			field.placeholder = placeholder;
-			field.setAttribute("aria-label", label);
-			field.closest(".form-item-wrapper").dataset.field = name;
-			//Corebridge only looks at what's typed, and lets Go be pressed, once the field is left
-			field.addEventListener("input", () => this.#typed(field));
 		}
+		const field = this.#field, invoiceField = document.getElementById("invoiceSearchData");
 		this.#box.prepend(options);
 		this.#box.append(this.#make("span", "qs-short", {}, "Type at least " + GSOrderProperties.MinimumCharForSearch + " characters"));
+		field.closest(".form-item-wrapper").dataset.field = "";
+		field.setAttribute("aria-label", "Job number or company name");
+		field.addEventListener("input", () => this.#typed());
 
 		this.#shown = Orders;
+		this.#asked = null;
+		const ask = GSOrderFunc.GetOrdersByInvoice;
+		//whatever started the search: Go gives Corebridge the text as a company's name
+		GSOrderFunc.GetOrdersByInvoice = () => {
+			this.#asked ??= {text: field.value.trim(), by: this.#by};
+			const {text, by} = this.#asked;
+			if(by === "invoice") ask(text.replace(/^(qt|inv)[-\s]*/i, (all, start) => start.toUpperCase() + "-"), "");
+			else ask("", text);
+		};
 		const hideLoading = GSOrdui.HideLoading;
 		GSOrdui.HideLoading = (...of) => {
 			hideLoading.apply(GSOrdui, of);
 			//it's called just before the results are put on the page
-			if(of[0]?.[0] === this.#box) queueMicrotask(() => this.#arrange());
+			if(of[0]?.[0] === this.#box) queueMicrotask(() => this.#onAnswer());
 		};
-		this.#choose(this.#fieldOf("company").value ? "company" : "invoice");
-	}
 
-	/** The text goes along, in case it was typed in the wrong one. Only one of them is ever searched for */
-	static #choose(name) {
-		const field = this.#fieldOf(name), other = this.#fieldOf(name === "invoice" ? "company" : "invoice");
-		if(other.value) {
-			field.value = other.value;
-			other.value = "";
-		}
-		this.#box.dataset.by = name;
-		for(const button of this.#box.querySelectorAll(".qs-option")) button.setAttribute("aria-checked", button.dataset.by === name);
-		this.#typed(field);
+		//opened with something to search for already
+		this.#isPicked = !!(invoiceField.value || field.value);
+		this.#by = invoiceField.value ? "invoice" : field.value ? "company" : "";
+		field.value ||= invoiceField.value;
+		invoiceField.value = "";
+		this.#showOption();
 		field.focus();
 	}
 
-	static #typed(field) {
+	/** Ticks an option whatever is typed. Pressing that one again goes back to working it out */
+	static #pick(name) {
+		this.#isPicked = !(this.#isPicked && this.#by === name);
+		this.#by = name;
+		this.#typed(true);
+		this.#field.focus();
+	}
+
+	static #typed(wasPicked = false) {
+		const field = this.#field, text = field.value.trim();
+		if(!text && !wasPicked) this.#isPicked = false; //starting again
+		if(!this.#isPicked) this.#by = !text ? "" : this.#JOB_NUMBER.test(text) ? "invoice" : "company";
 		delete this.#box.dataset.short;
+		this.#showOption();
+		//Corebridge only looks at what's typed, and lets Go be pressed, once the field is left
 		field.dispatchEvent(new Event("change", {bubbles: true}));
+	}
+
+	static #showOption() {
+		this.#field.placeholder = this.#isPicked ? this.#OPTIONS[this.#by].placeholder : "Job number or company name";
+		for(const button of this.#box.querySelectorAll(".qs-option")) {
+			const isTicked = button.dataset.by === this.#by;
+			button.setAttribute("aria-checked", isTicked);
+			button.toggleAttribute("data-auto", isTicked && !this.#isPicked);
+			button.title = isTicked && this.#isPicked ? "Press to have this worked out from what you type" : "Press, or use Tab, to only search by this";
+		}
 	}
 
 	static #onKey(event) {
 		if(event.key !== "Enter" && event.key !== "Tab") return;
 		const box = this.#box;
-		if(!box?.dataset.by || !box.contains(event.target) || event.target.id === "quickSearchButton") return;
+		if(!box?.querySelector(".qs-options") || !box.contains(event.target) || event.target.id === "quickSearchButton") return;
 		event.preventDefault();
 		event.stopImmediatePropagation();
 		if(event.type !== "keydown" || event.repeat) return;
-		if(event.key === "Tab") this.#choose(box.dataset.by === "invoice" ? "company" : "invoice");
+		if(event.key === "Tab") this.#pick(this.#by === "invoice" ? "company" : "invoice");
 		else this.#search();
 	}
 
 	static #search() {
-		const box = this.#box, field = this.#fieldOf(box.dataset.by);
-		if(field.value.trim().length < GSOrderProperties.MinimumCharForSearch) box.dataset.short = "";
+		const box = this.#box;
+		if(this.#field.value.trim().length < GSOrderProperties.MinimumCharForSearch) box.dataset.short = "";
 		else if(!box.querySelector(":scope > .loading")?.offsetParent) document.getElementById("quickSearchButton").click();
+	}
+
+	static #onAnswer() {
+		const asked = this.#asked;
+		this.#asked = null;
+		if(!document.getElementById("divOrderResultsWrapper") || Orders === this.#shown) return; //the search failed, and Corebridge says so
+		this.#shown = Orders;
+		//a number can be part of a company's name, and there are old jobs with four digits, so one that isn't found is looked for the other way too
+		if(asked && !Orders.length && !this.#isPicked && /^\d+$/.test(asked.text) && asked.text === this.#field.value.trim()) {
+			this.#by = asked.by === "invoice" ? "company" : "invoice"; //after the second, back to what it looked like
+			this.#showOption();
+			if(!asked.isSecond) {
+				this.#asked = {text: asked.text, by: this.#by, isSecond: true};
+				GSOrderFunc.GetOrdersByInvoice();
+				return;
+			}
+		}
+		this.#arrange();
 	}
 
 	/** Quotes on the left, orders on the right */
 	static #arrange() {
 		const results = document.getElementById("divOrderResultsWrapper");
-		if(!results || Orders === this.#shown) return; //the search failed, and Corebridge says so
-		this.#shown = Orders;
 
 		const lists = {}, columns = [];
 		for(const [kind, {title, none}] of Object.entries(this.#COLUMNS)) {
