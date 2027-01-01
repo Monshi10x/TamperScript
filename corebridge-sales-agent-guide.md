@@ -301,7 +301,7 @@ The whole Step 2 page is dark and laid out as cards: name and quantity, settings
 | **(i)** | Hover to see the part image and info. |
 | Checkbox | Select parts for **Group Selected Parts** or Copy. |
 | Name box | The display name. You can rename it here: select all, type, then Tab. A name starting with **`?`** turns the row **red** (review) and **`@`** turns it **yellow** (heading), live. |
-| **Copy** (page with an arrow, beside Clone, since v10.789) | COPY modal. Left: this product's parts (multi-select, the clicked part pre-ticked). Right: target products, **with the current product pre-ticked**, plus **NEW PRODUCT**. **COPY** gives a "Done." toast. **Untick the current product** unless you want a duplicate there too. |
+| **Copy** (page with an arrow, beside Clone, since v10.789) | Opens **Copy or move parts** (v10.886). Choose **Copy** or **Move** at the top: a move takes the parts out of this product. Left: tick the parts (the one you clicked already is). Right: tick one or more products, and / or **New product** (type its name). Nothing is ticked on the right to start with. The blue button says what will happen ("Copy 3 parts to 2 products"). Wait until the window closes. Copies of grouped parts aren't grouped. If it stops with a yellow message, close it and check the products. |
 | **Update** (two circling arrows, right beside the name, since v10.789) | Re-pulls the catalogue part. **Trap:** it resets the display name to the catalogue name (e.g. "No Cost Part") and drops `?`/`@` colours. Don't use it just to "save" a rename. |
 | **Clone Part** (two-squares icon since v10.785) | Adds an identical part at the bottom of the same product. |
 | **Edit Part** (pencil icon since v10.785) | Qty, Part Text, Part Notes, modifiers, Save Part (see 3.3). |
@@ -598,7 +598,7 @@ Test: COMMERCIAL GRADE AFRAME – 600×900 = **$353.23**: price-note part ("Pric
 1. Open **POS**, set **Type** to **Flags** or **Vinyl Banners**, and enter the **Quantity**. Pick the product under **Price from** (teardrop, bow or rectangle flag). Its own options appear (size, sides, base, finishing…).
 2. Press **Get live price**. It fills in Cost and Freight (ex GST) and shows the production time. Change anything and it has to be pressed again. Only press it for a product you're quoting: Easy Signs agreed to one price at a time, not bulk lookups. **Show me** opens the same thing on their website with its price, to compare.
 3. Check the **Markup** (typically 1.5x to 2x) and the **Freight markup** (1.3x to 1.5x; freight goes on as its own Freight From Supplier part, v10.883), and the artwork time. Then **Create Product**.
-4. The main part has the exact size (mm), and its notes start with when it was priced, then the choices and a link to the same quote on their website. **Reload Menu** on that part opens the menu again as it was (v10.885). A price over a day old shows in amber: get it again. The price is current, so no `?` is needed for it. If the status says delivery isn't given or the banner is joined from pieces, flag that with `?`.
+4. The customer's text and the main part both have the exact size (mm). **Items from the POS tool always show their size to the customer** (v10.886), because nobody had to measure anything; signs we measure still don't. The part's notes start with when it was priced, then the choices and a link to the same quote on their website. **Reload Menu** on that part opens the menu again as it was (v10.885). A price over a day old shows in amber: get it again. The price is current, so no `?` is needed for it. If the status says delivery isn't given or the banner is joined from pieces, flag that with `?`.
 - If there's no live price (their website is down or has changed), look it up on their website and type the cost in, and prefix the product with `?`.
 
 **Business cards and flyers: POS tool with IBS's live price** (v10.883). Set **Type** to **Business Cards** or **Flyers**, and pick the stock, size, sides and any extras (rounded corners, folding…). Then the same steps as above.
@@ -609,7 +609,7 @@ Test: COMMERCIAL GRADE AFRAME – 600×900 = **$353.23**: price-note part ("Pric
 - Extras that need a number (padding, bundling, numbering) aren't in the menu: price those on IBS's website.
 - Only get a price for a job you're quoting. Never order, save a quote or add to the cart on IBS.
 
-**Anything else from a supplier: POS tool, type Custom** (v10.885). Enter the product's name, size, the supplier's link (only we see it), a description for the customer, and the cost and freight. Don't put sizes in the description.
+**Anything else from a supplier: POS tool, type Custom** (v10.885). Enter the product's name, size, the supplier's link (only we see it), a description for the customer, and the cost and freight. The customer sees the size, so it doesn't need to be in the description as well.
 
 **Older way: + Add Quick Product → category Flags**
 37 flag products, named with Easy Signs codes, e.g. `FLAG - 2.7m Single-sided, Tear-drop - MEDIUM - ESSST-M` (ESSST = single-sided teardrop, ESDST = double-sided teardrop, ESDSF = double-sided feather). Test: that flag = **$284.39**: note part "Easy signs - updated 23/05/2024" $0; Flag incl spike (Easy Signs) $284.39; spike $0. **No freight and no artwork part.**
