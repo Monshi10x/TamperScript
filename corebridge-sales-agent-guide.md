@@ -105,13 +105,15 @@ Other useful URLs:
 | | Contact Status | No | Set "Primary Contact" |
 | | **Job Authority** | **Yes** (flagged on save) | Account Manager, Administrator, Assistant, Buyer, Director, Executive, Graphic Designer, Manager, Owner, Salesperson |
 | Billing Contact | "Same as Primary Contact" | | Ticked by default |
-| Billing Address | Address 1, City | Yes | Also fill State (QLD) and Postal Code. Country defaults to Australia. |
+| Billing Address | Address 1, City | Yes | Type the address in **Find address** (above Address 1) and pick it from Google's list: it fills in Address 1, City, State, Postal Code and Country. Check them. A unit number you typed is kept. |
 | Location Address | "Same as Billing Address" | | Ticked by default |
 | Customer Associations | Salesperson | Yes | Defaults to the logged-in user (Tristan) |
 | | Location | | Springwood |
 | | Default Tax Group | | GST (10%) |
 | | **Customer Origination** | Effectively yes | e.g. `_Customer Walk In`, `_Existing customer`, `_Phone Call Direct`, `_Signarama Website Enquiry`, Google, Referrals, Repeat Customer, Social Media… |
 | | **Industry Type** | **Yes** (flagged on save) | Long list (Tradies, Retail, Real Estate, Construction, Government, Miscellaneous…) |
+
+**From a quote** (the + beside Customer on Step 1) the same form opens in a window, with a **Use Install Address** button. It copies the install address set in the Travel tool into the billing address. Only use it when the customer's billing address really is the install address; otherwise use Find address.
 
 Click **Create Customer**.
 - If required fields are missing, the page stays put and shows red "required" text next to them. It does not pop up an error. Fix them and click again.
@@ -243,7 +245,12 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 - **+ Add Shipping / Postage**, **+ Advanced Pricing Options**.
 - **Follow-Up Date**: defaults to about 3 days ahead at 9:00 AM.
 - Product(s) Summary table: # / Product Name / Price. Check every line here.
-- Address Info: Billing address (with "Update Billing Address On Account", which writes to the customer record, so untick it if you've changed addresses only for this job); **Delivery Method** (default In-Store Pickup) and Pickup Location (Springwood); Order Contact; Tax Group.
+- Address Info: Billing address (with "Update Billing Address On Account", which writes to the customer record, so untick it if you've changed addresses only for this job); **Delivery Method** (default In-Store Pickup) and Pickup Location (Springwood); Order Contact; Tax Group. Both addresses have a **Find address** box that fills in the rest from Google's list.
+- **Installed jobs:** if the quote has an install address (Travel tool, 5.11), the script fills in the delivery by itself a moment after Step 3 opens on a **new** estimate (v10.878): Delivery Method **Installed**, Customer Location **Other**, and the install address. Wait for the message "Delivery set to Installed at …", then check the address and that Tax Group still says GST (10%).
+  - Customer Location is **Other** on purpose: "Default" is the customer's own location, which is often their billing address. Never change the billing address to the install address just to get the delivery right.
+  - It only changes In-Store Pickup, and only once per install address. If you pick something else by hand, that stays. If the install address is changed in Travel afterwards, the delivery follows.
+  - If it wasn't filled in (no street or suburb in the install address, or an older script): choose Installed, then Other, use Find address, then **set Tax Group back to GST (10%)**, because choosing Other clears it.
+  - **A saved estimate's delivery can't be changed on Step 3** ("To update please use destinations on order view"). Open the estimate, go to **Address Info → Destinations**, and press the pencil on the destination.
 - **Editing a saved estimate** (Edit Estimate): Step 3 has a **Reason For Editing** dropdown (Added Product, Adding information to quote, Changed Qty, Customer changed order, Input error, Inventory issue, Moved to new quote, Price Change, Quote Review, Size Change, Custom…). Pick one before saving. Each save logs "Order Edited" in Order History. **Save Estimate Progress** (left column) also saves.
 - Click **Save Estimate**. It can take several seconds, and a first click sometimes seems to do nothing. Wait about 10 s and check whether the tab URL changed to `Order.aspx?OrderId=…` **before** clicking again, so you don't create duplicates.
 
@@ -607,7 +614,7 @@ Test: `AFRAME - 600x900 (2x Replacement Face - ACM)` = **$253.77**: ACM Primer (
 2. Open **Travel**, type the job address in the location search and pick it. Distance and travel time fill in (Logan Central test: 4.49 km, 9.1 min).
 3. Check **Truck packing/setup** (default 30 min), **Mobilisations** (starts empty, and must be entered before Create or Set as install address: 1 for a single visit, more for multi-day jobs) and **Travel Rate** (default "Travel 2 Persons Signarama (Min) $240/h").
 4. Options: **Exclude EWPs** and **Exclude Artwork** are ticked by default (leave them). You can limit travel to certain products by number (e.g. `2,3,5` or `2-4`), or press **Select products** and tick them in a list.
-5. **Set As Install Address** writes the install address onto the estimate. The panel then re-draws, so take a fresh look before the next click.
+5. **Set As Install Address** writes the install address onto the estimate (**Create** does too). Pick the address from Google's list, so it has a street, suburb, state and postcode. It shows under Cost Analysis Summary, and on a new estimate Step 3 uses it for the delivery (3.4). The panel then re-draws, so take a fresh look before the next click.
 6. **Create → Divide By $ Percentage** (usual) adds a `TRAVEL [Automatic]` part (Travel IH minutes) to each included product **in proportion to its price**. **Create → Split Equally** gives each product the same share. Test: about $192 of travel split as +$122.45 (3D letters), +$20.53 (flag), +$30.86 (pull-up), +$18.31 (A-frame faces), with nothing on the EWP products.
 
 ### 5.12 Vehicle graphics (Vehicles tool) (rewritten 1 Dec 2026 with Tristan's rules and a full custom-template test)
@@ -997,6 +1004,9 @@ Gaps to fix by hand:
 37. **Install and production: use (ea) / Each, not total**, so time scales with Product Quantity. Use total only for one-off time (section 5 intro).
 38. **Product Setup Fee override can't add a fee.** Its Total is read-only, the sum of the setup fees the parts already have (usually none). To raise a product price, use part **Override Price** (3.9, "Raising product prices").
 39. **Wait for the "Loading parts" bar to finish before overriding part prices.** Overriding a part in a product whose parts haven't loaded makes the product total show only that part.
+40. **Customer Location "Other" clears the Tax Group** on Step 3, and the estimate can't be saved without one. The script puts GST (10%) back when it fills in the install address; by hand, do it yourself (3.4).
+41. **Changing the install address of a saved estimate doesn't move its delivery.** Change that under Address Info → Destinations as well (3.4).
+42. Estimates wouldn't save for a customer made with **Use Install Address** before v10.877, because the customer was created without a billing address. Fix: fill in the billing address on Step 3 and save.
 
 ---
 
@@ -1021,8 +1031,8 @@ Gaps to fix by hand:
 5. Fix each product's name and location, and set the **most relevant Product Category** (3.7). **Enter a best-guess install time and crew size** for each product (section 5 intro: size, access, surface), **per item (ea), not total**, check artwork time and quantities, and prefix anything uncertain with `?`.
 5a. Check the **$300 + GST minimum order** and that artwork is about **1.5 h** (or split into its own item). Add **Removal** (quick product, best-guess time, plus a JJ Richards bin per load for big or steel items) if an old sign comes down.
 5b. Add any relevant **Other Info** items (Removal, Sign Approvals, Illuminated Signage…), then move **OTHER INFORMATION - Standard** and the other Other Info items to the **end** of the quote.
-6. If installing on site, add EWP first, then the Travel tool last (Divide By $ Percentage) so it spreads over every product.
-7. Check each product's **Product Summary** (customer-facing text). Step 3 → check follow-up date, delivery method, addresses → **Save Estimate**. Use **Print Estimate** to check the PDF the customer would get (it doesn't send anything).
+6. If installing on site, add EWP first, then the Travel tool last (Divide By $ Percentage) so it spreads over every product. Pick the install address there, even if the travel is small: Step 3's delivery comes from it.
+7. Check each product's **Product Summary** (customer-facing text). Step 3 → check follow-up date, billing address, and for an installed job that the delivery is **Installed / Other / the install address** with Tax Group GST (10%) (3.4) → **Save Estimate**. Use **Print Estimate** to check the PDF the customer would get (it doesn't send anything).
 8. Report back to the human: QT number, link (`Order.aspx?OrderId=…`), each product with its price, total ex/inc GST, and any assumptions. **Do not email the estimate.** The human sends it.
 
 ---
@@ -1345,7 +1355,7 @@ How to make it:
 ### 12.7 Build the quote
 Follow the section 8 recipe, and also:
 - Use the customer from 12.2 and set Origination to `_Signarama Website Enquiry`. Put the enquiry's short description in the estimate description.
-- Use the install address for travel (5.11) and EWP need (5.10). Enter install time manually (section 9).
+- Use the install address for travel (5.11), which also sets the delivery on Step 3 (3.4), and for EWP need (5.10). Keep the billing address separate if it's different. Enter install time manually (section 9).
 - Name each product clearly and write a customer-friendly **Product Summary** (3.3a).
 - Prefix every assumption or uncertain item with `?` (red flag for review), e.g. sizes estimated from Street View.
 - Set the most relevant **Product Category** on each product (3.7). Enter **best-guess install times and crew** (1 or 2 installers by size, access and surface), flagged `?` for the salesperson to check.
