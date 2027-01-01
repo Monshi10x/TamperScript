@@ -85,11 +85,9 @@ class AddressSearch {
             let typedUnit = typed.match(/^\s*(?:(unit|u|shop|suite|lot|flat|apartment|apt|level|tenancy)\s*)?([a-z]?\d+[a-z]?)\s*[\/,]?\s+(\d+[a-z]?(?:-\d+)?)\s/i)
                   ?? typed.match(/^\s*(?:(unit|u|shop|suite|lot|flat|apartment|apt|level|tenancy)\s*)?([a-z]?\d+[a-z]?)\s*\/\s*(\d+[a-z]?(?:-\d+)?)\s/i);
             if(route && !number) number = typedUnit?.[3] ?? typed.match(/^\s*(\d+[a-z]?(?:-\d+)?)\s+[a-z]/i)?.[1] ?? "";
-            if(!unit && typedUnit && typedUnit[3].toLowerCase() === number.toLowerCase()) {
-                  let kind = (typedUnit[1] ?? "").toLowerCase();
-                  //"3/8 Ferguson Street", but "Shop 3, 8 Ferguson Street"
-                  unit = ["", "u", "unit", "flat", "apt", "apartment"].includes(kind) ? typedUnit[2] : kind[0].toUpperCase() + kind.slice(1) + " " + typedUnit[2];
-            }
+            if(!unit && typedUnit && typedUnit[3].toLowerCase() === number.toLowerCase()) unit = (typedUnit[1] ?? "") + " " + typedUnit[2];
+            //"3/8 Ferguson Street", but "Shop 3, 8 Ferguson Street". Google gives the unit back the way it was typed: "unit 3"
+            unit = unit.trim().replace(/^(?:unit|u|flat|apartment|apt)\.?\s*(?=[a-z]?\d)/i, "").replace(/^[a-z]/, letter => letter.toUpperCase());
             let street = [number, route].filter(Boolean).join(" ");
             if(unit && street) street = unit + (/\s/.test(unit) ? ", " : "/") + street;
 
