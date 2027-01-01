@@ -595,10 +595,10 @@ Test: COMMERCIAL GRADE AFRAME – 600×900 = **$353.23**: price-note part ("Pric
 
 ### 5.7 Flags and vinyl banners
 **Preferred: POS tool with Easy Signs' live price** (v10.881). Teardrop, bow and rectangle flags, and vinyl banners.
-1. Open **POS**, enter the **Quantity**, and set **Price from** to the Easy Signs product. Its own options appear (size, sides, base, finishing…).
-2. Press **Get live price**. It fills in Cost and Freight (ex GST) and shows the production time. Change anything and it has to be pressed again. Only press it for a product you're quoting: Easy Signs agreed to one price at a time, not bulk lookups.
+1. Open **POS**, set **Type** to **Flags** or **Vinyl Banners**, and enter the **Quantity**. Pick the product under **Price from** (teardrop, bow or rectangle flag). Its own options appear (size, sides, base, finishing…).
+2. Press **Get live price**. It fills in Cost and Freight (ex GST) and shows the production time. Change anything and it has to be pressed again. Only press it for a product you're quoting: Easy Signs agreed to one price at a time, not bulk lookups. **Show me** opens the same thing on their website with its price, to compare.
 3. Check the **Markup** (typically 1.5x to 2x; freight gets the same markup), and the artwork time. Then **Create Product**.
-4. The part's notes hold what was priced and when. The price is current, so no `?` is needed for it. If the status says delivery isn't given or the banner is joined from pieces, flag that with `?`.
+4. The part's notes hold what was priced and when, with a link to the same quote on their website. The price is current, so no `?` is needed for it. If the status says delivery isn't given or the banner is joined from pieces, flag that with `?`.
 - If there's no live price (their website is down or has changed), look it up on their website and type the cost in, and prefix the product with `?`.
 
 **Older way: + Add Quick Product → category Flags**

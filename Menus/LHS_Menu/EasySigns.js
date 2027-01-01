@@ -8,16 +8,21 @@
 class EasySigns {
       static #SITE = "https://www.easysigns.com.au/products/details/";
       static #KEEP_MS = 20 * 60 * 1000; //their form is only good while the visit lasts
-      /** path = the end of the product's address on their website */
+      /** type = the POS menu's type it's for, path = the end of the product's address on their website */
       static PRODUCTS = [
-            {name: "Teardrop Flag", path: "teardrop-banners"},
-            {name: "Bow Flag", path: "bowbanner-f-shape-flag"},
-            {name: "Rectangle Flag", path: "rectangle-flags"},
-            {name: "Vinyl Banner", path: "vinyl-banners"}
+            {type: "Flags", name: "Teardrop Flag", path: "teardrop-banners"},
+            {type: "Flags", name: "Bow Flag", path: "bowbanner-f-shape-flag"},
+            {type: "Flags", name: "Rectangle Flag", path: "rectangle-flags"},
+            {type: "Vinyl Banners", name: "Vinyl Banner", path: "vinyl-banners"}
       ];
       static #forms = new Map();
 
       static urlOf(product) {return EasySigns.#SITE + product.path;}
+
+      /** Their own Share Quote link: the page opens with all of it filled in, and shows the price */
+      static quoteUrl(product, choices, qty) {
+            return EasySigns.urlOf(product) + "?" + new URLSearchParams({qty, ...choices, "op-delivery": "deliver", shared_quote: 1});
+      }
 
       /** @returns {Promise<EasySignsForm>} */
       static async getForm(product, {isFresh = false} = {}) {
@@ -173,6 +178,7 @@ class EasySignsForm {
 class EasySignsPicker {
       #fieldsBox;
       #button;
+      #showButton;
       #status;
       #onChange;
       #getQty;
@@ -190,11 +196,11 @@ class EasySignsPicker {
             this.#fieldsBox = MenuCard.addRow(parent, 3);
             const row = document.createElement("div");
             row.className = "ps-live";
-            row.innerHTML = '<button type="button" class="ld-action ld-primary">Get live price</button><div aria-live="polite"></div>';
+            row.innerHTML = '<button type="button" class="ld-action ld-primary">Get live price</button><button type="button" class="ld-action" title="Opens this on Easy Signs\' website, with the price">Show me</button><div aria-live="polite"></div>';
             parent.append(row);
-            this.#button = row.firstChild;
-            this.#status = row.lastChild;
+            [this.#button, this.#showButton, this.#status] = row.children;
             this.#button.addEventListener("click", () => this.#fetchPrice());
+            this.#showButton.addEventListener("click", () => this.#openWebsite());
             this.#show();
       }
 
@@ -204,6 +210,7 @@ class EasySignsPicker {
       /** @returns {{label: string, value: string, text: string}[]} what's picked, as their website words it */
       get choices() {return this.#shown.map(({field, value, options}) => ({label: field.label, value, text: options ? options.find(option => option.value === value)?.text ?? "" : value}));}
 
+      get #values() {return Object.fromEntries(this.#shown.map(({field, value}) => [field.name, value]));}
       get #key() {return JSON.stringify([this.#product?.path, this.#getQty(), this.#shown.map(({field, value}) => [field.name, value])]);}
 
       /** @param {object|null} product one of EasySigns.PRODUCTS */
@@ -273,6 +280,12 @@ class EasySignsPicker {
             return "";
       }
 
+      #openWebsite() {
+            const problem = this.#problem();
+            if(problem) this.#say(problem, "bad");
+            else window.open(EasySigns.quoteUrl(this.#product, this.#values, this.#getQty()), "_blank", "noopener");
+      }
+
       async #fetchPrice() {
             if(this.#isBusy || !this.#form) return;
             const problem = this.#problem();
@@ -284,7 +297,7 @@ class EasySignsPicker {
             this.#say("Asking Easy Signs…");
             let failed = null;
             try {
-                  this.#price = {...await EasySigns.getPrice(product, Object.fromEntries(this.#shown.map(({field, value}) => [field.name, value])), qty), key, checkedAt: new Date()};
+                  this.#price = {...await EasySigns.getPrice(product, this.#values, qty), key, checkedAt: new Date()};
             } catch(error) {
                   console.error(error);
                   failed = error;
@@ -299,6 +312,7 @@ class EasySignsPicker {
             const price = this.price;
             this.#fieldsBox.parentElement.classList.toggle("ps-picked", !!this.#product);
             this.#button.disabled = this.#isBusy || !this.#form;
+            this.#showButton.disabled = !this.#form;
             this.#button.classList.toggle("ps-due", !!this.#form && !price && !this.#isBusy);
             if(this.#isBusy) return;
             if(!price) return this.#say(this.#price && this.#form ? "Changed since the last price, so get it again" : "");
@@ -349,7 +363,7 @@ class EasySignsPicker {
                   "Easy Signs " + this.#product.name + ", qty " + qty,
                   ...this.choices.map(({label, text}) => label + ": " + text),
                   price ? "Live price: $" + price.items.toFixed(2) + " for " + qty + (price.delivery === null ? ", delivery not given" : ", delivery $" + price.delivery.toFixed(2)) + ", ex GST, checked " + price.checkedAt.toLocaleString("en-AU") : "Cost typed in by hand",
-                  EasySigns.urlOf(this.#product)
+                  EasySigns.quoteUrl(this.#product, this.#values, qty)
             ].join("\n");
       }
 

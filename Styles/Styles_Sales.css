@@ -1490,7 +1490,10 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-posmenu .ps-links { display: flex; flex-wrap: wrap; gap: 8px; }
 .ts-posmenu .ps-links > a.ld-smallbtn { display: flex; align-items: center; padding: 5px 12px; color: #fff; text-decoration: none; }
 /* a supplier's live price (EasySigns.js) */
-.ts-posmenu .mc-body:not(.ps-picked) > .ps-live { display: none; }
+.ts-posmenu .ps-supplier:not(.ps-picked) > .ps-live { display: none; }
+.ts-posmenu .ps-supplier { display: grid; gap: 9px; margin-top: 4px; }
+/* the picked type's picture, in the closed field */
+.ts-posmenu .ps-type::after { content: ""; position: absolute; left: 5px; bottom: 4px; width: 40px; height: 26px; border-radius: 4px; background: var(--ps-picture, none) center / cover no-repeat; pointer-events: none; }
 .ts-posmenu .ps-live { display: flex; align-items: center; gap: 12px; margin-top: 11px; }
 .ts-posmenu .ps-live > button { flex: none; width: auto; min-height: 34px; padding: 6px 16px; }
 .ts-posmenu .ps-live > button:disabled { opacity: .5; cursor: default; filter: none; }

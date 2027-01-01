@@ -1,4 +1,18 @@
 class MenuPOS extends LHSMenuWindow {
+      static #BY_HAND = "by hand";
+      /** our own drawings, 120 x 78 */
+      static #PICTURES = {
+            "Business Cards": '<g stroke="#9aa6b8"><rect x="40" y="13" width="62" height="36" rx="3" fill="#245bc2" transform="rotate(8 71 31)"/><rect x="18" y="29" width="62" height="36" rx="3" fill="#fff"/></g><circle cx="31" cy="42" r="6" fill="#d33d47"/><path d="M43 39h27M43 45h19M25 56h36" stroke="#56647a" stroke-width="2.6"/>',
+            "Flyers": '<g stroke="#9aa6b8"><rect x="58" y="9" width="40" height="57" rx="2" fill="#f0a92e" transform="rotate(7 78 38)"/><rect x="25" y="10" width="42" height="59" rx="2" fill="#fff"/></g><path d="M29 14h34v22H29z" fill="#2f9e5b"/><path d="m29 36 11-12 8 8 5-5 10 9z" fill="#1d6f3e"/><path d="M30 43h32M30 49h32M30 55h32M30 61h20" stroke="#56647a" stroke-width="2.2"/>',
+            "Corflute - Direct Print": '<path d="M37 46v28M83 46v28" stroke="#8a5a2b" stroke-width="5"/><path d="M14 9h92v43H14z" fill="#fff" stroke="#9aa6b8"/><path d="M14 52h92v5H14z" fill="#dfe5ee" stroke="#9aa6b8"/><path d="M20 52v5M26 52v5M32 52v5M38 52v5M44 52v5M50 52v5M56 52v5M62 52v5M68 52v5M74 52v5M80 52v5M86 52v5M92 52v5M98 52v5" stroke="#9aa6b8"/><path d="M19 14h82v14H19z" fill="#d33d47"/><path d="M27 21h66" stroke="#fff" stroke-width="4"/><path d="M27 36h66M27 44h44" stroke="#56647a" stroke-width="3"/>',
+            "Flags": '<g stroke="#39414f" stroke-width="2"><path d="M21 73V24M53 73V14M88 73V10" /><path d="M14 73h14M46 73h14M81 73h14" stroke-width="3"/></g><path d="M21 60C20 30 22 6 33 6c14 0 12 22-12 54z" fill="#245bc2"/><path d="M53 59V16c0-10 20-12 22 0v43z" fill="#2f9e5b"/><path d="M88 10h22v49H88z" fill="#d33d47"/><path d="M27 20c4-4 8 2 4 9M59 24h10M59 32h10M94 21h10M94 29h10M94 37h10" stroke="#fff" stroke-width="3"/>',
+            "Vinyl Banners": '<path d="M9 8v64M111 8v64" stroke="#8b95a5" stroke-width="5"/><path d="m11 16 10 6M109 16l-10 6M11 62l10-6M109 62l-10-6" stroke="#39414f" stroke-width="1.6"/><path d="M18 19q42 5 84 0v40q-42 5-84 0z" fill="#245bc2"/><path d="M34 34h52" stroke="#fff" stroke-width="6"/><path d="M42 46h36" stroke="#f0a92e" stroke-width="4"/><g fill="#eef2f8" stroke="#39414f"><circle cx="22" cy="23" r="2"/><circle cx="98" cy="23" r="2"/><circle cx="22" cy="56" r="2"/><circle cx="98" cy="56" r="2"/></g>',
+            "Snap Frames": '<path d="M35 5h50v68H35z" fill="#aab4c3" stroke="#6b7789"/><path d="m35 5 7 7M85 5l-7 7M35 73l7-7M85 73l-7-7" stroke="#6b7789"/><path d="M42 12h36v54H42z" fill="#fff" stroke="#6b7789"/><path d="M46 16h28v24H46z" fill="#f0a92e"/><circle cx="60" cy="28" r="7" fill="#d33d47"/><path d="M47 47h26M47 53h26M47 59h16" stroke="#56647a" stroke-width="2.6"/>'
+      };
+      static #pictureOf(type) {
+            return "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 78" fill="none"><rect width="120" height="78" fill="#eef2f8"/>' + MenuPOS.#PICTURES[type] + "</svg>");
+      }
+
 
       //VARIABLES
 
@@ -8,7 +22,8 @@ class MenuPOS extends LHSMenuWindow {
       #f_freight;
       #f_supplier;
       #supplierPrice; //EasySignsPicker
-      #handCards; //for what isn't picked from a supplier's own choices
+      #supplierBox;
+      #handCard; //for what isn't picked from a supplier's own choices
       #f_link_IBS;
       #f_link_EasySigns;
       #f_link_InhousePrint;
@@ -43,26 +58,17 @@ class MenuPOS extends LHSMenuWindow {
 
       CreateGUI() {
             const form = this.addDarkForm();
-            const source = MenuCard.add(form, "Quantity and price", "quantity"), sourceRow = MenuCard.addRow(source);
-            this.#f_qty = createInput_Infield("Quantity", null, null, () => this.#onQtyChange(), sourceRow, true, 1, {min: 1});
-            this.#f_supplier = createDropdown_Infield("Price from", 0, null, [new Option("Typed in by hand", ""), ...EasySigns.PRODUCTS.map(({name, path}) => new Option("Easy Signs - " + name, path))], () => this.#pickSupplierProduct(), sourceRow);
-            this.#supplierPrice = new EasySignsPicker(source, {getQty: () => this.#qty, onChange: () => this.#applySupplierPrice()});
+            const typeBody = MenuCard.add(form, "Type", "box"), typeRow = MenuCard.addRow(typeBody);
+            this.#f_typeDropdown = createDropdown_Infield_Icons_Search("Type", 0, null, 100, false, Object.keys(MenuPOS.#PICTURES).map(type => [type, MenuPOS.#pictureOf(type)]), () => this.#onTypeChange(), typeRow, true);
+            this.#f_typeDropdown[0].classList.add("ps-type");
+            this.#f_qty = createInput_Infield("Quantity", null, null, () => this.#onQtyChange(), typeRow, true, 1, {min: 1});
 
-            const typeBody = MenuCard.add(form, "Type", "box");
-            let container = MenuCard.addRow(typeBody);
-
-            this.#f_typeDropdown = createDropdown_Infield_Icons_Search("Type", 0, null, 100, false, [
-                  ["Business Cards", "https://orders.ibscards.com.au/assets/images/Products/5400.png"],
-                  ["Flyers", "https://orders.ibscards.com.au/assets/images/Products/5407.png"],
-                  ["Corflute - Direct Print", "https://onespotprint.com.au/wp-content/uploads/2018/07/Corflute-Signs-1-One-Spot-Print.jpg"],
-                  ["Flags", ""],
-                  ["Snap Frames", ""]], () => {
-                        setCheckboxChecked(this.#f_typeDropdown[1].value == "Corflute - Direct Print", this.#f_isPanelProduct[1]);
-                  }, container, true);
-
-            this.#f_isPanelProduct = createCheckbox_Infield("Is Panel Product", false, "width:300px;", () => {
-                  this.togglePanelProducts(this.#f_isPanelProduct[1].checked);
-            }, container);
+            //only for what a supplier gives live prices for
+            this.#supplierBox = document.createElement("div");
+            this.#supplierBox.className = "ps-supplier";
+            typeBody.append(this.#supplierBox);
+            this.#f_supplier = createDropdown_Infield("Price from", 0, null, [], () => this.#pickSupplierProduct(), MenuCard.addRow(this.#supplierBox));
+            this.#supplierPrice = new EasySignsPicker(this.#supplierBox, {getQty: () => this.#qty, onChange: () => this.#applySupplierPrice()});
 
             const cost = MenuCard.add(form, "Cost", "coins"), container2 = MenuCard.addRow(cost, 3);
 
@@ -75,8 +81,11 @@ class MenuPOS extends LHSMenuWindow {
             MenuCard.addSummary(cost.parentElement, () => this.#sellSummary());
 
             const specs = MenuCard.add(form, "Specs", "sliders");
-            this.#handCards = [typeBody.parentElement, specs.parentElement];
+            this.#handCard = specs.parentElement;
             let container3 = MenuCard.addRow(specs, 3);
+            this.#f_isPanelProduct = createCheckbox_Infield("Is Panel Product", false, "width:300px;", () => {
+                  this.togglePanelProducts(this.#f_isPanelProduct[1].checked);
+            }, MenuCard.addRow(specs));
 
             this.#f_dimensions = createDropdown_Infield_Icons_Search("Dimensions", 0, null, 10, true, [
                   ["DL (210x99)", "#ffffff"],
@@ -142,6 +151,7 @@ class MenuPOS extends LHSMenuWindow {
 
             this.footer.innerHTML = '<button type="button" class="ld-action ld-primary">Create Product</button>';
             this.footer.querySelector("button").addEventListener("click", () => this.Create());
+            this.#onTypeChange();
       }
 
       /** A button that opens a supplier's website in its own window */
@@ -184,10 +194,25 @@ class MenuPOS extends LHSMenuWindow {
             this.#supplierPrice.refresh();
       }
 
+      #onTypeChange() {
+            const type = this.#f_typeDropdown[1].value, list = this.#f_supplier[1];
+            const isOurs = type in MenuPOS.#PICTURES; //a type can be typed in too
+            this.#f_typeDropdown[0].style.setProperty("--ps-picture", isOurs ? 'url("' + MenuPOS.#pictureOf(type) + '")' : "none");
+            setCheckboxChecked(type == "Corflute - Direct Print", this.#f_isPanelProduct[1]);
+            if(list.dataset.type === type) return;
+
+            list.dataset.type = type;
+            const products = EasySigns.PRODUCTS.filter(product => product.type === type);
+            this.#supplierBox.hidden = !products.length;
+            list.replaceChildren(...products.map(({name, path}) => new Option("Easy Signs - " + name, path)), new Option("Typed in by hand", MenuPOS.#BY_HAND));
+            list.selectedIndex = 0;
+            this.#pickSupplierProduct();
+      }
+
       #pickSupplierProduct() {
             const product = EasySigns.PRODUCTS.find(({path}) => path === this.#f_supplier[1].value) ?? null;
             //its description comes from the supplier's choices
-            for(const card of this.#handCards) card.hidden = !!product;
+            this.#handCard.hidden = !!product;
             this.#supplierPrice.pick(product);
             //a cost that was typed in was for something else
             if(product) for(const field of [this.#f_costForQty, this.#f_freight]) CalculatedField.of(field).reset();
