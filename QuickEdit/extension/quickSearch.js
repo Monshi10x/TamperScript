@@ -130,8 +130,6 @@ class QuickSearch {
 				const item = document.getElementById("divOrderWrapper_" + order.Id);
 				if(!item) continue;
 				item.dataset.status = (order.OrderStatus || "").toLowerCase();
-				//keeps the room its products will need, so that the list doesn't jump, and fewer of them are asked for at once
-				item.style.setProperty("--qs-products", Math.min(order.OrderProducts?.length ?? 1, 8));
 				list.append(item);
 			}
 			const heading = this.#make("div", "qs-heading");
