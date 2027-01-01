@@ -105,13 +105,15 @@ Other useful URLs:
 | | Contact Status | No | Set "Primary Contact" |
 | | **Job Authority** | **Yes** (flagged on save) | Account Manager, Administrator, Assistant, Buyer, Director, Executive, Graphic Designer, Manager, Owner, Salesperson |
 | Billing Contact | "Same as Primary Contact" | | Ticked by default |
-| Billing Address | Address 1, City | Yes | Also fill State (QLD) and Postal Code. Country defaults to Australia. |
+| Billing Address | Address 1, City | Yes | Type the address in **Find address** (above Address 1) and pick it from Google's list: it fills in Address 1, City, State, Postal Code and Country. Check them. A unit number you typed is kept. |
 | Location Address | "Same as Billing Address" | | Ticked by default |
 | Customer Associations | Salesperson | Yes | Defaults to the logged-in user (Tristan) |
 | | Location | | Springwood |
 | | Default Tax Group | | GST (10%) |
 | | **Customer Origination** | Effectively yes | e.g. `_Customer Walk In`, `_Existing customer`, `_Phone Call Direct`, `_Signarama Website Enquiry`, Google, Referrals, Repeat Customer, Social Media… |
 | | **Industry Type** | **Yes** (flagged on save) | Long list (Tradies, Retail, Real Estate, Construction, Government, Miscellaneous…) |
+
+**From a quote** (the + beside Customer on Step 1) the same form opens in a window, with a **Use Install Address** button. It copies the install address set in the Travel tool into the billing address. Only use it when the customer's billing address really is the install address; otherwise use Find address.
 
 Click **Create Customer**.
 - If required fields are missing, the page stays put and shows red "required" text next to them. It does not pop up an error. Fix them and click again.
@@ -205,8 +207,8 @@ What you see:
   - Names starting with `z` (e.g. `zInstall - Wall Graphics (CC)`) look like old parts kept for history. Don't use them unless the human says to.
   - Parts named "(ex Freight)" or "need to incl. freight inwards" need a **Freight From Supplier (ea)** part added.
 - **Edit Part** opens Part Qty, **Part Text** (text that prints on the quote for that part), **Part Notes** (internal), the list of **Modifiers** (each with its own fields and X Delete), **+ Add Modifier** and **Save Part**. This is the place to fix install minutes, EWP days and so on. If CoreBridge shows **Keep Same / Update to Latest**, the global product changed since the part was added. Ask the human before updating.
-- **Product Summary (the customer-facing description).** The small **summary icon** right after each **Product Name** field opens the **PRODUCT SUMMARY** modal. **This text prints on the quote under the product name. It's what the customer reads.** See 3.3a.
-- Left column: Order Summary (subtotal, discount, shipping, tax, total), **Save to Draft**, plus Tampermonkey panels: **Cost Analysis Summary (pre GST)** (costs, profit, markup, time), **Toggle Parts** (Load all / Open / Close / Toggle Parts Visible), **Install Analysis Summary**, **Re-Order Products**.
+- **Product Summary (the customer-facing description).** The **Description** button beside each product's name (three lines, no text) opens the **PRODUCT SUMMARY** modal. **This text prints on the quote under the product name. It's what the customer reads.** See 3.3a.
+- Left column: Order Summary (subtotal, discount, shipping, tax, total), **Save to Draft**, plus Tampermonkey panels: **Cost Analysis Summary (pre GST)** (costs, profit, markup, time), **Products & Parts** (three switches that force every product or part into one state, and say which: Showing Products / Products Hidden, Showing Part Details / Part Details Hidden, and Showing Parts / Parts Hidden, which keeps each product's totals. Opening or folding a single one doesn't change them), **Install Analysis Summary**, **Re-Order Products**.
 - A **"Save reminder: Would you like to save this estimate/order now?"** toast appears top right after a while. **Yes, save** is fine on your own estimate.
 
 Build products with the Tampermonkey tools (Section 4). Then click **Next Step**, or click "Step 3" in the left column.
@@ -216,10 +218,10 @@ Build products with the Tampermonkey tools (Section 4). Then click **Next Step**
 - Tampermonkey tools write it for you (e.g. the Billboard tool writes "Post and Panel / Billboard Sign", Sign / Frame / Leg(s) bullet lists, then "Includes Artwork and Proofing", "Includes Install"). The Compare tool writes "Additional price to convert the following: … THIS OPTION WILL COST $159.6+gst" **with no cost price**.
 - A **helper panel** opens on the left with the modal:
   - **Qty (opt) / Width / Height + ** inserts a size line at the top, e.g. `x2 @ 600mmW x 400mmH`.
-  - Quick phrase buttons insert **red bold** text at the top: **Includes Install**, **Install Not Included, or Separately**, **Includes Artwork & Proofing**, **Supply Only**, **Includes Freight & Handling**, **Important**.
+  - **Quick add** buttons inside the window put a line in at the cursor, or at the end: **Includes Install**, **Install Not Included, or Separately**, **Includes Artwork & Proofing**, **Supply Only**, **Includes Freight & Handling**. **Important** (red bold) is the **!** button in the editor's toolbar since v10.802; with text highlighted, it makes that text red bold instead (v10.803). The size boxes are gone.
 - **Gotcha:** tool text can run lines together ("Includes Artwork and ProofingIncludes Install" printed on one line). Add a `<br>` between them in source view.
 
-**HTML test (Product 11 of QT-22170, checked on Print Estimate):**
+**HTML test (Product 11 of QT-22170) for CoreBridge's own PDF.** The white design (section 11) draws nearly all of the right-hand column too:
 | Works on the printed quote | Ignored or broken on the printed quote |
 |---|---|
 | `<b>`, `<strong>`, `<i>`, `<em>`, `<u>`, `<s>` | Highlight: `background-color`, `<mark>` (no highlight) |
@@ -243,7 +245,12 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 - **+ Add Shipping / Postage**, **+ Advanced Pricing Options**.
 - **Follow-Up Date**: defaults to about 3 days ahead at 9:00 AM.
 - Product(s) Summary table: # / Product Name / Price. Check every line here.
-- Address Info: Billing address (with "Update Billing Address On Account", which writes to the customer record, so untick it if you've changed addresses only for this job); **Delivery Method** (default In-Store Pickup) and Pickup Location (Springwood); Order Contact; Tax Group.
+- Address Info: Billing address (with "Update Billing Address On Account", which writes to the customer record, so untick it if you've changed addresses only for this job); **Delivery Method** (default In-Store Pickup) and Pickup Location (Springwood); Order Contact; Tax Group. Both addresses have a **Find address** box that fills in the rest from Google's list.
+- **Installed jobs:** if the quote has an install address (Travel tool, 5.11), the script fills in the delivery by itself a moment after Step 3 opens on a **new** estimate (v10.878): Delivery Method **Installed**, Customer Location **Other**, and the install address. Wait for the message "Delivery set to Installed at …", then check the address and that Tax Group still says GST (10%).
+  - Customer Location is **Other** on purpose: "Default" is the customer's own location, which is often their billing address. Never change the billing address to the install address just to get the delivery right.
+  - It only changes In-Store Pickup, and only once per install address. If you pick something else by hand, that stays. If the install address is changed in Travel afterwards, the delivery follows.
+  - If it wasn't filled in (no street or suburb in the install address, or an older script): choose Installed, then Other, use Find address, then **set Tax Group back to GST (10%)**, because choosing Other clears it.
+  - **A saved estimate's delivery can't be changed on Step 3** ("To update please use destinations on order view"). Open the estimate, go to **Address Info → Destinations**, and press the pencil on the destination.
 - **Editing a saved estimate** (Edit Estimate): Step 3 has a **Reason For Editing** dropdown (Added Product, Adding information to quote, Changed Qty, Customer changed order, Input error, Inventory issue, Moved to new quote, Price Change, Quote Review, Size Change, Custom…). Pick one before saving. Each save logs "Order Edited" in Order History. **Save Estimate Progress** (left column) also saves.
 - Click **Save Estimate**. It can take several seconds, and a first click sometimes seems to do nothing. Wait about 10 s and check whether the tab URL changed to `Order.aspx?OrderId=…` **before** clicking again, so you don't create duplicates.
 
@@ -267,17 +274,23 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 
 ### 3.9 Step 2 controls: every button, and how to quote faster (tested 27–28 Nov 2026 on QT-22168 / QT-22169)
 
-**Product header (top right of each product)**
+**More button (beside Add at the bottom of a product, since v10.831):** hold it for half a second (from v10.832, like Add) for a ring with **Multiple quantities** (Pricing Multiple Quantities), **Category** (Product Category: pick from the list, or type to find one), **Quick product** (Create Quick Product) and **Is vended** (green when on). These used to sit in the open beside Add. An amber dot on More means a category is set or the product is vended; hover over it to see which.
+
+**Colours panel (right edge, since v10.822):** colour pickers for the page's look only, saved on that computer. It doesn't affect quotes. Leave it to the salesperson.
+
+**Product settings row (under each product's name, dark layout since v10.796)**
+The whole Step 2 page is dark and laid out as cards: name and quantity, settings (category, vended, Move, Copy to clipboard, Clone Product, Delete, **Description**), Parts, then **Add part** beside **Product Summary**. The controls and what they do haven't changed, only where they are. Since v10.799 the name strip has no labels (number, name, **Description** as a three-line icon, quantity with an x, and an arrow that **collapses the whole product** to that strip with its price), Is Vended is a switch, and Price/Sqm is gone from the summary. Since v10.800 products are **dragged by their number** (they all fold to strips while dragging, then go back to how they were), and the buttons read Product Notes, Move, Clipboard, Clone, Delete. Since v10.802 the category and Is Vended are at the bottom beside Create Quick Product, which reads **Quick Product**, and Group Selected Parts only shows while a part is ticked. Parts are dragged by the dots at the start of their row (v10.810), within their product; Corebridge still refuses to split a group. Since v10.804 the parts' controls are on the same row as the product's buttons (it reads **Group** there), and one round **+ Add** button (v10.806) stands in for + Add Part and the Artwork / Install / Production / Router / Painting / vinyl kit buttons: a click opens Select Part, and holding it 0.5 s opens a ring of the usual ones, any part, @ and ? (hover a choice for its kinds). For scripts, the old buttons are still there, hidden (`.addArtworkBtn`, `.addInstallBtn`...).
+
 | Button | What it does | Notes |
 |---|---|---|
-| **+📋** (Save product to clipboard) | Copies the whole product (all parts, summary) to the **Product Clipboard**. Toast: "Successfully copied to Product Clipboard". | The clipboard is stored **on the server**, so it works across quotes and customers. It's a snapshot taken when you click, so later edits to the source don't follow. |
-| **Create Quick Product** | Opens CREATE QUICK PRODUCT: **My Products / Global Products** buttons, Product Name (defaults to the product name), Assign Category checkboxes, Manage Categories, **Create**. Click **My Products** first: the category list switches to your own categories (Tristan's: ACM, A-Frame). Toast: "Predefined Products successfully created." It then shows under **+ Add Quick Product → My Products** and adds a full copy (all parts, same price). Tested 28 Nov. | Use **My Products** for personal shortcuts. **Global** adds to everyone's library, so ask first. Don't create quick products on real jobs without asking. |
-| **Clone Product** | Adds Product N+1 as a full copy (parts, summary, category). | The fastest way to quote "same sign, different size or location". Rename it, then change sizes. |
+| **Clipboard** (was Copy to clipboard, and +📋: saves the product to the clipboard) | Copies the whole product (all parts, summary) to the **Product Clipboard**. Toast: "Successfully copied to Product Clipboard". | The clipboard is stored **on the server**, so it works across quotes and customers. It's a snapshot taken when you click, so later edits to the source don't follow. |
+| **Create Quick Product** (More > Quick product) | Opens CREATE QUICK PRODUCT: **My Products / Global Products** buttons, Product Name (defaults to the product name), Assign Category checkboxes, Manage Categories, **Create**. Click **My Products** first: the category list switches to your own categories (Tristan's: ACM, A-Frame). Toast: "Predefined Products successfully created." It then shows under **+ Add Quick Product → My Products** and adds a full copy (all parts, same price). Tested 28 Nov. | Use **My Products** for personal shortcuts. **Global** adds to everyone's library, so ask first. Don't create quick products on real jobs without asking. |
+| **Clone** (Clone Product) | Adds Product N+1 as a full copy (parts, summary, category). | The fastest way to quote "same sign, different size or location". Rename it, then change sizes. |
 | **Delete** | Deletes the product. Shows an **in-page** CONFIRM box naming the product ("Are you sure you want to Delete Product …?") with **Yes / No**, not a browser dialog, so it's safe for automation (tested 2 Dec 2026, QT-22193). | Only on Testing quotes, or when the human asks. Check the product name in the confirm box before clicking Yes. |
 | **Group Selected Parts** | Appears once part checkboxes are ticked. Groups them (e.g. Part 3.A / 3.B vinyl + laminate). Grouped parts show **Ungroup Part** and a link icon ("height, width and depth are linked to any part within the group"). | Change a size once and it flows to the whole group. |
-| **Manage Product Notes** | PRODUCT NOTES modal: tabs **Sales / Design / Production / Customer / Vendor**, Show Deleted, then ADD PRODUCT NOTES with recipient ticks and **Add Note**. | Internal notes per product. Not the customer description (that's Product Summary). Avoid adding to real jobs unless asked. |
-| **Open / Close / ▲** | Expand or collapse the product's parts. | **Load all / Open / Close** in the left Toggle Parts panel does the same for every product. |
-| **Move** | MOVE PRODUCT TO…: a position spinner, **Move First**, **Move Last**, a Products list, Cancel / Ok. Move First/Last act at once. | **Re-Order Products** (left column) opens a drag list with Apply, which is better for several moves. |
+| **Product Notes** (beside Move) | PRODUCT NOTES modal: tabs **Sales / Design / Production / Customer / Vendor**, Show Deleted, then ADD PRODUCT NOTES with recipient ticks and **Add Note**. | Internal notes per product. Not the customer description (that's Product Summary). Avoid adding to real jobs unless asked. |
+| **Open / Close / arrow** (Parts card) | Expand or collapse the product's parts. The arrow hides them all and leaves the totals. | The **Showing Part Details** and **Showing Parts** switches in the left Products & Parts panel do the same for every product. |
+| **Move** | MOVE PRODUCT (v10.812): drag any products into order, then **Apply new order**. **Move first**, **Move last** and **Move to position** act at once. | **Re-Order Products** (left column) opens the same window without the quick buttons. |
 | **Product Category** | Dropdown (see 3.7). | |
 
 **Each part row**
@@ -288,10 +301,10 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 | **(i)** | Hover to see the part image and info. |
 | Checkbox | Select parts for **Group Selected Parts** or Copy. |
 | Name box | The display name. You can rename it here: select all, type, then Tab. A name starting with **`?`** turns the row **red** (review) and **`@`** turns it **yellow** (heading), live. |
-| **Copy** | COPY modal. Left: this product's parts (multi-select, the clicked part pre-ticked). Right: target products, **with the current product pre-ticked**, plus **NEW PRODUCT**. **COPY** gives a "Done." toast. **Untick the current product** unless you want a duplicate there too. |
-| **Update** | Re-pulls the catalogue part. **Trap:** it resets the display name to the catalogue name (e.g. "No Cost Part") and drops `?`/`@` colours. Don't use it just to "save" a rename. |
-| **Clone Part** | Adds an identical part at the bottom of the same product. |
-| **Edit Part** | Qty, Part Text, Part Notes, modifiers, Save Part (see 3.3). |
+| **Copy** (page with an arrow, beside Clone, since v10.789) | COPY modal. Left: this product's parts (multi-select, the clicked part pre-ticked). Right: target products, **with the current product pre-ticked**, plus **NEW PRODUCT**. **COPY** gives a "Done." toast. **Untick the current product** unless you want a duplicate there too. |
+| **Update** (two circling arrows, right beside the name, since v10.789) | Re-pulls the catalogue part. **Trap:** it resets the display name to the catalogue name (e.g. "No Cost Part") and drops `?`/`@` colours. Don't use it just to "save" a rename. |
+| **Clone Part** (two-squares icon since v10.785) | Adds an identical part at the bottom of the same product. |
+| **Edit Part** (pencil icon since v10.785) | Qty, Part Text, Part Notes, modifiers, Save Part (see 3.3). |
 | **×** | Removes the part. |
 | **Switch Part** (in details) | Swap to a different catalogue part, keeping the slot. |
 | **Override Price** (in details) | OVERRIDE PART PRICES: Retail Each, Retail All, Cost All, Margin, Income Account, Save. Use for a supplier quote or an agreed price. This is **the way to raise a product's price by a set amount** (see "Raising product prices" below). |
@@ -304,17 +317,17 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 - **Production (ea) ▾ / (total)** + : adds a production-time part. 15 min = $33.75. "(ea)" is multiplied by Product Quantity and "(total)" is a fixed amount for the job. **Default to (ea)** for install and production (see section 5 intro).
 - **Router (ea / total)** + and **Painting (ea / total)** + : same pattern for router and paint time.
 - **Vinyl combo ▾** + : adds a vinyl + laminate pair (options listed in 3.3).
-- **@**: adds a $0 "No Cost Part" named `@` (yellow heading). Rename it, e.g. `@ SIGN 2 – REAR`.
+- **@** (Heading on the Add ring since v10.808; **?** is To check): adds a $0 "No Cost Part" named `@` (yellow heading). Rename it, e.g. `@ SIGN 2 – REAR`.
 - **?**: adds a $0 "No Cost Part" named `?` (red review). Rename it to say what needs checking, e.g. `? check freight with Easy Signs`.
 - Pick the dropdown value **first**, then press its **+**. The part appears with its PART PROPERTIES form open. **Fill it and click Save Part, or it stays at $0.**
 
 **Product pricing (right of the footer)**
-- **+ Pricing Options** opens ADVANCED PRICING OPTIONS:
+- **Pricing Multiple Quantities** (More > Multiple quantities; Corebridge's + Pricing Options) opens ADVANCED PRICING OPTIONS:
   - **Multi Quantity** tab: "Enter New Quantity Option" → **Add**. Each row shows Product Quantity and an editable **Total Price** (×delete; a refresh icon appears after you edit it, which resets it to the calculated price). Save & Close puts an icon next to the button.
     - Prices are linear by default (qty 5 = 5 × unit). Type a lower Total to offer a break, e.g. qty 10 at $3,300 instead of $3,652.
     - It prints under the product as **OTHER QTY OPTIONS** "x5 @ $359.08 = $1,795.38", "x10 @ $330.00 = $3,300.00".
     - Options you didn't edit are recalculated after a discount. Ones you typed stay as typed.
-  - **Product Discount** tab: **Percentage** (≤100%) **or Amount $** (≤ product total), the tick **"Display discount amount on Estimate/Invoice"**, then **Apply & Close**. The editor's part prices show the discounted values. It prints as a small grey line "Product Discount Applied: (10.00%) $39.90". To make it stand out, see 10.
+  - **Product Discount** tab: **Percentage** (≤100%) **or Amount $** (≤ product total), as two cards since v10.800: type in either one, the other follows, and the blue one is the kind that's saved. Then the tick **"Display discount amount on Estimate/Invoice"**, then **Apply & Close**. The editor's part prices show the discounted values. It prints as a small grey line "Product Discount Applied: (10.00%) $39.90". To make it stand out, see 10.
   - The **Product Discount "edit"** link opens the same modal.
 - **Product Setup Fee "override"** (`#hlOverrideProductSetupFee_<n>`): OVERRIDE PRODUCT SETUP FEE modal with headers Name / Amount / Income Account, a **Total $** box (`#txtProductSetupFeeOverrideTotalSetupFee`) and Save (`#btnSaveProductSetupFeeOverride`).
   - **It can't add a new fee** (investigated 2 Dec 2026 on QT-22193, with a snapshot of the modal and its Knockout view-model). The modal only lets you override setup fees that the product's parts **already carry** from the catalogue. Each one shows as a row (Name, Amount, Income Account) in the `OrderProductSetupFees` array.
@@ -324,7 +337,7 @@ House style that prints well: plain lines separated by `<br>`, short `<ul>` list
 
 **Raising product prices by a percentage (tested 2 Dec 2026, QT-22193)**
 Use this only when the salesperson explicitly asks for a price increase.
-1. Click **Load all** in the left Toggle Parts panel first and wait until it shows "Loaded N parts". **Gotcha:** if a product's parts haven't loaded yet, saving a part override recalculates that product's Parts Total from **only the loaded part**. In testing, a $283.69 product showed as $59.74 until the parts were loaded. (The Order Summary's New Subtotal stayed correct.)
+1. Wait until the "Loading parts" bar at the top right has finished ("All parts loaded", then it disappears). Parts load by themselves since v10.784, and the old **Load all** button is gone (v10.789). If the bar turns amber, click it to try again. **Gotcha:** if a product's parts haven't loaded yet, saving a part override recalculates that product's Parts Total from **only the loaded part**. In testing, a $283.69 product showed as $59.74 until the parts were loaded. (The Order Summary's New Subtotal stayed correct.)
 2. Work out each product's increase: product retail × % (e.g. 2.5%), rounded to the cent. Check that the increases add up to subtotal × %.
 3. On one part per product (a labour part such as Production, or Artwork), open **Override Price** and set **Retail All = current retail + increase**. Tab out, check the Totals row, then **Save**.
    - The modal shows the part's **pre-discount** price. On a product with a $ discount, the part list shows discounted values (e.g. $44.26 in the list, $45.00 in the modal). Add the increase to the modal value. An amount discount stays the same.
@@ -339,7 +352,7 @@ Use this only when the salesperson explicitly asks for a price increase.
   - Product discounts and Multi-Quantity options were **not** in the pasted copy. Re-apply them.
 - **+ Add Quick Product**, **+ Add Product**, **Add Spidey**, **Add Scissor**, **Next Step**, **Previous Step**.
 
-**Left column**: Step links, Order Summary, **Save Estimate Progress**, Cost Analysis Summary, Toggle Parts (Load all / Open / Close / Toggle Parts Visible), Install Analysis Summary, **Re-Order Products**.
+**Left column**: Step links, Order Summary, **Save Estimate Progress**, Cost Analysis Summary, Products & Parts (Showing Products, Showing Part Details, Showing Parts), Install Analysis Summary, **Re-Order Products**. Since v10.834 the column always stays in view: in a low or zoomed-in window it splits into two columns, or its lower cards fold to one line (Cost Analysis shows the markup, Install Analysis the install price). Click a folded card to open it.
 
 **Step 3 extras**: **+ Advanced Pricing Options** here is an **Order Discount** (Percentage or Amount, max = subtotal) with **Click to Apply Discount**. It discounts the whole quote, not one product.
 
@@ -396,30 +409,30 @@ A vertical tool bar appears on the left of Create Estimate (Step 2) and Quick Pr
 | **Admin** | Script configuration. **Do not change anything here.** |
 
 ### 4.1 Common pattern for the component-based tools (Panel Signs, 3D Letters)
-1. Open the tool and pick a template from **Add Quick Template Product** (the list is searchable: click ▼, type in Search). **View Mode** can be Per Product / Per Type / Per Type2.
-2. A **PRODUCT 1** card appears with colour-coded component rows (PRODUCT DETAILS, SIZE, SHEET, VINYL, LAMINATE, HAND TRIMMING, PRINT MOUNTING, ARTWORK, INSTALL, …). **Add Component** adds more. Each row has subscriptions, an expand button (opens "Expanded View"), copy and delete.
+1. Open the tool and press and hold the round blue **Template** button below the products for half a second (a quick click does nothing; from the keyboard Space opens it), then pick one from the ring; pointing at one shows its picture. **Group cards** can be Per Product / Per Type / Per Type2. **Cards / Map** at the top switches the view: the map shows which card takes its sizes from which. Drag from a card's dot to another card to join them, point at a line and press its cross to separate them, and press the pencil (or double-click) to open a card. Every Qty in the menu is per product: CoreBridge multiplies all the parts by the Qty in Product details, so don't put the number of signs in both.
+2. A **Product 1** card appears with a card for each component (Product details, Size, Sheet, Vinyl, Laminate, Hand trimming, Print mounting, Artwork, Install, …), each with its own colour. Beside its name a card says what it uses (material or time) and, after "from", which cards it takes its sizes from. **Add component** adds more. The buttons at the right: subscriptions (link), Expanded View, open / close (arrow) and delete.
 3. Fill **PRODUCT DETAILS**: Qty, **Product Location**, Product Name.
    - **Gotcha:** Product Name is **pre-filled** with the template name (e.g. "ACM Panel Sign", "3D Fabricated Nonlit Letters") even when it looks empty in screenshots. If you click and type, your text gets inserted into the middle ("ACM PaTEST ACM Signnel Sign"). Select all (Ctrl+A) before typing, or leave the default and only fill Location.
 4. Fill **SIZE** (Qty, Width mm, Height mm; there's an A4… preset button and a ⚙) or the **SVG CUTFILE** row.
 5. Red **"Requires Your Input!"** badges mark components that need manual values (e.g. Laser Weld Production time). Expand them and fill them in.
-6. Expand components to check defaults. Material selectors are searchable dropdowns. Each production block has Required ☑, Qty, Total-or-Each, Mins/Hours/Days (8h), and ☰ Modifiers. Keep production and install blocks on **Each** (time per item); don't switch them to Total.
-7. Click **Create Product ▶** (bottom of window). The script then builds the CoreBridge product part by part, which **takes 30–90 seconds**. Don't click elsewhere until the Parts Total stops changing. You'll see "Save Part" buttons flash while it works.
+6. Open components to check defaults. Material selectors are searchable dropdowns. Production, Install and Artwork have an **Included** switch and m / h / D boxes, with Qty and Total or each behind **Advanced**. **Install starts at 0 minutes** (red "Time not entered" until a time is typed), at 1 person $135/h or 2 people $270/h. Keep production and install blocks on **Each** (time per item); don't switch them to Total.
+7. Click **Create product** (bottom of window). In Panel Signs, **Drag onto product to populate** adds the parts and wording to a product that's already on the quote instead. The script then builds the CoreBridge product part by part, which **takes 30–90 seconds**. Don't click elsewhere until the Parts Total stops changing. You'll see "Save Part" buttons flash while it works.
 8. Check the result in the estimate: part list, quantities, total. Fix the product name, location and category if needed.
 9. **A part can get stuck unsaved.** If a "Waiting for a process to finish to save part" toast stays up and one part still shows its PART PROPERTIES form at **$0**, scroll to it and click its **Save Part**. In testing, the ACM sheet of a framed panel was left at $0 until this was done.
 
 ### 4.2 Extra components (Add Component)
 Once a template is added in **Panel Signs** or **3D Letters**, the **Add Component** dropdown (top right of the PRODUCT card, searchable) can add more rows to that product:
-`ProductDetails, Size, SVGCutfile, Coil, Sheet, FrameSubscribable, LED, Transformer, Painting, Vinyl, Laminate, AppTaping, HandTrimming, PrintMounting, Finishing, ProductionSubscribable, ArtworkSubscribable, InstallSubscribable`.
+`Product details, Size, SVG cutfile, Coil, Sheet, Frame, LED, Transformer, Painting, Direct print, Vinyl, Laminate, App tape, Hand trimming, Print mounting, Finishing, Production, Artwork, Install`.
 - **More sizes / panels:** add another **Size** (and a **Sheet**, Vinyl and so on subscribed to it) for a second panel size in the same product. Or use the SIZE row's Qty for identical panels.
-- **Frame (FrameSubscribable):** subscribe it to the SIZE row, then open its expanded view (❏): Overall Qty; Inherited Sizes; Frame Setup: **Material Type** Steel / Aluminium, **Section** (RHS Steel Gal 25×25×1.6 up to 200×100×4, plus Painted 150×50×4; defaults to the heavy **100×100×3**, so pick the real section), Flip Section, Verticals, Horizontals, Frame Pieces X/Y, **Corner Type** Mitred 45 / Butt Weld, **Join Preference** Verticals / Horizontals Full Length; Stats (face, depth, wall, total length, welding time); Visualiser; **WELDING** production block; Cut Notes. Test: 2440×1220 ACM panel + frame in RHS 100×100×3 → frame 7320 mm **$876.57** + welding 27 min $60.75. The whole product came to $1,693.76.
+- **Frame:** subscribe it to the SIZE row, then open its expanded view (❏): Overall Qty; Inherited Sizes; Frame Setup: **Material Type** Steel / Aluminium, **Section** (RHS Steel Gal 25×25×1.6 up to 200×100×4, plus Painted 150×50×4; defaults to the heavy **100×100×3**, so pick the real section), Flip Section, Verticals, Horizontals, Frame Pieces X/Y, **Corner Type** Mitred 45 / Butt Weld, **Join Preference** Verticals / Horizontals Full Length; Stats (face, depth, wall, total length, welding time); Visualiser; **WELDING** production block; Cut Notes. Test: 2440×1220 ACM panel + frame in RHS 100×100×3 → frame 7320 mm **$876.57** + welding 27 min $60.75. The whole product came to $1,693.76.
 - **Vinyl, Laminate, AppTaping, HandTrimming, PrintMounting, Finishing:** add print layers to a template that lacks them (e.g. vinyl on a blank panel).
 - **Coil / LED / Transformer:** returns and illumination, as used by the 3D templates.
 - **Painting:** 2Pac or Valspar painting by area.
-- **ProductionSubscribable / ArtworkSubscribable / InstallSubscribable:** extra labour blocks (e.g. a second install visit, or extra fabrication time).
-- Each row has ⋮⋮ (drag to reorder), ❏ (expanded view), copy and delete (red bin).
+- **Production / Artwork / Install:** extra labour blocks (e.g. a second install visit, or extra fabrication time).
+- Drag a card by the dots at its left to reorder it.
 
 ### 4.3 Subscriptions (how components feed each other)
-Every component row has a **Subscriptions** button. It opens **Manage Subscriptions**: a table of every other component with a **Subscribed** tick and a note ("Cannot subscribe to self", "Is a subscriber"). A component that **subscribes** to another **takes its size or quantity from it**. So changing the SIZE row resizes the sheet, then the vinyl, laminate, trimming and install.
+Every component card has a **subscriptions** button (the link icon; or drag from its round connector to another card's). It opens **Manage Subscriptions**: a table of every other component with a **Subscribed** tick and a note ("Cannot subscribe to self", "Is a subscriber"). A component that **subscribes** to another **takes its size or quantity from it**. So changing the SIZE row resizes the sheet, then the vinyl, laminate, trimming and install.
 
 Panel Signs → ACM (default tree):
 ```
@@ -487,20 +500,41 @@ Input: 1 × 2400 × 1200 mm, location "Main Fascia". Result **$764.33**:
 Defaults: the sheet is auto-chosen from the size (2440×1220 here). Panel Cutting Type = Guillotine (for rectangles; use Router or Laser for shapes or rounded corners; Cut By Hand for PVC/Corflute). Bleeds = "ACM" preset. Materials: ACM, Acrylic, Aluminium, Corflute, Foamed PVC, HDPE, PVC Rigid (PALRAM), Polycarb, Stainless, with sheet sizes 1000×1000 up to 4050×1500, thickness 2/3/4 mm and many finishes (Black Gloss/White Gloss, Primer/Primer, White Satin/Gloss…). **Adjust install time** to the real job: 30 min is the template default. Remove Install if it's pickup only.
 
 ### 5.2 Window graphics (Window tool)
-1. Click **Add Row**.
-2. **Type**: Whiteback / Greyback / Oneway Vision (Laminated) / Oneway Vision (Un-Laminated) / Whiteback Reverse (Inside Apply) / Frosting (Blank) / Frosting (Printed). **Cutting Type**: Rectangular (or contour).
-3. Production (1 Person $135/h) and Install (2 Person $270/h) minutes are **auto-calculated**. Click the 🔒 lock to override them. Tick "Include Setup/Travel" if needed, and pick a Travel Rate.
-4. Artwork block: Required ☑, enter Mins/Hours, "Create in New Product" option.
-5. Enter **Quantity, Width, Height** in the bottom row. **+** adds more size lines to this row. **Add Row** adds another window type.
-6. **Create Merged Product** (one product for all rows) or **Create Multiple Products** (one per row).
+New menu from script v10.851, layers from v10.852 (not yet tested on a live quote). It draws every window as you enter it.
 
-Test: 2 × 1000 × 1500 Oneway Vision (Laminated), artwork 30 min. Result product "WINDOW GRAPHICS" **$830.25**: Vinyl Oneway Shopfront 60/40 1 mm hole (Contravision Performance HD) 3 m² $333; Laminate 3M Vehicle Standardterm (3M 8518) 3 m² $180; Production 19 min $42.75; Artwork 30 min $67.50; Install 46 min 2-person $207. Rename it with a location afterwards.
+1. **Windows** card: type **Qty, Width, Height** (mm) and pick the **Graphic**: Whiteback / Greyback / Oneway Vision (Laminated) / Oneway Vision (Un-Laminated) / Whiteback Reverse (Inside Apply) / Frosting (Blank) / Frosting (Printed) / SAV (vinyl + gloss laminate) / Cut Vinyl (the same + app tape), the last two from v10.868. **Add window** for the next size. There's no cutting type any more.
+2. **Mullions:** the panes button at the end of a row opens **Panes across**, **Panes down** and **Mullion**. Panes can be a number (`4`), equal sizes (`4 x 900`) or a list (`900, 1200, 900`).
+3. **Belly bands and part coverage:** the graphic starts at the window's full size. Click it on the drawing, then drag its top and bottom edges in, or type **H** and **Up** (from the bottom of the glass). The window's own size doesn't change. Double-click for one pane only. **Full size** puts it back.
+4. **Layers:** pick another graphic beside the drawing and click a pane or drag over part of it. It goes **on top** of what's there, and **both are charged** (e.g. vinyl on frosting). The layers are listed under the window, the top one first, and show a peeled corner. If they shouldn't overlap, use **Cut out underneath**.
+5. **Production** and **Installation** times come from the sizes until you type over them. **Always enter your own install time** (never trust the automatic one). Artwork needs a time, or its Included switch turned off. There's no setup/travel here: use the Travel menu.
+6. **Create Product** (everything in one, with an `@` heading part for each type) or **Create a Product per Graphic Type**. **Drag onto product to populate** adds the parts and wording to a product that's already on the quote, after its own. The saved part's **Reload Menu** brings the whole menu back.
+
+**From a photo or sketch of measures (agents):** click **From a photo or SVG**, put an SVG in the box (`#window-svg`), check the preview and the notes, then **Use these windows**. To write the SVG yourself:
+- 1 unit = 1 mm. One `<g data-window="Front door" data-qty="1">` for each window, or bank of windows with only mullions between them.
+- In it, one `<rect data-pane="1" x y width height/>` for each piece of **glass** (what you can see, not the frame). The gap between panes is the mullion: 50 mm if it isn't given, and say so in `data-check`.
+- `data-graphic="Frosting (Blank)"` on the `<g>` for what's on all its glass, and `<rect data-graphic="..." .../>` over the glass for part of it, such as a band. Use the exact names above. **Graphics that overlap are layers and both are charged**, so only overlap them when one really goes on top of the other.
+- **Never leave a guess unmarked:** put `data-check="Height is hard to read: 600 or 660?"` on the `<g>`. It shows in amber until the salesperson presses Checked. Don't press Checked yourself unless they've told you the answer.
+- **Copy instructions for AI** in that window has the full rules and an example, for giving a photo to another AI.
+
+```
+<svg xmlns="http://www.w3.org/2000/svg" data-window-layout="1" viewBox="0 0 3100 2100">
+  <g data-window="Shopfront" data-qty="1">
+    <rect data-pane="1" x="0" y="0" width="900" height="2100"/>
+    <rect data-pane="1" x="950" y="0" width="1200" height="2100"/>
+    <rect data-pane="1" x="2200" y="0" width="900" height="2100"/>
+    <rect data-graphic="Frosting (Blank)" x="0" y="900" width="3100" height="400"/>
+  </g>
+</svg>
+```
+
+Test in the old menu: 2 × 1000 × 1500 Oneway Vision (Laminated), artwork 30 min. Result product "WINDOW GRAPHICS" **$830.25**: Vinyl Oneway Shopfront 60/40 1 mm hole (Contravision Performance HD) 3 m² $333; Laminate 3M Vehicle Standardterm (3M 8518) 3 m² $180; Production 19 min $42.75; Artwork 30 min $67.50; Install 46 min 2-person $207. Rename it with a location afterwards.
 
 ### 5.3 3D letters (3D Letters → 3D Non-lit Letters)
-Components: PRODUCT DETAILS, **SVG CUTFILE** (Qty, Path Length mm, Shape Areas m², Bounding Rect Areas m², SVG text or file, Material Usage method 1 = bounding rects / method 2 = shape areas, 3D Viewer, Visualiser), COIL (returns), **LASER WELD PRODUCTION (Requires Your Input – enter hours)**, STAINLESS SHEET, CELUKA SHEET, COMPOSITE POUNCE, PAINTING, ARTWORK, INSTALL.
+Components: PRODUCT DETAILS, **SVG CUTFILE** (Qty, Path Length mm, Shape Areas m², Bounding Rect Areas m², SVG text or file, Material Usage method 1 = bounding rects / method 2 = shape areas, 3D Viewer (from v10.869 with colour, finish and shadows; its return depth starts at the subscribed coil's width), Visualiser), COIL (returns), **LASER WELD PRODUCTION (Requires Your Input – enter hours)**, STAINLESS SHEET, CELUKA SHEET, COMPOSITE POUNCE, PAINTING, ARTWORK, INSTALL.
 
 Test with **manual** values (path 9600 mm, shape 0.32 m², bounding 0.6 m², laser weld 2 h), location "Front Wall". Result **$1,365.57**: Coil Stainless 100×0.9 No.4 G304 (Vulcan) 9600 mm $198.72; Channel Bending Production 24.2 min $54.45; Laser weld production 2 h $270; 2Pac Painting (Valspar 2K: setup 60 min, 3 coats, flash 20, spray 10/coat, 1.01 L) $639.90; Artwork 1 h $135; Install $67.50.
 - **Faces and backs:** 3D fabricated letters (non-lit, front-lit, halo/back-lit) **must have face and back sheets**. Cut acrylic letters don't need them. The sheets are only generated when an **SVG** is supplied. The manual-values test above came out with no face, back or pounce, so always use the SVG.
+- **Corflute pounce (install template), from v10.691:** the pounce is the artwork's overall size **plus 20 mm on every side** (never nested, even with Material Usage Method 3). Each letter/logo is cut out by its **outside edge only** (no counters, nothing inside another shape), because the letters are glued into the cut-outs. It's laser cut by default, and the laser time counts the pounce edge(s) plus those cut-outs. **View Pounce** on the card shows the drawing, the card's **Visualiser** (Join Helper) shows the letters cut out of each sheet piece (v10.692), and the created part's **SVG** button shows the same drawing as View Pounce. Not yet tested live.
 
 **SVG test (Tristan's 800 × 800 mm red square, Illustrator export, location "SVG Test"):** the tool read path length **3200 mm**, area **0.64 m²**, output **800.001 × 800.001**, so Illustrator mm exports size correctly. Result **$1,695.92** before travel:
 | Part | Price |
@@ -523,6 +557,30 @@ Paste the artwork's SVG markup into **SVG Text**, or **Choose file** to upload a
 - Output Sizes show the side of an equal-area square (e.g. 547.7 mm for 0.3 m²), not the real artwork width. That's normal.
 
 Test: four 250 × 300 mm blocks (path 4400 mm, area 0.30 m²), location "Reception Wall". Result **$483.87**: ACM 2440×1220×3 White Satin/Gloss $28.20; Router Cutting $124.41; Corflute 3 mm Matte White (composite pounce, likely the install pattern) $4.14; Router Cutting $124.62; Artwork 1 h $135; Install 30 min $67.50.
+
+### 5.4a SVG nesting (SVG CUTFILE → Material Usage → Method 3) (added 6 Dec 2026, script v10.682; sheet choice and oversize shapes v10.683; not yet tested live)
+Method 3 - Nested (true shape) packs the real shapes onto the subscribed Sheet card's sheet size. Letters interlock, and small parts can sit inside counters and rings. It replaces the equal-area square of Methods 1 and 2.
+- **How to use:**
+  - **Method 3** is ticked to start with on the SVG CUTFILE card (from v10.858). The blue **Nest...** button pulses until a layout has been saved: open it and press Apply.
+  - Fields with turning blue arrows are calculated. Type over one to use your own value: it then stays until you press its amber arrow.
+  - No artwork file? **Blank drawing** opens an empty drawing to draw the shapes on.
+  - Set **Gap Between Parts** (default 6 mm), **Sheet Margin** (10 mm), **Rotation**, and **Charge Last Sheet As**. The default (from v10.683) is **Strip (used length)**: full sheets, then the leftovers in one strip of used length × sheet height, rounded up to 50 mm. **Full sheet** is the other option.
+  - The Sheet card's Inherited table then shows the sheets, e.g. `1 × 2440 × 1220` + `1 × 2100 × 1220`, with a **Nested:** status line.
+  - **Apply** in the Nest window (v10.684, also on the Sheet's Nest Layout) keeps everything the window used: shape quantities, copies, accuracy and search time. The card then charges exactly the layout shown. Changed quantities show as "N shape quantities changed in the Nest window", with **Reset Shape Quantities** on the SVG card.
+  - **Nest Layout** on the Sheet card shows the layout. **Nest...** on the SVG card opens the same modal with a sheet-size picker and per-shape quantities. Its **Download Sheet SVGs** button gives one mm-scale cut file per sheet.
+- **Sheet choice (v10.683): Auto-pick sheet** (Sheet card, ticked by default; it turns off as soon as you pick a sheet or filter by hand):
+  - Stocked sheets come before unstocked, then the cheaper one.
+  - **Vinyl on** (a Vinyl card under the Sheet): the cheapest stocked sheet of the same material, thickness and size, whatever its finish. For ACM 3 mm that's **Primer/Primer 2440×1220×3**, the cheapest, and only made in that size.
+  - **No vinyl:** the chosen finish stays (white or black ACM). An unstocked sheet is only swapped for a stocked one of the same size and finish.
+  - Price comes from the sheet part if its price field is known. Until then the order is Primer, then white, then black, then other finishes.
+- **Shapes bigger than the sheet** (listed in red):
+  - **Method 2, larger sheet:** with Auto-pick on, they go on the best larger sheet of the same material and thickness (any finish if vinyl or paint covers it, otherwise the same colour). The rest stay on the standard sheet, so the product gets **two material lines** (e.g. Primer 2440×1220 + White 3050×1500), each with its own layout in the notes.
+  - **Method 1, cut into pieces:** **Cut Oversize Shapes...** (Sheet card), or **Cut Into Pieces...** in the Nest modal. Draw straight cut lines over the shape; a suggested cut is drawn to start with. Pieces that still don't fit show red. Apply re-nests the pieces. The cuts are saved with the menu, and **Remove Cuts** on the SVG card restores the shape.
+- **Grain:** if the Sheet has **Has Grain** ticked, parts are only turned 0/180°.
+- **Speed:** about 0.2–1.5 s in the browser (WebAssembly, several workers).
+  - If `nest-server.exe` is running on the PC (http://127.0.0.1:47811), the script uses it instead. It's faster and multi-threaded, and the status says "Local engine".
+- **Accuracy:** about 2 mm, always on the safe side. The engine never overlaps parts, but it may leave a little more room than needed.
+- Until nesting finishes, the Sheet card briefly shows the old equal-area size ("provisional"). **Create Product** waits for nesting to finish.
 
 ### 5.5 Wall graphics (Panel Signs → Wall Graphics)
 Components: PRODUCT DETAILS, SIZE, VINYL, LAMINATE, HAND TRIMMING, ARTWORK, INSTALL. Default vinyl is High Tac Air-Release (Image Perfect IP2572PA), with bleeds preset "Wall Graphics". Sizes over the roll width flag **Needs Joins = yes**. Use the Visualiser to check join positions and overlap.
@@ -554,9 +612,9 @@ Test: `AFRAME - 600x900 (2x Replacement Face - ACM)` = **$253.77**: ACM Primer (
 ### 5.11 Travel (Travel tool, spread across products)
 1. Add all products first (travel is split over what exists).
 2. Open **Travel**, type the job address in the location search and pick it. Distance and travel time fill in (Logan Central test: 4.49 km, 9.1 min).
-3. Check **Truck packing/setup** (default 30 min), **Mobilisations** (default 1, raise for multi-day jobs) and **Travel Rate** (default "Travel 2 Persons Signarama (Min) $240/h").
-4. Options: **Exclude EWPs** and **Exclude Artwork** are ticked by default (leave them). You can limit travel to certain products by number (e.g. `2,3,5`).
-5. **Set As Install Address** writes the install address onto the estimate. The panel then re-draws, so take a fresh look before the next click.
+3. Check **Truck packing/setup** (default 30 min), **Mobilisations** (starts empty, and must be entered before Create or Set as install address: 1 for a single visit, more for multi-day jobs) and **Travel Rate** (default "Travel 2 Persons Signarama (Min) $240/h").
+4. Options: **Exclude EWPs** and **Exclude Artwork** are ticked by default (leave them). You can limit travel to certain products by number (e.g. `2,3,5` or `2-4`), or press **Select products** and tick them in a list.
+5. **Set As Install Address** writes the install address onto the estimate (**Create** does too). Pick the address from Google's list, so it has a street, suburb, state and postcode. It shows under Cost Analysis Summary, and on a new estimate Step 3 uses it for the delivery (3.4). The panel then re-draws, so take a fresh look before the next click.
 6. **Create → Divide By $ Percentage** (usual) adds a `TRAVEL [Automatic]` part (Travel IH minutes) to each included product **in proportion to its price**. **Create → Split Equally** gives each product the same share. Test: about $192 of travel split as +$122.45 (3D letters), +$20.53 (flag), +$30.86 (pull-up), +$18.31 (A-frame faces), with nothing on the EWP products.
 
 ### 5.12 Vehicle graphics (Vehicles tool) (rewritten 1 Dec 2026 with Tristan's rules and a full custom-template test)
@@ -579,7 +637,7 @@ Make, model, **year**, body (single / space / dual cab, van wheelbase and roof h
 Open **Vehicles** in the left tool bar. The window has a left pane (settings and rows) and a right pane (drawing), plus a right-hand strip of buttons.
 - **Total Quantity**: number of identical vehicles.
 - **Vehicle Template** block: Required ☑; **Use Vinyl Specifics in wording** (adds a "Specific Materials Used" list to the customer text; off by default).
-  - **Standard or Custom.** *Standard* gives **Vehicle Type** + **Predefined Templates**. *Custom* gives **Custom Template**: `Custom Image` (blank canvas, use this with + Images), `Carola`, `Ranger`, `Tucson` (backgrounds only, no rows).
+  - **Template or Blank from Scratch** (two buttons from v10.868; they were *Standard* and *Custom* in a dropdown). *Template* gives **Vehicle Type** + **Predefined Templates**. *Blank from Scratch* gives **Blank template**: `Custom Image` (blank canvas, use this with + Images), `Carola`, `Ranger`, `Tucson` (backgrounds only, no rows).
   - Standard vehicle types (Art Station templates, true size): Ute - Ford Ranger 2022; Ute - Mazda BT50 Double Cab 2020 / Space Cab 2011 / Single Cab 2020; Ute - Toyota Hilux Double / Single Cab 2020; Sedan - Toyota Camry; Sedan - Toyota Rav 4; Sedan - Mazda CX3 2018 / CX5 2021; Van - Toyota Hiace 2019; Van - Ford Transit SWB 2024; Van - LDV G10; Hatch - Toyota Carola 2022. Ignore the `test` entry.
   - Predefined templates: only the **Ranger** has all five (Single Door, Double Door, Single Door + Tray Package, Double Door + Tray Package, Full Wrap). Every other vehicle only has **Single Door**.
 - **Rows** (one per rectangle on the drawing): Description, Qty, Width mm, Height mm, **3M** / **Py** buttons, Vinyl, Laminate, App Tape, red **X** to delete. Panel rows also show a **Panel** tick.
@@ -620,7 +678,7 @@ Open **Vehicles** in the left tool bar. The window has a left pane (settings and
 #### Path C: spec sheet → to-scale SVG (agents can do this alone)
 1. Google the manufacturer's spec sheet (or use the Signarama images details page): overall length, height, wheelbase, overhangs, and door/tub/tray sizes if listed.
 2. Draw a simple side profile SVG **in mm with width/height in mm**, e.g. `width="5265mm" height="1790mm" viewBox="0 0 5265 1790"`: body outline, windows, door seams, wheels at the right wheelbase. Name it `<Customer>_<Quote>_<Make-Model-Year-Body>_side_<L>x<H>mm_v1.svg` and deliver it as a file (no NAS access, see 12.6). Example: `/mnt/project-files/corebridge/svg/Testing_ISUZU-DMax-2020-crewcab_side_5265x1790mm_v1.svg`.
-3. Vehicles → Standard or Custom = **Custom** → Custom Template = **Custom Image** → **+ Images** → pick the SVG. It appears at true size (check: the image is as wide as the vehicle length).
+3. Vehicles → **Blank from Scratch** → Blank template = **Custom Image** → **+ Images** → pick the SVG. It appears at true size (check: the image is as wide as the vehicle length).
    - An agent driving the browser can't use the Windows file dialog. Set the file on the hidden `input[type=file]` inside `#Vehicle` from page JavaScript: build a `File` from the SVG text, put it in a `DataTransfer`, assign `input.files`, and dispatch a bubbling `change` event. (Tested 1 Dec 2026.)
 4. **Scaling a raster or wrongly sized image:** draw a + Vinyl rectangle over a known dimension (e.g. the wheelbase), right-click it → Rectangle Options → type the real size in **Target Width/Height** → **Calc Scale** → right-click the image → **Apply Copied Scale**. Or right-click the background → Width/Height Scale → Apply Scale.
 5. Add rectangles for each coverage area, set W/H/Qty/Description, press 3M or Py on every row, then Production / Install / Artwork → Create Product.
@@ -786,6 +844,7 @@ Tool total $3,129.21. After the powdercoat fix: **$3,203.83 ex GST**.
 - Use it only for profiles that aren't already in our RHS or aluminium angle parts.
 - Prices come from our Capral login, so they're current.
 - **What you see (tested 30 Nov 2026):** the menu scans Capral categories 25–40, 1,670 items in 14 categories: Angle, U Channel, Tee Section, Flat Bar, RHS, SHS, Square Solid, Round Hollow, Round Solid, Machining Round Bar, Sheet, Plate, Treadplate, Specialties. It takes about 20 s.
+  - **From v10.868** it opens at once after the first time, from a copy kept on that computer, and checks Capral's current prices in the background (the line under the filters says when they were last checked). It also has the products it used to miss, such as 162 more angles.
   - Filters: A, B, T, Radius, Length, Width, Height, Coating, Alloy, Temper, C, Radius2, Radius3, Radius4, T1, T2. Use **Reset Filters** to clear them and **Reload** to rescan.
   - Each card shows the profile, Capral code, sizes, stock length (e.g. 6500 mm), alloy and temper, coating (e.g. Mill Finish) and **cost per length** (e.g. Angle 40×12×1.6 at 6.5 m costs $14.09).
 - **Dropping:** drag a card's **Drag** button onto any **part row** of the product. It adds a `Custom Item Cost-Markup` part: qty 1, cost = Capral price per length, **markup 2.5**, description `<item> (Capral)`, with the Capral details in the part notes.
@@ -944,7 +1003,10 @@ Gaps to fix by hand:
 36. The tick **"Display discount amount on Estimate/Invoice"** is the whole quote's **Show Product Discount** print option, not a per-product setting.
 37. **Install and production: use (ea) / Each, not total**, so time scales with Product Quantity. Use total only for one-off time (section 5 intro).
 38. **Product Setup Fee override can't add a fee.** Its Total is read-only, the sum of the setup fees the parts already have (usually none). To raise a product price, use part **Override Price** (3.9, "Raising product prices").
-39. **Click Load all before overriding part prices.** Overriding a part in a product whose parts haven't loaded makes the product total show only that part.
+39. **Wait for the "Loading parts" bar to finish before overriding part prices.** Overriding a part in a product whose parts haven't loaded makes the product total show only that part.
+40. **Customer Location "Other" clears the Tax Group** on Step 3, and the estimate can't be saved without one. The script puts GST (10%) back when it fills in the install address; by hand, do it yourself (3.4).
+41. **Changing the install address of a saved estimate doesn't move its delivery.** Change that under Address Info → Destinations as well (3.4).
+42. Estimates wouldn't save for a customer made with **Use Install Address** before v10.877, because the customer was created without a billing address. Fix: fill in the billing address on Step 3 and save.
 
 ---
 
@@ -961,7 +1023,7 @@ Gaps to fix by hand:
    - Lightboxes → **Lightbox**; LED modules → **LED**
    - Post & panel / billboards → **Billboard** (add footing, production and the real leg length)
    - Customer wants an upgrade option (long-term laminate, 3M vinyl) → **Compare** (No Influence to show it as an option, Price Influence to add it)
-   - Panel with a steel or aluminium frame → **Panel Signs** + Add Component **FrameSubscribable**
+   - Panel with a steel or aluminium frame → **Panel Signs** + Add component **Frame**
    - Vehicles → **Vehicles**
    - Bought-in print / promo → **POS**
    - Simple stock items (A-frames, flags, pull-up banners, frames, corflute faces) → **+ Add Quick Product**
@@ -969,8 +1031,8 @@ Gaps to fix by hand:
 5. Fix each product's name and location, and set the **most relevant Product Category** (3.7). **Enter a best-guess install time and crew size** for each product (section 5 intro: size, access, surface), **per item (ea), not total**, check artwork time and quantities, and prefix anything uncertain with `?`.
 5a. Check the **$300 + GST minimum order** and that artwork is about **1.5 h** (or split into its own item). Add **Removal** (quick product, best-guess time, plus a JJ Richards bin per load for big or steel items) if an old sign comes down.
 5b. Add any relevant **Other Info** items (Removal, Sign Approvals, Illuminated Signage…), then move **OTHER INFORMATION - Standard** and the other Other Info items to the **end** of the quote.
-6. If installing on site, add EWP first, then the Travel tool last (Divide By $ Percentage) so it spreads over every product.
-7. Check each product's **Product Summary** (customer-facing text). Step 3 → check follow-up date, delivery method, addresses → **Save Estimate**. Use **Print Estimate** to check the PDF the customer would get (it doesn't send anything).
+6. If installing on site, add EWP first, then the Travel tool last (Divide By $ Percentage) so it spreads over every product. Pick the install address there, even if the travel is small: Step 3's delivery comes from it.
+7. Check each product's **Product Summary** (customer-facing text). Step 3 → check follow-up date, billing address, and for an installed job that the delivery is **Installed / Other / the install address** with Tax Group GST (10%) (3.4) → **Save Estimate**. Use **Print Estimate** to check the PDF the customer would get (it doesn't send anything).
 8. Report back to the human: QT number, link (`Order.aspx?OrderId=…`), each product with its price, total ex/inc GST, and any assumptions. **Do not email the estimate.** The human sends it.
 
 ---
@@ -1033,8 +1095,8 @@ Still open:
 CoreBridge's grey "Product Discount Applied: (10.00%) $39.90" line is gone. The helper unticks **Display discount amount on Estimate/Invoice**, which is the quote's **Show Product Discount** print option. OTHER QTY OPTIONS still print below.
 
 **How to use**
-1. Apply the discount as normal: **+ Pricing Options → Product Discount** → % or $ → **Apply & Close**.
-2. Click the red **Discount graphic** button under that product's **+ Pricing Options**. A toast says it was added. Or use **Refresh all** in the floating "Discount graphics" panel (bottom right) for every product with a discount.
+1. Apply the discount as normal: **Edit** beside Product Discount → % or $ → **Apply & Close**.
+2. The **Discount graphic** button is hidden since v10.799 (Tristan doesn't use it). It can still be clicked by script (`.cbdisc-btn` in that product), and a toast says it was added. Or use **Refresh all** in the floating "Discount graphics" panel (bottom right) for every product with a discount.
 3. **Save Estimate** as usual, then Print Estimate to check.
 
 **Behaviour (tested)**
@@ -1054,10 +1116,34 @@ CoreBridge's grey "Product Discount Applied: (10.00%) $39.90" line is gone. The 
 - A `.user.js` link opens Tampermonkey's own install screen, which also needs a human click. The artifact file URL also needs a session token, so Tampermonkey's fetch returns "not found".
 - So a person installs it: open the install page → **Copy script** → Tampermonkey icon → **Create a new script…** → Ctrl+A, Ctrl+V, Ctrl+S → reload Edit Estimate.
 - It only runs on `sar10686.corebridge.net` Edit Estimate pages and needs no permissions (`@grant none`).
-- **Check it's installed:** a red "Discount graphics" panel shows bottom right on Edit Estimate, and each product has a red **Discount graphic** button under + Pricing Options.
+- **Check it's installed:** a red "Discount graphics" panel shows bottom right on Edit Estimate, and each product has a `.cbdisc-btn` (hidden since v10.799).
 - **Updating:** paste the new file over the old script in Tampermonkey and save. Existing graphics restyle themselves the next time Edit Estimate opens.
 
 ## 11. Edit and re-attach the quote PDF in Email Estimate (Tampermonkey helper)
+
+> **v2.9.3 (31 Dec 2026): what it does now.** File: `OrderHome/corebridge-email-pdf-editor.user.js` in this repo. The older notes under this box describe v1.x.
+> - **Automatic.** Opening Email Estimate or Email Invoice makes the white Signarama design and swaps it in for CoreBridge's PDF, with no click. Send is greyed out until it's done. The panel then offers a suffix, the two ticks, **Update PDF**, **Preview** and **Restore original**.
+> - **Printing (v2.2.0).** Print Estimate / Print Invoice open the same design in a new tab, with Print, Download and "CoreBridge's own PDF" buttons. Files are named by number: `INV-22170.pdf`, `QT-22169.pdf`, `INV-22170 Packing Slip.pdf` (v2.8.0). Chrome's own PDF bar is hidden there, because its download button gives the file a random name. Preview in the email window opens the same tab. If it can't be made, the tab shows CoreBridge's PDF and says why. Ctrl+click still opens CoreBridge's PDF directly. Work orders and the Grouped Products print are not changed.
+> - **Packing slip (v2.3.0).** The Packing Slip button opens report `AddressPackingSlip` in the white design: products and quantities, no prices, a signature box under the products, then Other Information. That report has no product numbers, so a product's name is the first line of its text. `PackingSlip.Open` calls `window.open`; the script catches only that call.
+> - **Layout (v2.3.0, Tristan).** Payment details and totals sit above the product summary. Payment terms "Cash Customer" print as "50% Deposit | 50% Before Install or Supply" (`TERMS` in the script).
+> - **Product list as a timeline (v2.6.0, Tristan).** No box round the whole list. Each item's number is a dark dot (red until v2.7.0) on a line down the left, and the item's grey card goes round it at its top left corner (v2.8.0). CoreBridge's packing slip has no numbers, so the script gives each product its number from the invoice (1, 2, 3... if a name can't be matched). Where the list goes on over the page, the line turns to dashes with "10 more items to come from page 2"; an item that's split says it continues, and its dot is hollow on the next page. The line stops at the last item.
+> - **Raised look (v2.9.0, Tristan, from mock-ups).** The red band, the product heading bar and the product cards have a solid edge underneath (dark red, black, darker grey), as if they were thick, plus a soft shadow. The red band also has a thin line round its face, a little darker than the red and lighter than the edge under it (v2.9.3). The white cards, signature boxes, Other Information and terms have the shadow only. Thicknesses are in `DEEP`, the space before each product is `BETWEEN`. All drawn as shapes, no pictures. Terms pages keep their old spacing, so they fit as before.
+> - **Less red (v2.7.0, Tristan).** The four cards' icons and headings, the payment step numbers and the product line are grey or black. Grand Total is a red outline with red text and no fill. A short grey line separates a product's name from its text (left out when there is no text). The packing slip shares this look.
+> - **Payment box (v2.4.0, Tristan).** Same two columns as the cards above it. BSB and ACC are pills. The shop **no longer accepts credit cards; cash is accepted in-store**, so the box says "We also accept cash in-store." CoreBridge's note lines about cards (and the quote terms' card surcharge line) and the note about who owns the signage until it's paid are left out on purpose (`GONE` in the script); the ownership clause is still in the terms. The ABN is only at the end of the terms: a tax invoice must show it, so keep it there. What follows a `|` in the payment terms goes on its own line, not bold.
+> - **Product Summary formatting (v2.5.0).** The white design draws each summary from its **saved HTML** (CoreBridge saves it unchanged; tested with SVG, a PNG data URI, tables and flexbox), not from CoreBridge's PDF. `CBRichHtml` in the script lays it out in a hidden frame that can't run scripts and copies it out as real text and shapes.
+>   - **Works:** boxes (background, border, rounded corners, padding), tables, flexbox and grid, headings, sizes, alignment, bold, italic, underline, strike, highlight, bullets and numbers, links, images, inline SVG. Gradients, shadows, symbols like ✔ and complex SVGs go in as pictures. **Doesn't:** other fonts (always Manrope), CSS transforms outside an SVG, `::before` / `::after`, scripts.
+>   - **Other Information** products keep their own page layout (red headings) unless their HTML has a box, table, image or SVG. Blank lines are drawn as a small gap.
+>   - **Images:** put them in the HTML as a data URI. A web address only works if that site allows it; otherwise the picture is left out and the panel says so.
+>   - **The words must match CoreBridge's PDF**, or that product prints as plain text and the panel says why. Usually the order page is out of date: refresh it.
+>   - **CoreBridge's own PDF still drops the formatting** (Completed email, Ctrl+click, or whenever the white design can't be made). So keep wording as real text, one line per row (not a table or words in an SVG), and don't rely on white text on a coloured box.
+>   - **Editor buttons (v10.866):** Note box, Spec list and Tick list, under Quick add in the Product Summary window. Other HTML goes in through the editor's **<>** view.
+> - **Order Completed email: not covered.** CoreBridge's own server sends it when an order becomes Completed, from any page or PC (Management > Customers > Communication > Order Completed, with "Include Invoice PDF" ticked). No browser script can change that PDF.
+> - **If anything is unclear, CoreBridge's own PDF stays attached** and the panel says why. The new PDF is made first and only then swapped in.
+> - **Quotes and invoices are read the same way** (reports `Estimate_v2_en_US` and `Invoice_v2_en_US`, both from the `#hlPrintInvoice` link). Every cell sits in its own clip box, so text is placed by its box. Text in an unknown box, a sum that doesn't add up, or a word left out of the new PDF all mean no swap.
+> - **The second UNIT PRICE column is invisible**: white figures under a heading in the heading's own grey, always equal to the visible price, discounted products included. "PO Number:" is white too when it's blank. White text is skipped.
+> - **Email types:** the main Email link uses CUST_ORDER_ESTIMATE on a quote and CUST_ORDER_INVOICE on an invoice. Its own text is just "Email"; the dark theme adds the rest. The small "email" link in the Grouped Products box (`#lnkGroupedProductInvoiceEmail`) opens the same window for another report, `Invoice_v2_Grouped_en_US`, so there the script leaves CoreBridge's PDF alone.
+> - **On send** the type is swapped to CUST_ACTION_NEEDED, as in v1.2.0, or the server attaches its own PDF as well.
+> - **Tested** on the live page with sending blocked: QT-22168, QT-22169, QT-22171, QT-22190, INV-22170 and INV-19686. The request held one file, type CUST_ACTION_NEEDED and no AttachmentName, for a quote and for an invoice. One real test email was sent from INV-22170 (one file in the request; CoreBridge reported success). Printing was tested on INV-22170 and QT-22169, with the fallback and Ctrl+click. **Not tested:** the Print button's own dialog, and a real Grouped Products email.
 
 **What it does:** Email Estimate always attaches CoreBridge's own quote PDF, and the attachment can't normally be removed. This script adds a red **Quote PDF** box under **Attachment Name** in the Email Estimate window that can:
 - **Remove** the fixed attachment. It shows struck through, and **Send is greyed out** until a PDF is attached again.
@@ -1269,7 +1355,7 @@ How to make it:
 ### 12.7 Build the quote
 Follow the section 8 recipe, and also:
 - Use the customer from 12.2 and set Origination to `_Signarama Website Enquiry`. Put the enquiry's short description in the estimate description.
-- Use the install address for travel (5.11) and EWP need (5.10). Enter install time manually (section 9).
+- Use the install address for travel (5.11), which also sets the delivery on Step 3 (3.4), and for EWP need (5.10). Keep the billing address separate if it's different. Enter install time manually (section 9).
 - Name each product clearly and write a customer-friendly **Product Summary** (3.3a).
 - Prefix every assumption or uncertain item with `?` (red flag for review), e.g. sizes estimated from Street View.
 - Set the most relevant **Product Category** on each product (3.7). Enter **best-guess install times and crew** (1 or 2 installers by size, access and surface), flagged `?` for the salesperson to check.
