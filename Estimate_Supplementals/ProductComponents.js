@@ -43,6 +43,7 @@ function hideSerializationPartChrome(partRoot, partHeader, partDescriptionField)
 					|| child === partDescriptionField
 					|| child.classList.contains("restoreStateButton")
 					|| child.classList.contains("seeSVGButton")
+					|| !!child.querySelector(".partdelete") //Styles_Sales.css hides Edit beside it
 					|| isPartMoveControl(child, i)
 			};
 			serializationChromeKeepDecisions.set(child, keepChild);
@@ -430,7 +431,9 @@ function partInfoTick() {
 					containsOtherInformation = koPartName.includes("Other Information");
 				}
 			}
-			if(koPartDescription.includes("@")) {
+			if(isSerializationPart) {
+				setPartFlag(p1, "code");
+			} else if(koPartDescription.includes("@")) {
 				//a real part can have an @ in its name too, and still needs its buttons
 				setPartFlag(p1, koPartName?.includes("No Cost") && !koPartTotalPrice ? "text" : "heading");
 			} else if(koPartDescription.includes("?")) {
@@ -461,6 +464,8 @@ function partInfoTick() {
 				new PartMoreRing(p1);
 				let editButton = partHeader.querySelector("a[id^='lbEditPart_']");
 				if(editButton) editButton.title = "Edit part";
+				let deleteButton = partHeader.querySelector(".partdelete");
+				if(deleteButton) deleteButton.title = "Delete part\nHold for 1 second: delete it without being asked";
 			}
 
 			if(partHasLoaded && !partDescriptionDisabled && !p1.querySelector(".partNameBtn")) {
@@ -718,7 +723,7 @@ function partInfoTick() {
 		productHeader.append(title);
 	}
 
-	/** Styles_Sales.css shows these differently: "text" (a No Cost "@" part, only there as a heading), "heading" (any other "@" part, yellow), "review" ("?", red). */
+	/** Styles_Sales.css shows these differently: "text" (a No Cost "@" part, only there as a heading), "heading" (any other "@" part, yellow), "review" ("?", red), "code" (a saved menu). */
 	function setPartFlag(partElement, flag) {
 		if((partElement.dataset.partFlag ?? null) === flag) return;
 		if(flag) partElement.dataset.partFlag = flag;
@@ -1334,7 +1339,7 @@ class ProductRing {
 	 * @param {string} [choice.icon] a MenuCard icon's name, or the inside of an svg
 	 * @param {string} [choice.symbol] instead of an icon
 	 * @param {string} [choice.tip]
-	 * @param {boolean} [choice.isOn] shown as switched on
+	 * @param {boolean} [choice.isOn] shown as switched on, in the colour of the dot on the ring's own button (--ring-dot)
 	 * @param {boolean} [choice.isLocked]
 	 * @param {Array<{text: string, isChosen: boolean}>} [choice.kinds] listed beside it
 	 * @param {(kindIndex?: number) => void} choice.press called without a kind when the round button itself is pressed
@@ -1514,6 +1519,7 @@ class ProductMoreRing extends ProductRing {
 			isOffered(pricing) ? {label: "Multiple\nquantities", tip: "Pricing Multiple Quantities", icon: '<path d="M14 17H5M19 7h-9"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/>', press: () => pricing.click()} : null,
 			isOffered(category) ? {
 				label: "Category",
+				isOn: category.selectedIndex > 0,
 				tip: "Product category: " + (category.selectedOptions[0]?.text.trim() || "None"),
 				icon: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r=".7"/>',
 				kinds: [...category.options].map(option => ({text: option.text.trim(), isChosen: option.selected})),
@@ -1629,6 +1635,110 @@ class PartMoreRing extends ProductRing {
 				press: () => new ModalCopyParts(this.#part)
 			}
 		];
+	}
+}
+
+/** Holding a part's delete button for 1s deletes it straight away, without Corebridge's "Are you sure" (user's request). A click still asks. */
+class PartDeleteHold {
+	static #HOLD_MS = 1000;
+	static #button = null; //being held
+	static #timer = 0;
+	static #usedButton = null; //its hold is done, so letting go of it isn't a click
+	static #isDeleting = false;
+
+	static install() {
+		document.addEventListener("pointerdown", event => {
+			PartDeleteHold.#usedButton = null;
+			let button = event.button === 0 && event.target.closest?.(".ord-prod-part-header .partdelete");
+			if(button) PartDeleteHold.#start(button);
+		}, true);
+		document.addEventListener("pointerup", PartDeleteHold.#cancel, true);
+		document.addEventListener("pointercancel", PartDeleteHold.#cancel, true);
+		document.addEventListener("pointerout", event => {
+			if(PartDeleteHold.#button && !PartDeleteHold.#button.contains(event.relatedTarget)) PartDeleteHold.#cancel();
+		}, true);
+		//before Corebridge's own
+		window.addEventListener("click", event => {
+			if(!PartDeleteHold.#usedButton?.contains(event.target)) return;
+			PartDeleteHold.#usedButton = null;
+			event.preventDefault();
+			event.stopImmediatePropagation();
+		}, true);
+	}
+
+	static #start(button) {
+		PartDeleteHold.#cancel();
+		PartDeleteHold.#button = button;
+		button.toggleAttribute("data-holding", true); //fills up red
+		PartDeleteHold.#timer = setTimeout(() => {
+			PartDeleteHold.#cancel();
+			PartDeleteHold.#usedButton = button;
+			PartDeleteHold.#delete(button);
+		}, PartDeleteHold.#HOLD_MS);
+	}
+
+	static #cancel = () => {
+		clearTimeout(PartDeleteHold.#timer);
+		PartDeleteHold.#button?.removeAttribute("data-holding");
+		PartDeleteHold.#button = null;
+	};
+
+	static async #delete(button) {
+		if(PartDeleteHold.#isDeleting || isConfirmingModalYesNoOpen()) {
+			Toast.warn("Not deleted: wait for the last one to finish", 3000, {position: "top-right"});
+			return;
+		}
+		let partElement = button.closest(".ord-prod-part"), page = document.documentElement;
+		let {$data: part, $parent: product} = ko.contextFor(partElement);
+		let productNo = ko.contextFor(partElement.closest(".ord-prod-model-item")).$parent.OrderProducts().indexOf(product) + 1, partNo = product.Parts().indexOf(part) + 1;
+		if(!productNo || !partNo) return;
+		PartDeleteHold.#isDeleting = true;
+		page.toggleAttribute("data-deleting-part", true); //Corebridge's question is answered without being seen
+		try {
+			await DeletePart(productNo, partNo);
+		} catch(error) {
+			console.error("[Delete part]", error);
+			Toast.error("Couldn't delete that part: try again with a click", 6000, {position: "top-right"});
+		} finally {
+			page.removeAttribute("data-deleting-part");
+			PartDeleteHold.#isDeleting = false;
+		}
+	}
+}
+
+/** The whole name of a part, once the mouse has been on it for 1s, if it doesn't fit in its field */
+class PartNameTip {
+	static #WAIT_MS = 1000;
+	static #timer = 0;
+	static #tip = null;
+
+	static install() {
+		document.addEventListener("pointerover", event => {
+			if(!event.target.matches?.(".txtPartDescription")) return;
+			PartNameTip.#hide();
+			PartNameTip.#timer = setTimeout(() => PartNameTip.#show(event.target), PartNameTip.#WAIT_MS);
+		}, {passive: true});
+		document.addEventListener("pointerout", event => {if(event.target.matches?.(".txtPartDescription")) PartNameTip.#hide();}, {passive: true});
+		for(let type of ["pointerdown", "keydown", "scroll", "wheel"]) document.addEventListener(type, () => PartNameTip.#hide(), {passive: true, capture: true});
+	}
+
+	static #show(field) {
+		if(!field.isConnected || field.scrollWidth <= field.clientWidth) return;
+		let box = field.getBoundingClientRect(), tip = document.createElement("div");
+		tip.className = "partNameTip";
+		tip.textContent = field.value;
+		tip.style.left = box.left + "px";
+		tip.style.maxWidth = Math.max(box.width, 300) + "px";
+		document.body.append(tip);
+		let top = box.bottom + 6;
+		tip.style.top = (top + tip.offsetHeight > window.innerHeight ? box.top - 6 - tip.offsetHeight : top) + "px";
+		PartNameTip.#tip = tip;
+	}
+
+	static #hide() {
+		clearTimeout(PartNameTip.#timer);
+		PartNameTip.#tip?.remove();
+		PartNameTip.#tip = null;
 	}
 }
 
