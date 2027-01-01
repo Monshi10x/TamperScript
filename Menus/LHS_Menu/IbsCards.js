@@ -8,7 +8,7 @@
  */
 class IbsCards { //a supplier for SupplierPicker, which says what it needs
       static NAME = "IBS";
-      static SHOW_TIP = "Opens this stock's price list on IBS's website";
+      static SHOW_TIP = "Opens IBS's order form with all of this filled in, and the price";
       static #SITE = "https://orders.ibscards.com.au/";
       static SIGN_IN_URL = IbsCards.#SITE + "auth/login";
       static #KEEP_MS = 20 * 60 * 1000;
@@ -32,7 +32,16 @@ class IbsCards { //a supplier for SupplierPicker, which says what it needs
             return form;
       }
 
-      static showUrl(product, values) {return IbsCards.#SITE + "member/shop/product/" + values.stock;}
+      /** Their order form has no link that fills it in, so our Chrome extension does that (ibsPriceCheck.js). Without it, the form opens empty */
+      static showUrl(product, values, qty, form) {
+            const {context, width, height, extras} = form.toJob(values);
+            return IbsCards.#SITE + "member/orders/quick#corebridge=" + encodeURIComponent(JSON.stringify({
+                  category: product.name, stock: context.product_id, size: context.size_id, ...context.width ? {width, height} : {},
+                  quantity: qty, versions: context.versions, colour: context.colour_id,
+                  ...extras.length ? {extras: extras.map(({id, option}) => ({id, option}))} : {},
+                  ...values.turnaround ? {turnaround: Number(values.turnaround)} : {}
+            }));
+      }
 
       static async getPrice(product, values, qty, form) {
             const {number, address} = await IbsCards.#getAccount();
@@ -43,11 +52,12 @@ class IbsCards { //a supplier for SupplierPicker, which says what it needs
 
             //which turnarounds there are, and when it would leave
             const turnaround = await IbsCards.#getJson("api/v3/products/dispatch/" + [job.context.product_id, job.context.size_id, job.context.colour_id].join("/") + "/standard?" + new URLSearchParams([
-                  ["product_id", job.context.product_id], ["colour", job.context.colour_id], ...job.extraNames.map(name => ["extras[]", name]), ["option", ""], ["discount_code", ""], ["width", job.width], ["height", job.height]
+                  ["product_id", job.context.product_id], ["colour", job.context.colour_id], ...job.extras.map(({name}) => ["extras[]", name]), ["option", ""], ["discount_code", ""], ["width", job.width], ["height", job.height]
             ]));
-            const rates = turnaround.options ?? {}, standard = Object.keys(rates).find(key => parseFloat(rates[key]) === 0) ?? null;
-            if(values.turnaround && !(values.turnaround in rates)) throw new Error("they don't offer that turnaround for this");
-            const dispatch_option = values.turnaround || standard;
+            //{next_day: "50.00", 2_days: "25.00", 3_days: "0.00"}: which days they are depends on the stock and the extras, so it goes by what they cost
+            const rates = turnaround.options ?? {}, speeds = Object.keys(rates).sort((a, b) => rates[a] - rates[b]);
+            const dispatch_option = speeds[values.turnaround || 0] ?? null;
+            if(values.turnaround && !dispatch_option) throw new Error("they don't offer that turnaround for this");
 
             const count = form.countOf(values, qty), nextQty = job.quantities.find(quantity => quantity > qty);
             const [reply, next] = await Promise.all([
@@ -68,7 +78,7 @@ class IbsCards { //a supplier for SupplierPicker, which says what it needs
                   facts: [
                         reply.extras > 0 ? "with " + money(reply.extras) + " of extras" : "",
                         reply.discount > 0 ? money(reply.discount) + " discount taken off" : "",
-                        reply.dispatch > 0 ? "with " + money(reply.dispatch) + " for the quick turnaround" : "",
+                        reply.dispatch > 0 ? "with " + money(reply.dispatch) + " for " + dispatch_option.replace("_", " ") + " turnaround" : "",
                         !(reply.dispatch > 0) && turnaround.order_before && turnaround.order_dispatch ? "leaves them " + day(turnaround.order_dispatch) + " if ordered by " + day(turnaround.order_before) + " " + new Date(turnaround.order_before).toLocaleTimeString("en-AU", {hour: "numeric", minute: "2-digit"}) : "",
                         next && itemsOf(next) > 0 ? nextQty + (count !== qty ? " of each" : "") + " would be " + money(itemsOf(next)) : ""
                   ]
@@ -180,7 +190,7 @@ class IbsForm {
             }
             add("colour", "Printed", Object.values(stock.colours).map(({name}) => ({value: name, text: name, customer: name.replace(/^CMYK\s+/i, "")})));
             add("versions", "Variations (quantity of each)", null, {first: "1", min: 1, max: 200, unit: ""});
-            add("turnaround", "Turnaround", [{value: "", text: "Standard", customer: ""}, {value: "2_days", text: "2 days", customer: ""}, {value: "next_day", text: "Next day", customer: ""}]);
+            add("turnaround", "Turnaround", [{value: "", text: "Standard", customer: ""}, {value: "1", text: "Faster (+25% or so)", customer: ""}, {value: "2", text: "Fastest (+50% or so)", customer: ""}]);
 
             //one more each time one is picked
             const extras = IbsForm.#extras(size), taken = new Set();
@@ -209,7 +219,7 @@ class IbsForm {
                         ...extras.length ? {extras: Object.fromEntries(extras.map(({id, option}) => [id, option]))} : {}
                   },
                   width, height,
-                  extraNames: extras.map(({name}) => name),
+                  extras,
                   quantities: Object.values(stock.quantities ?? {}).map(Number).sort((a, b) => a - b)
             };
       }
