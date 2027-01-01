@@ -605,6 +605,7 @@ Test: COMMERCIAL GRADE AFRAME – 600×900 = **$353.23**: price-note part ("Pric
 - It's our own trade price, with the delivery to the shop. Chrome has to be signed in to IBS: if it isn't, the menu shows **Sign in to IBS**. The salesperson signs in, with Remember Me ticked; agents never type passwords.
 - **Variations** = different names or designs. The quantity is for each of them, and the product gets the total.
 - The status also shows when it would leave IBS and what the next quantity up costs, which is often worth offering.
+- **Show me** opens IBS's order form with all of it filled in and the same total (needs extension 2.5). The company name there is "Price check": it's only to look at, so don't add it to the cart.
 - Extras that need a number (padding, bundling, numbering) aren't in the menu: price those on IBS's website.
 - Only get a price for a job you're quoting. Never order, save a quote or add to the cart on IBS.
 
