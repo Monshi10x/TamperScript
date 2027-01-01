@@ -598,7 +598,7 @@ Test: COMMERCIAL GRADE AFRAME – 600×900 = **$353.23**: price-note part ("Pric
 1. Open **POS**, set **Type** to **Flags** or **Vinyl Banners**, and enter the **Quantity**. Pick the product under **Price from** (teardrop, bow or rectangle flag). Its own options appear (size, sides, base, finishing…).
 2. Press **Get live price**. It fills in Cost and Freight (ex GST) and shows the production time. Change anything and it has to be pressed again. Only press it for a product you're quoting: Easy Signs agreed to one price at a time, not bulk lookups. **Show me** opens the same thing on their website with its price, to compare.
 3. Check the **Markup** (typically 1.5x to 2x) and the **Freight markup** (1.3x to 1.5x; freight goes on as its own Freight From Supplier part, v10.883), and the artwork time. Then **Create Product**.
-4. The part's notes hold what was priced and when, with a link to the same quote on their website. The price is current, so no `?` is needed for it. If the status says delivery isn't given or the banner is joined from pieces, flag that with `?`.
+4. The main part has the exact size (mm), and its notes start with when it was priced, then the choices and a link to the same quote on their website. **Reload Menu** on that part opens the menu again as it was (v10.885). A price over a day old shows in amber: get it again. The price is current, so no `?` is needed for it. If the status says delivery isn't given or the banner is joined from pieces, flag that with `?`.
 - If there's no live price (their website is down or has changed), look it up on their website and type the cost in, and prefix the product with `?`.
 
 **Business cards and flyers: POS tool with IBS's live price** (v10.883). Set **Type** to **Business Cards** or **Flyers**, and pick the stock, size, sides and any extras (rounded corners, folding…). Then the same steps as above.
@@ -608,6 +608,8 @@ Test: COMMERCIAL GRADE AFRAME – 600×900 = **$353.23**: price-note part ("Pric
 - **Show me** opens IBS's order form with all of it filled in and the same total (needs extension 2.5). The company name there is "Price check": it's only to look at, so don't add it to the cart.
 - Extras that need a number (padding, bundling, numbering) aren't in the menu: price those on IBS's website.
 - Only get a price for a job you're quoting. Never order, save a quote or add to the cart on IBS.
+
+**Anything else from a supplier: POS tool, type Custom** (v10.885). Enter the product's name, size, the supplier's link (only we see it), a description for the customer, and the cost and freight. Don't put sizes in the description.
 
 **Older way: + Add Quick Product → category Flags**
 37 flag products, named with Easy Signs codes, e.g. `FLAG - 2.7m Single-sided, Tear-drop - MEDIUM - ESSST-M` (ESSST = single-sided teardrop, ESDST = double-sided teardrop, ESDSF = double-sided feather). Test: that flag = **$284.39**: note part "Easy signs - updated 23/05/2024" $0; Flag incl spike (Easy Signs) $284.39; spike $0. **No freight and no artwork part.**
@@ -993,7 +995,7 @@ Gaps to fix by hand:
 13. Customer search is partial-match. Confirm exact names.
 14. Required-field errors show as red "required" text, not pop-ups.
 15. Set the most relevant Product Category on every product (3.7).
-16. **Minimum order $300 + GST.** If the total is under it, bring it up to the minimum and suggest extra quantity to the salesperson.
+16. **Minimum order $300 + GST.** The console shows an error and hides the step buttons under that (v10.885). If the total is under it, bring it up to the minimum and suggest extra quantity to the salesperson.
 17. **Artwork about 1.5 h** per sign (1 h artwork + 0.5 h print files). Adjust for many variations, and consider a separate artwork item.
 18. **Removal:** Removal quick product + best-guess time. Add a JJ Richards bin part per bin load for large or steel items.
 16. Screenshot masking hides values. Read them via JS when needed.
