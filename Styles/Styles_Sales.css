@@ -4023,11 +4023,11 @@ html.ts-pdpeditor, .ts-pdpeditor body { background: var(--q-page) !important; }
 #simplemodal-container[data-quick-search] [data-short] > .qs-short { display: block; }
 /* the two columns, each scrolling on its own */
 #simplemodal-container[data-quick-search] #divOrderResultsWrapper { display: none; max-height: none; overflow: visible; }
-#simplemodal-container[data-quick-search="found"] #divOrderResultsWrapper { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); gap: 10px 22px; height: calc(100vh - 212px); min-height: 260px; margin-top: 16px; }
+#simplemodal-container[data-quick-search="found"] #divOrderResultsWrapper { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 22px; margin-top: 16px; }
 #simplemodal-container[data-quick-search] .qs-column { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 #simplemodal-container[data-quick-search] .qs-heading { display: flex; flex: none; align-items: center; gap: 9px; padding: 0 2px 9px; border-bottom: 1px solid var(--q-edge); color: #fff; font-size: 15px; font-weight: 650; }
 #simplemodal-container[data-quick-search] .qs-count { padding: 2px 8px; background: var(--q-control); border-radius: 20px; color: var(--q-label); font-size: 12px; font-variant-numeric: tabular-nums; }
-#simplemodal-container[data-quick-search] .qs-list { flex: 1 1 0; min-height: 0; padding: 10px 8px 12px 2px; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #5b5b62 transparent; scrollbar-width: thin; }
+#simplemodal-container[data-quick-search] .qs-list { min-height: 150px; max-height: max(200px, calc(100vh - 290px)); box-sizing: border-box; padding: 10px 8px 12px 2px; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #5b5b62 transparent; scrollbar-width: thin; }
 #simplemodal-container[data-quick-search] :is(.qs-none, .qs-most) { color: var(--q-muted); font-size: 13px; }
 #simplemodal-container[data-quick-search] .qs-none { padding: 18px 2px; }
 #simplemodal-container[data-quick-search] .qs-most { grid-column: 1 / -1; text-align: center; }
