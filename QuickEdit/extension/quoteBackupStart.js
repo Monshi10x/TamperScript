@@ -1,10 +1,11 @@
-/** Back Up Estimate and Restore Backup, on the quote's main page (Orders/Order.aspx), where you are after Step 3 (user's request). Styles: "Quote backups" in Styles_Sales.css */
+/** Back Up Estimate (or Order) and Restore Backup, on the main page of a quote or an order (Orders/Order.aspx), where you are after Step 3 (user's request). Styles: "Quote backups" in Styles_Sales.css */
 class QuoteBackupButtons {
 	static start() {
 		let menu = document.querySelector("#divOrderViewNav"), edit = menu?.querySelector("#lbEditOrder"), page = typeof OrderProperties === "undefined" ? null : OrderProperties;
 		let orderId = Number(new URLSearchParams(location.search).get("OrderId")) || Number(page?.OrderId);
-		if(!edit || !orderId || page?.IsEstimate !== true || menu.querySelector("#qbBackUp")) return;
+		if(!edit || !orderId || typeof page?.IsEstimate !== "boolean" || menu.querySelector("#qbBackUp")) return;
 
+		let word = page.IsEstimate ? "Estimate" : "Order";
 		let add = (id, text, icon, after, onClick) => {
 			let link = document.createElement("a");
 			link.id = id;
@@ -19,21 +20,37 @@ class QuoteBackupButtons {
 			after.after(link);
 			return link;
 		};
-		let backUp = add("qbBackUp", "Back Up Estimate", "fa-archive", menu.querySelector("#imgbtnCloneProduct") ?? edit, () => QuoteBackupButtons.#ask(orderId));
+		let backUp = add("qbBackUp", "Back Up " + word, "fa-archive", menu.querySelector("#imgbtnCloneProduct") ?? edit, () => QuoteBackupButtons.#ask(orderId, word.toLowerCase()));
 		add("qbRestore", "Restore Backup", "fa-history", backUp, () => {
+			if(edit.hasAttribute("disabled")) { //a completed or closed order
+				QuoteBackupButtons.#tell("This order can't be edited any more, so nothing can be restored on it.");
+				return;
+			}
 			//restoring needs the edit page: QuoteRestore.js opens its window there
 			sessionStorage.setItem("quoteRestoreFor", orderId);
 			edit.click();
 		});
 	}
 
-	static #ask(orderId) {
+	static #tell(text) {
+		document.querySelector("dialog.qb-dialog")?.remove();
+		let dialog = document.createElement("dialog");
+		dialog.className = "qb-dialog";
+		dialog.innerHTML = '<h2>Restore Backup</h2><p></p><div><button type="button">Close</button></div>';
+		dialog.querySelector("p").textContent = text;
+		dialog.querySelector("button").addEventListener("click", () => dialog.close());
+		dialog.addEventListener("close", () => dialog.remove());
+		document.body.append(dialog);
+		dialog.showModal();
+	}
+
+	static #ask(orderId, word) {
 		document.querySelector("dialog.qb-dialog")?.remove();
 		let dialog = document.createElement("dialog");
 		dialog.className = "qb-dialog";
 		dialog.innerHTML = `
-			<h2>Back up this estimate</h2>
-			<p>Keeps a copy of every product as it was last saved, in this quote's internal files. Customers don't see it.</p>
+			<h2>Back up this ${word}</h2>
+			<p>Keeps a copy of every product as it was last saved, in this ${word}'s internal files. Customers don't see it.</p>
 			<label>Name (optional)<input type="text" maxlength="50" placeholder="e.g. Original, before changes" autocomplete="off"></label>
 			<p class="qb-status" aria-live="polite"></p>
 			<div><button type="button">Cancel</button><button type="button" class="qb-main">Back up</button></div>`;

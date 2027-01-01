@@ -4,6 +4,7 @@
  */
 class ModalRestoreBackup extends Modal {
       #orderId = QuoteRestore.orderId;
+      #word = QuoteRestore.isOrder ? "order" : "quote";
       #isWhole = false;
       #isBusy = false;
       #backup = null; //the one that's picked, once it's been read
@@ -37,7 +38,7 @@ class ModalRestoreBackup extends Modal {
 
             const body = this.getBodyElement();
             body.innerHTML = `
-                  <div class="cd-top"><div class="mp-titles"><div class="cd-path">Quote</div><h1>Restore a backup</h1></div><button type="button" class="cd-button cd-iconbtn cd-close" title="Close" aria-label="Close">\u00d7</button></div>
+                  <div class="cd-top"><div class="mp-titles"><div class="cd-path">${QuoteRestore.isOrder ? "Order" : "Quote"}</div><h1>Restore a backup</h1></div><button type="button" class="cd-button cd-iconbtn cd-close" title="Close" aria-label="Close">\u00d7</button></div>
                   <div class="cw-mode"><div><button type="button" class="cd-button">Certain products</button><button type="button" class="cd-button">Whole quote</button></div><p></p></div>
                   <div class="cw-columns">
                         <section data-side="backups"><header><h2>Backups</h2></header><div class="mp-list" role="radiogroup" aria-label="Backups"></div></section>
@@ -51,6 +52,7 @@ class ModalRestoreBackup extends Modal {
                   this.#isWhole = index === 1;
                   this.#show();
             }));
+            if(QuoteRestore.isOrder) body.querySelector(".cw-mode > div").remove(); //only certain products
             this.#modeText = body.querySelector(".cw-mode p");
             [this.#list, this.#products] = body.querySelectorAll(".mp-list");
             this.#count = body.querySelector('[data-side="products"] header > span');
@@ -84,14 +86,14 @@ class ModalRestoreBackup extends Modal {
 
       async #loadList() {
             if(!this.#orderId) {
-                  ModalRestoreBackup.#note(this.#list, "Save the quote first: backups are kept in its files.");
+                  ModalRestoreBackup.#note(this.#list, "Save it first: backups are kept in its files.");
                   return;
             }
-            ModalRestoreBackup.#note(this.#list, "Looking in the quote's files\u2026");
+            ModalRestoreBackup.#note(this.#list, "Looking in the files\u2026");
             try {
                   const backups = await QuoteBackup.list(this.#orderId);
                   if(!backups.length) {
-                        ModalRestoreBackup.#note(this.#list, "None yet. Make one with Back Up Estimate, on the quote's main page.");
+                        ModalRestoreBackup.#note(this.#list, "None yet. Make one with Back Up " + (QuoteRestore.isOrder ? "Order, on the order" : "Estimate, on the quote") + "'s main page.");
                         return;
                   }
                   this.#list.replaceChildren(...backups.map(backup => this.#makeBackupRow(backup)));
@@ -163,7 +165,7 @@ class ModalRestoreBackup extends Modal {
             this.#modeButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(this.#isWhole === (index === 1))));
             this.#modeText.textContent = this.#isWhole
                   ? "The quote goes back to this backup, " + (this.#quote?.discount ? "its " + this.#quote.discount + " discount" : "discounts") + " and shipping too: what's on it now is taken off. The quote as it was last saved is backed up first."
-                  : "The ticked products are added at the bottom, with their own discounts. Nothing that's on the quote now changes." + this.#compareDiscounts();
+                  : "The ticked products are added at the bottom, with their own discounts" + (QuoteRestore.isOrder ? ". They're new work: they start at the order's first status and are due with the rest" : "") + ". Nothing that's on the " + this.#word + " now changes." + this.#compareDiscounts();
             for(const tick of this.#ticks) tick.disabled = this.#isWhole;
             this.#products.toggleAttribute("data-whole", this.#isWhole);
             const ticked = this.#isWhole ? this.#ticks.length : this.#ticks.filter(tick => tick.checked).length;
@@ -179,7 +181,7 @@ class ModalRestoreBackup extends Modal {
       #compareDiscounts() {
             const then = this.#quote?.discount ?? "", now = QuoteRestore.currentDiscount;
             if(!this.#quote || then === now) return "";
-            return " The whole quote had " + (then ? then + " off" : "no discount") + " then, and has " + (now ? now + " off" : "none") + " now.";
+            return " The whole " + this.#word + " had " + (then ? then + " off" : "no discount") + " then, and has " + (now ? now + " off" : "none") + " now.";
       }
 
       async #apply() {
@@ -191,13 +193,13 @@ class ModalRestoreBackup extends Modal {
             delete this.#status.dataset.isBad;
             try {
                   if(isWhole) await QuoteBackup.save(this.#orderId, {name: "Before restoring", onProgress: (text, share) => this.#say("Backing up the quote first: " + text.toLowerCase(), share * .8)});
-                  this.#say("Putting " + ModalRestoreBackup.#plural(entries.length, "product") + " on the quote\u2026", .9);
+                  this.#say("Putting " + ModalRestoreBackup.#plural(entries.length, "product") + " on the " + this.#word + "\u2026", .9);
                   await sleep(30); //so that's seen
                   const added = await QuoteRestore.addProducts(entries, {isWhole});
                   this.#isBusy = false;
                   const notes = this.#getNotes(added);
                   this.hide();
-                  Toast.success((isWhole ? "The quote is back to that backup" : ModalRestoreBackup.#plural(added.length, "product") + " added at the bottom") + ". Save the quote to keep " + (isWhole ? "this" : added.length > 1 ? "them" : "it") + ". What " + (added.length > 1 ? "each" : "it") + " cost then is in its product notes", 9000, {position: "top-right"});
+                  Toast.success((isWhole ? "The quote is back to that backup" : ModalRestoreBackup.#plural(added.length, "product") + " added at the bottom") + ". Save the " + this.#word + " to keep " + (isWhole ? "this" : added.length > 1 ? "them" : "it") + ". What " + (added.length > 1 ? "each" : "it") + " cost then is in its product notes", 9000, {position: "top-right"});
                   if(notes.length) Toast.warn(notes.join(" "), 0, {position: "top-right", closeButton: true});
                   document.getElementById("ord_prod_model_item_" + added[0].product.Index)?.scrollIntoView({behavior: "smooth", block: "start"});
             } catch(error) {

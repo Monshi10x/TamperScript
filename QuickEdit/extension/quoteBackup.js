@@ -1,5 +1,5 @@
 /**
- * Backups of a quote, kept as files in the quote's own file list (Notes & Files > Manage Order Files, internal files), so every computer has them (user's request).
+ * Backups of a quote or an order, kept as files in its own file list (Notes & Files > Manage Order Files, internal files), so every computer has them (user's request).
  *
  * In this folder because both use it: the extension on the quote's main page (quoteBackupStart.js, Back Up Estimate), and the userscript on the edit page (QuoteRestore.js).
  *
@@ -16,13 +16,13 @@ class QuoteBackup {
 
 	/** Reads the quote as it was last saved, and puts it in the quote's files. @returns {Promise<object>} the backup, as list() gives it */
 	static async save(orderId, {name = "", onProgress = () => {}} = {}) {
-		onProgress("Reading the quote\u2026", 0);
-		let backup = await QuoteBackup.#gather(orderId, share => onProgress("Reading the quote\u2026", share * .5));
+		onProgress("Reading the products\u2026", 0);
+		let backup = await QuoteBackup.#gather(orderId, share => onProgress("Reading the products\u2026", share * .5));
 		let info = backup.order.OrderInformation.OrderInformation, count = info[QuoteBackup.#KEYS.products].length;
-		if(!count) throw new Error("There are no products on this quote");
+		if(!count) throw new Error("There are no products on it");
 		let total = (Number(info[QuoteBackup.#KEYS.subtotal]) || 0) - (Number(info[QuoteBackup.#KEYS.discount]) || 0); //after the quote's own discount, before shipping and GST
 		let fileName = QuoteBackup.#toFileName({count, total, name});
-		onProgress("Saving it in the quote's files\u2026", .6);
+		onProgress("Saving it in the files\u2026", .6);
 		let zipped = await new Response(new Blob([JSON.stringify(backup)]).stream().pipeThrough(new CompressionStream("gzip"))).blob();
 		await QuoteBackup.#upload(orderId, new File([zipped], fileName, {type: "application/gzip"}));
 		let saved = (await QuoteBackup.list(orderId)).find(other => other.fileName === fileName);
@@ -50,14 +50,14 @@ class QuoteBackup {
 	/** @returns {Promise<object>} what #gather made */
 	static async read(orderId, fileName) {
 		let file = (await QuoteBackup.list(orderId)).find(backup => backup.fileName === fileName); //again, because its address may have run out
-		if(!file) throw new Error("That backup isn't in the quote's files any more");
+		if(!file) throw new Error("That backup isn't in the files any more");
 		let response = await fetch(file.url, {signal: AbortSignal.timeout(QuoteBackup.#TIMEOUT_MS)});
 		if(!response.ok) throw new Error("The file couldn't be downloaded (" + response.status + ")");
 		let text = await new Response((await response.blob()).stream().pipeThrough(new DecompressionStream("gzip"))).text();
 		let backup = JSON.parse(text);
 		if(backup.format !== "corebridge-quote-backup") throw new Error("This file isn't a backup that can be restored");
 		if(backup.version > QuoteBackup.#VERSION) throw new Error("This backup was made by a newer version of the script");
-		if(Number(backup.orderId) !== Number(orderId)) throw new Error("This backup is from another quote");
+		if(Number(backup.orderId) !== Number(orderId)) throw new Error("This backup is from another job");
 		return backup;
 	}
 

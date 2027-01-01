@@ -10,6 +10,7 @@
 class QuoteRestore {
 	static #LATER = "quoteRestoreFor"; //set by Restore Backup on the quote's main page
 	static #FOR_SALES = "true|false|false|false|false"; //Sales, Design, Production, Customer, Vendor. Without it the whole quote can't be saved
+	static #DATES = ["DesignDueDate", "DesignDueDateDisplay", "DesignDueDateDateTimeOffSetDisplay", "ProductDueDate", "ProductDueDateDisplay", "ProductDueDateDateTimeOffSetDisplay"];
 	static #isAsked = null;
 
 	/** Each tick: opens the window if that's what the edit page was opened for */
@@ -23,6 +24,9 @@ class QuoteRestore {
 		QuoteRestore.#isAsked = "";
 		if(isThisQuote && page.OrderProperties.IsEditMode) new ModalRestoreBackup();
 	}
+
+	/** @returns {boolean} then only certain products can be put back: the ones on it have statuses, proofs, work orders and purchase orders */
+	static get isOrder() {return getCorebridgePageWindow().OrderProperties.IsEstimate === false;}
 
 	/** 0 while the quote hasn't been saved yet: it has no files then */
 	static get orderId() {
@@ -105,6 +109,7 @@ class QuoteRestore {
 	static async addProducts(entries, {isWhole = false} = {}) {
 		if(!await waitForCorebridgeRequestsIdle({initialDelay: 0, timeout: 30000})) throw new Error("Corebridge is still busy");
 		let page = getCorebridgePageWindow(), order = page.CurrentOrder, before = [...order.OrderProducts()], added = [];
+		if(isWhole && QuoteRestore.isOrder) throw new Error("The products of an order can't all be replaced");
 		if(isWhole) await QuoteRestore.#checkRemovable(before);
 		try {
 			for(let entry of entries) {
@@ -143,7 +148,9 @@ class QuoteRestore {
 		let freshFields = fields => list(fields).forEach(field => {field.Id = field.VariableId;}); //as on a part that's just been added
 		let example = others.find(other => other.Id > 0); //Corebridge sets these after loading
 		if(example) for(let key of ["GlobalLocationPartMultiplierPercentage", "GlobalLocationModifierMultiplierPercentage", "GlobalLocationSetupFeeMultiplierPercentage"]) data[key] = pageKo.utils.unwrapObservable(example[key]);
-		Object.assign(data, {Id: 0, ItemAction: CLONE, CloneSourceId: null, ProductNoteList: []});
+		//on an order it's new work, due with the rest (a backup from when it was a quote has no dates). Corebridge's server gives it the status of a new product, whatever it's sent
+		if(example && QuoteRestore.isOrder) for(let key of QuoteRestore.#DATES) data[key] = JSON.parse(pageKo.toJSON({value: example[key]})).value ?? null;
+		Object.assign(data, {Id: 0, ItemAction: CLONE, CloneSourceId: null, ProductNoteList: [], ProofApproved: false});
 		for(let item of [...list(data.OrderProductSetupFees), ...list(data.MultiQuantities)]) Object.assign(item, {Id: 0, OrderProductId: 0});
 		for(let part of data.Parts) {
 			Object.assign(part, {Id: 0, OrderProductId: 0, ItemAction: CLONE});
