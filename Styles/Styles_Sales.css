@@ -3539,7 +3539,7 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-search #OrderSearchFieldsDiv label { color: var(--q-ink); }
 .ts-search #MainContent #OrderSearchFieldsDiv input[type="checkbox"] { min-width: 17px; }
 :is(.ts-search, .ts-queue, .ts-lists) #MainContent img:is([src*="icon-circle-expand"], [src*="icon-circle-collapse"], #imgProductCollapser, .clsExpanderIcon, [id*="_expanderImage"]) { box-sizing: content-box; content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23343437' stroke='%237b808d'/%3E%3Cpath d='m7.5 10 4.5 4.5 4.5-4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-:is(.ts-search, .ts-queue, .ts-lists) #MainContent img:is([src*="collapse" i], [src*="minus" i]):is(#imgProductCollapser, .clsExpanderIcon, [id*="_expanderImage"]) { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23343437' stroke='%237b808d'/%3E%3Cpath d='m7.5 14 4.5-4.5 4.5 4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+:is(.ts-search, .ts-queue, .ts-lists) #MainContent img:is([src*="collapse" i], [src*="minus" i]):is(#imgProductCollapser, .clsExpanderIcon, [id*="_expanderImage"], [id^="btnExpander"]) { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23343437' stroke='%237b808d'/%3E%3Cpath d='m7.5 14 4.5-4.5 4.5 4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 /* the results */
 .ts-search :is([id$="_SearchResultsTitlePanel"], #BottomSection) { background: none; }
 .ts-search #MainContent :is(#searchResultsTableHeader, .AccountSearchResultsStyle) { border: 0; }
@@ -3843,8 +3843,19 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-lists #MainContent #PredefinedProducts .qp-deactivate:hover { color: #ff9ba0; }
 .ts-lists #MainContent a.markComplete { color: var(--q-link); text-align: center; }
 .ts-lists #MainContent #ContactEvents :is(.fa, .fas, .far) { color: #fff; }
+.ts-lists #MainContent #ContactEvents a.markComplete > :is(i, img) { filter: brightness(0) invert(.85); }
+.ts-lists #MainContent #Contacts2 img[src*="icon-newTask"] { filter: brightness(0) invert(.75); cursor: pointer; }
+.ts-lists #MainContent #Contacts2 img[src*="icon-newTask"]:hover { filter: brightness(0) invert(1); }
+.ts-lists #MainContent #Contacts2 #tdCompanyName { cursor: pointer; } /* it opens the customer */
+.ts-lists #MainContent #Contacts2 #tdCompanyName:hover > span:first-child { color: var(--q-link); text-decoration: underline; }
+.ts-lists #MainContent #cbIncludeInActiveContacts { margin-left: 12px; }
+.ts-lists #MainContent #pnlCustomToolbar :is(#txSearch, .defaultInput) { margin: 0 8px 0 4px; }
 /* an opened contact lies over the room its row makes for it */
 .ts-lists #MainContent .dataTable #divContactItemWrapper { background: var(--q-inset); border-color: var(--q-rim); }
+.ts-lists .standardModal input[type="button"]:not(.buttonStyle, .buttonStyleSelected, .inputBtn) { box-sizing: border-box; height: 28px; padding: 0 12px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; font: 600 12px/1 var(--q-font); cursor: pointer; }
+.ts-lists .standardModal input[type="button"]:not(.buttonStyle, .buttonStyleSelected, .inputBtn):hover { background: var(--q-hover); }
+.ts-quotedark.ts-lists .standardModal .mppcCategory.buttonStyleSelected { background: var(--q-primary) !important; border: 1px solid var(--q-rim) !important; border-radius: 7px !important; box-shadow: var(--q-primaryshadow) !important; color: #fff !important; }
+.ts-lists .standardModal hr { border: 0; border-top: 1px solid var(--q-edge); }
 .ts-lists .standardModal :is(#txtEventContactName, #lblContactName) { color: #fff !important; font-family: var(--q-font) !important; }
 
 /* ===== Dark Create New Contact (Contacts/AddContact.aspx) =====
@@ -3886,7 +3897,8 @@ html.ts-pdpeditor, .ts-pdpeditor body { background: var(--q-page) !important; }
 .ts-quotedark.ts-pdpeditor #MainContent #createProducts #orderProductBody .ord-prod-header > div:nth-child(2) > span > a.btnAddProduct:not([style*="none"]), .ts-quotedark.ts-pdpeditor #MainContent #createProducts #orderProductBody .ord-prod-header > div:nth-child(2) a[id^="hlPopViewNotesMngrModal_"] { display: flex !important; }
 .ts-pdpeditor .ord-prod-header > div:nth-child(2) a[id^="hlPopViewNotesMngrModal_"] { --qi: var(--qi-notes); }
 .ts-pdpeditor .ord-prod-header > div:nth-child(2) > span > a[id^="hlPopViewNotesMngrModal_"].btnAddProduct::after { content: "Notes"; }
-.ts-quotedark.ts-pdpeditor #MainContent #createProducts #orderProductBody .product-description-wrapper > span:nth-child(2) > input + span { position: absolute; z-index: 2; top: 73px; left: 210px; display: flex !important; align-items: center; height: 34px; margin: 0 !important; white-space: nowrap; }
+.ts-quotedark.ts-pdpeditor #MainContent #createProducts #orderProductBody .product-description-wrapper > span:nth-child(2) > input + span { position: absolute; z-index: 2; top: 82px; left: 215px; display: flex !important; align-items: center; height: 34px; margin: 0 !important; white-space: nowrap; }
+.ts-pdpeditor #MainContent #orderProductBody a.create-quick-prod::before { display: none; }
 /* Add Part, in the place of the Add ring */
 .ts-quotedark.ts-pdpeditor #MainContent #createProducts #orderProductBody .ord-prod-footer > .lbAdd { display: block !important; align-self: center; }
 .ts-pdpeditor #MainContent #lnkAddPart { box-sizing: border-box; display: inline-flex; align-items: center; gap: 5px; height: 36px; margin: 0; padding: 0 14px; font-size: 13px; font-weight: 650; }
