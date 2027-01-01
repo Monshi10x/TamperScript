@@ -2353,7 +2353,7 @@ td > .cf-field > .cf-badge { left: 2px; }
    Corebridge's own controls are restyled in place: nothing is moved or replaced, because its code (and ours) finds them by id, class and position.
    !important beats Corebridge's two-id selectors and the inline styles from Corebridge and createButton (including createButton's hover colours).
    Speed: a quote can hold 100,000 elements, so no :has() and no bare "*" in here. Icons: Lucide (ISC licence, see MenuCard in LEDBuilder.js). */
-/* dark styles of 2027-01-01T15:54:28Z */
+/* dark styles of 2027-01-01T16:14:13Z */
 .ts-quotedark {
       /* the colours in the Colours panel (UI/QuoteColours.js). It reads its starting colours from here, so keep them as six-digit hex */
       --q-page: #08080a; --q-header: #1b1b1d; --q-tabs: #050506;
@@ -2775,12 +2775,16 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-quotedark .ord-prod-part-header > .svgContainerDiv { order: 20; width: 100% !important; } /* the drawings shown with the ` key */
 .ts-quotedark #MainContent .ord-prod-part-header :is(a.btnSwitchPart[id^="lbEditPart_"], a.btnSwitchPart.partCloneBtn, .partdelete) { background: var(--q-control) !important; border-color: var(--q-rim) !important; box-shadow: var(--q-shadow) !important; }
 .ts-quotedark #MainContent .ord-prod-part-header :is(a.btnSwitchPart[id^="lbEditPart_"], a.btnSwitchPart.partCloneBtn, .partdelete):hover { background: var(--q-primary) !important; border-color: var(--q-rim) !important; }
-/* held for 1s: it fills up red, and the part is gone (PartDeleteHold). Corebridge's question is answered without being seen */
+/* held for 1s: it fills up red, and the part is gone (DeleteHold), or the product. Corebridge's question is answered without being seen */
 .ts-quotedark #MainContent .ord-prod-part-header .partdelete[data-holding][data-holding][data-holding] { background: var(--q-control) !important; }
 .ts-quotedark .ord-prod-part-header .partdelete::before { z-index: 1; }
-.ts-quotedark .ord-prod-part-header .partdelete[data-holding]::after { content: ""; position: absolute; inset: 0; background: #d8303b; transform-origin: bottom; animation: partDeleteFill 1s linear both; }
-@keyframes partDeleteFill { from { transform: scaleY(0); } to { transform: none; } }
-html[data-deleting-part] :is(#simplemodal-container, #simplemodal-overlay) { opacity: 0 !important; }
+.ts-quotedark #MainContent .ord-prod-action a.delete-prod[data-holding] { background: #2b1c20 !important; }
+.ts-quotedark .ord-prod-action a.delete-prod[data-holding] { overflow: hidden; }
+.ts-quotedark .ord-prod-action a.delete-prod[data-holding]::after { z-index: -1; }
+.ts-quotedark .ord-prod-model-item[data-deleting] { opacity: .45; }
+.ts-quotedark :is(.ord-prod-part-header .partdelete, .ord-prod-action a.delete-prod)[data-holding]::after { content: ""; position: absolute; inset: 0; background: #d8303b; transform-origin: bottom; animation: deleteFill 1s linear both; }
+@keyframes deleteFill { from { transform: scaleY(0); } to { transform: none; } }
+html[data-deleting-item] :is(#simplemodal-container, #simplemodal-overlay) { opacity: 0 !important; }
 /* a saved menu's code: only its buttons and delete, which is in line with the other parts' */
 .ts-quotedark #MainContent .ord-prod-part[data-part-flag="code"] .ord-prod-part-header [id^="lbEditPart_"] { display: none !important; }
 .ts-quotedark .ord-prod-part[data-part-flag="code"] .ord-prod-part-header > div:not(.partMoreRing) { margin-right: 85px !important; }

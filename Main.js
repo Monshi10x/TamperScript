@@ -76,7 +76,7 @@ let leftColumn;
   saveReminder = new SaveReminder();
   quoteReorder = new QuoteReorder();
   installProductDiscountFields();
-  PartDeleteHold.install();
+  DeleteHold.install();
   PartNameTip.install();
   new VersionBadge();
   initLHSMenu();

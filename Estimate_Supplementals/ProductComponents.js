@@ -708,6 +708,8 @@ function partInfoTick() {
 		if(quantity) quantity.title = "Product quantity";
 		let groupButton = productElement.querySelector(".ord-prod-header > div:nth-child(2) > span > a.btnAddProduct"); //the first: the other is Notes
 		if(groupButton) groupButton.title = "Group selected parts";
+		let deleteButton = productElement.querySelector(".ord-prod-action .delete-prod");
+		if(deleteButton) deleteButton.title = "Delete product\nHold for 1 second: delete it without being asked";
 	}
 
 	/** Styles_Sales.css shows Corebridge's Group Selected Parts button only while a part is ticked. */
@@ -1638,8 +1640,8 @@ class PartMoreRing extends ProductRing {
 	}
 }
 
-/** Holding a part's delete button for 1s deletes it straight away, without Corebridge's "Are you sure" (user's request). A click still asks. */
-class PartDeleteHold {
+/** Holding a part's or a product's delete button for 1s deletes it straight away, without Corebridge's "Are you sure" (user's request). A click still asks. */
+class DeleteHold {
 	static #HOLD_MS = 1000;
 	static #button = null; //being held
 	static #timer = 0;
@@ -1648,60 +1650,65 @@ class PartDeleteHold {
 
 	static install() {
 		document.addEventListener("pointerdown", event => {
-			PartDeleteHold.#usedButton = null;
-			let button = event.button === 0 && event.target.closest?.(".ord-prod-part-header .partdelete");
-			if(button) PartDeleteHold.#start(button);
+			DeleteHold.#usedButton = null;
+			let button = event.button === 0 && event.target.closest?.(".ord-prod-part-header .partdelete, .ord-prod-action .delete-prod");
+			if(button) DeleteHold.#start(button);
 		}, true);
-		document.addEventListener("pointerup", PartDeleteHold.#cancel, true);
-		document.addEventListener("pointercancel", PartDeleteHold.#cancel, true);
+		document.addEventListener("pointerup", DeleteHold.#cancel, true);
+		document.addEventListener("pointercancel", DeleteHold.#cancel, true);
 		document.addEventListener("pointerout", event => {
-			if(PartDeleteHold.#button && !PartDeleteHold.#button.contains(event.relatedTarget)) PartDeleteHold.#cancel();
+			if(DeleteHold.#button && !DeleteHold.#button.contains(event.relatedTarget)) DeleteHold.#cancel();
 		}, true);
 		//before Corebridge's own
 		window.addEventListener("click", event => {
-			if(!PartDeleteHold.#usedButton?.contains(event.target)) return;
-			PartDeleteHold.#usedButton = null;
+			if(!DeleteHold.#usedButton?.contains(event.target)) return;
+			DeleteHold.#usedButton = null;
 			event.preventDefault();
 			event.stopImmediatePropagation();
 		}, true);
 	}
 
 	static #start(button) {
-		PartDeleteHold.#cancel();
-		PartDeleteHold.#button = button;
+		DeleteHold.#cancel();
+		DeleteHold.#button = button;
 		button.toggleAttribute("data-holding", true); //fills up red
-		PartDeleteHold.#timer = setTimeout(() => {
-			PartDeleteHold.#cancel();
-			PartDeleteHold.#usedButton = button;
-			PartDeleteHold.#delete(button);
-		}, PartDeleteHold.#HOLD_MS);
+		DeleteHold.#timer = setTimeout(() => {
+			DeleteHold.#cancel();
+			DeleteHold.#usedButton = button;
+			DeleteHold.#delete(button);
+		}, DeleteHold.#HOLD_MS);
 	}
 
 	static #cancel = () => {
-		clearTimeout(PartDeleteHold.#timer);
-		PartDeleteHold.#button?.removeAttribute("data-holding");
-		PartDeleteHold.#button = null;
+		clearTimeout(DeleteHold.#timer);
+		DeleteHold.#button?.removeAttribute("data-holding");
+		DeleteHold.#button = null;
 	};
 
 	static async #delete(button) {
-		if(PartDeleteHold.#isDeleting || isConfirmingModalYesNoOpen()) {
+		if(DeleteHold.#isDeleting || isConfirmingModalYesNoOpen()) {
 			Toast.warn("Not deleted: wait for the last one to finish", 3000, {position: "top-right"});
 			return;
 		}
-		let partElement = button.closest(".ord-prod-part"), page = document.documentElement;
-		let {$data: part, $parent: product} = ko.contextFor(partElement);
-		let productNo = ko.contextFor(partElement.closest(".ord-prod-model-item")).$parent.OrderProducts().indexOf(product) + 1, partNo = product.Parts().indexOf(part) + 1;
-		if(!productNo || !partNo) return;
-		PartDeleteHold.#isDeleting = true;
-		page.toggleAttribute("data-deleting-part", true); //Corebridge's question is answered without being seen
+		let partElement = button.closest(".ord-prod-part"), productElement = button.closest(".ord-prod-model-item"), page = document.documentElement;
+		let {$data: product, $parent: order} = ko.contextFor(productElement);
+		let productNo = order.OrderProducts().indexOf(product) + 1, partNo = partElement ? product.Parts().indexOf(ko.contextFor(partElement).$data) + 1 : null;
+		if(!productNo || partNo === 0) return;
+		DeleteHold.#isDeleting = true;
+		page.toggleAttribute("data-deleting-item", true); //Corebridge's question is answered without being seen
 		try {
-			await DeletePart(productNo, partNo, {canUndo: true});
+			if(partElement) await DeletePart(productNo, partNo, {canUndo: true});
+			else {
+				productElement.toggleAttribute("data-deleting", true); //Corebridge asks its server first whether it may go
+				await DeleteProduct(productNo);
+			}
 		} catch(error) {
-			console.error("[Delete part]", error);
-			Toast.error("Couldn't delete that part: try again with a click", 6000, {position: "top-right"});
+			console.error("[Delete]", error);
+			Toast.error("Couldn't delete that " + (partElement ? "part" : "product") + ": try again with a click", 6000, {position: "top-right"});
 		} finally {
-			page.removeAttribute("data-deleting-part");
-			PartDeleteHold.#isDeleting = false;
+			page.removeAttribute("data-deleting-item"); //anything else it had to say, such as that the product has been shipped, shows now
+			productElement.removeAttribute("data-deleting");
+			DeleteHold.#isDeleting = false;
 		}
 	}
 }

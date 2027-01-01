@@ -12,6 +12,7 @@ class QuoteUndo {
 	static #TOAST_MS = 10000;
 
 	static #deleted = []; //{product, part (null = the product itself), name, before, after (what was round it, the nearest first), mates (the other parts of its group), toast}, the last one last
+	static #asked = null; //what the question was about. Corebridge also takes out an empty product itself, when a quick product goes in its place
 	static #ownDeletes = new WeakSet(); //parts our own code is taking out: a move, or travel that's worked out again
 	static #isInstalled = false;
 	static #isBusy = false;
@@ -34,6 +35,7 @@ class QuoteUndo {
 		//both only ask. The model's own function runs once the answer is yes
 		let removePart = step2.ProductPart_RemovePartProcess;
 		step2.ProductPart_RemovePartProcess = function(part, product) {
+			QuoteUndo.#asked = part;
 			QuoteUndo.#watch(product, "RemovePart", () => product.Parts(), (part, before) => {
 				if(QuoteUndo.#ownDeletes.delete(part)) return;
 				let mates = part.LineItemLabelMinor() ? before.filter(other => other !== part && other.LineItemLabelMinor() && other.LineItemLabelMajor() === part.LineItemLabelMajor()) : [];
@@ -43,7 +45,8 @@ class QuoteUndo {
 			return removePart.apply(this, arguments);
 		};
 		let removeProduct = step2.Product_RemoveProductPopulate;
-		step2.Product_RemoveProductPopulate = function() {
+		step2.Product_RemoveProductPopulate = function(product) {
+			QuoteUndo.#asked = product;
 			QuoteUndo.#watch(page.CurrentOrder, "RemoveOrderProduct", () => page.CurrentOrder.OrderProducts(), (product, before) => QuoteUndo.#note({product, part: null, name: product.Description() || "product", mates: []}, before));
 			return removeProduct.apply(this, arguments);
 		};
@@ -65,7 +68,7 @@ class QuoteUndo {
 			let before = [...getList()];
 			let result = remove.apply(this, arguments);
 			let after = getList();
-			for(let item of before) if(!after.includes(item)) onRemoved(item, before);
+			for(let item of before) if(item === QuoteUndo.#asked && !after.includes(item)) onRemoved(item, before);
 			return result;
 		};
 		model[functionName].isTamperWatched = true;

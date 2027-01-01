@@ -912,7 +912,7 @@ async function AddBlankProduct() {
     });
 }
 async function DeleteProduct(productNo) {
-    var productContext = ko.contextFor(document.querySelector(Field.ProductQtyField(productNo))).$data;
+    var productContext = ko.contextFor(document.querySelector(Field.Product(productNo))).$data;
 
     OrderStep2.Product_RemoveProduct(productContext);
 
