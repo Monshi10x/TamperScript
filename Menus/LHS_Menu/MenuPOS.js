@@ -1,5 +1,9 @@
 class MenuPOS extends LHSMenuWindow {
       static #BY_HAND = "by hand";
+      /** what suppliers give live prices for */
+      static #supplierProducts() {
+            return [EasySigns, IbsCards].flatMap(supplier => supplier.PRODUCTS.map(product => ({...product, supplier, key: supplier.NAME + " - " + product.name})));
+      }
       /** our own drawings, 120 x 78 */
       static #PICTURES = {
             "Business Cards": '<g stroke="#9aa6b8"><rect x="40" y="13" width="62" height="36" rx="3" fill="#245bc2" transform="rotate(8 71 31)"/><rect x="18" y="29" width="62" height="36" rx="3" fill="#fff"/></g><circle cx="31" cy="42" r="6" fill="#d33d47"/><path d="M43 39h27M43 45h19M25 56h36" stroke="#56647a" stroke-width="2.6"/>',
@@ -13,7 +17,6 @@ class MenuPOS extends LHSMenuWindow {
             return "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 78" fill="none"><rect width="120" height="78" fill="#eef2f8"/>' + MenuPOS.#PICTURES[type] + "</svg>");
       }
 
-
       //VARIABLES
 
       //FIELDS
@@ -21,14 +24,9 @@ class MenuPOS extends LHSMenuWindow {
       #f_costForQty;
       #f_freight;
       #f_supplier;
-      #supplierPrice; //EasySignsPicker
+      #supplierPrice; //SupplierPicker
       #supplierBox;
       #handCard; //for what isn't picked from a supplier's own choices
-      #f_link_IBS;
-      #f_link_EasySigns;
-      #f_link_InhousePrint;
-      #f_link_DisplayMe;
-      #f_link_SlimlineWarehouse;
       #f_typeDropdown;
       #f_gsmDropdown;
       #f_dimensions;
@@ -39,6 +37,7 @@ class MenuPOS extends LHSMenuWindow {
       #f_isPanelProduct;
       #f_thickness;
       #f_markup;
+      #f_freightMarkup;
       #f_sides;
       #artwork;
 
@@ -54,6 +53,8 @@ class MenuPOS extends LHSMenuWindow {
 
       show() {
             super.show();
+            //not while it's being made, with every quote page: the picked type's supplier is asked for its options
+            this.#onTypeChange();
       }
 
       CreateGUI() {
@@ -68,16 +69,17 @@ class MenuPOS extends LHSMenuWindow {
             this.#supplierBox.className = "ps-supplier";
             typeBody.append(this.#supplierBox);
             this.#f_supplier = createDropdown_Infield("Price from", 0, null, [], () => this.#pickSupplierProduct(), MenuCard.addRow(this.#supplierBox));
-            this.#supplierPrice = new EasySignsPicker(this.#supplierBox, {getQty: () => this.#qty, onChange: () => this.#applySupplierPrice()});
+            this.#supplierPrice = new SupplierPicker(this.#supplierBox, {getQty: () => this.#qty, onChange: () => this.#applySupplierPrice()});
 
-            const cost = MenuCard.add(form, "Cost", "coins"), container2 = MenuCard.addRow(cost, 3);
+            const cost = MenuCard.add(form, "Cost", "coins"), costRow = MenuCard.addRow(cost, 3), freightRow = MenuCard.addRow(cost, 3);
 
-            this.#f_costForQty = createInput_Infield("Cost (for 0) +GST", null, null, () => { }, container2, true, 1, {prefix: "$"});
-            this.#f_freight = createInput_Infield("Freight (for all) +GST", null, null, () => { }, container2, false, 1, {prefix: "$"});
+            this.#f_costForQty = createInput_Infield("Cost (for 0) +GST", null, null, () => { }, costRow, true, 1, {prefix: "$"});
+            this.#f_markup = createInput_Infield("Markup", 2, null, () => { }, costRow, true, 0.1);
+            MenuPOS.#addMarkupButtons(costRow, this.#f_markup, [1.5, 1.75, 2]);
+            this.#f_freight = createInput_Infield("Freight (for all) +GST", null, null, () => { }, freightRow, false, 1, {prefix: "$"});
+            this.#f_freightMarkup = createInput_Infield("Freight markup", 1.5, null, () => { }, freightRow, true, 0.1);
+            MenuPOS.#addMarkupButtons(freightRow, this.#f_freightMarkup, [1.3, 1.4, 1.5]);
             for(const field of [this.#f_costForQty, this.#f_freight]) CalculatedField.add(field).isOn = false;
-
-            this.#f_markup = createInput_Infield("Markup", 2, null, () => { }, container2, true, 0.1);
-            this.#addMarkupButtons(cost);
             MenuCard.addSummary(cost.parentElement, () => this.#sellSummary());
 
             const specs = MenuCard.add(form, "Specs", "sliders");
@@ -136,11 +138,13 @@ class MenuPOS extends LHSMenuWindow {
             links.className = "ps-links";
             MenuCard.add(form, "Suppliers", "link").append(links);
 
-            this.#f_link_IBS = MenuPOS.#addLink(links, "IBS", "https://orders.ibscards.com.au/member/dashboard");
-            this.#f_link_EasySigns = MenuPOS.#addLink(links, "Easy Signs", "https://www.easysigns.com.au/");
-            this.#f_link_InhousePrint = MenuPOS.#addLink(links, "Inhouse Print", "https://inhouseprint.com.au/");
-            this.#f_link_DisplayMe = MenuPOS.#addLink(links, "DisplayMe", "https://www.displayme.com.au/");
-            this.#f_link_SlimlineWarehouse = MenuPOS.#addLink(links, "Slimline Warehouse", "https://www.slimlinewarehouse.com.au/");
+            for(const [name, url] of [
+                  ["IBS", "https://orders.ibscards.com.au/member/dashboard"],
+                  ["Easy Signs", "https://www.easysigns.com.au/"],
+                  ["Inhouse Print", "https://inhouseprint.com.au/"],
+                  ["DisplayMe", "https://www.displayme.com.au/"],
+                  ["Slimline Warehouse", "https://www.slimlinewarehouse.com.au/"]
+            ]) MenuPOS.#addLink(links, name, url);
 
             this.#artwork = new Artwork(form, null, null);
             const artworkCard = MenuCard.fromSubMenu(this.#artwork, "Artwork", "artwork");
@@ -151,18 +155,14 @@ class MenuPOS extends LHSMenuWindow {
 
             this.footer.innerHTML = '<button type="button" class="ld-action ld-primary">Create Product</button>';
             this.footer.querySelector("button").addEventListener("click", () => this.Create());
-            this.#onTypeChange();
       }
 
-      /** A button that opens a supplier's website in its own window */
+      /** A button that opens a supplier's website in a new tab */
       static #addLink(parent, text, url) {
-            const link = createLink("", text, url, "new window", parent);
+            const link = createLink("", text, url, "_blank", parent);
             link.removeAttribute("style");
             link.className = "ld-smallbtn";
-            link.tabIndex = 0;
-            link.setAttribute("role", "button");
-            link.addEventListener("keydown", event => {if(event.key === " ") {event.preventDefault(); link.click();}});
-            return link;
+            link.rel = "noopener";
       }
 
       togglePanelProducts(show = true) {
@@ -188,10 +188,12 @@ class MenuPOS extends LHSMenuWindow {
       get #cost() {return parseFloat(this.#f_costForQty[1].value) || 0;}
       get #freight() {return parseFloat(this.#f_freight[1].value) || 0;}
       get #markup() {return parseFloat(this.#f_markup[1].value) || 0;}
+      get #freightMarkup() {return parseFloat(this.#f_freightMarkup[1].value) || 0;}
+      /** how many there are in all: a supplier's variations are each the quantity */
+      get #count() {return this.#supplierPrice.product ? this.#supplierPrice.count || 0 : this.#qty;}
 
       #onQtyChange() {
-            this.#f_costForQty[2].innerText = "Cost (for " + this.#f_qty[1].value + ") +GST";
-            this.#supplierPrice.refresh();
+            this.#supplierPrice.refresh(); //also says what the cost is for
       }
 
       #onTypeChange() {
@@ -202,15 +204,15 @@ class MenuPOS extends LHSMenuWindow {
             if(list.dataset.type === type) return;
 
             list.dataset.type = type;
-            const products = EasySigns.PRODUCTS.filter(product => product.type === type);
+            const products = MenuPOS.#supplierProducts().filter(product => product.type === type);
             this.#supplierBox.hidden = !products.length;
-            list.replaceChildren(...products.map(({name, path}) => new Option("Easy Signs - " + name, path)), new Option("Typed in by hand", MenuPOS.#BY_HAND));
+            list.replaceChildren(...products.map(({key}) => new Option(key)), new Option("Typed in by hand", MenuPOS.#BY_HAND));
             list.selectedIndex = 0;
             this.#pickSupplierProduct();
       }
 
       #pickSupplierProduct() {
-            const product = EasySigns.PRODUCTS.find(({path}) => path === this.#f_supplier[1].value) ?? null;
+            const product = MenuPOS.#supplierProducts().find(({key}) => key === this.#f_supplier[1].value) ?? null;
             //its description comes from the supplier's choices
             this.#handCard.hidden = !!product;
             this.#supplierPrice.pick(product);
@@ -221,6 +223,7 @@ class MenuPOS extends LHSMenuWindow {
       /** No price any more (another choice or quantity) empties them, so that an old one never goes on the quote. What's typed in stays */
       #applySupplierPrice() {
             const isOn = !!this.#supplierPrice.product, price = this.#supplierPrice.price;
+            this.#f_costForQty[2].innerText = "Cost (for " + this.#count + ") +GST";
             for(const [field, value] of [[this.#f_costForQty, price?.items], [this.#f_freight, price?.delivery]]) {
                   const calculated = CalculatedField.of(field);
                   calculated.isOn = isOn;
@@ -228,34 +231,35 @@ class MenuPOS extends LHSMenuWindow {
             }
       }
 
-      /** the usual ones (user: typically 1.5-2x) */
-      #addMarkupButtons(parent) {
+      /** the usual ones (user: typically 1.5-2x, and less on freight: 1.3-1.5x) */
+      static #addMarkupButtons(parent, field, markups) {
             const row = document.createElement("div");
             row.className = "ps-markups";
-            for(const markup of [1.5, 1.75, 2]) {
+            for(const markup of markups) {
                   const button = document.createElement("button");
                   button.type = "button";
                   button.className = "ld-smallbtn";
                   button.textContent = markup + "x";
                   button.title = "Use a markup of " + markup;
-                  button.addEventListener("click", () => $(this.#f_markup[1]).val(markup).change());
+                  button.addEventListener("click", () => $(field[1]).val(markup).change());
                   row.append(button);
             }
             parent.append(row);
       }
 
       #sellSummary() {
-            if(!(this.#qty > 0 && this.#cost > 0 && this.#markup > 0)) return [{text: "Sell price shows here"}];
-            const money = value => "$" + value.toFixed(2);
-            return [{text: "Sells at " + money(this.#cost / this.#qty * this.#markup) + " each"},
-                  {text: money((this.#cost + this.#freight) * this.#markup) + (this.#freight ? " in all with freight" : " in all") + " +GST"}];
+            if(!(this.#count > 0 && this.#cost > 0 && this.#markup > 0)) return [{text: "Sell price shows here"}];
+            const {money, moneyEach} = SupplierPicker;
+            return [{text: "Sells at " + moneyEach(this.#cost / this.#count * this.#markup) + " each"},
+                  {text: money(this.#cost * this.#markup + this.#freight * this.#freightMarkup) + (this.#freight ? " in all with freight" : " in all") + " +GST"}];
       }
 
       async Create() {
-            const [qty, cost, freight, markup] = [this.#qty, this.#cost, this.#freight, this.#markup], picker = this.#supplierPrice.product ? this.#supplierPrice : null;
+            const [qty, cost, freight, markup, freightMarkup] = [this.#count, this.#cost, this.#freight, this.#markup, this.#freightMarkup], picker = this.#supplierPrice.product ? this.#supplierPrice : null;
             const problem = !(qty > 0) ? "Enter a quantity first"
                   : !(cost > 0) ? (picker ? "Get the live price first, or type the cost in" : "Enter the cost first")
-                  : !(markup > 0) ? "Enter a markup first" : "";
+                  : !(markup > 0) ? "Enter a markup first"
+                  : freight > 0 && !(freightMarkup > 0) ? "Enter a freight markup first" : "";
             if(problem) {
                   Toast.warn(problem, 4000, {position: "top-right"});
                   return;
@@ -263,13 +267,13 @@ class MenuPOS extends LHSMenuWindow {
             //worked out first: the fields can be changed while it's being created
             const isTyped = CalculatedField.of(this.#f_costForQty).isManual;
             const name = picker ? picker.productName() : this.#f_typeDropdown[1].value, summary = this.Description();
-            const partName = picker ? picker.partName() : this.#customSizeNote(), notes = picker ? picker.partNotes(qty, isTyped) : "";
+            const partName = picker ? picker.partName() : this.#customSizeNote(), notes = picker ? picker.partNotes(isTyped) : "";
 
             this.minimize();
             await AddBlankProduct();
             let productNo = getNumProducts();
-            let newPartIndex = await this.#addCostPart(productNo, {cost: cost / qty, markup, name: partName, notes});
-            if(freight > 0) newPartIndex = await this.#addCostPart(productNo, {cost: freight / qty, markup, name: "Freight from supplier"});
+            let newPartIndex = await this.#addCostPart(productNo, "Custom Item Cost-Markup (Ea)", {cost: cost / qty, markup, name: partName, notes});
+            if(freight > 0) newPartIndex = await this.#addCostPart(productNo, "Freight From Supplier (ea)", {cost: freight / qty, markup: freightMarkup});
             newPartIndex = await this.#artwork.Create(productNo, newPartIndex); //its time is for the whole job: Corebridge doesn't multiply it by the product's quantity
             await setProductQty(productNo, qty);
             await setProductSummary(productNo, summary);
@@ -279,9 +283,9 @@ class MenuPOS extends LHSMenuWindow {
             return newPartIndex;
       }
 
-      /** As q_AddPart_CostMarkup, but with notes, which have to be there before it's saved. @returns {Promise<number>} the part's number */
-      async #addCostPart(productNo, {cost, markup, name = "", notes = ""}) {
-            await AddPart("Custom Item Cost-Markup (Ea)", productNo);
+      /** As q_AddPart_CostMarkup, but with notes, which have to be there before it's saved. Both parts have the same formula. @returns {Promise<number>} the part's number */
+      async #addCostPart(productNo, part, {cost, markup, name = "", notes = ""}) {
+            await AddPart(part, productNo);
             const partNo = getNumPartsInProduct(productNo);
             await setPartVendorCostEa(productNo, partNo, roundNumber(cost, 4));
             await setPartMarkupEa(productNo, partNo, markup);
