@@ -12,7 +12,6 @@ const path = require('path');
 const crypto = require('crypto');
 
 const adminFile = path.join(__dirname, 'Menus', 'LHS_Menu', 'Admin.js');
-const MIN_LENGTH = 12;
 const ITERATIONS = 600000;
 const passwordPattern = /const ADMIN_PASSWORD = \{.*?\};/;
 
@@ -54,8 +53,8 @@ function stop(message) {
       const content = fs.readFileSync(adminFile, 'utf8');
       if(!passwordPattern.test(content)) stop(`ADMIN_PASSWORD wasn't found in ${adminFile}.`);
 
-      const password = await askHidden(`New Admin password (at least ${MIN_LENGTH} characters, typing isn't shown): `);
-      if(password.length < MIN_LENGTH) stop(`That's shorter than ${MIN_LENGTH} characters.`);
+      const password = await askHidden("New Admin password (typing isn't shown): ");
+      if(!password) stop('No password was typed in.'); //an empty one could never unlock the window
       if(await askHidden('The same again: ') !== password) stop("The two don't match.");
 
       const salt = crypto.randomBytes(16);
