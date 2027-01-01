@@ -3128,17 +3128,17 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-orderhome #divOrderProductsInfo { background: none; border: 0; border-top: 1px dashed var(--q-edge); border-radius: 0; color: var(--q-label); }
 
 /* ----- contact ----- */
-.ts-orderhome #divContactItemWrapper { overflow: hidden; background: none; border: 1px solid var(--q-edge); border-radius: 9px; box-shadow: none; }
-.ts-orderhome .contactHeader { border-color: var(--q-edge); }
-.ts-orderhome .contact-name { color: #fff; font-weight: 650; }
-.ts-orderhome .contact-label { color: var(--q-muted); font-weight: 500; }
-.ts-orderhome .contact-info-label { color: #fff; }
-.ts-orderhome #pnlCRMLinks { overflow: hidden; border: 1px solid var(--q-rim); border-radius: 8px; box-shadow: var(--q-shadow); background: var(--q-control); }
-.ts-orderhome #MainContent a.CRMContactCardLink:is(:link, :visited) { background: none; border-color: transparent; color: #fff; }
-.ts-orderhome #MainContent a.CRMContactCardLink:hover { background: var(--q-hover); }
-.ts-orderhome #MainContent .CRMContactCardLink > img { filter: brightness(0) invert(.85); }
-.ts-orderhome #MainContent [id^="lblWebAccessStatus"][style*="red"] { color: #ff9ba0 !important; }
-.ts-orderhome .contact-customer-portal { background: var(--q-panelhead); color: var(--q-ink); }
+:is(.ts-orderhome, .ts-account) #divContactItemWrapper { overflow: hidden; background: none; border: 1px solid var(--q-edge); border-radius: 9px; box-shadow: none; }
+:is(.ts-orderhome, .ts-account) .contactHeader { border-color: var(--q-edge); }
+:is(.ts-orderhome, .ts-account) .contact-name { color: #fff; font-weight: 650; }
+:is(.ts-orderhome, .ts-account) .contact-label { color: var(--q-muted); font-weight: 500; }
+:is(.ts-orderhome, .ts-account) .contact-info-label { color: #fff; }
+:is(.ts-orderhome, .ts-account) :is(#pnlCRMLinks, .contact-crm-links) { overflow: hidden; border: 1px solid var(--q-rim); border-radius: 8px; box-shadow: var(--q-shadow); background: var(--q-control); }
+:is(.ts-orderhome, .ts-account) #MainContent a.CRMContactCardLink:is(:link, :visited) { background: none; border-color: transparent; color: #fff; }
+:is(.ts-orderhome, .ts-account) #MainContent a.CRMContactCardLink:hover { background: var(--q-hover); }
+:is(.ts-orderhome, .ts-account) #MainContent .CRMContactCardLink > img { filter: brightness(0) invert(.85); }
+:is(.ts-orderhome, .ts-account) #MainContent [id^="lblWebAccessStatus"][style*="red"] { color: #ff9ba0 !important; }
+:is(.ts-orderhome, .ts-account) .contact-customer-portal { background: var(--q-panelhead); color: var(--q-ink); }
 
 /* ----- addresses ----- */
 .ts-orderhome .tblOrderAddresses td { border-color: var(--q-edge) !important; color: var(--q-ink); }
@@ -3152,14 +3152,14 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-orderhome #divNotes .trumbowyg-box { box-sizing: border-box; width: 898px; margin: 8px 0 10px; overflow: hidden; background: #fff; border-color: var(--q-rim); border-radius: 8px; }
 .ts-orderhome #divNotes .trumbowyg-editor { color: #222; }
 /* this page has a newer editor than the quote, with drawn icons instead of pictures */
-:is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane .trumbowyg-button-group { display: flex; gap: 3px; flex: none; }
-:is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane .trumbowyg-button-group + .trumbowyg-button-group::before { content: ""; align-self: center; width: 1px; height: 20px; margin: 0 4px 0 2px; background: #55555b; }
-:is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane .trumbowyg-button-group::after { display: none; }
-:is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane::before, :is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane::after { display: none; }
-:is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane .trumbowyg-button-group button { box-sizing: border-box; flex: none; width: 32px; height: 30px; margin: 0; padding: 0; background: transparent; border-radius: 7px; color: #fff; }
-:is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane .trumbowyg-button-group button:hover { background: var(--q-hover); }
-:is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane .trumbowyg-button-group button.trumbowyg-active { background: var(--q-primary); }
-:is(.ts-orderhome, .ts-orderproduct) .trumbowyg-button-pane svg { width: 16px; height: 16px; fill: #fff; color: #fff; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane .trumbowyg-button-group { display: flex; gap: 3px; flex: none; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane .trumbowyg-button-group + .trumbowyg-button-group::before { content: ""; align-self: center; width: 1px; height: 20px; margin: 0 4px 0 2px; background: #55555b; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane .trumbowyg-button-group::after { display: none; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane::before, :is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane::after { display: none; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane .trumbowyg-button-group button { box-sizing: border-box; flex: none; width: 32px; height: 30px; margin: 0; padding: 0; background: transparent; border-radius: 7px; color: #fff; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane .trumbowyg-button-group button:hover { background: var(--q-hover); }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane .trumbowyg-button-group button.trumbowyg-active { background: var(--q-primary); }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account) .trumbowyg-button-pane svg { width: 16px; height: 16px; fill: #fff; color: #fff; }
 
 /* ----- history. Its colours say who did it, and Corebridge's black is white here, so the key goes by the colours themselves and not their names ----- */
 .ts-orderhome #gvOrderHistory, .ts-orderhome #gvOrderHistory td { border-color: var(--q-edge) !important; color: var(--q-ink); }
@@ -3204,10 +3204,10 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-orderhome #cbpdf-panel .cbpdf-btn.sec:hover { background: var(--q-hover); }
 .ts-orderhome #cbpdf-panel .cbpdf-preview b { color: #fff; }
 /* the email window: who it goes to is one sunk field with the names raised in it */
-:is(.ts-orderhome, .ts-orderproduct) .standardModal :is(.emailToField, #divClientEmailAttachments) { background: var(--q-well); border: 1px solid var(--q-fieldedge); border-radius: 6px; box-shadow: var(--q-sunk); }
-:is(.ts-orderhome, .ts-orderproduct) .standardModal .emailToField .searchBox { background: none !important; border-color: transparent; box-shadow: none; outline: 0; }
-:is(.ts-orderhome, .ts-orderproduct) .standardModal .eItem { background: var(--q-partfield); border-color: var(--q-rim); border-radius: 5px; color: #fff; }
-:is(.ts-orderhome, .ts-orderproduct) .standardModal .eItem :is(.recipient, .recipientCc, .recipientBcc, .eClose) { color: #c9c9d0; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account) .standardModal :is(.emailToField, #divClientEmailAttachments) { background: var(--q-well); border: 1px solid var(--q-fieldedge); border-radius: 6px; box-shadow: var(--q-sunk); }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account) .standardModal .emailToField .searchBox { background: none !important; border-color: transparent; box-shadow: none; outline: 0; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account) .standardModal .eItem { background: var(--q-partfield); border-color: var(--q-rim); border-radius: 5px; color: #fff; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account) .standardModal .eItem :is(.recipient, .recipientCc, .recipientBcc, .eClose) { color: #c9c9d0; }
 .ts-orderhome .standardModal #imgAttach { background: #d9d9de; border-color: var(--q-rim); border-radius: 7px; }
 .ts-quotedark.ts-orderhome .standardModal #btnClientEmailFormOne { background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; font-weight: 650; }
 .ts-quotedark.ts-orderhome .standardModal #btnClientEmailFormOne:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff) !important; }
@@ -3613,9 +3613,9 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-account #divAccountInfoContainer > div, .ts-account #divAccountInfoContainer > div > span { color: var(--q-muted) !important; }
 .ts-account #MainContent [id$="_lblAccountStatus"] { color: #fff !important; }
 .ts-account #MainContent :is(.UpdateLink, .UpdateLink a, #divAccountInfoContainer a, #AddNotesLink, #AddFlagsLink):not([style*="gray" i]) { color: var(--q-link) !important; }
-.ts-account #MainContent #lbDeleteAccount { color: #ffa8ab !important; }
+.ts-account #MainContent #divAccountInfoContainer a#lbDeleteAccount { margin-left: 8px; color: #ffa8ab !important; }
 .ts-account #MainContent a.UpdateLink[style*="gray" i] { color: #77777e !important; }
-.ts-account #MainContent .imgAccountHeaderLogo, .ts-account #MainContent #imgAccountHeaderLogo[src*="icon" i] { filter: brightness(0) invert(.8); }
+.ts-account #MainContent #imgAccountHeaderLogo[src*="icon" i] { filter: brightness(0) invert(.8); }
 .ts-account #MainContent .customerImageUploadText { background: rgba(0,0,0,.7); color: #fff; }
 .ts-account #MainContent a.orderViewLinks:is(:link, :visited, a) { background: none; border-color: transparent; color: var(--q-ink); }
 .ts-account #MainContent a.orderViewLinks > :is(i, .fad) { --fa-primary-color: #fff; --fa-secondary-color: #a9c9ff; --fa-secondary-opacity: .75; color: #fff; }
@@ -3638,7 +3638,7 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-account #MainContent #accountTabs .ui-tabs-nav > li > a:is(:link, :visited) { box-sizing: border-box; display: block; float: none; height: 30px; padding: 0 13px; background: none; border: 0; color: var(--q-label); font-size: 13px; font-weight: 600; line-height: 30px; }
 .ts-account #MainContent #accountTabs .ui-tabs-nav > li.ui-tabs-selected > a { color: #fff; }
 .ts-account #MainContent #accountTabs .ui-tabs-panel { box-sizing: border-box; background: none !important; border: 0 !important; color: var(--q-ink); }
-.ts-account #MainContent #accountTabs > .ui-tabs-panel { float: none; display: flow-root; width: 100%; margin: 10px 0 0; padding: 0; background: var(--q-panel) !important; border: 1px solid var(--q-rim) !important; border-radius: 10px; box-shadow: var(--q-cardshadow); }
+.ts-account #MainContent :is(#accountTabs, .divAccountPricingOptions) > .ui-tabs-panel { float: none; display: flow-root; width: 100%; margin: 10px 0 0; padding: 0; background: var(--q-panel) !important; border: 1px solid var(--q-rim) !important; border-radius: 10px; box-shadow: var(--q-cardshadow); }
 .ts-account #MainContent #accountTabs .ui-tabs-hide { display: none !important; }
 /* inside a tab nothing is a card again, only thin lines between the sections (user's rule) */
 .ts-account #MainContent #accountTabs .modalSectionBg { box-sizing: border-box; width: 100%; margin: 0 !important; padding: 14px 4px; background: none; border: 0; border-top: 1px solid var(--q-edge); border-radius: 0; box-shadow: none; color: var(--q-ink); }
@@ -3652,7 +3652,16 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-account #MainContent a:is(.contactLink, .inactiveContactLink):hover { background: var(--q-hover); color: #fff; }
 .ts-account #MainContent :is(#pnlPrimaryContact, #pnlBillingContact) a { color: var(--q-link); }
 .ts-account #MainContent .pbContactLabel { color: var(--q-muted); }
-.ts-account #MainContent :is(.slideThree) { box-shadow: var(--q-sunk); }
+.ts-account #MainContent #orderHistoryTabs { padding: 0; }
+.ts-account #MainContent .dataTable > thead th { box-sizing: content-box; }
+.ts-account #MainContent .historyTable :is(th, td):last-child { min-width: 20px; padding-right: 6px; padding-left: 4px; overflow: visible; } /* the printer */
+.ts-account #MainContent .historyTable a > img[src*="icon-print"] { filter: brightness(0) invert(.85); }
+.ts-account #MainContent .dataTables_filter input:is([type="text"], [type="search"], :not([type])) { height: 28px; padding: 0 9px; }
+.ts-account #MainContent a.btnBulkDownload { background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; }
+.ts-account #MainContent a.btnBulkDownload.disabled { background: none; border-color: transparent; box-shadow: none; color: #85858d; }
+.ts-account #MainContent #accountTabs input:is([type="button"], [type="submit"]):not([class*="Btn"], .buttonStyle) { height: 28px; padding: 0 12px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; font: 600 12px/1 var(--q-font); cursor: pointer; }
+.ts-account .standardModal td[style*="#c9e0b7"] { background: var(--q-well) !important; } /* the email groups window */
+.ts-account .standardModal #contactSelectionHeader { background: var(--q-panelhead) !important; border-color: var(--q-panelhead) !important; }
 .ts-account #MainContent :is(.historyTable, .creditTable) { border-color: var(--q-edge); }
 .ts-account #MainContent .creditTable :is(th, td) { border-color: var(--q-edge); }
 .ts-account #MainContent .royaltyGroup th { background: var(--q-panelhead); border: 0; }
@@ -3662,6 +3671,8 @@ td > .cf-field > .cf-badge { left: 2px; }
 /* analytics: two cards, which is what they are */
 .ts-account .twoColumnWidget { background: var(--q-inset); border: 1px solid var(--q-rim); border-radius: 9px; box-shadow: none; font-family: var(--q-font); }
 .ts-account .panelHeader { background: var(--q-panelhead); color: #fff; }
+.ts-account #divAnalysisWrapper { padding-bottom: 14px; }
+.ts-account :is(#divAverageClosedDollarWrapper, #divTotalSalesDollarWrapper) { color: var(--q-ink); }
 .ts-account .widgetSubHeader { background: none; border-color: var(--q-edge); }
 .ts-account #MainContent .orderAverageSubHeaderLabel { background: none !important; color: var(--q-muted); font-weight: 600; }
 .ts-account :is(#divAverageClosedWrapper, #divTotalDollarClosedWrapper, .divAverageOrderLabelWrapperNB) { border-color: var(--q-edge); }
