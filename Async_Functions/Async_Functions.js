@@ -998,11 +998,13 @@ async function AddPart(name, productNo) {
         await sleep(sleepMS);
     });
 }
-async function DeletePart(productNo, partNo) {
+/** @param {{canUndo?: boolean}} [options] canUndo: a person deleted it, so Ctrl+Z puts it back (QuoteUndo) */
+async function DeletePart(productNo, partNo, {canUndo = false} = {}) {
     var productContext = ko.contextFor(document.querySelector(Field.Product(productNo))).$data;
     var partList = productContext.Parts();
     var part = partList[partNo - 1];
 
+    if(!canUndo) QuoteUndo.ignore(part);
     OrderStep2.ProductPart_RemovePart(part, productContext);
 
     await waitForConfirmDialog();

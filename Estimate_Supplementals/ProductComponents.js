@@ -1695,7 +1695,7 @@ class PartDeleteHold {
 		PartDeleteHold.#isDeleting = true;
 		page.toggleAttribute("data-deleting-part", true); //Corebridge's question is answered without being seen
 		try {
-			await DeletePart(productNo, partNo);
+			await DeletePart(productNo, partNo, {canUndo: true});
 		} catch(error) {
 			console.error("[Delete part]", error);
 			Toast.error("Couldn't delete that part: try again with a click", 6000, {position: "top-right"});

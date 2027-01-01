@@ -186,6 +186,7 @@ function tick() {
   if(ReorderDrag.isDragging) return; //the page and Corebridge's data are in different orders until the drop
   runTickStep("quoteReorder", () => quoteReorder.tick());
   runTickStep("newProductParts", () => NewProductParts.tick());
+  runTickStep("quoteUndo", () => QuoteUndo.tick());
   runTickStep("partInfoTick", partInfoTick);
   runTickStep("costAnalysisSummaryTick", costAnalysisSummaryTick);
   runTickStep("summaryHelperTick", summaryHelperTick);
