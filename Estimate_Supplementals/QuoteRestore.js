@@ -9,7 +9,7 @@
  */
 class QuoteRestore {
 	static #LATER = "quoteRestoreFor"; //set by Restore Backup on the quote's main page
-	static #SALES_NOTE = 1;
+	static #FOR_SALES = "true|false|false|false|false"; //Sales, Design, Production, Customer, Vendor. Without it the whole quote can't be saved
 	static #isAsked = null;
 
 	/** Each tick: opens the window if that's what the edit page was opened for */
@@ -162,7 +162,7 @@ class QuoteRestore {
 		product.ProductNoteList = [];
 		if(entry.total || parts.some(part => Number(part.CalculatedPartTotalRetailTotal))) { //not for the information products
 			let note = new page.OrderProductNoteData();
-			note.SetValues({Index: 1, Id: 0, NoteTypeId: QuoteRestore.#SALES_NOTE, Note: QuoteRestore.#writePriceRecord(entry)}, product);
+			note.SetValues({Index: 1, Id: 0, NoteTypeId: 0, NoteTypeDisplay: "", SelectedNoteTypesText: QuoteRestore.#FOR_SALES, OrderProductId: "0", Note: QuoteRestore.#writePriceRecord(entry)}, product);
 			product.ProductNoteList.push(note);
 		}
 		product.MultiQuantitiesIsLoaded(true); //or Corebridge asks its server for them
@@ -181,7 +181,7 @@ class QuoteRestore {
 		let lines = ["PRICE RECORD: restored from " + safe(quote.label) + ".", "Price then: " + money(total) + " +GST" + (discount ? ", after its " + discount + " discount (" + money(saved.CalculatedPartsTotalRetail) + " before)." : ".")];
 		if(quote.discount) lines.push("With the " + quote.discount + " discount on the whole quote: " + money(total * quote.leftShare) + ".");
 		let priced = parts.filter(part => Number(part.CalculatedPartTotalRetailTotal) > 0);
-		if(priced.length) lines.push("Parts then" + (discount ? ", before the discount" : "") + ":", ...priced.map(part => safe(part.PartDescription || part.Part?.DetailedName) + ": " + money(part.CalculatedPartTotalRetailTotal)));
+		if(priced.length) lines.push("Parts then" + (discount ? ", after its discount" : "") + ":", ...priced.map(part => safe(part.PartDescription || part.Part?.DetailedName) + ": " + money(part.CalculatedPartTotalRetailTotal)));
 		return lines.join("<br>");
 	}
 
