@@ -318,7 +318,9 @@ class MenuMap extends LHSMenuWindow {
             //what was picked from Google's list, unless the field has something else in it now, such as the address the quote already had.
             //(that was wiped whenever travel was created again without searching for it again)
             const text = this.#f_searchField[1].value.trim();
+            const oldAddress = koStorageObject.formattedInstallAddress;
             koStorageObject.formattedInstallAddress = (text === this.#pickedText?.trim() ? this.formattedAddressString : text) || undefined;
+            if(koStorageObject.formattedInstallAddress !== oldAddress) InstallDelivery.onAddressChanged(koStorageObject);
             this.#putTravelFigures(koStorageObject);
 
             if(this.SHOW_DEBUG) console.log(JSON.stringify(koStorageObject));
@@ -964,5 +966,91 @@ class MenuMap extends LHSMenuWindow {
             const tooltip = "Travel not fully covered: the quote has " + roundNumber(coverage.quoteMins, 0) + " mins of travel, the trip needs "
                   + roundNumber(coverage.requiredMins, 0) + " mins (short by " + roundNumber(coverage.shortMins, 0) + " mins). Open Travel and Create to update it.";
             if(icon.title !== tooltip) icon.title = tooltip;
+      }
+}
+
+/**
+ * A quote with an install address is delivered there: once Step 3 is open, it changes Corebridge's In-Store Pickup to Installed, with the customer
+ * location "Other" (the customer's own location is often their billing address) and the install address filled in (user rule, v10.878).
+ *
+ * It decides once for each install address, and deliverySet in the quote's storage says how, so a delivery that's changed by hand afterwards stays:
+ * SET = done, LEFT = it had been chosen by hand already, MOVED = it was SET, and then the install address changed, so it's filled in again.
+ */
+class InstallDelivery {
+      static #SET = 1;
+      static #LEFT = 2;
+      static #MOVED = 3;
+      //Corebridge's own numbers
+      static #PICKUP = 1;
+      static #INSTALLED = 4;
+      static #OTHER_LOCATION = -2;
+
+      static #isBusy = false;
+
+      /** @param {object} stored the quote's storage, about to be saved with another install address */
+      static onAddressChanged(stored) {
+            if(stored.deliverySet === this.#SET) stored.deliverySet = this.#MOVED;
+            else if(stored.deliverySet === this.#LEFT) delete stored.deliverySet;
+      }
+
+      static tick() {
+            if(this.#isBusy || !document.getElementById("finalizeOrder")?.offsetParent) return;
+            const {OrderProperties, OrderStep3} = getCorebridgePageWindow();
+            if(!OrderProperties?.IsEstimate || OrderProperties.IsQuickPrice || !OrderStep3) return;
+            const {formattedInstallAddress, deliverySet} = getKOStorageVariable() ?? {};
+            if(!formattedInstallAddress || deliverySet === this.#SET || deliverySet === this.#LEFT) return;
+
+            this.#isBusy = true;
+            this.#decide(formattedInstallAddress)
+                  .catch(error => {
+                        this.#remember(this.#LEFT);//or it would be tried again every tick
+                        console.error("[InstallDelivery]", error);
+                        Toast.warn("The delivery couldn't be set to the install address. Please check it below.", 8000, {position: "top-right"});
+                  })
+                  .finally(() => {this.#isBusy = false;});
+      }
+
+      static async #decide(text) {
+            //opening Step 3 loads the delivery, which would overwrite what's filled in here
+            await waitForCorebridgeRequestsIdle();
+
+            const method = document.getElementById("ddlUpdateDeliveryMethod_Order"), location = document.getElementById("ddShippingAddresses_Order");
+            const street = document.getElementById("ShippingStreetTextBox"), taxGroup = document.getElementById("ddAccountLocationTaxGroups");
+            const wasMoved = getKOStorageVariable().deliverySet === this.#MOVED;
+            const isOurs = wasMoved && Number(method.value) === this.#INSTALLED && Number(location.value) === this.#OTHER_LOCATION;
+            if(Number(method.value) !== this.#PICKUP && !isOurs) {
+                  this.#remember(this.#LEFT);
+                  return;
+            }
+
+            const address = AddressSearch.readText(text);
+            if(!address.street || !address.city) {
+                  this.#remember(this.#LEFT);
+                  Toast.warn("The install address has no street or suburb, so the delivery is still In-Store Pickup: " + text, 10000, {position: "top-right"});
+                  return;
+            }
+
+            const taxGroupBefore = taxGroup?.value;
+            if(!isOurs) {
+                  this.#choose(method, this.#INSTALLED);
+                  await waitUntil(() => [...location.options].some(option => Number(option.value) === this.#OTHER_LOCATION), {interval: 50, initialDelay: 0, timeout: 10000, label: "the customer locations"});
+                  this.#choose(location, this.#OTHER_LOCATION);
+                  await waitUntil(() => !street.disabled, {interval: 50, initialDelay: 0, timeout: 10000, label: "the installation address"});
+            }
+            await AddressSearch.fill(street, address);
+            //"Other" makes Corebridge clear the tax group, and the quote can't be saved without one
+            if(taxGroupBefore && taxGroup.value !== taxGroupBefore) this.#choose(taxGroup, taxGroupBefore);
+            this.#remember(this.#SET);
+            Toast.notify("Delivery set to Installed at " + text, 6000, {position: "top-right"});
+      }
+
+      /** Corebridge only hears about it from the event */
+      static #choose(list, value) {
+            list.value = String(value);
+            list.dispatchEvent(new Event("change", {bubbles: true}));
+      }
+
+      static #remember(deliverySet) {
+            setKOStorageVariable({...getKOStorageVariable(), deliverySet});
       }
 }

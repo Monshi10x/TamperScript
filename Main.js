@@ -191,6 +191,7 @@ function tick() {
   runTickStep("installSummary.update", () => installSummary.update());
   runTickStep("leftColumnTick", () => leftColumn.tick());
   runTickStep("addressSearchTick", () => AddressSearch.tick());
+  runTickStep("installDeliveryTick", () => InstallDelivery.tick());
   runTickStep("consoleTick", consoleTick);
   runTickStep("travelCoverageTick", () => MenuMap.coverageTick());
 }
