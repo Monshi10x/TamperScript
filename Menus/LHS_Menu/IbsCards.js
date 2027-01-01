@@ -150,6 +150,14 @@ class IbsForm {
 
       countOf(values, qty) {return qty * (parseInt(values.versions) || 1);}
 
+      /** in mm: the way round that their name for it has it, "Standard (90 x 55)" */
+      sizeOf(values) {
+            const size = IbsForm.#sizes(this.#loaded.get(values.stock)).find(({name}) => name === values.size);
+            if(IbsForm.#isOpenSize(size)) return {width: parseInt(values.width), height: parseInt(values.height)};
+            const named = /(\d+)\s*x\s*(\d+)/.exec(size.name);
+            return named ? {width: Number(named[1]), height: Number(named[2])} : {width: parseFloat(size.width), height: parseFloat(size.height)};
+      }
+
       customerLines(values, qty) {
             const versions = parseInt(values.versions) || 1;
             return versions > 1 ? [versions + " variations, " + qty + " of each"] : [];

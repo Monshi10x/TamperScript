@@ -1,7 +1,7 @@
 var global_orderMinimum_Price_Install = 95;
 var global_orderMinimum_Profit = 60;
 var global_orderMinimum_Profit_InstallJob = 100;
-var global_orderMinimum_Price = 95;
+var global_orderMinimum_Price = 300; //+GST (user rule, v10.885)
 var global_orderContainsAnInstall = false;
 var global_containsOtherInformation = false;
 /** The Admin window's password, as a salted PBKDF2-SHA256 hash because this repo is public. Set a new one with `node SetAdminPassword.js`, never by hand */

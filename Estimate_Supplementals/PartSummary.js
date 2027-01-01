@@ -121,7 +121,9 @@ class PartSummary {
 		const totalQty = parseFloat(koPart.CalculatedTotalPartQuantity) || 0; //the product's quantity is already in this
 		const isInParts = totalQty > 1;
 		const hasSize = koPart.Width() > 0 && koPart.Height() > 0;
-		if(hasSize) {
+		const isBySize = hasSize && !!sides[0]; //Corebridge only shows the size of a part that's priced by it
+		if(hasSize && !isBySize) facts.push(["Size", roundNumber(koPart.Width(), 2) + " x " + roundNumber(koPart.Height(), 2) + " mm"]);
+		else if(hasSize) {
 			const eachSqm = koPart.Width() * koPart.Height() / 1000000;
 			facts.push(["Size", PartSummary.#joinSides(sides)]);
 			facts.push([isInParts ? "Area (" + roundNumber(eachSqm, 4) + " each)" : "Area", roundNumber(eachSqm * (totalQty || 1), 4) + " m²"]);
@@ -131,11 +133,11 @@ class PartSummary {
 		}
 		facts.push([totalQty && totalQty !== parseFloat(qty) ? "Part qty (" + totalQty + " in all)" : "Part qty", qty]);
 
-		if(hasSize && totalQty) {
+		if(isBySize && totalQty) {
 			const sqm = koPart.Width() * koPart.Height() / 1000000 * totalQty;
 			more.push(["Cost / m²", PartSummary.#money(this.#text("costForAll-partTotal") === "–" ? NaN : this.#amount("costForAll-partTotal") / sqm)], ["Price / m²", PartSummary.#money(koPart.CalculatedPartTotalRetailTotal / sqm)]);
 		}
-		more.push(...this.#groupFacts(koPart, hasSize));
+		more.push(...this.#groupFacts(koPart, isBySize));
 		lines.forEach(({label, value}) => {if(value) more.push([label, value]);});
 
 		const escape = PartSummary.#escape;

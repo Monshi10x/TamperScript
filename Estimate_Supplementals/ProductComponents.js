@@ -194,7 +194,8 @@ async function restoreSerializedMenuState(partText) {
 		lightbox: {menuKey: "lightbox", menuGetter: () => menu_Lightbox},
 		led: {menuKey: "LED", menuGetter: () => menu_LED},
 		vehicle: {menuKey: "vehicle", menuGetter: () => menu_Vehicle},
-		window: {menuKey: "window", menuGetter: () => menu_Window}
+		window: {menuKey: "window", menuGetter: () => menu_Window},
+		pos: {menuKey: "POS", menuGetter: () => menu_POS}
 	};
 
 	const target = menuLookup[envelope.menuType];
@@ -484,7 +485,7 @@ function partInfoTick() {
 				const previewSvgAssetRef = serializedEnvelope?.payload?.previewAssetRef;
 				const previewSvgAssetData = previewSvgAssetRef ? serializedEnvelope?.assets?.[previewSvgAssetRef]?.data : null;
 				const svgAssetData = svgAssetRef ? serializedEnvelope?.assets?.[svgAssetRef]?.data : null;
-				const canShowSvgButton = !!previewSvgAssetData || !!svgAssetData || partText.includes("svg");
+				const canShowSvgButton = !!previewSvgAssetData || !!svgAssetData || (!serializedEnvelope && partText.includes("svg")); //the code of a saved menu can have those letters in it
 				if(canShowSvgButton && !partHeader.querySelector(".seeSVGButton")) {
 					const svgSource = previewSvgAssetData || svgAssetData || partText;
 					let btn = createButton("SVG", "height:27px;min-height:29px;width:50px;padding:0px;margin:0px 5px;font-size:11px;background-color:" + COLOUR.Orange, () => {

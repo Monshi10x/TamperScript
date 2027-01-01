@@ -1,5 +1,6 @@
 class MenuPOS extends LHSMenuWindow {
       static #BY_HAND = "by hand";
+      static #CUSTOM = "Custom"; //the type for anything else: its own name, size, description and link
       /** what suppliers give live prices for */
       static #supplierProducts() {
             return [EasySigns, IbsCards].flatMap(supplier => supplier.PRODUCTS.map(product => ({...product, supplier, key: supplier.NAME + " - " + product.name})));
@@ -11,7 +12,8 @@ class MenuPOS extends LHSMenuWindow {
             "Corflute - Direct Print": '<path d="M37 46v28M83 46v28" stroke="#8a5a2b" stroke-width="5"/><path d="M14 9h92v43H14z" fill="#fff" stroke="#9aa6b8"/><path d="M14 52h92v5H14z" fill="#dfe5ee" stroke="#9aa6b8"/><path d="M20 52v5M26 52v5M32 52v5M38 52v5M44 52v5M50 52v5M56 52v5M62 52v5M68 52v5M74 52v5M80 52v5M86 52v5M92 52v5M98 52v5" stroke="#9aa6b8"/><path d="M19 14h82v14H19z" fill="#d33d47"/><path d="M27 21h66" stroke="#fff" stroke-width="4"/><path d="M27 36h66M27 44h44" stroke="#56647a" stroke-width="3"/>',
             "Flags": '<g stroke="#39414f" stroke-width="2"><path d="M21 73V24M53 73V14M88 73V10" /><path d="M14 73h14M46 73h14M81 73h14" stroke-width="3"/></g><path d="M21 60C20 30 22 6 33 6c14 0 12 22-12 54z" fill="#245bc2"/><path d="M53 59V16c0-10 20-12 22 0v43z" fill="#2f9e5b"/><path d="M88 10h22v49H88z" fill="#d33d47"/><path d="M27 20c4-4 8 2 4 9M59 24h10M59 32h10M94 21h10M94 29h10M94 37h10" stroke="#fff" stroke-width="3"/>',
             "Vinyl Banners": '<path d="M9 8v64M111 8v64" stroke="#8b95a5" stroke-width="5"/><path d="m11 16 10 6M109 16l-10 6M11 62l10-6M109 62l-10-6" stroke="#39414f" stroke-width="1.6"/><path d="M18 19q42 5 84 0v40q-42 5-84 0z" fill="#245bc2"/><path d="M34 34h52" stroke="#fff" stroke-width="6"/><path d="M42 46h36" stroke="#f0a92e" stroke-width="4"/><g fill="#eef2f8" stroke="#39414f"><circle cx="22" cy="23" r="2"/><circle cx="98" cy="23" r="2"/><circle cx="22" cy="56" r="2"/><circle cx="98" cy="56" r="2"/></g>',
-            "Snap Frames": '<path d="M35 5h50v68H35z" fill="#aab4c3" stroke="#6b7789"/><path d="m35 5 7 7M85 5l-7 7M35 73l7-7M85 73l-7-7" stroke="#6b7789"/><path d="M42 12h36v54H42z" fill="#fff" stroke="#6b7789"/><path d="M46 16h28v24H46z" fill="#f0a92e"/><circle cx="60" cy="28" r="7" fill="#d33d47"/><path d="M47 47h26M47 53h26M47 59h16" stroke="#56647a" stroke-width="2.6"/>'
+            "Snap Frames": '<path d="M35 5h50v68H35z" fill="#aab4c3" stroke="#6b7789"/><path d="m35 5 7 7M85 5l-7 7M35 73l7-7M85 73l-7-7" stroke="#6b7789"/><path d="M42 12h36v54H42z" fill="#fff" stroke="#6b7789"/><path d="M46 16h28v24H46z" fill="#f0a92e"/><circle cx="60" cy="28" r="7" fill="#d33d47"/><path d="M47 47h26M47 53h26M47 59h16" stroke="#56647a" stroke-width="2.6"/>',
+            "Custom": '<path d="m60 8 34 15v33L60 72 26 56V23z" fill="#c99a66" stroke="#8a5a2b"/><path d="m26 23 34 15 34-15M60 38v34" stroke="#8a5a2b"/><path d="m43 15.500 34 15v10l-7-3v-4L36 18.500z" fill="#f0d9bd"/><circle cx="92" cy="57" r="16" fill="#245bc2" stroke="#fff" stroke-width="3"/><path d="M92 49v16M84 57h16" stroke="#fff" stroke-width="4"/>'
       };
       static #pictureOf(type) {
             return "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 78" fill="none"><rect width="120" height="78" fill="#eef2f8"/>' + MenuPOS.#PICTURES[type] + "</svg>");
@@ -39,6 +41,13 @@ class MenuPOS extends LHSMenuWindow {
       #f_markup;
       #f_freightMarkup;
       #f_sides;
+      #isRestoring = false;
+      #customCard;
+      #f_customName;
+      #f_customWidth;
+      #f_customHeight;
+      #f_customUrl;
+      #f_customDescription;
       #artwork;
 
       constructor(width, height, ID, windowTitle) {
@@ -54,7 +63,7 @@ class MenuPOS extends LHSMenuWindow {
       show() {
             super.show();
             //not while it's being made, with every quote page: the picked type's supplier is asked for its options
-            this.#onTypeChange();
+            if(!LHSMenuWindow.isRestoring) this.#onTypeChange();
       }
 
       CreateGUI() {
@@ -70,6 +79,8 @@ class MenuPOS extends LHSMenuWindow {
             typeBody.append(this.#supplierBox);
             this.#f_supplier = createDropdown_Infield("Price from", 0, null, [], () => this.#pickSupplierProduct(), MenuCard.addRow(this.#supplierBox));
             this.#supplierPrice = new SupplierPicker(this.#supplierBox, {getQty: () => this.#qty, onChange: () => this.#applySupplierPrice()});
+
+            this.#addCustomCard(form);
 
             const cost = MenuCard.add(form, "Cost", "coins"), costRow = MenuCard.addRow(cost, 3), freightRow = MenuCard.addRow(cost, 3);
 
@@ -134,10 +145,17 @@ class MenuPOS extends LHSMenuWindow {
 
             this.#f_extras = createTextarea("Other extras", null, null, () => { }, specs);
 
+            this.#artwork = new Artwork(form, null, null);
+            const artworkCard = MenuCard.fromSubMenu(this.#artwork, "Artwork", "artwork");
+            artworkCard.classList.add("lb-card");
+            artworkCard.querySelector(".mc-body").append(MenuCard.timeRow(this.#artwork.timeFields, "Artwork"));
+            MenuCard.addAdvanced(artworkCard, this.#artwork.advanced);
+            MenuCard.addSummary(artworkCard, () => [MenuCard.timeSummary(...this.#artwork.timeFields.map(([, input]) => input.value))]);
+
+            //always last (user rule)
             const links = document.createElement("div");
             links.className = "ps-links";
             MenuCard.add(form, "Suppliers", "link").append(links);
-
             for(const [name, url] of [
                   ["IBS", "https://orders.ibscards.com.au/member/dashboard"],
                   ["Easy Signs", "https://www.easysigns.com.au/"],
@@ -145,13 +163,6 @@ class MenuPOS extends LHSMenuWindow {
                   ["DisplayMe", "https://www.displayme.com.au/"],
                   ["Slimline Warehouse", "https://www.slimlinewarehouse.com.au/"]
             ]) MenuPOS.#addLink(links, name, url);
-
-            this.#artwork = new Artwork(form, null, null);
-            const artworkCard = MenuCard.fromSubMenu(this.#artwork, "Artwork", "artwork");
-            artworkCard.classList.add("lb-card");
-            artworkCard.querySelector(".mc-body").append(MenuCard.timeRow(this.#artwork.timeFields, "Artwork"));
-            MenuCard.addAdvanced(artworkCard, this.#artwork.advanced);
-            MenuCard.addSummary(artworkCard, () => [MenuCard.timeSummary(...this.#artwork.timeFields.map(([, input]) => input.value))]);
 
             this.footer.innerHTML = '<button type="button" class="ld-action ld-primary">Create Product</button>';
             this.footer.querySelector("button").addEventListener("click", () => this.Create());
@@ -163,6 +174,33 @@ class MenuPOS extends LHSMenuWindow {
             link.removeAttribute("style");
             link.className = "ld-smallbtn";
             link.rel = "noopener";
+      }
+
+      #addCustomCard(form) {
+            const body = MenuCard.add(form, "Custom item", "sliders"), row = MenuCard.addRow(body, 3);
+            this.#customCard = body.parentElement;
+            this.#f_customName = createInput_Infield("Product name", null, null, () => { }, row, true);
+            this.#f_customWidth = createInput_Infield("Width (mm)", null, null, () => { }, row, false, 100, {min: 0});
+            this.#f_customHeight = createInput_Infield("Height (mm)", null, null, () => { }, row, false, 100, {min: 0});
+            const urlRow = document.createElement("div");
+            urlRow.className = "ps-url";
+            body.append(urlRow);
+            this.#f_customUrl = createInput_Infield("URL (only for us)", null, null, () => { }, urlRow, false);
+            urlRow.insertAdjacentHTML("beforeend", '<button type="button" class="ld-smallbtn">Open</button>');
+            urlRow.lastElementChild.addEventListener("click", () => {
+                  if(this.#customUrl) window.open(this.#customUrl.href, "_blank", "noopener");
+                  else Toast.warn("Enter the link first", 3000, {position: "top-right"});
+            });
+            this.#f_customDescription = createTextarea("Description for the customer", null, null, () => { }, body);
+      }
+
+      /** @returns {URL|null} */
+      get #customUrl() {
+            const text = this.#f_customUrl[1].value.trim();
+            try {
+                  const url = text ? new URL(/^[a-z]+:\/\//i.test(text) ? text : "https://" + text) : null;
+                  return url && /^https?:$/.test(url.protocol) ? url : null;
+            } catch(error) {return null;}
       }
 
       togglePanelProducts(show = true) {
@@ -208,14 +246,16 @@ class MenuPOS extends LHSMenuWindow {
             this.#supplierBox.hidden = !products.length;
             list.replaceChildren(...products.map(({key}) => new Option(key)), new Option("Typed in by hand", MenuPOS.#BY_HAND));
             list.selectedIndex = 0;
-            this.#pickSupplierProduct();
+            if(!this.#isRestoring) this.#pickSupplierProduct();
       }
 
-      #pickSupplierProduct() {
+      /** @param {object} [saved] the picker's state, from a saved menu */
+      #pickSupplierProduct(saved = null) {
             const product = MenuPOS.#supplierProducts().find(({key}) => key === this.#f_supplier[1].value) ?? null;
             //its description comes from the supplier's choices
-            this.#handCard.hidden = !!product;
-            this.#supplierPrice.pick(product);
+            this.#handCard.hidden = !!product || this.#isCustom;
+            this.#customCard.hidden = !this.#isCustom;
+            this.#supplierPrice.pick(product, saved);
             //a cost that was typed in was for something else
             if(product) for(const field of [this.#f_costForQty, this.#f_freight]) CalculatedField.of(field).reset();
       }
@@ -257,6 +297,7 @@ class MenuPOS extends LHSMenuWindow {
       async Create() {
             const [qty, cost, freight, markup, freightMarkup] = [this.#count, this.#cost, this.#freight, this.#markup, this.#freightMarkup], picker = this.#supplierPrice.product ? this.#supplierPrice : null;
             const problem = !(qty > 0) ? "Enter a quantity first"
+                  : this.#isCustom && !this.#f_customName[1].value.trim() ? "Enter the product's name first"
                   : !(cost > 0) ? (picker ? "Get the live price first, or type the cost in" : "Enter the cost first")
                   : !(markup > 0) ? "Enter a markup first"
                   : freight > 0 && !(freightMarkup > 0) ? "Enter a freight markup first" : "";
@@ -265,15 +306,21 @@ class MenuPOS extends LHSMenuWindow {
                   return;
             }
             //worked out first: the fields can be changed while it's being created
-            const isTyped = CalculatedField.of(this.#f_costForQty).isManual;
-            const name = picker ? picker.productName() : this.#f_typeDropdown[1].value, summary = this.Description();
-            const partName = picker ? picker.partName() : this.#customSizeNote(), notes = picker ? picker.partNotes(isTyped) : "";
+            const name = picker ? picker.productName() : this.#isCustom ? this.#f_customName[1].value.trim() : this.#type, summary = this.Description();
+            const {pricedAt, lines} = this.#priceLog(), priced = " - priced " + pricedAt.toLocaleDateString("en-AU");
+            const size = this.#size, sizeText = SupplierPicker.sizeText(size);
+            const partName = (picker ? picker.partName() : [name, sizeText].filter(Boolean).join(" ")) + priced;
+            const from = picker?.supplierName || (this.#isCustom && this.#customUrl?.hostname.replace(/^www\./, "")) || "supplier", courier = picker?.price?.courier;
+            const freightName = "Freight from " + from + (courier && !this.#isTyped(this.#f_freight) ? " (" + courier + ")" : "") + priced;
+            const details = picker ? picker.partNotes() : [this.#type + ", qty " + qty, sizeText && "Size: " + sizeText, this.#isCustom ? this.#customUrl?.href : ""];
+            //the whole menu is kept with the main part, for its Reload Menu button
+            const saved = MenuStateSerializer.serializeEnvelopeToStorageText(await this.serializeMenuState());
 
             this.minimize();
             await AddBlankProduct();
             let productNo = getNumProducts();
-            let newPartIndex = await this.#addCostPart(productNo, "Custom Item Cost-Markup (Ea)", {cost: cost / qty, markup, name: partName, notes});
-            if(freight > 0) newPartIndex = await this.#addCostPart(productNo, "Freight From Supplier (ea)", {cost: freight / qty, markup: freightMarkup});
+            let newPartIndex = await this.#addCostPart(productNo, "Custom Item Cost-Markup (Ea)", {cost: cost / qty, markup, size, name: partName, notes: [...lines, "", ...details.filter(Boolean), "", saved].join("\n")});
+            if(freight > 0) newPartIndex = await this.#addCostPart(productNo, "Freight From Supplier (ea)", {cost: freight / qty, markup: freightMarkup, name: freightName, notes: lines.join("\n")});
             newPartIndex = await this.#artwork.Create(productNo, newPartIndex); //its time is for the whole job: Corebridge doesn't multiply it by the product's quantity
             await setProductQty(productNo, qty);
             await setProductSummary(productNo, summary);
@@ -283,30 +330,96 @@ class MenuPOS extends LHSMenuWindow {
             return newPartIndex;
       }
 
+      /** the user's own, not the supplier's */
+      #isTyped(field) {return !this.#supplierPrice.price || CalculatedField.of(field).isManual;}
+
+      /** When it was priced, and how: the live price's own time, or now for one that was typed in. @returns {{pricedAt: Date, lines: string[]}} */
+      #priceLog() {
+            const picker = this.#supplierPrice, {money, timeText} = SupplierPicker, isTyped = this.#isTyped(this.#f_costForQty);
+            const pricedAt = isTyped ? new Date() : picker.price.checkedAt;
+            return {pricedAt, lines: [
+                  "PRICED " + timeText(pricedAt) + (isTyped ? ", typed in by hand" : ", live from " + picker.supplierName),
+                  "Cost " + money(this.#cost) + " for " + this.#count + (this.#freight > 0 ? ", freight " + money(this.#freight) + (!isTyped && this.#isTyped(this.#f_freight) ? " (typed in by hand)" : "") : ", no freight") + ", ex GST. Markup " + this.#markup + "x" + (this.#freight > 0 ? ", on freight " + this.#freightMarkup + "x" : "")
+            ]};
+      }
+
       /** As q_AddPart_CostMarkup, but with notes, which have to be there before it's saved. Both parts have the same formula. @returns {Promise<number>} the part's number */
-      async #addCostPart(productNo, part, {cost, markup, name = "", notes = ""}) {
+      async #addCostPart(productNo, part, {cost, markup, size = null, name = "", notes = ""}) {
             await AddPart(part, productNo);
             const partNo = getNumPartsInProduct(productNo);
             await setPartVendorCostEa(productNo, partNo, roundNumber(cost, 4));
             await setPartMarkupEa(productNo, partNo, markup);
             await setPartQty(productNo, partNo, 1);
+            //only so that it's known: the price doesn't go by it
+            if(size?.width > 0) await setPartWidth(productNo, partNo, size.width);
+            if(size?.height > 0) await setPartHeight(productNo, partNo, size.height);
             if(name) await setPartDescription(productNo, partNo, name);
             if(notes) await setPartNotes(productNo, partNo, notes);
             await savePart(productNo, partNo);
             return partNo;
       }
 
+      get #type() {return this.#f_typeDropdown[1].value;}
+      get #isCustom() {return this.#type === MenuPOS.#CUSTOM;}
       get #isCustomSize() {return this.#f_dimensions[1].value == "Custom Size";}
 
-      /** The part's name says what a custom size is. Only we see it: the customer's text doesn't give measurements, so other sign companies can't quote from them (user rule) */
-      #customSizeNote() {
-            const [width, height] = [this.#f_width, this.#f_height].map(([, input]) => zeroIfNaNNullBlank(input.value));
-            return this.#isCustomSize && width > 0 && height > 0 ? this.#f_typeDropdown[1].value + " " + width + " x " + height + "mm" : "";
+      /** In mm. It's in the main part (its size, name and notes), which only we see: the customer's text doesn't give measurements, so other sign companies can't quote from them (user rule) */
+      get #size() {
+            if(this.#supplierPrice.product) return this.#supplierPrice.size;
+            const typed = ([, width], [, height]) => ({width: zeroIfNaNNullBlank(width.value), height: zeroIfNaNNullBlank(height.value)});
+            if(this.#isCustom) return typed(this.#f_customWidth, this.#f_customHeight);
+            if(this.#isCustomSize) return typed(this.#f_width, this.#f_height);
+            const [, width, height] = /(\d+)\s*x\s*(\d+)/.exec(this.#f_dimensions[1].value) ?? [];
+            return width ? {width: Number(width), height: Number(height)} : null;
+      }
+
+      /* --------------------- saving with the product --------------------- */
+
+      getSerializationMenuType() {return "pos";}
+
+      get #savedFields() {
+            return {
+                  qty: this.#f_qty, markup: this.#f_markup, freightMarkup: this.#f_freightMarkup,
+                  dimensions: this.#f_dimensions, width: this.#f_width, height: this.#f_height, thickness: this.#f_thickness, gsm: this.#f_gsmDropdown, finish: this.#f_finishDropdown, sides: this.#f_sides, extras: [null, this.#f_extras],
+                  customName: this.#f_customName, customWidth: this.#f_customWidth, customHeight: this.#f_customHeight, customUrl: this.#f_customUrl, customDescription: [null, this.#f_customDescription]
+            };
+      }
+
+      async buildSerializablePayload() {
+            const ofCost = field => ({value: field[1].value, isTyped: this.#isTyped(field)});
+            return {posState: {
+                  type: this.#type, supplier: this.#f_supplier[1].value, picker: this.#supplierPrice.product ? this.#supplierPrice.state : null,
+                  fields: Object.fromEntries(Object.entries(this.#savedFields).map(([name, [, input]]) => [name, input.value])),
+                  isPanelProduct: this.#f_isPanelProduct[1].checked,
+                  cost: ofCost(this.#f_costForQty), freight: ofCost(this.#f_freight),
+                  artwork: {required: this.#artwork.required, artworkTime: this.#artwork.artworkTimeMins, artworkCreateInNewItem: this.#artwork.artworkCreateInNewItem}
+            }};
+      }
+
+      onStateRestored({posState}) {
+            this.#isRestoring = true; //one supplier's options at a time: the saved one's
+            $(this.#f_typeDropdown[1]).val(posState.type).change();
+            this.#isRestoring = false;
+            for(const [name, [, input]] of Object.entries(this.#savedFields)) if(name in posState.fields) $(input).val(posState.fields[name]).change();
+            setCheckboxChecked(posState.isPanelProduct, this.#f_isPanelProduct[1]);
+            this.#f_supplier[1].value = posState.supplier;
+            if(this.#f_supplier[1].selectedIndex < 0) this.#f_supplier[1].value = MenuPOS.#BY_HAND; //not offered any more
+            this.#pickSupplierProduct(posState.picker);
+            for(const [field, {value, isTyped}] of [[this.#f_costForQty, posState.cost], [this.#f_freight, posState.freight]]) {
+                  if(!isTyped) continue; //comes back with the supplier's price
+                  if(this.#supplierPrice.product && value !== "") CalculatedField.of(field).setManual();
+                  $(field[1]).val(value).change();
+            }
+            Object.assign(this.#artwork, posState.artwork);
       }
 
       //catchNull(value, valueIfNull)
       Description() {
             if(this.#supplierPrice.product) return "<ul>" + this.#supplierPrice.customerLines() + "</ul>" + this.#artwork.Description();
+            if(this.#isCustom) {
+                  const lines = this.#f_customDescription.value.split("\n").map(line => line.trim()).filter(Boolean).map(line => "<li>" + line.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</li>");
+                  return (lines.length ? "<ul>" + lines.join("") + "</ul>" : "") + this.#artwork.Description();
+            }
             return "<ul>" +
                   "<li>" + "Size: " + (this.#isCustomSize ? "As per measurements supplied by the customer" : this.#f_dimensions[1].value) + "</li>" +
                   IFELSE(isVisible(this.#f_thickness[0]), "<li>" + "Thickness: " + this.#f_thickness[1].value + "mm</li>", "") +

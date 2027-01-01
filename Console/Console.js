@@ -13,7 +13,7 @@ function updateErrors() {
     error_global_orderMinimum_Price_Install = {name: 'error_global_orderMinimum_Price_Install', value: 'Error -> Install Prices must sum greater than ' + global_orderMinimum_Price_Install + '$ total'};
     error_global_orderMinimum_Profit = {name: 'error_global_orderMinimum_Profit', value: 'Error -> Minimum Profit must be over ' + global_orderMinimum_Profit + '$'};
     error_global_orderMinimum_Profit_InstallJob = {name: 'error_global_orderMinimum_Profit_InstallJob', value: 'Error -> Minimum Profit for Jobs including Install must sum greater than ' + global_orderMinimum_Profit_InstallJob + '$ total'};
-    error_global_orderMinimum_Price = {name: 'error_global_orderMinimum_Price', value: 'Error -> Minimum Order Price must be over ' + global_orderMinimum_Price + '$ total'};
+    error_global_orderMinimum_Price = {name: 'error_global_orderMinimum_Price', value: 'Error -> Orders must be at least $' + global_orderMinimum_Price + ' +GST in total'};
 }
 
 function createLog() {

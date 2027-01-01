@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.884
+// @version      10.885
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -68,6 +68,7 @@
 // @resource     Image_Template3DAcrylic20 https://github.com/Monshi10x/TamperScript/raw/main/Images/Template-3D-Acrylic20.webp
 // @resource     Image_Template3DCutACM https://github.com/Monshi10x/TamperScript/raw/main/Images/Template-3D-CutACM.webp
 // @resource     Image_Template3DCutACMVinyl https://github.com/Monshi10x/TamperScript/raw/main/Images/Template-3D-CutACMVinyl.webp
+// @resource     EasySignsOptions https://github.com/Monshi10x/TamperScript/raw/main/Images/EasySigns-Options.svg
 // @resource     SVGWebWorker https://github.com/Monshi10x/TamperScript/raw/main/SVG_Common/SVG_WebWorker.js
 // @resource     NestWorker https://github.com/Monshi10x/TamperScript/raw/main/Nesting/NestWorker.js
 // @resource     GoogleScript https://github.com/Monshi10x/TamperScript/raw/main/GoogleMap/GoogleMap.js

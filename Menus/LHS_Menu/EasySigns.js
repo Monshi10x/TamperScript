@@ -10,14 +10,35 @@ class EasySigns { //a supplier for SupplierPicker, which says what it needs
       static SHOW_TIP = "Opens this on Easy Signs' website, with the price";
       static #SITE = "https://www.easysigns.com.au/products/details/";
       static #KEEP_MS = 20 * 60 * 1000; //their form is only good while the visit lasts
-      /** type = the POS menu's type it's for, path = the end of the product's address on their website */
+      /**
+       * type = the POS menu's type it's for, path = the end of the product's address on their website.
+       * widths = a flag's width (mm) for each of its overall heights. Their choices only give the height: these are from their size guides (2 Jan 2027)
+       */
       static PRODUCTS = [
-            {type: "Flags", name: "Teardrop Flag", path: "teardrop-banners"},
-            {type: "Flags", name: "Bow Flag", path: "bowbanner-f-shape-flag"},
-            {type: "Flags", name: "Rectangle Flag", path: "rectangle-flags"},
+            {type: "Flags", name: "Teardrop Flag", path: "teardrop-banners", widths: {1830: 485, 2300: 800, 2700: 900, 3700: 1100, 4650: 1100}},
+            {type: "Flags", name: "Bow Flag", path: "bowbanner-f-shape-flag", widths: {2000: 410, 2400: 700, 3000: 750, 4000: 750, 4950: 800}},
+            {type: "Flags", name: "Rectangle Flag", path: "rectangle-flags", widths: {1510: 700, 2160: 700, 3150: 700, 4160: 700}},
             {type: "Vinyl Banners", name: "Vinyl Banner", path: "vinyl-banners"}
       ];
       static #forms = new Map();
+      static #icons = null;
+
+      /** Our own drawing of a choice (Images/EasySigns-Options.svg), "" if there's none. @param {string} id "base-spike": the field and the choice on their website */
+      static iconOf(id) {
+            if(!EasySigns.#icons) {
+                  EasySigns.#icons = new Map();
+                  try {
+                        const sheet = new DOMParser().parseFromString(GM_getResourceText("EasySignsOptions"), "image/svg+xml");
+                        for(const icon of sheet.querySelectorAll("svg > svg[id]")) {
+                              for(const [name, value] of [["width", 240], ["height", 180], ["x", 0], ["y", 0], ["fill", "none"], ["stroke-linejoin", "round"]]) icon.setAttribute(name, value);
+                              EasySigns.#icons.set(icon.id, "data:image/svg+xml," + encodeURIComponent(new XMLSerializer().serializeToString(icon)));
+                        }
+                  } catch(error) {
+                        console.warn("[Easy Signs] no pictures", error);
+                  }
+            }
+            return EasySigns.#icons.get(id) ?? "";
+      }
 
       static urlOf(product) {return EasySigns.#SITE + product.path;}
 
@@ -30,7 +51,7 @@ class EasySigns { //a supplier for SupplierPicker, which says what it needs
       static async getForm(product, {isFresh = false} = {}) {
             const kept = EasySigns.#forms.get(product.path);
             if(kept && !isFresh && Date.now() - kept.openedAt < EasySigns.#KEEP_MS) return kept;
-            const form = new EasySignsForm(await EasySigns.#request("GET", product));
+            const form = new EasySignsForm(await EasySigns.#request("GET", product), product);
             EasySigns.#forms.set(product.path, form);
             return form;
       }
@@ -91,8 +112,10 @@ class EasySignsForm {
       /** @type {{name: string, label: string, rule: string, min: number, max: number, options: {value: string, text: string, rule: string}[]|null}[]} options null = a size that's typed in */
       fields;
       #rest;
+      #widths;
 
-      constructor(html) {
+      constructor(html, {widths} = {}) {
+            this.#widths = widths;
             //a page of its own: nothing in it runs, and only its text is ever shown
             const form = new DOMParser().parseFromString(html, "text/html").querySelector("[name=params_id]")?.form;
             if(!form) throw new Error("their page has changed");
@@ -109,7 +132,7 @@ class EasySignsForm {
                         rule: element.dataset.attributes ?? "",
                         min: limit("min") || 0,
                         max: limit("max") || Infinity,
-                        options: element.options ? [...element.options].map(option => ({value: option.value, text: option.textContent.trim(), rule: option.dataset.attributes ?? ""})) : null
+                        options: element.options ? [...element.options].map(option => ({value: option.value, text: option.textContent.trim(), rule: option.dataset.attributes ?? "", icon: EasySigns.iconOf(key + "-" + option.value)})) : null
                   };
             });
             if(!this.fields.length) throw new Error("their page has changed");
@@ -161,6 +184,17 @@ class EasySignsForm {
                   if(JSON.stringify([values, shown.length]) === before) break;
             }
             return shown.map(field => ({field, value: values[field.name], options: field.options && field.on}));
+      }
+
+      /** in mm. A flag's is overall, as they sell it: 400 of its height is the pole below the flag */
+      sizeOf(values) {
+            const typed = ["width", "height"].map(key => parseInt(values["item[" + key + "]"]));
+            if(typed.every(side => side > 0)) return {width: typed[0], height: typed[1]};
+            const text = this.fields.find(({name}) => name === "item[size]")?.options?.find(({value}) => value === values["item[size]"])?.text ?? "";
+            const both = /(\d+)\s*mm\s*W\s*x\s*(\d+)\s*mm\s*H/i.exec(text);
+            if(both) return {width: Number(both[1]), height: Number(both[2])};
+            const height = Number(/(\d+)\s*mm\s*H/i.exec(text)?.[1]), width = this.#widths?.[height];
+            return height ? {width, height, note: width ? "overall, flag " + width + " x " + (height - 400) + "mm" : ""} : null;
       }
 
       toRequest(choices, qty) {

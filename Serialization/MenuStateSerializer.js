@@ -341,9 +341,11 @@ class MenuStateSerializer {
             return MenuStateSerializer.STORAGE_PREFIX + JSON.stringify(packed);
       }
 
+      /** The saved state is at the end of the text: what's before it is for people to read */
       static parseEnvelopeFromStorageText(text) {
-            if(typeof text !== "string" || !text.startsWith(MenuStateSerializer.STORAGE_PREFIX)) return null;
-            const packedJson = text.slice(MenuStateSerializer.STORAGE_PREFIX.length);
+            const start = typeof text === "string" ? text.indexOf(MenuStateSerializer.STORAGE_PREFIX) : -1;
+            if(start < 0) return null;
+            const packedJson = text.slice(start + MenuStateSerializer.STORAGE_PREFIX.length);
             const packed = JSON.parse(packedJson);
             return MenuStateSerializer.reassembleChunks(packed.manifest, packed.chunks);
       }

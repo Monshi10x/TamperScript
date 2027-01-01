@@ -1,7 +1,7 @@
 /**
  * A dropdown-style field that opens a panel of picture cards (image with its name underneath) in 2+ columns,
  * with a search box. Atlas description-card edges (CSS: .TCardPicker-* in Styles_Sales.css).
- * With isDark it's the dark menus' look, as a plain list of names.
+ * With isDark it's the dark menus' look, as a plain list of names, or as cards if the options have pictures: then the field shows the picked one's too.
  *
  * @example new TCardPicker({label: "Add Quick Template Product", options: [{label, img}], parent, onChange: (value) => {...}})
  */
@@ -54,7 +54,9 @@ class TCardPicker {
 
             //the panel lives on <body> (fixed), so the menu's overflow can't clip it
             this.panel = document.createElement("div");
-            this.panel.className = "TCardPicker-panel" + (isDark ? " TCardPicker-dark" : "");
+            const hasPictures = isDark && this.#options.some(({img}) => img);
+            this.wrapper.classList.toggle("TCardPicker-pictured", hasPictures);
+            this.panel.className = "TCardPicker-panel" + (isDark ? " TCardPicker-dark" : "") + (hasPictures ? " TCardPicker-pictures" : "");
             this.panel.style.display = "none";
             this.#search = document.createElement("input");
             this.#search.className = "TCardPicker-search";
@@ -87,6 +89,7 @@ class TCardPicker {
             const option = this.#options.find(o => o.value === value);
             this.#value = option ? option.value : "";
             this.#selectedText.textContent = option ? option.label : "Choose...";
+            this.wrapper.style.setProperty("--picked", option?.img ? 'url("' + option.img + '")' : "none");
       }
 
       open() {
