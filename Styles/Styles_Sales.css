@@ -3899,3 +3899,7 @@ html.ts-pdpeditor, .ts-pdpeditor body { background: var(--q-page) !important; }
 .ts-pdpeditor .pnlPricingAllViews td { border-color: var(--q-edge) !important; color: var(--q-ink); }
 .ts-pdpeditor .pnlPricingAllViews span[style*="color"] { color: var(--q-muted) !important; }
 .ts-pdpeditor #MainContent .clsOpenPriceOverride { color: var(--q-link); }
+/* the arrow that opens a part: on a quote it comes from the part rows' own section, which isn't in the copy the extension puts on */
+.ts-pdpeditor .ord-prod-part-header .partExpander { box-sizing: border-box; display: grid; place-items: center; width: 27px; height: 27px; border-width: 1px; border-style: solid; border-radius: 6px; }
+.ts-pdpeditor .ord-prod-part-header .partExpander::before { content: ""; width: 14px; height: 14px; background: #fff; -webkit-mask: var(--qi-up) center / contain no-repeat; mask: var(--qi-up) center / contain no-repeat; rotate: 180deg; }
+.ts-pdpeditor .ord-prod-part-header .partExpander.collapse::before { rotate: 0deg; }
