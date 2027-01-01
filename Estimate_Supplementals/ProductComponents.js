@@ -456,14 +456,15 @@ function partInfoTick() {
 
 			var partHasLoaded = (koPartName != "") || (koPartName == null) || (isNaN(koPartName));
 
-			if(!p1.querySelector(".copyPartBtn")) {
-				createCopyPartBtn(p1.querySelector(".partCloneBtn")?.parentElement || partHeader, "copyPartBtn", p1);
-				labelPartIconButtons(partHeader);
+			if(partHeader.querySelector(".partMoreRing")) PartMoreRing.refresh(p1);
+			else {
+				new PartMoreRing(p1);
+				let editButton = partHeader.querySelector("a[id^='lbEditPart_']");
+				if(editButton) editButton.title = "Edit part";
 			}
 
 			if(partHasLoaded && !partDescriptionDisabled && !p1.querySelector(".partNameBtn")) {
 				createNameBtn(partHeader, "partNameBtn", partDescriptionField, koPartName);
-				labelGroupButtons(partHeader, partDescriptionField);
 			}
 
 			//if(koPartDescription.includes("CODE [Automatic]")) {
@@ -728,15 +729,6 @@ function partInfoTick() {
 		return Number.isFinite(price) ? (price < 0 ? "-$" : "$") + Math.abs(price).toFixed(2) : "$" + price;
 	}
 
-	/** Ungroup and the size link are Corebridge's own controls, shown as icons like the rest (CSS), so their tips say what they do */
-	function labelGroupButtons(partHeader, partDescriptionField) {
-		let ungroup = partDescriptionField.nextElementSibling;
-		if(ungroup?.tagName === "A") ungroup.title = "Ungroup: every part in this group goes back to being on its own";
-		let [linked, unlinked] = partHeader.querySelectorAll(".icon-linked-parts > img");
-		if(linked) linked.title = "Size linked: this part's width, height and depth follow its group. Press to unlink it";
-		if(unlinked) unlinked.title = "Size not linked: this part keeps its own width, height and depth. Press to link it to its group";
-	}
-
 	function createNameBtn(partInstance, classN, inputElement, newTextElement) {
 		let btn = createButton("Update", "height:27px;min-height:29px;width:60px;padding:0px;margin:0px 5px;font-size:11px;", function() {
 			var event = new Event('change');
@@ -745,24 +737,8 @@ function partInfoTick() {
 			$(inputElement).off("change");
 		}, partInstance);
 		btn.className = classN;
-		btn.title = "Update: put back the part's catalogue name";
-		inputElement.parentElement.after(btn); //right beside the name
-	}
-
-	//Corebridge's own buttons, shown as icons by Styles_Sales.css
-	function labelPartIconButtons(partHead) {
-		let editButton = partHead.querySelector("a[id^='lbEditPart_']");
-		let cloneButton = partHead.querySelector("a.partCloneBtn");
-		if(editButton) editButton.title = "Edit part";
-		if(cloneButton) cloneButton.title = "Clone part";
-	}
-
-	function createCopyPartBtn(partHead, classN, partInstance) {
-		let btn = createButton("Copy", "height:27px;min-height:29px;width:50px;padding:0px;margin:0px 5px;font-size:11px;", function() {
-			new ModalCopyParts(partInstance);
-		}, partHead);
-		btn.className = classN;
-		btn.title = "Copy or move to other products";
+		btn.title = "Pull the part's name from the catalogue again";
+		inputElement.parentElement.after(btn); //Styles_Sales.css shows it in the end of the name's field
 	}
 
 	function createPartCombinedPrice(partHead, classN, partInstance) {
@@ -1206,7 +1182,6 @@ function slideFold(productElement, what, isFolded) {
  * stays in one place. This is the base of ProductAddRing and ProductMoreRing.
  */
 class ProductRing {
-	static #RADIUS = 98;
 	static #HOLD_MS = 500;
 	/** a longer list than this scrolls, and can be searched by typing */
 	static #LONG_LIST = 14;
@@ -1217,6 +1192,7 @@ class ProductRing {
 	footer;
 	button;
 	#holder;
+	#radius;
 	#menu = null;
 	#typed = "";
 	#timer = 0;
@@ -1224,20 +1200,22 @@ class ProductRing {
 	/**
 	 * @param {HTMLElement} footer the product's footer
 	 * @param {object} options
-	 * @param {string} options.label
+	 * @param {string} [options.label]
 	 * @param {string} options.face HTML shown over the label
 	 * @param {string} options.tip
 	 * @param {string} [options.className]
+	 * @param {number} [options.radius] from its middle to a choice's, in px
 	 */
-	constructor(footer, {label, face, tip, className = ""}) {
+	constructor(footer, {label = "", face, tip, className = "", radius = 98}) {
 		this.footer = footer;
+		this.#radius = radius;
 		this.#holder = document.createElement("div");
 		this.#holder.className = ("addRing " + className).trim();
 		this.button = document.createElement("button");
 		this.button.type = "button";
 		this.button.className = "addRingBtn";
 		this.button.title = tip;
-		this.button.innerHTML = '<span class="addRingFill"></span>' + face + "<span>" + label + "</span>";
+		this.button.innerHTML = '<span class="addRingFill"></span>' + face + (label ? "<span>" + label + "</span>" : "");
 		this.#holder.appendChild(this.button);
 		footer.appendChild(this.#holder);
 
@@ -1362,12 +1340,13 @@ class ProductRing {
 	 * @param {(kindIndex?: number) => void} choice.press called without a kind when the round button itself is pressed
 	 * @param {boolean} [choice.needsKind] the round button only shows the list
 	 * @param {{src: string, name: string}} [choice.picture] shown beside it while it's pointed at
+	 * @param {() => void} [choice.onPoint] the mouse is on it
 	 */
 	#createItem(choice, angle, index) {
 		let item = document.createElement("div");
 		item.className = "addRingItem";
-		item.style.setProperty("--x", Math.round(Math.cos(angle) * ProductRing.#RADIUS) + "px");
-		item.style.setProperty("--y", Math.round(Math.sin(angle) * ProductRing.#RADIUS) + "px");
+		item.style.setProperty("--x", Math.round(Math.cos(angle) * this.#radius) + "px");
+		item.style.setProperty("--y", Math.round(Math.sin(angle) * this.#radius) + "px");
 		item.style.setProperty("--d", index * 35 + "ms");
 
 		let button = document.createElement("button");
@@ -1391,6 +1370,7 @@ class ProductRing {
 			choice.press();
 		});
 		item.appendChild(button);
+		if(choice.onPoint) item.addEventListener("pointerenter", choice.onPoint);
 		if(choice.picture) {
 			let picture = document.createElement("div"), image = document.createElement("img");
 			picture.className = "addRingPicture" + (Math.cos(angle) < -.01 ? " addRingPictureLeft" : "");
@@ -1552,6 +1532,102 @@ class ProductMoreRing extends ProductRing {
 				isLocked: vended.disabled,
 				press: () => vended.click()
 			} : null
+		];
+	}
+}
+
+/**
+ * More, on each part: the four buttons the row had no room for. Three dots that open their ring on a hold, with a blue dot while the part's size follows its group.
+ * Clone, Ungroup and the size link are Corebridge's own controls, hidden by Styles_Sales.css, and are only pressed here.
+ */
+class PartMoreRing extends ProductRing {
+	#part;
+
+	/** @param {HTMLElement} partElement */
+	constructor(partElement) {
+		super(partElement.querySelector(".ord-prod-part-header"), {
+			face: '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+			tip: "Hold: more options",
+			className: "partMoreRing",
+			radius: 70
+		});
+		this.#part = partElement;
+		this.button.setAttribute("aria-label", "More options for this part");
+		PartMoreRing.refresh(partElement);
+	}
+
+	static #controls(partElement) {
+		let [linked, unlinked] = partElement.querySelectorAll(".icon-linked-parts > img");
+		let isGrouped = ko.contextFor(partElement).$data.LineItemLabelMinor?.() != null;
+		return {
+			clone: partElement.querySelector(".partCloneBtn"),
+			ungroup: isGrouped ? partElement.querySelector(".txtPartDescription + a") : null,
+			linked: isGrouped ? linked : null,
+			unlinked: isGrouped ? unlinked : null
+		};
+	}
+
+	/** Corebridge hides the one of its two pictures that doesn't apply. Both are in a hidden box, so only their own style tells */
+	static #isSizeLinked({linked}) {return !!linked && getComputedStyle(linked).display !== "none";}
+
+	/** Each tick */
+	static refresh(partElement) {
+		let ring = partElement.querySelector(".partMoreRing"), controls = PartMoreRing.#controls(partElement), isLinked = PartMoreRing.#isSizeLinked(controls);
+		if(ring.hasAttribute("data-linked") !== isLinked) ring.toggleAttribute("data-linked", isLinked);
+		let isHidden = controls.clone?.parentElement.style.display === "none"; //with Edit and Delete
+		if(ring.hidden !== isHidden) ring.hidden = isHidden;
+		let tip = "Hold: more options" + (!controls.linked ? "" : isLinked ? "\nSize linked to its group" : "\nSize not linked to its group");
+		if(ring.firstElementChild.title !== tip) ring.firstElementChild.title = tip;
+	}
+
+	/** Corebridge clips each part and the boxes round it, and the product's footer lies over them */
+	#letOut(isOpen) {
+		let body = this.#part.closest(".ord-prod-body");
+		for(let box = this.#part; box; box = box === body ? null : box.parentElement) box.toggleAttribute("data-ring-open", isOpen);
+	}
+
+	open() {
+		super.open();
+		this.#letOut(true);
+	}
+
+	close() {
+		super.close();
+		this.#letOut(false);
+	}
+
+	getChoices() {
+		let controls = PartMoreRing.#controls(this.#part), {clone, ungroup, linked, unlinked} = controls, isLinked = PartMoreRing.#isSizeLinked(controls);
+		return [
+			ungroup ? {
+				label: "Ungroup",
+				tip: "Every part in this group goes back to being on its own",
+				icon: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
+				press: () => ungroup.click()
+			} : null,
+			clone && clone.style.display !== "none" ? {
+				label: "Clone",
+				tip: "Clone part: the same part again in this product",
+				icon: '<rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 5.5V5A1.5 1.5 0 0 0 14 3.5H5A1.5 1.5 0 0 0 3.5 5v9A1.5 1.5 0 0 0 5 15.5h.5M14.5 11.5v6M11.5 14.5h6"/>',
+				onPoint: () => clone.dispatchEvent(new PointerEvent("pointerover", {bubbles: true})), //PartEditPrefetch gets it ready
+				press: () => clone.click()
+			} : null,
+			linked && unlinked ? {
+				label: isLinked ? "Size\nlinked" : "Size not\nlinked",
+				tip: isLinked ? "This part's width, height and depth follow its group. Press to unlink it" : "This part keeps its own width, height and depth. Press to link it to its group",
+				icon: isLinked ? '<path d="M9 17H7A5 5 0 0 1 7 7h2M15 7h2a5 5 0 1 1 0 10h-2M8 12h8"/>' : '<path d="M9 17H7A5 5 0 0 1 7 7M15 7h2a5 5 0 0 1 4 8M8 12h4M2 2l20 20"/>',
+				isOn: isLinked,
+				press: () => {
+					(isLinked ? linked : unlinked).click();
+					PartMoreRing.refresh(this.#part);
+				}
+			} : null,
+			{
+				label: "Copy or\nmove",
+				tip: "Copy or move to other products",
+				icon: '<path d="M12 20.5H6A1.5 1.5 0 0 1 4.5 19V5A1.5 1.5 0 0 1 6 3.5h7L17.5 8v3M12.5 3.5v5h5M13 16h7.5M17.5 13l3 3-3 3"/>',
+				press: () => new ModalCopyParts(this.#part)
+			}
 		];
 	}
 }
