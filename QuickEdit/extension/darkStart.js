@@ -2,10 +2,12 @@
                 Dark from the start
 
   The dark quote page is Styles_Sales.css, which our Tampermonkey script adds once the page has loaded, so Corebridge's light look showed for
-  a moment on every load. Main.js keeps a copy of that styling in the browser (localStorage), and this puts it on before anything is drawn.
-  There's nothing to keep in step: the copy is replaced whenever the styling changes, and Main.js takes this one off again when it adds its own.
-  Without a copy (the first load on a computer) nothing happens here, and the page goes dark as before.
-  The pages in OWN_STYLES use the same copy, and each has its own part of it, under a class of its own. OrderHome.js does the same for Order.aspx, for a
+  a moment on every load. This puts the same styling on before anything is drawn. There are two copies of it, and the newer one is used:
+  - darkStyles.js, in this folder, generated from Styles_Sales.css. It changes when the extension is reloaded.
+  - the one Main.js saves in the browser (localStorage) each time a quote's edit page opens. It also has the colours picked in the Colours panel,
+    which are used with either copy.
+  Main.js takes this styling off again when it adds its own.
+  The pages in OWN_STYLES use the same styling, and each has its own part of it, under a class of its own. OrderHome.js does the same for Order.aspx, for a
   computer without this extension. The others only have this, so they stay light there.
 */
 (function() {
@@ -40,18 +42,19 @@
 		"/myproducts/pdpeditor.aspx": "ts-pdpeditor" //a quick product, in a window of its own
 	};
 
-	let styles = null;
+	let saved = "";
 	try {
-		styles = localStorage.getItem(STYLES_KEY);
-	} catch(error) {
-		return;
-	}
+		saved = localStorage.getItem(STYLES_KEY) || "";
+	} catch(error) {} //blocked by the browser: this folder's copy will do
+	let styles = getNewestStyles(globalThis.tsDarkStyles || "", saved);
 	if(!styles) return;
 
 	let path = location.pathname.toLowerCase().replace(/\/+$/, "");
 	let ownClass = OWN_STYLES[Object.keys(OWN_STYLES).find(end => path.endsWith(end))];
-	//a copy from before the page had its own styling would only do half of it
+	//styling from before the page had its own part would only do half of it
 	if(ownClass && !styles.includes("." + ownClass)) return;
+	//a quote's page hides buttons that our script replaces, so it only goes dark early where that script has run (it's what saves a copy)
+	if(!ownClass && !saved) return;
 
 	let addStyles = () => {
 		let element = document.createElement("style");
@@ -67,4 +70,16 @@
 		observer.disconnect();
 		addStyles();
 	}).observe(document, {childList: true});
+
+	/** @returns {string} the newer of the two, with the colours picked on this computer */
+	function getNewestStyles(own, saved) {
+		if(getStamp(saved) >= getStamp(own)) return saved; //the same: the saved one may have a change that's still being worked on
+		let colours = saved.match(/\n\.ts-quotedark \{ (?:--q-[\w-]+: #[0-9a-f]{6}; ?)+\}\n$/); //savedStyles in QuoteColours.js puts them last
+		return own + (colours ? colours[0] : "");
+	}
+
+	/** When that copy of the styling last changed (ReplaceLocalWithGithub.js writes it). Older copies don't say, and count as oldest */
+	function getStamp(text) {
+		return (text.match(/\/\* dark styles of (\S+) \*\//) || ["", ""])[1];
+	}
 })();

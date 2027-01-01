@@ -47,6 +47,8 @@ fs.writeFileSync(outputFile, replaced, 'utf8');
 
 console.log(`✅ ${replacementCount} local paths for ${mode.toUpperCase()} converted to GitHub URLs. Output saved to: ${outputFile}`);
 
+writeExtensionStyles();
+
 // Work mode: also regenerate the home PC copy of LocalIncludes.txt so the two never drift (same content/version, home paths).
 // Home paths use the form: file://C:\Users\monsh\Documents\TamperScript\Common\Toggle.js
 if(mode === 'work') {
@@ -68,4 +70,49 @@ if(mode === 'work') {
 
       fs.writeFileSync(homeIncludesFile, homeContent, 'utf8');
       console.log(`✅ Home PC includes saved to: ${homeIncludesFile}`);
+}
+
+/**
+ * The Chrome extension (QuickEdit/extension) can only read files in its own folder, so it gets a copy of the dark section of Styles_Sales.css.
+ * Both are stamped with the time the section last changed: darkStart.js uses this copy or the one Main.js saved in the browser, whichever is newer.
+ */
+function writeExtensionStyles() {
+      const cssFile = 'Styles/Styles_Sales.css';
+      const extensionFile = 'QuickEdit/extension/darkStyles.js';
+      const sectionStart = '/* ===== Dark quote page';
+      const stampPattern = /^\/\* dark styles of \S+ \*\/\n/m;
+
+      const css = fs.readFileSync(cssFile, 'utf8').replace(/\r\n/g, '\n');
+      const start = css.indexOf(sectionStart);
+      if(start < 0) {
+            console.error(`❌ "${sectionStart}" isn't in ${cssFile}. ${extensionFile} was NOT written.`);
+            process.exitCode = 1;
+            return;
+      }
+      const section = css.slice(start);
+      const unstamped = section.replace(stampPattern, '').trimEnd() + '\n';
+
+      const existing = fs.existsSync(extensionFile) ? fs.readFileSync(extensionFile, 'utf8').replace(/\r\n/g, '\n') : '';
+      const oldStamp = (section.match(stampPattern) || [])[0];
+      if(oldStamp && existing === toExtensionFile(addStamp(unstamped, oldStamp))) {
+            console.log(`✅ ${extensionFile} is already up to date`);
+            return;
+      }
+
+      const stamped = addStamp(unstamped, `/* dark styles of ${new Date().toISOString().slice(0, 19)}Z */\n`);
+      fs.writeFileSync(cssFile, css.slice(0, start) + stamped, 'utf8');
+      fs.writeFileSync(extensionFile, toExtensionFile(stamped), 'utf8');
+      console.log(`✅ The extension's copy of the dark styles saved to: ${extensionFile}`);
+
+      //after the section's opening comment, so that it still starts with its heading
+      function addStamp(text, stamp) {
+            const end = text.indexOf('*/') + 3;
+            return text.slice(0, end) + stamp + text.slice(end);
+      }
+
+      //one line of CSS per line, so a change is easy to see in Git
+      function toExtensionFile(text) {
+            return '//Generated from Styles/Styles_Sales.css by: node ReplaceLocalWithGithub.js work. Never edit it here\n'
+                  + 'globalThis.tsDarkStyles = [\n' + text.split('\n').map(line => '\t' + JSON.stringify(line)).join(',\n') + '\n].join("\\n");\n';
+      }
 }

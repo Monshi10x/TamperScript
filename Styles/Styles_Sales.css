@@ -2285,6 +2285,7 @@ td > .cf-field > .cf-badge { left: 2px; }
    Corebridge's own controls are restyled in place: nothing is moved or replaced, because its code (and ours) finds them by id, class and position.
    !important beats Corebridge's two-id selectors and the inline styles from Corebridge and createButton (including createButton's hover colours).
    Speed: a quote can hold 100,000 elements, so no :has() and no bare "*" in here. Icons: Lucide (ISC licence, see MenuCard in LEDBuilder.js). */
+/* dark styles of 2027-01-01T12:22:10Z */
 .ts-quotedark {
       /* the colours in the Colours panel (UI/QuoteColours.js). It reads its starting colours from here, so keep them as six-digit hex */
       --q-page: #08080a; --q-header: #1b1b1d; --q-tabs: #050506;

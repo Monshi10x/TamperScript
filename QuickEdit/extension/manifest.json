@@ -1,7 +1,7 @@
 {
 	"manifest_version": 3,
 	"name": "Corebridge Quick Edit",
-	"version": "1.9",
+	"version": "2.0",
 	"description": "Opens the edit page without waiting for the server to read the whole quote first (estimates only), and keeps the quote, estimate, invoice, product, customer, contact, quick product, search, queue and Sales Home pages dark.",
 	"minimum_chrome_version": "111",
 	"content_scripts": [
@@ -48,6 +48,7 @@
 				"https://sar10686.corebridge.net/SalesModule/MyProducts/PdpEditor.aspx*"
 			],
 			"js": [
+				"darkStyles.js",
 				"darkStart.js"
 			],
 			"run_at": "document_start"
