@@ -3541,7 +3541,7 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-search #MainContent img:is([src*="icon-circle-expand"], [src*="icon-circle-collapse"], #imgProductCollapser, [id*="_expanderImage"]) { box-sizing: content-box; content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23343437' stroke='%237b808d'/%3E%3Cpath d='m7.5 10 4.5 4.5 4.5-4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .ts-search #MainContent img:is([src*="collapse" i], [src*="minus" i]):is(#imgProductCollapser, [id*="_expanderImage"]) { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23343437' stroke='%237b808d'/%3E%3Cpath d='m7.5 14 4.5-4.5 4.5 4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 /* the results */
-.ts-search [id$="_SearchResultsTitlePanel"] { background: none; }
+.ts-search :is([id$="_SearchResultsTitlePanel"], #BottomSection) { background: none; }
 .ts-search #MainContent :is(#searchResultsTableHeader, .AccountSearchResultsStyle) { border: 0; }
 .ts-search #MainContent .AccountSearchHeaders { height: 36px; background: var(--q-panelhead); border: 0; }
 .ts-search #MainContent .AccountSearchHeaders > :is(td, th) { background-color: var(--q-panelhead); border: 0; color: #fff; font-size: 12.5px; font-weight: 600; }
@@ -3571,8 +3571,12 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-search #MainContent .OrderSearchProductTable td.OrderSearchProductTableHeader { background: var(--q-panelhead) !important; border: 0 !important; color: #fff; font-weight: 600; }
 .ts-search #MainContent .OrderSearchProductTableHeader:first-child { border-radius: 7px 0 0 7px; }
 .ts-search #MainContent .OrderSearchProductTableHeader:last-child { border-radius: 0 7px 7px 0; }
+.ts-search #MainContent [id*="_pnlOrderResultsSummary"] td > span { color: #fff; font-variant-numeric: tabular-nums; }
+.ts-search #MainContent [id*="_pnlOrderResultsSummary"] td:first-child > span { color: var(--q-muted); }
 .ts-search .OrderSearchProductTable tr[id="clickable_row"]:hover > td { background: rgba(255,255,255,.05); }
 .ts-search .custom-invoice-number { color: var(--q-muted); }
+/* the small date pickers (two kinds) are all light pictures and lines, so their colours are turned round */
+:is(.ts-search, .ts-account) :is(.ajax__calendar_container, #ui-datepicker-div) { filter: invert(.89) hue-rotate(180deg); }
 /* pages */
 .ts-search .paginator :is(a, .cpb) { display: inline-block; box-sizing: border-box; min-width: 34px; height: 32px; margin: 0 6px 0 0 !important; padding: 0 12px !important; background: var(--q-control) !important; border: 1px solid var(--q-rim) !important; border-radius: 7px; box-shadow: var(--q-shadow); color: #fff !important; font-size: 12.5px; font-weight: 600; line-height: 30px; text-align: center; }
 .ts-search .paginator a:hover { background: var(--q-hover) !important; }
