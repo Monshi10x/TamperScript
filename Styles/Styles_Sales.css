@@ -1038,6 +1038,9 @@
     .cw-row > .mp-name { flex: 1 1 0; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
     .cw-row > .mp-price { flex: none; font-weight: 500; font-variant-numeric: tabular-nums; }
     .cw-row > .cw-note { flex: none; color: #b5b5b9; font-size: 11.5px; font-weight: 500; }
+    /* last, and always in view under a long list */
+    .cw-row.cw-new { position: sticky; bottom: 0; z-index: 1; }
+    .cw-row.cw-new::before { content: ""; position: absolute; z-index: -1; inset: calc(100% + 1px) -1px -11px; background: #19191c; }
     .cw-row.cw-new > .mp-name { flex: 0 0 auto; }
     .cw-row.cw-new > input[type="text"] { box-sizing: border-box; flex: 1; min-width: 0; height: 32px; margin: 0; padding: 0 10px; border: 1px solid #000; border-radius: 7px; color: #fff; font-weight: 600; }
     .cw-row.cw-new > input[type="text"]::placeholder { color: #9a9aa2; font-weight: 500; }

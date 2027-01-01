@@ -70,13 +70,13 @@ class ModalCopyParts extends Modal {
                   price: each.CalculatedPartTotalRetailTotal,
                   isTicked: each === part
             }));
-            this.#newTick = this.#addRow(productList, {number: "+", name: "New product", isNew: true});
             this.#productTicks = products.map((each, index) => this.#addRow(productList, {
                   number: index + 1,
                   name: ModalCopyParts.#nameOf(each),
                   note: each === product ? "They're in here" : "",
                   price: each.TotalPrice()
             }));
+            this.#newTick = this.#addRow(productList, {number: "+", name: "New product", isNew: true});
             for(const [side, getTicks] of [["parts", () => this.#partTicks], ["products", () => this.#productTicks]]) {
                   const header = body.querySelector('[data-side="' + side + '"] > header');
                   this.#counts[side] = {text: header.children[1], button: header.children[2], getTicks};
