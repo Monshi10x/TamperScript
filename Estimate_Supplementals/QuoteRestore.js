@@ -159,9 +159,12 @@ class QuoteRestore {
 		product.Id = 0;
 		product.Index = page.GenerateIndex(others);
 		product.LineItemOrder(page.GenerateLineItemOrder(others));
-		let note = new page.OrderProductNoteData();
-		note.SetValues({Index: 1, Id: 0, NoteTypeId: QuoteRestore.#SALES_NOTE, Note: QuoteRestore.#writePriceRecord(entry)}, product);
-		product.ProductNoteList = [note];
+		product.ProductNoteList = [];
+		if(entry.total || parts.some(part => Number(part.CalculatedPartTotalRetailTotal))) { //not for the information products
+			let note = new page.OrderProductNoteData();
+			note.SetValues({Index: 1, Id: 0, NoteTypeId: QuoteRestore.#SALES_NOTE, Note: QuoteRestore.#writePriceRecord(entry)}, product);
+			product.ProductNoteList.push(note);
+		}
 		product.MultiQuantitiesIsLoaded(true); //or Corebridge asks its server for them
 		product.MultiQuantityExists(quantities.length > 0);
 		for(let part of product.Parts()) {
