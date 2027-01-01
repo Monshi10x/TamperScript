@@ -4,6 +4,7 @@
  * In this folder because both use it: the extension on the quote's main page (quoteBackupStart.js, Back Up Estimate), and the userscript on the edit page (QuoteRestore.js).
  *
  * A backup is the raw replies Corebridge's own edit page gets when it opens the quote, as it was last saved, so QuoteRestore can hand them to Corebridge's own code again.
+ * Product notes aren't in those replies, so they're asked for as well (v10.897, backup.notes).
  * Sizes: 5 products with 17 parts are 270 KB, 41 KB zipped.
  */
 class QuoteBackup {
@@ -69,13 +70,18 @@ class QuoteBackup {
 		});
 		let products = order.OrderInformation?.OrderInformation?.[keys.products];
 		if(!products) throw new Error("Corebridge didn't send the quote");
-		let partIds = products.flatMap(product => (product.PartPeekViews ?? []).map(part => part[keys.partId])), parts = {}, quantities = {}, done = 0;
+		let partIds = products.flatMap(product => (product.PartPeekViews ?? []).map(part => part[keys.partId])), parts = {}, quantities = {}, notes = {}, done = 0;
 		let jobs = [
 			...partIds.map(id => async () => {
 				parts[id] = await QuoteBackup.#ask("/OrderEntryProducts/GetOrderProductPartByOppId", {oppId: id, criteria: "", isDraft: false, existInIntegrationObjectMaps: order.ExistInIntegrationObjectMaps ?? false});
 			}),
 			...products.map(product => async () => {
 				quantities[product[keys.productId]] = (await QuoteBackup.#ask("/OrderEntryProducts/GetProductMultiQuantities", {orderProductIds: product[keys.productId]})).MultiQuantities ?? [];
+			}),
+			...products.map(product => async () => {
+				let id = product[keys.productId], reply = await QuoteBackup.#ask("/OrderProduct/GetProductNotesView", {orderProductId: id, noteTypeId: 0, isPdpEdit: false}); //0 = every tab
+				notes[id] = (reply.ProductionNotes ?? []).filter(note => !note.IsHidden) //deleted ones
+					.map(({Id, NoteTypeId, Note, CreatedByName, CreateDateTime}) => ({id: Id, type: NoteTypeId, text: Note, by: CreatedByName, at: CreateDateTime?.Display}));
 			})
 		];
 		let total = jobs.length;
@@ -85,7 +91,7 @@ class QuoteBackup {
 				onShare(++done / total);
 			}
 		}));
-		return {format: "corebridge-quote-backup", version: QuoteBackup.#VERSION, orderId: Number(orderId), savedAt: new Date().toISOString(), order, parts, quantities};
+		return {format: "corebridge-quote-backup", version: QuoteBackup.#VERSION, orderId: Number(orderId), savedAt: new Date().toISOString(), order, parts, quantities, notes};
 	}
 
 	static async #ask(path, parameters) {

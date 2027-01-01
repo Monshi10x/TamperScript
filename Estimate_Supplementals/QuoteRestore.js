@@ -9,7 +9,9 @@
  */
 class QuoteRestore {
 	static #LATER = "quoteRestoreFor"; //set by Restore Backup on the quote's main page
-	static #FOR_SALES = "true|false|false|false|false"; //Sales, Design, Production, Customer, Vendor. Without it the whole quote can't be saved
+	static #SALES = 1;
+	static #NOTE_TYPES = [1, 2, 3, 4, 5]; //Sales, Design, Production, Customer, Vendor
+	static #INTERNAL = [1, 2, 3];
 	static #DATES = ["DesignDueDate", "DesignDueDateDisplay", "DesignDueDateDateTimeOffSetDisplay", "ProductDueDate", "ProductDueDateDisplay", "ProductDueDateDateTimeOffSetDisplay"];
 	static #isAsked = null;
 
@@ -36,18 +38,18 @@ class QuoteRestore {
 
 	/**
 	 * @param {string} label what the backup is called in the note
-	 * @returns {{products: {name: string, quantity: number, total: number, discount: string, saved: object, parts: object[], quantities: object[]}[], quote: object}} total: after
-	 * the product's own discount, before the quote's. quote: the discount, shipping and postage of the whole quote
+	 * @returns {{products: {name: string, quantity: number, total: number, discount: string, saved: object, parts: object[], quantities: object[], notes: object[]}[], quote: object}} total: after
+	 * the product's own discount, before the quote's. quote: the description, discount, shipping and postage of the whole quote. quote.hasNotes: false for a backup from before v10.897, without product notes
 	 */
 	static unpack(backup, label = "a backup") {
-		let page = getCorebridgePageWindow(), {order, parts, quantities} = structuredClone(backup);
+		let page = getCorebridgePageWindow(), {order, parts, quantities, notes} = structuredClone(backup);
 		let info = page.PopulateOrderExtractMinify(order.OrderInformation.OrderInformation);
 		page.IntegratePart(info.OrderProducts, order.OrderInformation.Parts);
 		page.SetIndexValueHelper(info);
 		page.SetVariableAndPropertyByBaseTemplateJsonHelper(info, true);
 		let charts = Array.isArray(order.PartDiscountQuantitiesByPartId) ? order.PartDiscountQuantitiesByPartId : [];
 		let quote = {
-			label, discountType: info.OrderDiscountTypeId, discountShare: info.DiscountPercentage, discountAmount: info.DiscountPrice, shipping: info.ManualShippingAmount, postage: info.PostageAmount,
+			label, description: info.Description, hasNotes: !!notes, discountType: info.OrderDiscountTypeId, discountShare: info.DiscountPercentage, discountAmount: info.DiscountPrice, shipping: info.ManualShippingAmount, postage: info.PostageAmount,
 			discount: QuoteRestore.#describeDiscount(info.OrderDiscountTypeId, (Number(info.DiscountPercentage) || 0) * 100, info.DiscountPrice)
 		};
 		let subtotal = Number(info.SubTotalPrice) || 0;
@@ -57,7 +59,7 @@ class QuoteRestore {
 			return {
 				name: saved.Description?.trim() || "(no name)", quantity: saved.Qty, total: Number(saved.TotalPrice) || 0, saved, quote,
 				discount: QuoteRestore.#describeDiscount(saved.DiscountTypeId, saved.DiscountPercentage, saved.DiscountPrice),
-				quantities: quantities?.[saved.Id] ?? [], charts,
+				quantities: quantities?.[saved.Id] ?? [], charts, notes: notes?.[saved.Id] ?? [],
 				parts: shortParts.map((short, index) => {
 					let reply = parts[short.Id];
 					if(!reply?.OrderProductPart) throw new Error("A part is missing from this backup: " + short.PartDescription);
@@ -88,8 +90,8 @@ class QuoteRestore {
 		return roundNumber(percentage, 2) + "%";
 	}
 
-	/** As Step 3 does it: Corebridge's pricing reads these */
-	static #setQuotePrices({discountType, discountShare, discountAmount, shipping, postage}) {
+	/** The prices as Step 3 does it: Corebridge's pricing reads these */
+	static #setQuoteFields({description, discountType, discountShare, discountAmount, shipping, postage}) {
 		let {CurrentOrder: order} = getCorebridgePageWindow();
 		order.OrderDiscountTypeId.PauseSubscription(); //it's only for Step 3's own fields
 		order.OrderDiscountTypeId(discountType ?? null);
@@ -98,12 +100,13 @@ class QuoteRestore {
 		order.OrderDiscountTypeId.PlaySubscription();
 		order.ManualShippingAmount(shipping ?? null);
 		order.PostageAmount(postage ?? 0);
+		if(description) order.Description(description);
 	}
 
 	/**
 	 * Adds them at the bottom. If one can't be added, the ones before it are taken off again, so it's all or nothing.
 	 * @param {object[]} entries products from unpack() @param {{isWhole?: boolean}} [options] isWhole: then everything that was on the quote before is taken off, and the quote's
-	 * own discount, shipping and postage go back too
+	 * own description, discount, shipping and postage go back too
 	 * @returns {Promise<{product: object, entry: object}[]>}
 	 */
 	static async addProducts(entries, {isWhole = false} = {}) {
@@ -127,7 +130,7 @@ class QuoteRestore {
 		if(isWhole) {
 			for(let product of before) order.RemoveOrderProduct(product.Index);
 			order.OrderProductsMoveEvent({item: added[0].product}); //numbers them from 1
-			QuoteRestore.#setQuotePrices(entries[0].quote);
+			QuoteRestore.#setQuoteFields(entries[0].quote);
 		}
 		page.Pe_Recalc.RecalculatePricing(page.OrderProperties.UseTheLatestProductSetupfee);
 		for(let {product} of added) for(let part of product.Parts()) page.OrderStep2.ProductPart_Visiblity(part, false, true, false, null); //closed
@@ -166,12 +169,14 @@ class QuoteRestore {
 		product.Id = 0;
 		product.Index = page.GenerateIndex(others);
 		product.LineItemOrder(page.GenerateLineItemOrder(others));
-		product.ProductNoteList = [];
-		if(entry.total || parts.some(part => Number(part.CalculatedPartTotalRetailTotal))) { //not for the information products
+		let notes = entry.notes.toSorted((a, b) => a.id - b.id).map(note => ({type: note.type, text: QuoteRestore.#writeNote(note)})); //the oldest first
+		if(entry.total || parts.some(part => Number(part.CalculatedPartTotalRetailTotal))) notes.push({type: QuoteRestore.#SALES, text: QuoteRestore.#writePriceRecord(entry)}); //not for the information products
+		product.ProductNoteList = notes.map(({type, text}, index) => {
 			let note = new page.OrderProductNoteData();
-			note.SetValues({Index: 1, Id: 0, NoteTypeId: 0, NoteTypeDisplay: "", SelectedNoteTypesText: QuoteRestore.#FOR_SALES, OrderProductId: "0", Note: QuoteRestore.#writePriceRecord(entry)}, product);
-			product.ProductNoteList.push(note);
-		}
+			//SelectedNoteTypesText is who it's for. Without it the whole quote can't be saved
+			note.SetValues({Index: index + 1, Id: 0, NoteTypeId: 0, NoteTypeDisplay: "", SelectedNoteTypesText: QuoteRestore.#NOTE_TYPES.map(other => other === type).join("|"), OrderProductId: "0", Note: text}, product);
+			return note;
+		});
 		product.MultiQuantitiesIsLoaded(true); //or Corebridge asks its server for them
 		product.MultiQuantityExists(quantities.length > 0);
 		for(let part of product.Parts()) {
@@ -180,6 +185,13 @@ class QuoteRestore {
 		}
 		if(product.Parts().length !== parts.length) throw new Error("Not all of its parts could be put back: " + (saved.Description ?? ""));
 		return product;
+	}
+
+	/** Corebridge stores it as a new note of whoever restores it, so it says whose it was. Not on Customer and Vendor notes, which others may read */
+	static #writeNote({type, text, by, at}) {
+		text = String(text ?? "");
+		if(!QuoteRestore.#INTERNAL.includes(type) || /\(written by [^()]*\)$/.test(text)) return text; //it says so already if it has been restored before
+		return text + "<br>(written by " + String(by || "unknown").replace(/[&<>()]/g, "") + (at ? ", " + at : "") + ")";
 	}
 
 	/** What it cost then, part by part. Customers don't see product notes */

@@ -154,7 +154,7 @@ class ModalRestoreBackup extends Modal {
             place.textContent = number;
             name.textContent = entry.name;
             row.title = [entry.name, ...entry.parts.map(part => "  " + part.PartDescription + "  $" + (Number(part.CalculatedPartTotalRetailTotal) || 0).toFixed(2))].join("\n");
-            note.textContent = (Number(entry.quantity) > 1 ? "Qty " + entry.quantity + " \u00b7 " : "") + ModalRestoreBackup.#plural(entry.parts.length, "part") + (entry.discount ? " \u00b7 " + entry.discount + " off" : "");
+            note.textContent = (Number(entry.quantity) > 1 ? "Qty " + entry.quantity + " \u00b7 " : "") + ModalRestoreBackup.#plural(entry.parts.length, "part") + (entry.notes.length ? " \u00b7 " + ModalRestoreBackup.#plural(entry.notes.length, "note") : "") + (entry.discount ? " \u00b7 " + entry.discount + " off" : "");
             price.textContent = "$" + entry.total.toFixed(2);
             this.#products.append(row);
             return tick;
@@ -164,8 +164,8 @@ class ModalRestoreBackup extends Modal {
             const onQuote = getNumProducts();
             this.#modeButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(this.#isWhole === (index === 1))));
             this.#modeText.textContent = this.#isWhole
-                  ? "The quote goes back to this backup, " + (this.#quote?.discount ? "its " + this.#quote.discount + " discount" : "discounts") + " and shipping too: what's on it now is taken off. The quote as it was last saved is backed up first."
-                  : "The ticked products are added at the bottom, with their own discounts" + (QuoteRestore.isOrder ? ". They're new work: they start at the order's first status and are due with the rest" : "") + ". Nothing that's on the " + this.#word + " now changes." + this.#compareDiscounts();
+                  ? "The quote goes back to this backup, " + (this.#quote?.discount ? "its " + this.#quote.discount + " discount" : "discounts") + ", shipping and description too: what's on it now is taken off. The quote as it was last saved is backed up first." + this.#missingNotes()
+                  : "The ticked products are added at the bottom, with their own discounts" + (QuoteRestore.isOrder ? ". They're new work: they start at the order's first status and are due with the rest" : "") + ". Nothing that's on the " + this.#word + " now changes." + this.#compareDiscounts() + this.#missingNotes();
             for(const tick of this.#ticks) tick.disabled = this.#isWhole;
             this.#products.toggleAttribute("data-whole", this.#isWhole);
             const ticked = this.#isWhole ? this.#ticks.length : this.#ticks.filter(tick => tick.checked).length;
@@ -175,6 +175,10 @@ class ModalRestoreBackup extends Modal {
             this.#applyButton.disabled = !this.#backup || !ticked;
             this.#applyButton.textContent = !this.#backup ? "Pick a backup" : !ticked ? "Tick a product first" : this.#isWhole
                   ? "Replace the " + ModalRestoreBackup.#plural(onQuote, "product") + " with these " + ticked : "Add " + ModalRestoreBackup.#plural(ticked, "product") + " at the bottom";
+      }
+
+      #missingNotes() {
+            return this.#quote?.hasNotes === false ? " This backup is an older one, without product notes." : "";
       }
 
       /** A product costs the customer something else if the discount on the whole quote is another one now */
