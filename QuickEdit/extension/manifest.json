@@ -1,8 +1,8 @@
 {
 	"manifest_version": 3,
 	"name": "Corebridge Quick Edit",
-	"version": "2.1",
-	"description": "Opens the edit page without waiting for the server to read the whole quote first (estimates only), and keeps the quote, estimate, invoice, product, customer, payment, contact, quick product, search, queue and Sales Home pages dark.",
+	"version": "2.2",
+	"description": "Opens the edit page without waiting for the server to read the whole quote first (estimates only), and keeps the quote, estimate, invoice, product, customer, payment, contact, quick product, search, queue and Sales Home pages dark. Adds a Google address search to the new customer, new contact and customer pages.",
 	"minimum_chrome_version": "111",
 	"content_scripts": [
 		{
@@ -54,6 +54,19 @@
 				"darkStart.js"
 			],
 			"run_at": "document_start"
+		},
+		{
+			"matches": [
+				"https://sar10686.corebridge.net/SalesModule/Accounts/AddAccount.aspx*",
+				"https://sar10686.corebridge.net/SalesModule/Accounts/Account.aspx*",
+				"https://sar10686.corebridge.net/SalesModule/Contacts/AddContact.aspx*"
+			],
+			"js": [
+				"addressSearch.js",
+				"addressSearchStart.js"
+			],
+			"run_at": "document_idle",
+			"world": "MAIN"
 		}
 	]
 }

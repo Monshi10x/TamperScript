@@ -9,6 +9,8 @@ class MenuMap extends LHSMenuWindow {
       #f_workspace;
       #f_truckPackingAndSetupTime;
       #f_searchField;
+      /** What the field said when its address was picked from Google's list */
+      #pickedText;
       #f_setInstallBtn;
       #f_mapContainer;
       #f_travelDistanceMeters;
@@ -270,7 +272,12 @@ class MenuMap extends LHSMenuWindow {
 
                   if(!place) return;
 
+                  if(!place.address_components) {
+                        Toast.warn("Please pick the address from the list", 4000, {position: "top-right"});
+                        return;
+                  }
                   this.formattedAddressString = this.formatedAddressString(place);
+                  this.#pickedText = this.#f_searchField[1].value;
 
                   GoogleMap.deleteAllMapMarkers();
                   GoogleMap.deleteAllDirections();
@@ -301,97 +308,17 @@ class MenuMap extends LHSMenuWindow {
             if(!place.address_components) {
                   throw new Error("Invalid place object: no address_components found.");
             }
-
-            const components = {
-                  street_number: '',
-                  route: '',
-                  locality: '',          // City
-                  administrative_area_level_1: '', // State
-                  postal_code: '',
-                  country: ''
-            };
-
-            place.address_components.forEach(component => {
-                  const types = component.types;
-                  if(types.includes('street_number')) {
-                        components.street_number = component.long_name;
-                  }
-                  if(types.includes('route')) {
-                        components.route = component.long_name;
-                  }
-                  if(types.includes('locality')) {
-                        components.locality = component.long_name;
-                  }
-                  if(types.includes('administrative_area_level_1')) {
-                        components.administrative_area_level_1 = component.short_name;
-                  }
-                  if(types.includes('postal_code')) {
-                        components.postal_code = component.long_name;
-                  }
-                  if(types.includes('country')) {
-                        components.country = component.long_name;
-                  }
-            });
-
-            // Build your final string
-            const street = [components.street_number, components.route].filter(Boolean).join(' ');
-
-            return `${street}, ${components.locality}, ${components.administrative_area_level_1}, ${components.postal_code}, ${components.country}`;
+            const {street, city, state, postcode, country} = AddressSearch.readPlace(place);
+            return `${street}, ${city}, ${state}, ${postcode}, ${country}`;
       }
-
-      formatedAddressObject(place) {
-            if(!place.address_components) {
-                  throw new Error("Invalid place object: no address_components found.");
-            }
-
-            const components = {
-                  street_number: '',
-                  route: '',
-                  locality: '',                  // City
-                  administrative_area_level_1: '',// State
-                  postal_code: '',
-                  country: ''
-            };
-
-            place.address_components.forEach(component => {
-                  const types = component.types;
-                  if(types.includes('street_number')) {
-                        components.street_number = component.long_name;
-                  }
-                  if(types.includes('route')) {
-                        components.route = component.long_name;
-                  }
-                  if(types.includes('locality')) {
-                        components.locality = component.long_name;
-                  }
-                  if(types.includes('administrative_area_level_1')) {
-                        components.administrative_area_level_1 = component.short_name;
-                  }
-                  if(types.includes('postal_code')) {
-                        components.postal_code = component.long_name;
-                  }
-                  if(types.includes('country')) {
-                        components.country = component.long_name;
-                  }
-            });
-
-            const street = [components.street_number, components.route].filter(Boolean).join(' ');
-
-            return {
-                  street: street || null,
-                  city: components.locality || null,
-                  state: components.administrative_area_level_1 || null,
-                  postcode: components.postal_code || null,
-                  country: components.country || null
-            };
-      }
-
 
       async setOrderInstallAddress() {
             let koStorageObject = getKOStorageVariable();
 
-            koStorageObject.formattedInstallAddress = this.formattedAddressString;
-            //koStorageObject.installAddress = this.#f_searchField[1].value;
+            //what was picked from Google's list, unless the field has something else in it now, such as the address the quote already had.
+            //(that was wiped whenever travel was created again without searching for it again)
+            const text = this.#f_searchField[1].value.trim();
+            koStorageObject.formattedInstallAddress = (text === this.#pickedText?.trim() ? this.formattedAddressString : text) || undefined;
             this.#putTravelFigures(koStorageObject);
 
             if(this.SHOW_DEBUG) console.log(JSON.stringify(koStorageObject));

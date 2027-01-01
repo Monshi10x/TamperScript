@@ -181,28 +181,18 @@ function tickCreateCustomerModal() {
         let billingAddressTable = companyPopup.querySelector("table[id^='BillingAddressTable']");
 
         let address1Field = companyPopup.querySelector("input[id^='AccountBillingStreetTextBox']");
-        let address2Field = companyPopup.querySelector("input[id^='AccountBillingStreet2TextBox']");
-        let cityField = companyPopup.querySelector("input[id^='AccountBillingCityTextBox']");
-        let stateField = companyPopup.querySelector("input[id^='AccountBillingStateTextBox']");
-        let postCodeField = companyPopup.querySelector("input[id^='AccountBillingPostalCodeTextBox']");
 
         let newRow = document.createElement("tr");
         billingAddressTable.getElementsByTagName("tbody")[0].appendChild(newRow);
 
         let useInstallAddressBtn = createButton("Use Install Address", "width:150px", () => {
-            let koObject = getKOStorageVariable();
-            if(koObject == null || !getKOStorageVariable().formattedInstallAddress) {
-                alert("no install address set");
+            let installAddress = getKOStorageVariable()?.formattedInstallAddress;
+            if(!installAddress) {
+                Toast.warn("No install address is set yet. Set it in the Travel menu first.", 5000, {position: "top-right"});
                 return;
             }
-
-            let [street, suburb, state, postCode, country] = getKOStorageVariable().formattedInstallAddress.split(", ");
-
-            $(address1Field).val(street);
-            $(cityField).val(suburb);
-            $(stateField).val(state);
-            $(postCodeField).val(postCode);
-
+            //not just .val(): Corebridge only saves what it hears a change event for, so the customer was made with no billing address
+            AddressSearch.fill(address1Field, AddressSearch.readText(installAddress));
         }, newRow);
     }
 
