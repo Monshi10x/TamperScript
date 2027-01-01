@@ -3572,7 +3572,7 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-search #MainContent .OrderSearchProductTableHeader:first-child { border-radius: 7px 0 0 7px; }
 .ts-search #MainContent .OrderSearchProductTableHeader:last-child { border-radius: 0 7px 7px 0; }
 .ts-search #MainContent [id*="_pnlOrderResultsSummary"] td > span { color: #fff; font-variant-numeric: tabular-nums; }
-.ts-search #MainContent [id*="_pnlOrderResultsSummary"] td:first-child > span { color: var(--q-muted) !important; }
+.ts-search #MainContent [id*="_pnlOrderResultsSummary"] td[style*="text-align:right"] > span { color: var(--q-muted) !important; }
 .ts-search .OrderSearchProductTable tr[id="clickable_row"]:hover > td { background: rgba(255,255,255,.05); }
 .ts-search .custom-invoice-number { color: var(--q-muted); }
 /* the small date pickers (two kinds) are all light pictures and lines, so their colours are turned round */
