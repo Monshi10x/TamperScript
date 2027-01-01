@@ -5,7 +5,7 @@ var global_orderMinimum_Price = 95;
 var global_orderContainsAnInstall = false;
 var global_containsOtherInformation = false;
 /** The Admin window's password, as a salted PBKDF2-SHA256 hash because this repo is public. Set a new one with `node SetAdminPassword.js`, never by hand */
-const ADMIN_PASSWORD = {salt: "25dd740c847780ecb91062eb97af7e0b", iterations: 600000, hash: "48834dafff871a4473489df76587031dec04476c81431b1ba18250c52ae8bbf2"};
+const ADMIN_PASSWORD = {salt: "845c94b4e8833d9fa37ac2ea2c9155d7", iterations: 600000, hash: "d5d5196c093cd4cc0b271164b74c843f276fa15cd32e98a48ce5ea3f13707720"};
 
 /** The order minimums behind the console's errors. Locked until the password is typed in, each time it's opened. Changes last until the page is reloaded */
 class AdminPanel extends LHSMenuWindow {
