@@ -173,8 +173,8 @@ class IbsForm {
                   const plain = extra.extra.replace(/\s+-\s+(new|existing) block.*$/i, "").replace(/\s*\([^)]*\)/g, "").trim();
                   if(extra.type === "checkbox") return [{id: extra.id, name: extra.extra, option: null, value: extra.name, text: extra.name, customer: plain}];
                   if(extra.type !== "option") return [];
-                  //customers don't get measurements (user rule)
-                  return (extra.options ?? []).map(option => ({id: extra.id, name: extra.extra, option, value: extra.name + "|" + option, text: extra.name + ": " + option, customer: plain + (/\d\s*(mm|x)/i.test(option) ? "" : ": " + option)}));
+                  //"90 x 55 5mm": the card's own size says nothing there
+                  return (extra.options ?? []).map(option => ({id: extra.id, name: extra.extra, option, value: extra.name + "|" + option, text: extra.name + ": " + option, customer: plain + ": " + option.replace(/^\d+\s*x\s*\d+\s+/, "")}));
             });
       }
 
@@ -187,9 +187,7 @@ class IbsForm {
             };
 
             const stock = this.#loaded.get(add("stock", "Stock", this.#stocks.map(({id, name}) => ({value: id, text: name}))));
-            const sizes = IbsForm.#sizes(stock), sizeName = add("size", "Size", sizes.map(({name}) => ({
-                  value: name, text: name, customer: /^custom/i.test(name) ? "As per measurements supplied by the customer" : name.replace(/\s*\([^)]*\)/g, "")
-            })));
+            const sizes = IbsForm.#sizes(stock), sizeName = add("size", "Size", sizes.map(({name}) => ({value: name, text: name})));
             const size = sizes.find(({name}) => name === sizeName);
             if(IbsForm.#isOpenSize(size)) {
                   const longest = Math.max(stock.max_width, stock.max_height) || Infinity, shortest = Math.min(stock.min_width, stock.min_height) || 1;

@@ -67,7 +67,6 @@ let leftColumn;
   let quoteColours = new QuoteColours({css: myCss, onSave: savedStyles => keepDarkStylesForNextLoad(myCss + savedStyles)});
   keepDarkStylesForNextLoad(myCss + quoteColours.savedStyles);
 
-  createCopyPartModal();
   leftColumn = new LeftColumn();
   createCostAnalysisSummaryContainer();
   new QuoteLoadAccelerator();

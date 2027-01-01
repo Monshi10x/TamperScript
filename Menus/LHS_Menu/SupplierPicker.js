@@ -8,7 +8,7 @@
  *       load(chosen): a promise when those choices need something fetched first, otherwise null
  *       countOf(values, qty): how many there are in all, when that isn't qty
  *       customerLines(values, qty): more lines for the customer
- *       sizeOf(values): {width, height, note} in mm, for us only
+ *       sizeOf(values): {width, height, note} in mm
  *   getPrice(product, values, qty, form): {items, delivery (null = not given), courier, facts}, ex GST and for all of them
  *   showUrl(product, values, qty, form), and SIGN_IN_URL if prices need a login. An error with isSignedOut shows the button for it
  *
@@ -294,19 +294,23 @@ class SupplierPicker {
 
       /* --------------------- for the quote --------------------- */
 
-      /** Customers don't get measurements, so that other sign companies can't quote from them (user rule) */
-      static #forCustomer(text) {
-            const plain = text.replace(/\s*\([^)]*\d\s*mm[^)]*\)/gi, "").replace(/\s+-\s+[^-]*\d\s*mm.*$/i, "").trim();
-            return /\d\s*mm\b|^custom size$/i.test(plain) ? "As per measurements supplied by the customer" : plain;
+      /** What they call the picked size, "Large" or "A4", or "" when that's only its measurements */
+      get #sizeName() {
+            const text = (this.#picked.find(({field}) => field.label === "Size")?.text ?? "").replace(/\s*\([^)]*\)/g, "");
+            return /\d\s*mm|^custom/i.test(text) ? "" : text;
       }
 
-      /** @returns {string} the customer's text, as a list's lines */
+      /** "Large 1100 x 3700mm overall, flag 1100 x 3300mm" */
+      get #fullSize() {return [this.#sizeName, SupplierPicker.sizeText(this.size), this.size?.note].filter(Boolean).join(" ");}
+
+      /** @returns {string} the customer's text, as a list's lines. Always with the size: nobody had to measure anything for these (user rule) */
       customerLines() {
             const lines = this.#picked.map(({field, text, customer}) => {
+                  if(field.label === "Size") return "Size: " + this.#fullSize;
                   if(!field.options) return "";
                   if(customer !== undefined) return customer && (field.customerLabel ?? field.label) + ": " + customer;
                   if(/^no\b/i.test(text)) return ""; //No Bag
-                  return field.label + ": " + (/would love one/i.test(text) ? "Included" : SupplierPicker.#forCustomer(text));
+                  return field.label + ": " + (/would love one/i.test(text) ? "Included" : text);
             });
             return [this.#product.name, ...lines, ...this.#form.customerLines?.(this.#values, this.#getQty()) ?? []]
                   .filter(Boolean).map(line => "<li>" + line.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</li>").join("");
@@ -314,8 +318,8 @@ class SupplierPicker {
 
       /** the product's name, which the customer sees too */
       productName() {
-            const picked = this.#picked.find(({field}) => field.label === "Size"), size = picked?.customer ?? SupplierPicker.#forCustomer(picked?.text ?? "");
-            return this.#product.name + (size && !/^(As per|Standard)/.test(size) ? " - " + size : "");
+            const size = this.#sizeName || SupplierPicker.sizeText(this.size);
+            return this.#product.name + (size && size !== "Standard" ? " - " + size : "");
       }
 
       /** only for us: what was priced. @returns {string[]} lines */
@@ -331,8 +335,7 @@ class SupplierPicker {
 
       partName() {
             const shown = this.#picked.filter(({field, value, text}) => field.options && value && !/^(no\b|custom size|standard$)/i.test(text));
-            const sizeName = (shown.find(({field}) => field.label === "Size")?.text ?? "").replace(/\s*\([^)]*\)/g, "");
-            const size = [/\d\s*mm/i.test(sizeName) ? "" : sizeName, SupplierPicker.sizeText(this.size)].filter(Boolean).join(" ");
+            const size = [this.#sizeName === "Standard" ? "" : this.#sizeName, SupplierPicker.sizeText(this.size)].filter(Boolean).join(" ");
             const texts = shown.filter(({field}) => field.label !== "Size").map(({field, text}) => /would love one/i.test(text) ? field.label : text.replace(/\s*\(\+[^)]*\)/, ""));
             //"Square Base" says nothing beside "Square Base (10kg)"
             const own = texts.filter((text, i) => !texts.some((other, j) => j !== i && other.length > text.length && other.startsWith(text)));

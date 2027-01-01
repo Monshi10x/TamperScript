@@ -298,6 +298,7 @@ class MenuPOS extends LHSMenuWindow {
             const [qty, cost, freight, markup, freightMarkup] = [this.#count, this.#cost, this.#freight, this.#markup, this.#freightMarkup], picker = this.#supplierPrice.product ? this.#supplierPrice : null;
             const problem = !(qty > 0) ? "Enter a quantity first"
                   : this.#isCustom && !this.#f_customName[1].value.trim() ? "Enter the product's name first"
+                  : !picker && !this.#isCustom && this.#isCustomSize && !(this.#size.width > 0 && this.#size.height > 0) ? "Enter the width and height first"
                   : !(cost > 0) ? (picker ? "Get the live price first, or type the cost in" : "Enter the cost first")
                   : !(markup > 0) ? "Enter a markup first"
                   : freight > 0 && !(freightMarkup > 0) ? "Enter a freight markup first" : "";
@@ -363,7 +364,7 @@ class MenuPOS extends LHSMenuWindow {
       get #isCustom() {return this.#type === MenuPOS.#CUSTOM;}
       get #isCustomSize() {return this.#f_dimensions[1].value == "Custom Size";}
 
-      /** In mm. It's in the main part (its size, name and notes), which only we see: the customer's text doesn't give measurements, so other sign companies can't quote from them (user rule) */
+      /** In mm. It's in the customer's text, and in the main part: its size, name and notes */
       get #size() {
             if(this.#supplierPrice.product) return this.#supplierPrice.size;
             const typed = ([, width], [, height]) => ({width: zeroIfNaNNullBlank(width.value), height: zeroIfNaNNullBlank(height.value)});
@@ -413,18 +414,24 @@ class MenuPOS extends LHSMenuWindow {
             Object.assign(this.#artwork, posState.artwork);
       }
 
-      //catchNull(value, valueIfNull)
+      /** For what isn't from a supplier's choices: "A4 297 x 210mm" */
+      get #fullSize() {
+            const name = this.#isCustom || this.#isCustomSize ? "" : this.#f_dimensions[1].value.replace(/\s*\(.*\)|^\d+\s*x\s*\d+$/g, "");
+            return [name, SupplierPicker.sizeText(this.#size)].filter(Boolean).join(" ");
+      }
+
+      /** The customer's text. What the POS menu makes always has its size (user rule): nobody had to measure anything, so there's no work for other sign companies to use */
       Description() {
             if(this.#supplierPrice.product) return "<ul>" + this.#supplierPrice.customerLines() + "</ul>" + this.#artwork.Description();
             if(this.#isCustom) {
-                  const lines = this.#f_customDescription.value.split("\n").map(line => line.trim()).filter(Boolean).map(line => "<li>" + line.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</li>");
+                  const lines = [this.#fullSize && "Size: " + this.#fullSize, ...this.#f_customDescription.value.split("\n")].map(line => line.trim()).filter(Boolean).map(line => "<li>" + line.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</li>");
                   return (lines.length ? "<ul>" + lines.join("") + "</ul>" : "") + this.#artwork.Description();
             }
+            const isPanel = this.#f_isPanelProduct[1].checked; //corflute has a thickness, paper a weight and finish
             return "<ul>" +
-                  "<li>" + "Size: " + (this.#isCustomSize ? "As per measurements supplied by the customer" : this.#f_dimensions[1].value) + "</li>" +
-                  IFELSE(isVisible(this.#f_thickness[0]), "<li>" + "Thickness: " + this.#f_thickness[1].value + "mm</li>", "") +
-                  "<li>" + "GSM: " + this.#f_gsmDropdown[1].value + "</li>" +
-                  "<li>" + "Finish: " + this.#f_finishDropdown[1].value + "</li>" +
+                  "<li>" + "Size: " + (this.#fullSize || this.#f_dimensions[1].value) + "</li>" +
+                  IFELSE(isPanel && this.#f_thickness[1].value, "<li>" + "Thickness: " + this.#f_thickness[1].value + "mm</li>", "") +
+                  (isPanel ? "" : "<li>" + "GSM: " + this.#f_gsmDropdown[1].value + "</li>" + "<li>" + "Finish: " + this.#f_finishDropdown[1].value + "</li>") +
                   "<li>" + this.#f_sides[1].value + "</li>" +
                   IFELSE(this.#f_extras.value, "<li>" + "Extras: " + this.#f_extras.value + "</li>", "") +
                   "</ul>" +
