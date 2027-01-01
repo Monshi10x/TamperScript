@@ -3128,17 +3128,17 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-orderhome #divOrderProductsInfo { background: none; border: 0; border-top: 1px dashed var(--q-edge); border-radius: 0; color: var(--q-label); }
 
 /* ----- contact ----- */
-:is(.ts-orderhome, .ts-account) #divContactItemWrapper { overflow: hidden; background: none; border: 1px solid var(--q-edge); border-radius: 9px; box-shadow: none; }
-:is(.ts-orderhome, .ts-account) .contactHeader { border-color: var(--q-edge); }
-:is(.ts-orderhome, .ts-account) .contact-name { color: #fff; font-weight: 650; }
-:is(.ts-orderhome, .ts-account) .contact-label { color: var(--q-muted); font-weight: 500; }
-:is(.ts-orderhome, .ts-account) .contact-info-label { color: #fff; }
-:is(.ts-orderhome, .ts-account) :is(#pnlCRMLinks, .contact-crm-links) { overflow: hidden; border: 1px solid var(--q-rim); border-radius: 8px; box-shadow: var(--q-shadow); background: var(--q-control); }
-:is(.ts-orderhome, .ts-account) #MainContent a.CRMContactCardLink:is(:link, :visited) { background: none; border-color: transparent; color: #fff; }
-:is(.ts-orderhome, .ts-account) #MainContent a.CRMContactCardLink:hover { background: var(--q-hover); }
-:is(.ts-orderhome, .ts-account) #MainContent .CRMContactCardLink > img { filter: brightness(0) invert(.85); }
-:is(.ts-orderhome, .ts-account) #MainContent [id^="lblWebAccessStatus"][style*="red"] { color: #ff9ba0 !important; }
-:is(.ts-orderhome, .ts-account) .contact-customer-portal { background: var(--q-panelhead); color: var(--q-ink); }
+:is(.ts-orderhome, .ts-account, .ts-lists) #divContactItemWrapper { overflow: hidden; background: none; border: 1px solid var(--q-edge); border-radius: 9px; box-shadow: none; }
+:is(.ts-orderhome, .ts-account, .ts-lists) .contactHeader { border-color: var(--q-edge); }
+:is(.ts-orderhome, .ts-account, .ts-lists) .contact-name { color: #fff; font-weight: 650; }
+:is(.ts-orderhome, .ts-account, .ts-lists) .contact-label { color: var(--q-muted); font-weight: 500; }
+:is(.ts-orderhome, .ts-account, .ts-lists) .contact-info-label { color: #fff; }
+:is(.ts-orderhome, .ts-account, .ts-lists) :is(#pnlCRMLinks, .contact-crm-links) { overflow: hidden; border: 1px solid var(--q-rim); border-radius: 8px; box-shadow: var(--q-shadow); background: var(--q-control); }
+:is(.ts-orderhome, .ts-account, .ts-lists) #MainContent a.CRMContactCardLink:is(:link, :visited) { background: none; border-color: transparent; color: #fff; }
+:is(.ts-orderhome, .ts-account, .ts-lists) #MainContent a.CRMContactCardLink:hover { background: var(--q-hover); }
+:is(.ts-orderhome, .ts-account, .ts-lists) #MainContent .CRMContactCardLink > img { filter: brightness(0) invert(.85); }
+:is(.ts-orderhome, .ts-account, .ts-lists) #MainContent [id^="lblWebAccessStatus"][style*="red"] { color: #ff9ba0 !important; }
+:is(.ts-orderhome, .ts-account, .ts-lists) .contact-customer-portal { background: var(--q-panelhead); color: var(--q-ink); }
 
 /* ----- addresses ----- */
 .ts-orderhome .tblOrderAddresses td { border-color: var(--q-edge) !important; color: var(--q-ink); }
@@ -3152,14 +3152,14 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-orderhome #divNotes .trumbowyg-box { box-sizing: border-box; width: 898px; margin: 8px 0 10px; overflow: hidden; background: #fff; border-color: var(--q-rim); border-radius: 8px; }
 .ts-orderhome #divNotes .trumbowyg-editor { color: #222; }
 /* this page has a newer editor than the quote, with drawn icons instead of pictures */
-:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane .trumbowyg-button-group { display: flex; gap: 3px; flex: none; }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane .trumbowyg-button-group + .trumbowyg-button-group::before { content: ""; align-self: center; width: 1px; height: 20px; margin: 0 4px 0 2px; background: #55555b; }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane .trumbowyg-button-group::after { display: none; }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane::before, :is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane::after { display: none; }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane .trumbowyg-button-group button { box-sizing: border-box; flex: none; width: 32px; height: 30px; margin: 0; padding: 0; background: transparent; border-radius: 7px; color: #fff; }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane .trumbowyg-button-group button:hover { background: var(--q-hover); }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane .trumbowyg-button-group button.trumbowyg-active { background: var(--q-primary); }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .trumbowyg-button-pane svg { width: 16px; height: 16px; fill: #fff; color: #fff; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue, .ts-lists, .ts-pdpeditor) .trumbowyg-button-pane .trumbowyg-button-group { display: flex; gap: 3px; flex: none; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue, .ts-lists, .ts-pdpeditor) .trumbowyg-button-pane .trumbowyg-button-group + .trumbowyg-button-group::before { content: ""; align-self: center; width: 1px; height: 20px; margin: 0 4px 0 2px; background: #55555b; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue, .ts-lists, .ts-pdpeditor) .trumbowyg-button-pane .trumbowyg-button-group::after { display: none; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue, .ts-lists, .ts-pdpeditor) .trumbowyg-button-pane::before, :is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue, .ts-lists, .ts-pdpeditor) .trumbowyg-button-pane::after { display: none; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue, .ts-lists, .ts-pdpeditor) .trumbowyg-button-pane .trumbowyg-button-group button { box-sizing: border-box; flex: none; width: 32px; height: 30px; margin: 0; padding: 0; background: transparent; border-radius: 7px; color: #fff; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue, .ts-lists, .ts-pdpeditor) .trumbowyg-button-pane .trumbowyg-button-group button:hover { background: var(--q-hover); }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue, .ts-lists, .ts-pdpeditor) .trumbowyg-button-pane .trumbowyg-button-group button.trumbowyg-active { background: var(--q-primary); }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue, .ts-lists, .ts-pdpeditor) .trumbowyg-button-pane svg { width: 16px; height: 16px; fill: #fff; color: #fff; }
 
 /* ----- history. Its colours say who did it, and Corebridge's black is white here, so the key goes by the colours themselves and not their names ----- */
 .ts-orderhome #gvOrderHistory, .ts-orderhome #gvOrderHistory td { border-color: var(--q-edge) !important; color: var(--q-ink); }
@@ -3204,10 +3204,10 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-orderhome #cbpdf-panel .cbpdf-btn.sec:hover { background: var(--q-hover); }
 .ts-orderhome #cbpdf-panel .cbpdf-preview b { color: #fff; }
 /* the email window: who it goes to is one sunk field with the names raised in it */
-:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .standardModal :is(.emailToField, #divClientEmailAttachments) { background: var(--q-well); border: 1px solid var(--q-fieldedge); border-radius: 6px; box-shadow: var(--q-sunk); }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .standardModal .emailToField .searchBox { background: none !important; border-color: transparent; box-shadow: none; outline: 0; }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .standardModal .eItem { background: var(--q-partfield); border-color: var(--q-rim); border-radius: 5px; color: #fff; }
-:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue) .standardModal .eItem :is(.recipient, .recipientCc, .recipientBcc, .eClose) { color: #c9c9d0; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue, .ts-lists, .ts-pdpeditor) .standardModal :is(.emailToField, #divClientEmailAttachments) { background: var(--q-well); border: 1px solid var(--q-fieldedge); border-radius: 6px; box-shadow: var(--q-sunk); }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue, .ts-lists, .ts-pdpeditor) .standardModal .emailToField .searchBox { background: none !important; border-color: transparent; box-shadow: none; outline: 0; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue, .ts-lists, .ts-pdpeditor) .standardModal .eItem { background: var(--q-partfield); border-color: var(--q-rim); border-radius: 5px; color: #fff; }
+:is(.ts-orderhome, .ts-orderproduct, .ts-account, .ts-queue, .ts-lists, .ts-pdpeditor) .standardModal .eItem :is(.recipient, .recipientCc, .recipientBcc, .eClose) { color: #c9c9d0; }
 .ts-orderhome .standardModal #imgAttach { background: #d9d9de; border-color: var(--q-rim); border-radius: 7px; }
 .ts-quotedark.ts-orderhome .standardModal #btnClientEmailFormOne { background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; font-weight: 650; }
 .ts-quotedark.ts-orderhome .standardModal #btnClientEmailFormOne:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff) !important; }
@@ -3407,16 +3407,16 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-salesdashboard .ajax__tab_body { box-sizing: border-box; width: 100%; height: auto !important; margin: 10px 0 0; padding: 14px 16px 18px; background: var(--q-panel) !important; border: 1px solid var(--q-rim) !important; border-radius: 10px; box-shadow: var(--q-cardshadow); color: var(--q-ink); }
 
 /* ----- every table: a grey heading, and thin lines between the rows ----- */
-:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) { width: 100% !important; border: 0; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
-:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) > thead, :is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) > thead > tr { height: auto; background: none; }
-:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) th { box-sizing: border-box; background-color: var(--q-panelhead) !important; border: 0 !important; color: #fff !important; font-size: 12.5px; font-weight: 600; }
-:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) th:first-child { padding-left: 8px; border-radius: 8px 0 0 8px; }
-:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) th:last-child { border-radius: 0 8px 8px 0; }
-:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr { background: none !important; }
-:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr > td { background: none !important; border: 0 !important; border-bottom: 1px solid var(--q-edge) !important; color: var(--q-ink); font-size: 12.5px; }
-:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr:last-child > td { border-bottom: 0 !important; }
-:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr:hover > td { background: rgba(255,255,255,.035) !important; }
-:is(.ts-salesdashboard, .ts-account, .ts-queue) .block-with-text::before, :is(.ts-salesdashboard, .ts-account, .ts-queue) .block-with-text::after { display: none; } /* Corebridge's own way of shortening a text: a white box over it */
+:is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) #MainContent :is(.dataTable, #upCompanyWideSales table) { width: 100% !important; border: 0; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) #MainContent :is(.dataTable, #upCompanyWideSales table) > thead, :is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) #MainContent :is(.dataTable, #upCompanyWideSales table) > thead > tr { height: auto; background: none; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) #MainContent :is(.dataTable, #upCompanyWideSales table) th { box-sizing: border-box; background-color: var(--q-panelhead) !important; border: 0 !important; color: #fff !important; font-size: 12.5px; font-weight: 600; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) #MainContent :is(.dataTable, #upCompanyWideSales table) th:first-child { padding-left: 8px; border-radius: 8px 0 0 8px; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) #MainContent :is(.dataTable, #upCompanyWideSales table) th:last-child { border-radius: 0 8px 8px 0; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr { background: none !important; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr > td { background: none !important; border: 0 !important; border-bottom: 1px solid var(--q-edge) !important; color: var(--q-ink); font-size: 12.5px; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr:last-child > td { border-bottom: 0 !important; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) #MainContent :is(.dataTable, #upCompanyWideSales table) > tbody > tr:hover > td { background: rgba(255,255,255,.035) !important; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) .block-with-text::before, :is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) .block-with-text::after { display: none; } /* Corebridge's own way of shortening a text: a white box over it */
 
 /* ----- alerts and messages ----- */
 .ts-salesdashboard .tabHome > div > div { box-sizing: border-box; float: none !important; padding: 0 !important; }
@@ -3430,11 +3430,11 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-salesdashboard #MainContent #tblAlerts { border: 0; }
 .ts-salesdashboard #MainContent #tblAlerts > tbody td { padding: 9px 10px; }
 .ts-salesdashboard #MainContent #tblAlerts > thead th:is(.sorting, .sorting_asc, .sorting_desc):hover { background-color: var(--q-hover) !important; }
-:is(.ts-salesdashboard, .ts-account, .ts-queue) .dataTables_info { color: var(--q-muted); }
-:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent .dataTables_paginate a.paginate_button, :is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent .dataTables_paginate :is(a, span).paginate_active { display: inline-block; box-sizing: border-box; min-width: 28px; height: 28px; margin: 0 0 0 4px; padding: 0 9px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; font-size: 12px; line-height: 26px; text-align: center; text-decoration: none; cursor: pointer; }
-:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent .dataTables_paginate a.paginate_button:hover { background: var(--q-hover); }
-:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent .dataTables_paginate :is(a, span).paginate_active { background: var(--q-primary); box-shadow: var(--q-primaryshadow); }
-:is(.ts-salesdashboard, .ts-account, .ts-queue) #MainContent .dataTables_paginate a.paginate_button_disabled { background: none; border-color: transparent; box-shadow: none; color: #77777e; cursor: default; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) .dataTables_info { color: var(--q-muted); }
+:is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) #MainContent .dataTables_paginate a.paginate_button, :is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) #MainContent .dataTables_paginate :is(a, span).paginate_active { display: inline-block; box-sizing: border-box; min-width: 28px; height: 28px; margin: 0 0 0 4px; padding: 0 9px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; font-size: 12px; line-height: 26px; text-align: center; text-decoration: none; cursor: pointer; }
+:is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) #MainContent .dataTables_paginate a.paginate_button:hover { background: var(--q-hover); }
+:is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) #MainContent .dataTables_paginate :is(a, span).paginate_active { background: var(--q-primary); box-shadow: var(--q-primaryshadow); }
+:is(.ts-salesdashboard, .ts-account, .ts-queue, .ts-lists) #MainContent .dataTables_paginate a.paginate_button_disabled { background: none; border-color: transparent; box-shadow: none; color: #77777e; cursor: default; }
 
 /* ----- goals. The chart is canvases, so its light colours are turned round: light paper to dark, and the dark grey bars to light ----- */
 .ts-salesdashboard #MainContent [id$="_upGoals"] > .modalSectionBg { box-sizing: border-box; display: flex; align-items: center; gap: 10px; width: 100%; height: auto; margin: 0 !important; padding: 12px 14px; background: var(--q-inset); border: 1px solid var(--q-rim); border-radius: 8px; color: var(--q-muted); white-space: nowrap; }
@@ -3538,8 +3538,8 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-search #MainContent #OrderSearchFieldsDiv input[id$="_submitButton"]:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff) !important; }
 .ts-search #OrderSearchFieldsDiv label { color: var(--q-ink); }
 .ts-search #MainContent #OrderSearchFieldsDiv input[type="checkbox"] { min-width: 17px; }
-:is(.ts-search, .ts-queue) #MainContent img:is([src*="icon-circle-expand"], [src*="icon-circle-collapse"], #imgProductCollapser, .clsExpanderIcon, [id*="_expanderImage"]) { box-sizing: content-box; content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23343437' stroke='%237b808d'/%3E%3Cpath d='m7.5 10 4.5 4.5 4.5-4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-:is(.ts-search, .ts-queue) #MainContent img:is([src*="collapse" i], [src*="minus" i]):is(#imgProductCollapser, .clsExpanderIcon, [id*="_expanderImage"]) { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23343437' stroke='%237b808d'/%3E%3Cpath d='m7.5 14 4.5-4.5 4.5 4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+:is(.ts-search, .ts-queue, .ts-lists) #MainContent img:is([src*="icon-circle-expand"], [src*="icon-circle-collapse"], #imgProductCollapser, .clsExpanderIcon, [id*="_expanderImage"]) { box-sizing: content-box; content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23343437' stroke='%237b808d'/%3E%3Cpath d='m7.5 10 4.5 4.5 4.5-4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+:is(.ts-search, .ts-queue, .ts-lists) #MainContent img:is([src*="collapse" i], [src*="minus" i]):is(#imgProductCollapser, .clsExpanderIcon, [id*="_expanderImage"]) { content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='6' fill='%23343437' stroke='%237b808d'/%3E%3Cpath d='m7.5 14 4.5-4.5 4.5 4.5' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 /* the results */
 .ts-search :is([id$="_SearchResultsTitlePanel"], #BottomSection) { background: none; }
 .ts-search #MainContent :is(#searchResultsTableHeader, .AccountSearchResultsStyle) { border: 0; }
@@ -3576,7 +3576,7 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-search .OrderSearchProductTable tr[id="clickable_row"]:hover > td { background: rgba(255,255,255,.05); }
 .ts-search .custom-invoice-number { color: var(--q-muted); }
 /* the small date pickers (two kinds) are all light pictures and lines, so their colours are turned round */
-:is(.ts-search, .ts-account, .ts-queue) :is(.ajax__calendar_container, #ui-datepicker-div) { filter: invert(.89) hue-rotate(180deg); }
+:is(.ts-search, .ts-account, .ts-queue, .ts-lists, .ts-pdpeditor) :is(.ajax__calendar_container, #ui-datepicker-div) { filter: invert(.89) hue-rotate(180deg); }
 /* pages */
 .ts-search .paginator :is(a, .cpb) { display: inline-block; box-sizing: border-box; min-width: 34px; height: 32px; margin: 0 6px 0 0 !important; padding: 0 12px !important; background: var(--q-control) !important; border: 1px solid var(--q-rim) !important; border-radius: 7px; box-shadow: var(--q-shadow); color: #fff !important; font-size: 12.5px; font-weight: 600; line-height: 30px; text-align: center; }
 .ts-search .paginator a:hover { background: var(--q-hover) !important; }
@@ -3798,3 +3798,104 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-queue #MainContent #MainContentInner > .modalSectionBg { box-sizing: border-box; width: 100%; height: auto; margin: 0 0 14px !important; padding: 14px 16px; background: var(--q-panel); border: 1px solid var(--q-rim); border-radius: 10px; box-shadow: var(--q-cardshadow); color: var(--q-ink); }
 .ts-queue #MainContent #MainContentInner > .modalSectionBg select { height: 28px; }
 .ts-queue #lnkManageOtherCalendars { color: var(--q-link); }
+
+/* ===== Dark CRM and Products pages (Contacts/ContactSearch.aspx, Contacts/ContactsQueue.aspx, MyProducts/PredefinedProductsSearch.aspx) =====
+   One layout, so one class: .ts-lists. CSS only. What to show, then a DataTable (see Sales Home). An opened contact is the order page's contact card */
+.ts-lists #MainContent { box-sizing: border-box; width: 1172px; max-width: none; margin-left: -586px; margin-top: calc(var(--q-headerheight) + 14px) !important; padding-bottom: 24px; border-radius: 0; font-size: 13px; }
+.ts-lists #MainContent :is(input, select, textarea, button, table, td, th, a, span, label) { font-family: var(--q-font); }
+.ts-lists #MainContent :is(.fal, .fas, .far) { font-family: "Font Awesome 5 Pro"; }
+.ts-lists #MainContentInner { box-sizing: border-box; display: flow-root; width: 1172px; padding: 0; }
+.ts-lists #divFooterLogoWrapper { background: none; opacity: .35; }
+.ts-lists #divSearchGridWrapper { position: relative; box-sizing: border-box; float: none !important; width: 100% !important; padding: 0 !important; color: var(--q-ink); }
+.ts-lists #MainContent #divSearchGridWrapper > .sectionTitle { display: block; padding: 6px 4px 14px; color: #fff; font-size: 22px; font-weight: 700; letter-spacing: -.3px; line-height: 1.2; text-transform: none; }
+.ts-lists #divSearchGridWrapper > :is(br, hr) { display: none; }
+.ts-lists #MainContent a.filterPin { position: absolute; z-index: 1; top: 2px; right: 0; box-sizing: border-box; float: none; width: 32px; height: 32px; margin: 0; padding: 0; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 8px; box-shadow: var(--q-shadow); }
+.ts-lists #MainContent a.filterPin:not([style*="none"]) { display: grid !important; place-items: center; }
+.ts-lists #MainContent a.filterPin:hover { background: var(--q-hover); }
+.ts-lists #MainContent a.filterPin > img { width: 17px; height: 17px; margin: 0; }
+/* what to show */
+.ts-lists #pnlContactSearchFilters { box-sizing: border-box; display: flow-root; margin: 0 0 14px !important; padding: 12px 16px 14px; background: var(--q-panel); border: 1px solid var(--q-rim); border-radius: 10px; box-shadow: var(--q-cardshadow); }
+.ts-lists #pnlContactSearchFilters > b { color: #fff; font-weight: 650; }
+.ts-lists #MainContent #pnlContactSearchFilters label { color: var(--q-muted); font-weight: 500; }
+.ts-lists #MainContent #pnlContactSearchFilters select { box-sizing: border-box; height: 27px; margin: 2px 14px 2px 0; padding: 0 24px 0 9px; font-size: 12.5px; }
+/* the three kinds of quick products: in a sunk track with the open one raised */
+.ts-lists #divSearchGridWrapper > div[style*="25px"]:has(> #btnSearchPdpMyProduct) { display: inline-flex; gap: 2px; box-sizing: border-box; margin: 0 0 14px !important; padding: 4px; background: var(--q-tabs); border-radius: 10px; box-shadow: var(--q-sunk); }
+.ts-lists #divSearchGridWrapper > div:has(> #SearchPdpMyProductTriangle) { display: none; }
+.ts-lists #MainContent :is(#btnSearchPdpMyProduct, #btnSearchPdpGlobalProduct, #btnSearchPdpInactiveProduct) { box-sizing: border-box; height: 32px; margin: 0; padding: 0 14px; background: none !important; border: 1px solid transparent !important; border-radius: 7px !important; box-shadow: none !important; color: var(--q-label) !important; font-size: 13px; font-weight: 600; }
+.ts-lists #MainContent :is(#btnSearchPdpMyProduct, #btnSearchPdpGlobalProduct, #btnSearchPdpInactiveProduct):hover { background: var(--q-hover) !important; color: #fff !important; }
+.ts-lists #MainContent :is(#btnSearchPdpMyProduct, #btnSearchPdpGlobalProduct, #btnSearchPdpInactiveProduct).buttonStyleSelected { background: var(--q-control) !important; border-color: var(--q-rim) !important; box-shadow: var(--q-shadow) !important; color: #fff !important; }
+/* the list */
+.ts-lists :is(#pnlContacts, #pnlPdp) { clear: both; box-sizing: border-box; display: flow-root; width: 100%; padding: 14px 16px 16px; background: var(--q-panel); border: 1px solid var(--q-rim); border-radius: 10px; box-shadow: var(--q-cardshadow); }
+.ts-lists :is(#pnlContacts, #pnlPdp) > .dataTables_wrapper { float: none; width: 100%; min-height: 0; }
+.ts-lists #MainContent #pnlCustomToolbar { float: left; margin: 0 0 10px !important; padding: 0 !important; line-height: 28px; }
+.ts-lists #MainContent .dataTables_length { float: right; position: static; width: auto; margin: 0 0 10px; line-height: 28px; }
+.ts-lists #MainContent :is(#pnlCustomToolbar, .dataTables_length) select { box-sizing: border-box; height: 28px; padding: 0 24px 0 9px; }
+.ts-lists #MainContent #pnlCustomToolbar input:is([type="text"], :not([type])) { box-sizing: border-box; height: 28px; padding: 0 9px; }
+.ts-lists #MainContent #pnlCustomToolbar input[type="button"] { box-sizing: border-box; height: 28px; margin: 0 8px 0 4px; padding: 0 12px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; font: 600 12px/26px var(--q-font); cursor: pointer; }
+.ts-lists #MainContent #pnlCustomToolbar input[type="button"]:hover { background: var(--q-hover); }
+.ts-lists #MainContent #pnlCustomToolbar :is(a, .hyperLinkStyle) { color: var(--q-link); }
+.ts-lists #MainContent .dataTable { clear: both !important; }
+.ts-lists #MainContent .dataTable > thead th { height: auto; padding-top: 9px; padding-bottom: 9px; }
+.ts-lists #MainContent .dataTable > tbody > tr > td { padding-top: 7px !important; padding-bottom: 7px !important; }
+.ts-lists #MainContent .dataTable > tbody a { color: var(--q-link); }
+.ts-lists #MainContent .dataTable > tbody em { color: var(--q-muted); }
+.ts-lists #MainContent #PredefinedProducts .qp-deactivate { color: #e0646c; }
+.ts-lists #MainContent #PredefinedProducts .qp-deactivate:hover { color: #ff9ba0; }
+.ts-lists #MainContent a.markComplete { color: var(--q-link); text-align: center; }
+.ts-lists #MainContent #ContactEvents :is(.fa, .fas, .far) { color: #fff; }
+/* an opened contact lies over the room its row makes for it */
+.ts-lists #MainContent .dataTable #divContactItemWrapper { background: var(--q-inset); border-color: var(--q-rim); }
+.ts-lists .standardModal :is(#txtEventContactName, #lblContactName) { color: #fff !important; font-family: var(--q-font) !important; }
+
+/* ===== Dark Create New Contact (Contacts/AddContact.aspx) =====
+   Scoped to .ts-addcontact. CSS only. One container: the form is two columns of tables, with thin lines between its sections */
+.ts-addcontact #MainContent { box-sizing: border-box; width: 1172px; max-width: none; margin-left: -586px; margin-top: calc(var(--q-headerheight) + 14px) !important; padding-bottom: 24px; border-radius: 0; font-size: 13px; }
+.ts-addcontact #MainContent :is(input, select, textarea, button, table, td, th, a, span, label) { font-family: var(--q-font); }
+.ts-addcontact #MainContentInner { box-sizing: border-box; display: flow-root; width: 1172px; padding: 4px 6px 18px; background: var(--q-panel); border: 1px solid var(--q-rim); border-radius: 10px; box-shadow: var(--q-cardshadow); color: var(--q-ink); }
+.ts-addcontact #divFooterLogoWrapper { background: none; opacity: .35; }
+.ts-addcontact #MainContent hr { border: 0; border-top: 1px solid var(--q-edge); }
+.ts-addcontact #MainContent .sectionTitle { color: #fff; font-size: 14px; font-weight: 650; text-transform: none; }
+.ts-addcontact #MainContentInner > div:first-of-type > .sectionTitle { font-size: 22px; font-weight: 700; letter-spacing: -.3px; }
+.ts-addcontact #MainContent #AddNewCustomerInfo td { color: var(--q-muted); }
+.ts-addcontact #MainContent #AddNewCustomerInfo label { color: var(--q-ink); cursor: pointer; }
+.ts-addcontact #MainContent #AddNewCustomerInfo :is(input[type="text"], select) { box-sizing: border-box; height: 27px; margin: 2px 0; padding: 0 9px; }
+.ts-addcontact #MainContent #AddNewCustomerInfo select { padding-right: 24px; }
+.ts-addcontact #AddNewCustomerLeftColumn { border-right: 1px solid var(--q-edge) !important; }
+.ts-addcontact :is(#JustADottedLine, #JustADottedLine2nd) { border-top: 1px solid var(--q-edge) !important; }
+.ts-addcontact #MainContent [style*="color:Red" i] { color: #ff9ba0 !important; }
+.ts-addcontact #MainContent input[id$="_SaveNewCustomerBtn"] { background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; }
+.ts-addcontact #MainContent input[id$="_SaveNewCustomerBtn"]:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff) !important; }
+
+/* ===== Dark quick product editor (MyProducts/PdpEditor.aspx, a window of its own, opened from the Products page) =====
+   Scoped to .ts-pdpeditor. It's the quote's Step 2 with one product and nothing round it, so the quote's styles above do most of it. But our scripts don't run there:
+   Corebridge's own buttons, which the quote hides because our rings press them, are shown again here, and so are its own boxes in an open part */
+html.ts-pdpeditor, .ts-pdpeditor body { background: var(--q-page) !important; }
+.ts-pdpeditor #MainContent #innerOrderStep { background: none; }
+.ts-pdpeditor .ord-prod-header-tab > .ord-prod-title { display: none !important; } /* the name again, over its field */
+.ts-pdpeditor .product-description-wrapper > span:first-child { left: 13px; right: 117px; }
+.ts-pdpeditor .product-description-wrapper > span:nth-child(2) > .classProductQuantity { right: 13px; }
+.ts-pdpeditor .product-description-wrapper > span:nth-child(2)::after { right: 24px; }
+/* in the tab: its category and Save. Beside the tab: Group, Notes and Is Vended */
+.ts-quotedark.ts-pdpeditor #MainContent #createProducts #orderProductBody .ord-prod-action > .lbUsePdp { display: block !important; }
+.ts-quotedark.ts-pdpeditor #MainContent #orderProductBody .ord-prod-action a.create-quick-prod { padding: 0 14px !important; background: var(--q-primary) !important; box-shadow: var(--q-primaryshadow) !important; color: #fff !important; font-size: 13px !important; font-weight: 650; }
+.ts-quotedark.ts-pdpeditor #MainContent #orderProductBody .ord-prod-action a.create-quick-prod[style*="none"] { display: none !important; }
+.ts-quotedark.ts-pdpeditor #MainContent #orderProductBody .ord-prod-action a.create-quick-prod:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff) !important; }
+.ts-quotedark.ts-pdpeditor #MainContent #createProducts #orderProductBody .ord-prod-header > div:nth-child(2) > span:nth-of-type(3):not([style*="none"]) { position: absolute; z-index: 2; top: 73px; right: 190px; display: flex !important; align-items: center; gap: 8px; height: 34px; color: #fff; white-space: nowrap; }
+.ts-pdpeditor #MainContent .ddOrderProductCategory { box-sizing: border-box; width: 150px !important; height: 30px; }
+.ts-quotedark.ts-pdpeditor #MainContent #createProducts #orderProductBody .ord-prod-header > div:nth-child(2) > span:nth-of-type(2) { display: block; position: relative; z-index: 1; }
+.ts-quotedark.ts-pdpeditor #MainContent #createProducts #orderProductBody .ord-prod-header > div:nth-child(2) > span > a.btnAddProduct:not([style*="none"]), .ts-quotedark.ts-pdpeditor #MainContent #createProducts #orderProductBody .ord-prod-header > div:nth-child(2) a[id^="hlPopViewNotesMngrModal_"] { display: flex !important; }
+.ts-pdpeditor .ord-prod-header > div:nth-child(2) a[id^="hlPopViewNotesMngrModal_"] { --qi: var(--qi-notes); }
+.ts-pdpeditor .ord-prod-header > div:nth-child(2) > span > a[id^="hlPopViewNotesMngrModal_"].btnAddProduct::after { content: "Notes"; }
+.ts-quotedark.ts-pdpeditor #MainContent #createProducts #orderProductBody .product-description-wrapper > span:nth-child(2) > input + span { position: absolute; z-index: 2; top: 73px; left: 210px; display: flex !important; align-items: center; height: 34px; margin: 0 !important; white-space: nowrap; }
+/* Add Part, in the place of the Add ring */
+.ts-quotedark.ts-pdpeditor #MainContent #createProducts #orderProductBody .ord-prod-footer > .lbAdd { display: block !important; align-self: center; }
+.ts-pdpeditor #MainContent #lnkAddPart { box-sizing: border-box; display: inline-flex; align-items: center; gap: 5px; height: 36px; margin: 0; padding: 0 14px; font-size: 13px; font-weight: 650; }
+.ts-pdpeditor #MainContent #lnkAddPart > span { color: #fff !important; }
+/* an open part: Corebridge's three boxes, flat, with only thin lines */
+.ts-pdpeditor [id^="divHeaderWrapper_"] { background: none !important; border: 0 !important; border-bottom: 1px solid var(--q-edge) !important; color: var(--q-muted) !important; }
+.ts-pdpeditor [id^="divHeaderWrapper_"] :is(div, span) { border-color: transparent !important; color: var(--q-muted); }
+.ts-pdpeditor :is([id^="divPartInfoPanel_"], [id^="divModifierInfoPanel_"]) { border-color: var(--q-edge) !important; color: var(--q-ink); }
+.ts-pdpeditor .pnlPricingAllViews :is(.part-retail-bg, [class*="-bg"]) { background: none !important; border-bottom: 1px solid var(--q-edge); color: var(--q-ink) !important; }
+.ts-pdpeditor .pnlPricingAllViews td { border-color: var(--q-edge) !important; color: var(--q-ink); }
+.ts-pdpeditor .pnlPricingAllViews span[style*="color"] { color: var(--q-muted) !important; }
+.ts-pdpeditor #MainContent .clsOpenPriceOverride { color: var(--q-link); }

@@ -32,7 +32,12 @@
 		"/myjobs/multiaddressbuiltqueue.aspx": "ts-queue",
 		"/myjobs/pastduequeue.aspx": "ts-queue",
 		"/myjobs/allorderqueue.aspx": "ts-queue",
-		"/myjobs/allorderproductqueue.aspx": "ts-queue"
+		"/myjobs/allorderproductqueue.aspx": "ts-queue",
+		"/contacts/contactsearch.aspx": "ts-lists", //the CRM menu, and Products
+		"/contacts/contactsqueue.aspx": "ts-lists",
+		"/myproducts/predefinedproductssearch.aspx": "ts-lists",
+		"/contacts/addcontact.aspx": "ts-addcontact",
+		"/myproducts/pdpeditor.aspx": "ts-pdpeditor" //a quick product, in a window of its own
 	};
 
 	let styles = null;
