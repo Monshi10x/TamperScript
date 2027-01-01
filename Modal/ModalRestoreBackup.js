@@ -1,0 +1,216 @@
+/**
+ * The backups of this quote: pick one, and put some of its products at the bottom of the quote, or go back to the whole quote (user's request).
+ * Looks like ModalCopyParts, and uses its styles. Opened by Restore Backup on the quote's main page, and by Add below the products.
+ */
+class ModalRestoreBackup extends Modal {
+      #orderId = QuoteRestore.orderId;
+      #isWhole = false;
+      #isBusy = false;
+      #backup = null; //the one that's picked, once it's been read
+      #entries = [];
+      #ticks = [];
+      #reading = 0; //only the last one that was picked counts
+      #modeButtons;
+      #modeText;
+      #list;
+      #products;
+      #count;
+      #tickAll;
+      #status;
+      #applyButton;
+
+      constructor() {
+            super("Restore a backup", null);
+            this.removeOnHide = true;
+            this.shouldHideOnEnterKeyPress = false;
+            const container = this.container;
+            container.classList.add("tsDarkModal", "mp-modal", "cw-modal", "rb-modal");
+            container.style.width = "min(1040px, calc(100% - 40px))";
+            container.style.height = "auto";
+            container.style.minHeight = "0px";
+            container.style.maxHeight = "calc(100% - 120px)";
+            //Corebridge listens for Enter on the whole page: it goes to the next step, or saves the quote
+            for(const type of ["keydown", "keypress"]) this.modalOpaqueBackground.addEventListener(type, (event) => {if(event.key === "Enter") event.stopPropagation();});
+            this.modalOpaqueBackground.tabIndex = -1;
+            this.modalOpaqueBackground.style.outline = "none";
+
+            const body = this.getBodyElement();
+            body.innerHTML = `
+                  <div class="cd-top"><div class="mp-titles"><div class="cd-path">Quote</div><h1>Restore a backup</h1></div><button type="button" class="cd-button cd-iconbtn cd-close" title="Close" aria-label="Close">\u00d7</button></div>
+                  <div class="cw-mode"><div><button type="button" class="cd-button">Certain products</button><button type="button" class="cd-button">Whole quote</button></div><p></p></div>
+                  <div class="cw-columns">
+                        <section data-side="backups"><header><h2>Backups</h2></header><div class="mp-list" role="radiogroup" aria-label="Backups"></div></section>
+                        <section data-side="products"><header><h2>Products in it</h2><span></span><button type="button" class="cd-button">Tick all</button></header><div class="mp-list"></div></section>
+                  </div>
+                  <p class="cw-status" aria-live="polite"></p>
+                  <div class="mp-footer cd-actions"><button type="button" class="cd-button">Cancel</button><button type="button" class="cd-button cd-apply"></button></div>`;
+            body.querySelector(".cd-close").addEventListener("click", () => this.#close());
+            this.#modeButtons = [...body.querySelectorAll(".cw-mode button")];
+            this.#modeButtons.forEach((button, index) => button.addEventListener("click", () => {
+                  this.#isWhole = index === 1;
+                  this.#show();
+            }));
+            this.#modeText = body.querySelector(".cw-mode p");
+            [this.#list, this.#products] = body.querySelectorAll(".mp-list");
+            this.#count = body.querySelector('[data-side="products"] header > span');
+            this.#tickAll = body.querySelector('[data-side="products"] header > button');
+            this.#tickAll.addEventListener("click", () => {
+                  const isOn = !this.#ticks.every(tick => tick.checked);
+                  this.#ticks.forEach(tick => {tick.checked = isOn;});
+                  this.#show();
+            });
+            this.#status = body.querySelector(".cw-status");
+            const [cancel, apply] = body.querySelectorAll(".mp-footer button");
+            cancel.addEventListener("click", () => this.#close());
+            this.#applyButton = apply;
+            apply.addEventListener("click", () => this.#apply());
+            this.#show();
+            this.#loadList();
+      }
+
+      onMouseOut() {this.#close();}
+      #close() {
+            if(!this.#isBusy) this.hide();
+      }
+
+      static #plural(count, word) {return count + " " + word + (count === 1 ? "" : "s");}
+      static #note(list, text) {
+            const note = document.createElement("p");
+            note.className = "rb-note";
+            note.textContent = text;
+            list.replaceChildren(note);
+      }
+
+      async #loadList() {
+            if(!this.#orderId) {
+                  ModalRestoreBackup.#note(this.#list, "Save the quote first: backups are kept in its files.");
+                  return;
+            }
+            ModalRestoreBackup.#note(this.#list, "Looking in the quote's files\u2026");
+            try {
+                  const backups = await QuoteBackup.list(this.#orderId);
+                  if(!backups.length) {
+                        ModalRestoreBackup.#note(this.#list, "None yet. Make one with Back Up Estimate, on the quote's main page.");
+                        return;
+                  }
+                  this.#list.replaceChildren(...backups.map(backup => this.#makeBackupRow(backup)));
+                  this.#list.querySelector("input").click(); //the newest
+            } catch(error) {
+                  console.error("[Quote backup]", error);
+                  ModalRestoreBackup.#note(this.#list, "Couldn't get the list: " + error.message + ". Close this and try again.");
+            }
+      }
+
+      #makeBackupRow(backup) {
+            const row = document.createElement("label");
+            row.className = "cw-row rb-backup";
+            row.innerHTML = '<input type="radio" name="tsBackup"><span class="mp-name"><b></b><small></small></span><span class="mp-price"></span>';
+            const when = backup.savedAt.toLocaleString("en-AU", {day: "numeric", month: "short", year: backup.savedAt.getFullYear() === new Date().getFullYear() ? undefined : "numeric", hour: "numeric", minute: "2-digit"});
+            row.querySelector("b").textContent = backup.name || when;
+            row.querySelector("small").textContent = (backup.name ? when + " \u00b7 " : "") + ModalRestoreBackup.#plural(backup.count, "product");
+            row.querySelector(".mp-price").textContent = "$" + backup.total.toFixed(2);
+            row.firstChild.addEventListener("change", () => this.#pick(backup));
+            return row;
+      }
+
+      async #pick(backup) {
+            const turn = ++this.#reading;
+            this.#backup = null;
+            this.#entries = [];
+            this.#ticks = [];
+            ModalRestoreBackup.#note(this.#products, "Opening it\u2026");
+            this.#say("");
+            this.#show();
+            try {
+                  const data = await QuoteBackup.read(this.#orderId, backup.fileName), entries = QuoteRestore.unpack(data);
+                  if(turn !== this.#reading) return;
+                  this.#backup = data;
+                  this.#entries = entries;
+                  this.#products.replaceChildren();
+                  this.#ticks = entries.map((entry, index) => this.#addProductRow(entry, index + 1));
+            } catch(error) {
+                  if(turn !== this.#reading) return;
+                  console.error("[Quote backup]", error);
+                  ModalRestoreBackup.#note(this.#products, "Couldn't open it: " + error.message + ".");
+            }
+            this.#show();
+      }
+
+      #addProductRow(entry, number) {
+            const row = document.createElement("label");
+            row.className = "cw-row";
+            row.innerHTML = '<input type="checkbox"><span class="mp-number"></span><span class="mp-name"></span><span class="cw-note"></span><span class="mp-price"></span>';
+            const [tick, place, name, note, price] = row.children;
+            tick.addEventListener("change", () => this.#show());
+            place.textContent = number;
+            name.textContent = entry.name;
+            row.title = [entry.name, ...entry.partNames.map(part => "  " + part)].join("\n");
+            note.textContent = (Number(entry.quantity) > 1 ? "Qty " + entry.quantity + " \u00b7 " : "") + ModalRestoreBackup.#plural(entry.parts.length, "part");
+            price.textContent = "$" + entry.total.toFixed(2);
+            this.#products.append(row);
+            return tick;
+      }
+
+      #show() {
+            const onQuote = getNumProducts();
+            this.#modeButtons.forEach((button, index) => button.setAttribute("aria-pressed", String(this.#isWhole === (index === 1))));
+            this.#modeText.textContent = this.#isWhole
+                  ? "The quote goes back to this backup: what's on it now is taken off. The quote as it was last saved is backed up first."
+                  : "The ticked products are added at the bottom. Nothing that's on the quote now changes.";
+            for(const tick of this.#ticks) tick.disabled = this.#isWhole;
+            this.#products.toggleAttribute("data-whole", this.#isWhole);
+            const ticked = this.#isWhole ? this.#ticks.length : this.#ticks.filter(tick => tick.checked).length;
+            this.#count.textContent = this.#ticks.length && !this.#isWhole ? ticked + " of " + this.#ticks.length + " ticked" : "";
+            this.#tickAll.style.visibility = this.#ticks.length && !this.#isWhole ? "" : "hidden";
+            this.#tickAll.textContent = this.#ticks.length && this.#ticks.every(tick => tick.checked) ? "Untick all" : "Tick all";
+            this.#applyButton.disabled = !this.#backup || !ticked;
+            this.#applyButton.textContent = !this.#backup ? "Pick a backup" : !ticked ? "Tick a product first" : this.#isWhole
+                  ? "Replace the " + ModalRestoreBackup.#plural(onQuote, "product") + " with these " + ticked : "Add " + ModalRestoreBackup.#plural(ticked, "product") + " at the bottom";
+      }
+
+      async #apply() {
+            if(this.#isBusy || this.#applyButton.disabled) return;
+            const isWhole = this.#isWhole, entries = isWhole ? this.#entries : this.#entries.filter((entry, index) => this.#ticks[index].checked);
+            this.#isBusy = true;
+            this.getBodyElement().inert = true;
+            this.modalOpaqueBackground.focus();
+            delete this.#status.dataset.isBad;
+            try {
+                  if(isWhole) await QuoteBackup.save(this.#orderId, {name: "Before restoring", onProgress: (text, share) => this.#say("Backing up the quote first: " + text.toLowerCase(), share * .8)});
+                  this.#say("Putting " + ModalRestoreBackup.#plural(entries.length, "product") + " on the quote\u2026", .9);
+                  await sleep(30); //so that's seen
+                  const added = await QuoteRestore.addProducts(entries, {isWhole});
+                  this.#isBusy = false;
+                  const notes = this.#getNotes(added, isWhole);
+                  this.hide();
+                  Toast.success((isWhole ? "The quote is back to that backup" : ModalRestoreBackup.#plural(added.length, "product") + " added at the bottom") + ". Save the quote to keep " + (isWhole ? "this" : added.length > 1 ? "them" : "it"), 8000, {position: "top-right"});
+                  if(notes.length) Toast.warn(notes.join(" "), 0, {position: "top-right", closeButton: true});
+                  document.getElementById("ord_prod_model_item_" + added[0].product.Index)?.scrollIntoView({behavior: "smooth", block: "start"});
+            } catch(error) {
+                  console.error("[Quote backup]", error);
+                  this.#isBusy = false;
+                  this.getBodyElement().inert = false;
+                  this.#say("Nothing was restored: " + error.message + ".");
+                  this.#status.dataset.isBad = "1";
+                  this.#show();
+            }
+      }
+
+      /** What's different from the backup */
+      #getNotes(added, isWhole) {
+            const notes = added.flatMap(({product, entry}) => {
+                  const now = Number(product.TotalPrice()) || 0;
+                  return Math.abs(now - entry.total) < .015 ? [] : ["Product " + product.LineItemOrder() + " is $" + now.toFixed(2) + " now. It was $" + entry.total.toFixed(2) + " in the backup."];
+            });
+            if(isWhole) {
+                  const then = QuoteRestore.describeDiscount(this.#backup), now = QuoteRestore.describeCurrentDiscount();
+                  if(then !== now) notes.push("The discount on the whole quote was " + (then || "nothing") + " and is " + (now || "nothing") + " now. Change it on Step 3.");
+            }
+            return notes;
+      }
+
+      #say(text, share = null) {
+            this.#status.textContent = text;
+            this.#status.style.setProperty("--cw-share", (share ?? 0) * 100 + "%");
+      }
+}

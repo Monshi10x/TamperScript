@@ -1,0 +1,137 @@
+/**
+ * Backups of a quote, kept as files in the quote's own file list (Notes & Files > Manage Order Files, internal files), so every computer has them (user's request).
+ *
+ * In this folder because both use it: the extension on the quote's main page (quoteBackupStart.js, Back Up Estimate), and the userscript on the edit page (QuoteRestore.js).
+ *
+ * A backup is the raw replies Corebridge's own edit page gets when it opens the quote, as it was last saved, so QuoteRestore can hand them to Corebridge's own code again.
+ * Sizes: 5 products with 17 parts are 270 KB, 41 KB zipped.
+ */
+class QuoteBackup {
+	static #VERSION = 1;
+	static #FILES_PAGE = "/MediaRepository/MediaRepositoryModal.aspx?OrderId=";
+	static #TIMEOUT_MS = 60000;
+	static #AT_ONCE = 8; //parts asked for together. The server gets no faster above this
+	//Corebridge's short names, from Order.FromMinify, Product.FromMinify and PartPeekView
+	static #KEYS = {subtotal: "F3", products: "H2", productId: "A2", partId: "H8"};
+
+	/** Reads the quote as it was last saved, and puts it in the quote's files. @returns {Promise<object>} the backup, as list() gives it */
+	static async save(orderId, {name = "", onProgress = () => {}} = {}) {
+		onProgress("Reading the quote\u2026", 0);
+		let backup = await QuoteBackup.#gather(orderId, share => onProgress("Reading the quote\u2026", share * .5));
+		let info = backup.order.OrderInformation.OrderInformation, count = info[QuoteBackup.#KEYS.products].length;
+		if(!count) throw new Error("There are no products on this quote");
+		let fileName = QuoteBackup.#toFileName({count, total: info[QuoteBackup.#KEYS.subtotal], name});
+		onProgress("Saving it in the quote's files\u2026", .6);
+		let zipped = await new Response(new Blob([JSON.stringify(backup)]).stream().pipeThrough(new CompressionStream("gzip"))).blob();
+		await QuoteBackup.#upload(orderId, new File([zipped], fileName, {type: "application/gzip"}));
+		let saved = (await QuoteBackup.list(orderId)).find(other => other.fileName === fileName);
+		if(!saved) throw new Error("Corebridge didn't keep the file");
+		onProgress("", 1);
+		return saved;
+	}
+
+	/** @returns {Promise<{fileName: string, savedAt: Date, count: number, total: number, name: string, url: string}[]>} the newest first. url only works for a while */
+	static async list(orderId) {
+		let response = await fetch(QuoteBackup.#FILES_PAGE + orderId, {credentials: "include", signal: AbortSignal.timeout(QuoteBackup.#TIMEOUT_MS)});
+		if(!response.ok) throw new Error("Corebridge's file list answered " + response.status);
+		let page = new DOMParser().parseFromString(await response.text(), "text/html"), backups = [];
+		for(let link of page.querySelectorAll("a[href*='amazonaws.com/']")) {
+			//the text shown is cut short
+			let fileName = decodeURIComponent(new URL(link.href).pathname.split("/").at(-1));
+			let found = fileName.match(/^Backup (\d{4})-(\d\d)-(\d\d) (\d\d)\.(\d\d)\.(\d\d) - (\d+) products? - ([\d.]+)(?: - (.*?))?\.json\.gz$/);
+			if(!found) continue;
+			let [year, month, day, hour, minute, second, count] = found.slice(1, 8).map(Number);
+			backups.push({fileName, savedAt: new Date(year, month - 1, day, hour, minute, second), count, total: Number(found[8]), name: found[9] ?? "", url: link.href});
+		}
+		return backups.sort((a, b) => b.savedAt - a.savedAt);
+	}
+
+	/** @returns {Promise<object>} what #gather made */
+	static async read(orderId, fileName) {
+		let file = (await QuoteBackup.list(orderId)).find(backup => backup.fileName === fileName); //again, because its address may have run out
+		if(!file) throw new Error("That backup isn't in the quote's files any more");
+		let response = await fetch(file.url, {signal: AbortSignal.timeout(QuoteBackup.#TIMEOUT_MS)});
+		if(!response.ok) throw new Error("The file couldn't be downloaded (" + response.status + ")");
+		let text = await new Response((await response.blob()).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+		let backup = JSON.parse(text);
+		if(backup.format !== "corebridge-quote-backup" || backup.version > QuoteBackup.#VERSION) throw new Error("This backup was made by a newer version of the script");
+		if(Number(backup.orderId) !== Number(orderId)) throw new Error("This backup is from another quote");
+		return backup;
+	}
+
+	static async #gather(orderId, onShare) {
+		let keys = QuoteBackup.#KEYS;
+		let order = await QuoteBackup.#ask("/OrderEntryCustomer/GetInitialOneTimeFormFields", {
+			OrderType: "Order", IsEditMode: true, UseTheLatestProductSetupfee: true, MeasurementUnit: 2, OrderIdentifier: "00000000-0000-0000-0000-000000000000", OrderMode: "OrderEdit",
+			PdpIds: "", Convert: "", OrderId: orderId, Acctid: "", Acctname: "", PartId: "", TxtPricingTierValue: "", UseLite: false, LoadAll: false, LatestProdSetupFee: false
+		});
+		let products = order.OrderInformation?.OrderInformation?.[keys.products];
+		if(!products) throw new Error("Corebridge didn't send the quote");
+		let partIds = products.flatMap(product => (product.PartPeekViews ?? []).map(part => part[keys.partId])), parts = {}, quantities = {}, done = 0;
+		let jobs = [
+			...partIds.map(id => async () => {
+				parts[id] = await QuoteBackup.#ask("/OrderEntryProducts/GetOrderProductPartByOppId", {oppId: id, criteria: "", isDraft: false, existInIntegrationObjectMaps: order.ExistInIntegrationObjectMaps ?? false});
+			}),
+			...products.map(product => async () => {
+				quantities[product[keys.productId]] = (await QuoteBackup.#ask("/OrderEntryProducts/GetProductMultiQuantities", {orderProductIds: product[keys.productId]})).MultiQuantities ?? [];
+			})
+		];
+		let total = jobs.length;
+		await Promise.all(Array.from({length: QuoteBackup.#AT_ONCE}, async () => {
+			while(jobs.length) {
+				await jobs.shift()();
+				onShare(++done / total);
+			}
+		}));
+		return {format: "corebridge-quote-backup", version: QuoteBackup.#VERSION, orderId: Number(orderId), savedAt: new Date().toISOString(), order, parts, quantities};
+	}
+
+	static async #ask(path, parameters) {
+		let response = await fetch("/Api" + path + "?" + new URLSearchParams(parameters), {
+			headers: {"accept": "application/json", "x-requested-with": "XMLHttpRequest"}, credentials: "include", signal: AbortSignal.timeout(QuoteBackup.#TIMEOUT_MS)
+		});
+		if(!response.ok) throw new Error("Corebridge answered " + response.status);
+		let reply = await response.json();
+		if(!reply.IsSuccess) throw new Error(reply.Message || "Corebridge couldn't read the quote");
+		return reply;
+	}
+
+	/** What the list shows is all in the name, so that a backup is only downloaded when it's picked. Corebridge refuses letters with accents and the like */
+	static #toFileName({count, total, name}) {
+		let now = new Date(), two = number => String(number).padStart(2, "0");
+		let date = [now.getFullYear(), two(now.getMonth() + 1), two(now.getDate())].join("-"), time = [now.getHours(), now.getMinutes(), now.getSeconds()].map(two).join(".");
+		name = name.normalize("NFD").replace(/[^A-Za-z0-9 _.,()-]/g, "").replace(/\s+/g, " ").trim().slice(0, 50).trim();
+		return "Backup " + date + " " + time + " - " + count + (count === 1 ? " product" : " products") + " - " + (Number(total) || 0).toFixed(2) + (name ? " - " + name : "") + ".json.gz";
+	}
+
+	/** Through Corebridge's own file window, out of sight: it has the permission to store files, and reloads itself once the file is in */
+	static async #upload(orderId, file) {
+		let frame = document.createElement("iframe");
+		frame.style.display = "none";
+		let getNextLoad = () => new Promise((resolve, reject) => {
+			let timer = setTimeout(() => reject(new Error("Corebridge's file window didn't answer")), QuoteBackup.#TIMEOUT_MS);
+			frame.addEventListener("load", () => {
+				clearTimeout(timer);
+				resolve();
+			}, {once: true});
+		});
+		try {
+			let loaded = getNextLoad();
+			frame.src = QuoteBackup.#FILES_PAGE + orderId;
+			document.body.append(frame);
+			await loaded;
+			let page = frame.contentDocument, isInternal = page.querySelector("#IsCompanyRecipient"), input = page.querySelector("#upload");
+			if(!isInternal || !input) throw new Error("Corebridge's file window has changed");
+			if(!isInternal.checked) isInternal.click();
+			if(!isInternal.checked) throw new Error("The file couldn't be marked as internal");
+			let files = new DataTransfer();
+			files.items.add(file);
+			let reloaded = getNextLoad();
+			input.files = files.files;
+			input.dispatchEvent(new Event("change", {bubbles: true}));
+			await reloaded;
+		} finally {
+			frame.remove();
+		}
+	}
+}

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.892
+// @version      10.893
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -98,6 +98,7 @@
 // @require      file://C:\Users\monsh\Documents\TamperScript\Common\Toggle.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Common\Common.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\QuickEdit\extension\addressSearch.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\QuickEdit\extension\quoteBackup.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Serialization\MenuStateSerializer.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Subscription\SubscriptionManager.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Common\ObjectArray.js
@@ -148,6 +149,7 @@
 // @require      file://C:\Users\monsh\Documents\TamperScript\Modal\ModalSetOrder.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Modal\ModalMoveProduct.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Modal\ModalCopyParts.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\Modal\ModalRestoreBackup.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Modal\ModalDaysOfUse.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Modal\ModalSingleInputText.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Modal\ModalSingleInputCheckbox.js
@@ -180,6 +182,7 @@
 // @require      file://C:\Users\monsh\Documents\TamperScript\Estimate_Supplementals\SaveReminder.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Estimate_Supplementals\ProductComponents.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Estimate_Supplementals\QuoteUndo.js
+// @require      file://C:\Users\monsh\Documents\TamperScript\Estimate_Supplementals\QuoteRestore.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Estimate_Supplementals\PartSummary.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Estimate_Supplementals\QuickProductSpeed.js
 // @require      file://C:\Users\monsh\Documents\TamperScript\Estimate_Supplementals\QuoteLoadAccelerator.js

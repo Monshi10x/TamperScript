@@ -1794,6 +1794,7 @@ class QuoteAddRing extends ProductRing {
 			{label: "Quick\nproduct", tip: "Add Quick Product", icon: '<path d="M4 14a1 1 0 0 1-.8-1.6l9.9-10.2a.5.5 0 0 1 .9.4l-2 6A1 1 0 0 0 13 10h7a1 1 0 0 1 .8 1.6l-9.9 10.2a.5.5 0 0 1-.9-.4l2-6A1 1 0 0 0 11 14z"/>', press: () => this.footer.querySelector("#hlAddQuickProduct").click()},
 			{label: "Spidey", tip: "Add Spidey (boom lift)", icon: '<path d="M17 2v4h5V2M17 5 4 7l9 6M8 13h9v4H8zM8 16l-4 1-2 5M17 16l3 1 2 5"/>', press: () => QuoteAddRing.#addSpidey()},
 			{label: "Scissor", tip: "Add Scissor lift", icon: '<path d="M4 2v4h16V2M7 6l10 6.5L7 19M17 6 7 12.5 17 19M3 19h18"/><circle cx="7" cy="21.5" r="1"/><circle cx="17" cy="21.5" r="1"/>', press: () => QuoteAddRing.#addScissor()},
+			{label: "From\nbackup", tip: QuoteRestore.orderId ? "Products from a backup of this quote" : "Save the quote first: backups are kept in its files", isLocked: !QuoteRestore.orderId, icon: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7.5V12l3.2 2"/>', press: () => new ModalRestoreBackup()},
 			this.#quickProducts("Install", "install", QuoteAddRing.#INSTALL),
 			this.#quickProducts("Artwork", "artwork", QuoteAddRing.#ARTWORK),
 			this.#quickProducts("Other info", '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', QuoteAddRing.#otherInformation)

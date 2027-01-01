@@ -1048,6 +1048,18 @@
     .cw-modal .cw-status:not(:empty):not([data-is-bad]) { padding-bottom: 8px; background: linear-gradient(#4b9cff, #4b9cff) 0 100% / var(--cw-share, 0) 3px no-repeat, linear-gradient(#09090a, #09090a) 0 100% / 100% 3px no-repeat; }
     .cw-modal .cw-status[data-is-bad] { color: #ffd60a; }
     .cw-modal .modalContainerBody[inert] :is(.cw-mode, .cw-columns, .mp-footer) { opacity: .5; }
+    /* ModalRestoreBackup: a backup is picked instead of ticked */
+    .rb-modal .cw-columns { grid-template-columns: minmax(0,2fr) minmax(0,3fr); }
+    .rb-modal .cw-mode .cd-button { min-width: 130px; }
+    .rb-modal .mp-list { min-height: 180px; }
+    .rb-modal .rb-note { margin: auto; padding: 14px; color: #c8c8cc; font-size: 13px; line-height: 1.5; text-align: center; }
+    .rb-modal .rb-backup > input[type="radio"] { appearance: none; -webkit-appearance: none; flex: none; box-sizing: border-box; width: 20px; height: 20px; margin: 0; background: #09090a; border: 1px solid #85858d; border-radius: 50%; cursor: pointer; }
+    .rb-modal .rb-backup > input[type="radio"]:checked { border: 6px solid #fff; background: #245bc2; }
+    .rb-modal .rb-backup b { display: block; font-weight: 650; }
+    .rb-modal .rb-backup small { display: block; color: #c8c8cc; font-size: 11.5px; font-weight: 500; }
+    .rb-modal [data-whole] > .cw-row:has(> input) { opacity: 1; background: #1d3560; }
+    .rb-modal [data-whole] > .cw-row > input[type="checkbox"] { background: #1f8a4c; border-color: #7fe0a7; }
+    .rb-modal [data-whole] > .cw-row > input[type="checkbox"]::after { content: ""; width: 6px; height: 11px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
     @media (max-width: 760px) { .cw-modal .cw-columns { grid-template-columns: minmax(0,1fr); grid-template-rows: auto; overflow-y: auto; } .cw-modal .cw-columns .mp-list { overflow: visible; flex: none; } .cw-modal .cw-columns > section { min-height: auto; } .cw-modal .cw-mode { flex-wrap: wrap; } }
     /* Days of use (ModalDaysOfUse.js) */
     .du-modal .du-days { display: grid; gap: 11px; padding: 16px 20px 18px; }
@@ -2353,7 +2365,7 @@ td > .cf-field > .cf-badge { left: 2px; }
    Corebridge's own controls are restyled in place: nothing is moved or replaced, because its code (and ours) finds them by id, class and position.
    !important beats Corebridge's two-id selectors and the inline styles from Corebridge and createButton (including createButton's hover colours).
    Speed: a quote can hold 100,000 elements, so no :has() and no bare "*" in here. Icons: Lucide (ISC licence, see MenuCard in LEDBuilder.js). */
-/* dark styles of 2027-01-01T16:14:13Z */
+/* dark styles of 2027-01-01T16:29:27Z */
 .ts-quotedark {
       /* the colours in the Colours panel (UI/QuoteColours.js). It reads its starting colours from here, so keep them as six-digit hex */
       --q-page: #08080a; --q-header: #1b1b1d; --q-tabs: #050506;
@@ -4177,3 +4189,23 @@ html.ts-pdpeditor, .ts-pdpeditor body { background: var(--q-page) !important; }
 	#simplemodal-container[data-quick-search] .product-status select { width: 112px; }
 	#simplemodal-container[data-quick-search] .product-sub-status select { width: 74px; }
 }
+
+/* ----- Quote backups: Back Up Estimate on the quote's main page (extension: quoteBackupStart.js) ----- */
+.ts-quotedark dialog.qb-dialog { box-sizing: border-box; width: min(440px, calc(100% - 32px)); margin: auto; padding: 20px; background: var(--q-card); border: 1px solid var(--q-rim); border-radius: 12px; box-shadow: var(--q-cardshadow); color: var(--q-ink); font: 500 13px/1.5 var(--q-font); text-align: left; }
+.ts-quotedark dialog.qb-dialog::backdrop { background: rgba(0,0,0,.6); }
+.ts-quotedark .qb-dialog h2 { margin: 0 0 6px; padding: 0; color: #fff; font: 650 17px/1.3 var(--q-font); }
+.ts-quotedark .qb-dialog p { margin: 0; color: var(--q-label); }
+.ts-quotedark .qb-dialog label { display: block; margin: 16px 0 0; color: var(--q-label); font-size: 12px; font-weight: 600; }
+.ts-quotedark .qb-dialog input { box-sizing: border-box; display: block; width: 100%; height: 38px; margin: 5px 0 0; padding: 0 11px; background: var(--q-well); border: 1px solid var(--q-fieldedge); border-radius: 7px; box-shadow: var(--q-sunk); color: #fff; font: 600 13.5px var(--q-font); outline: none; }
+.ts-quotedark .qb-dialog input::placeholder { color: #9a9aa2; font-weight: 500; }
+.ts-quotedark .qb-dialog .qb-status { min-height: 20px; margin: 14px 0; color: #fff; }
+.ts-quotedark .qb-dialog .qb-status:not(:empty, [data-is-bad], [data-is-done]) { padding-bottom: 8px; background: linear-gradient(#4b9cff, #4b9cff) 0 100% / var(--qb-share, 0) 3px no-repeat, linear-gradient(#09090a, #09090a) 0 100% / 100% 3px no-repeat; }
+.ts-quotedark .qb-dialog .qb-status[data-is-bad] { color: #ffd60a; }
+.ts-quotedark .qb-dialog .qb-status[data-is-done] { color: #7fe0a7; font-weight: 600; }
+.ts-quotedark .qb-dialog > div { display: flex; justify-content: flex-end; gap: 8px; }
+.ts-quotedark .qb-dialog button { box-sizing: border-box; min-width: 92px; height: 36px; margin: 0; padding: 0 16px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 8px; box-shadow: var(--q-shadow); color: #fff; font: 600 13px var(--q-font); cursor: pointer; }
+.ts-quotedark .qb-dialog button:hover { background: var(--q-hover); }
+.ts-quotedark .qb-dialog button.qb-main { background: var(--q-primary); box-shadow: var(--q-primaryshadow); }
+.ts-quotedark .qb-dialog button.qb-main:hover { background: color-mix(in srgb, var(--q-primary) 88%, #fff); }
+.ts-quotedark .qb-dialog button:focus-visible { outline: 2px solid #7db2ff; outline-offset: 2px; }
+.ts-quotedark .qb-dialog button:disabled { opacity: .5; cursor: default; }

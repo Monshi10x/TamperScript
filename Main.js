@@ -187,6 +187,7 @@ function tick() {
   runTickStep("quoteReorder", () => quoteReorder.tick());
   runTickStep("newProductParts", () => NewProductParts.tick());
   runTickStep("quoteUndo", () => QuoteUndo.tick());
+  runTickStep("quoteRestore", () => QuoteRestore.tick());
   runTickStep("partInfoTick", partInfoTick);
   runTickStep("costAnalysisSummaryTick", costAnalysisSummaryTick);
   runTickStep("summaryHelperTick", summaryHelperTick);

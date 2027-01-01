@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.892
+// @version      10.893
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -95,6 +95,7 @@
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Common/Toggle.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Common/Common.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/QuickEdit/extension/addressSearch.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/QuickEdit/extension/quoteBackup.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Serialization/MenuStateSerializer.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Subscription/SubscriptionManager.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Common/ObjectArray.js
@@ -145,6 +146,7 @@
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalSetOrder.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalMoveProduct.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalCopyParts.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalRestoreBackup.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalDaysOfUse.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalSingleInputText.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Modal/ModalSingleInputCheckbox.js
@@ -177,6 +179,7 @@
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Estimate_Supplementals/SaveReminder.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Estimate_Supplementals/ProductComponents.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Estimate_Supplementals/QuoteUndo.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/Estimate_Supplementals/QuoteRestore.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Estimate_Supplementals/PartSummary.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Estimate_Supplementals/QuickProductSpeed.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Estimate_Supplementals/QuoteLoadAccelerator.js
