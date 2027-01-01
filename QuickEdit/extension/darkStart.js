@@ -31,7 +31,8 @@
 		"/myjobs/vendedqueue.aspx": "ts-queue",
 		"/myjobs/multiaddressbuiltqueue.aspx": "ts-queue",
 		"/myjobs/pastduequeue.aspx": "ts-queue",
-		"/myjobs/allorderqueue.aspx": "ts-queue"
+		"/myjobs/allorderqueue.aspx": "ts-queue",
+		"/myjobs/allorderproductqueue.aspx": "ts-queue"
 	};
 
 	let styles = null;

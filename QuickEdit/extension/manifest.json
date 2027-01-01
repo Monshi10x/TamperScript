@@ -39,7 +39,8 @@
 				"https://sar10686.corebridge.net/SalesModule/MyJobs/VendedQueue.aspx*",
 				"https://sar10686.corebridge.net/SalesModule/MyJobs/MultiAddressBuiltQueue.aspx*",
 				"https://sar10686.corebridge.net/SalesModule/MyJobs/PastDueQueue.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/MyJobs/AllOrderQueue.aspx*"
+				"https://sar10686.corebridge.net/SalesModule/MyJobs/AllOrderQueue.aspx*",
+				"https://sar10686.corebridge.net/SalesModule/MyJobs/AllOrderProductQueue.aspx*"
 			],
 			"js": [
 				"darkStart.js"

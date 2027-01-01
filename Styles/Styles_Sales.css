@@ -3463,61 +3463,61 @@ td > .cf-field > .cf-badge { left: 2px; }
 /* today and yesterday, this and last month, this and last year: a line before each pair */
 .ts-salesdashboard #MainContent #companywideReport > tbody > tr > td:is(:nth-child(2), :nth-child(4), :nth-child(6)) { border-left: 1px solid var(--q-border) !important; }
 
-/* ----- calendar ----- */
-.ts-salesdashboard #calhead { padding: 0 !important; }
-.ts-salesdashboard div.cHead { height: auto; background: none; border: 0; }
-.ts-salesdashboard div.cHead div.ftitle { padding-left: 0; background: none; color: #fff; font: 650 14px/22px var(--q-font); }
-.ts-salesdashboard div.cHead div.loadicon { background: #5a2a30; border-radius: 6px; color: #ffb3b7; }
-.ts-salesdashboard div.cHead div.loaderror { background: #4b3a12; border-radius: 6px; color: #ffe2a0; }
-.ts-salesdashboard div.ctoolbar { box-sizing: border-box; display: flex; align-items: center; gap: 6px; height: 46px; background: none; border: 0; }
-.ts-salesdashboard div.ctoolbar :is(.btnseparator, .clear) { display: none; }
-.ts-salesdashboard div.ctoolbar div.fbutton { box-sizing: border-box; float: none; height: 32px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); cursor: pointer; transition: background .15s; }
-.ts-salesdashboard div.ctoolbar div.fbutton:hover { background: var(--q-hover); border-color: var(--q-rim); }
-.ts-salesdashboard div.ctoolbar div.fbutton.fcurrent { background: var(--q-primary); border-color: var(--q-rim); box-shadow: var(--q-primaryshadow); }
-.ts-salesdashboard div.ctoolbar div.fbutton > div, .ts-salesdashboard div.ctoolbar div.fbutton:hover > div, .ts-salesdashboard div.ctoolbar div.fbutton.fcurrent > div { box-sizing: border-box; display: flex; align-items: center; height: 30px; padding: 0 12px; border: 0; }
-.ts-salesdashboard #MainContent div.ctoolbar div.fbutton span { height: auto; padding: 0; background: none; color: #fff; font-size: 12.5px; font-weight: 600; line-height: 1; }
-.ts-salesdashboard #MainContent div.ctoolbar :is(#sfprevbtn, #sfnextbtn) { display: grid; place-items: center; width: 32px; }
-.ts-salesdashboard #MainContent div.ctoolbar :is(.fprev, .fnext) { display: flex; width: auto; }
-.ts-salesdashboard #MainContent div.ctoolbar :is(.fprev, .fnext)::before { content: ""; display: block; width: 14px; height: 14px; background: #fff; -webkit-mask: var(--qi-up) center / contain no-repeat; mask: var(--qi-up) center / contain no-repeat; rotate: -90deg; }
-.ts-salesdashboard #MainContent div.ctoolbar .fnext::before { rotate: 90deg; }
-.ts-salesdashboard div.ctoolbar div.fshowdatep { background: none !important; border-color: transparent !important; box-shadow: none; }
-.ts-salesdashboard .chromeColor { display: none; }
-.ts-salesdashboard :is(.calmain, #gridcontainer, .wk-top, .mv-daynames-table, .wk-dummyth) { background: var(--q-inset); border-color: var(--q-edge); }
-.ts-salesdashboard .calmain { border-width: 0; border-radius: 8px; }
-.ts-salesdashboard .mv-event-container { background: var(--q-inset); }
-.ts-salesdashboard :is(.mv-daynames-table, .wk-dayname, .wk-daylink, .lk, .st-more) { color: var(--q-label) !important; font-weight: 600; }
-.ts-salesdashboard .st-bg { border-color: var(--q-edge); }
-.ts-salesdashboard .st-bg-today { background: color-mix(in srgb, var(--q-primary) 22%, var(--q-inset)); }
-.ts-salesdashboard .st-dtitle { background: var(--q-panel); border-color: var(--q-edge); color: #fff; }
-.ts-salesdashboard .st-dtitle-nonmonth { background: color-mix(in srgb, var(--q-panel) 60%, var(--q-inset)); color: #85858d; }
-.ts-salesdashboard .st-dtitle-today { background: var(--q-primary); color: #fff; font-weight: 650; }
-.ts-salesdashboard .month-row { border-color: var(--q-edge); }
-.ts-salesdashboard :is(.st-moreicon, .cc-titlebar) { background: var(--q-panelhead); color: #fff; }
-.ts-salesdashboard .cc { background: var(--q-chrome); border-color: var(--q-rim); }
+/* ----- calendar. Scheduling, in the Queues menu, has the same one ----- */
+:is(.ts-salesdashboard, .ts-queue) #calhead { padding: 0 !important; }
+:is(.ts-salesdashboard, .ts-queue) div.cHead { height: auto; background: none; border: 0; }
+:is(.ts-salesdashboard, .ts-queue) div.cHead div.ftitle { padding-left: 0; background: none; color: #fff; font: 650 14px/22px var(--q-font); }
+:is(.ts-salesdashboard, .ts-queue) div.cHead div.loadicon { background: #5a2a30; border-radius: 6px; color: #ffb3b7; }
+:is(.ts-salesdashboard, .ts-queue) div.cHead div.loaderror { background: #4b3a12; border-radius: 6px; color: #ffe2a0; }
+:is(.ts-salesdashboard, .ts-queue) div.ctoolbar { box-sizing: border-box; display: flex; align-items: center; gap: 6px; height: 46px; background: none; border: 0; }
+:is(.ts-salesdashboard, .ts-queue) div.ctoolbar :is(.btnseparator, .clear) { display: none; }
+:is(.ts-salesdashboard, .ts-queue) div.ctoolbar div.fbutton { box-sizing: border-box; float: none; height: 32px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); cursor: pointer; transition: background .15s; }
+:is(.ts-salesdashboard, .ts-queue) div.ctoolbar div.fbutton:hover { background: var(--q-hover); border-color: var(--q-rim); }
+:is(.ts-salesdashboard, .ts-queue) div.ctoolbar div.fbutton.fcurrent { background: var(--q-primary); border-color: var(--q-rim); box-shadow: var(--q-primaryshadow); }
+:is(.ts-salesdashboard, .ts-queue) div.ctoolbar div.fbutton > div, :is(.ts-salesdashboard, .ts-queue) div.ctoolbar div.fbutton:hover > div, :is(.ts-salesdashboard, .ts-queue) div.ctoolbar div.fbutton.fcurrent > div { box-sizing: border-box; display: flex; align-items: center; height: 30px; padding: 0 12px; border: 0; }
+:is(.ts-salesdashboard, .ts-queue) #MainContent div.ctoolbar div.fbutton span { height: auto; padding: 0; background: none; color: #fff; font-size: 12.5px; font-weight: 600; line-height: 1; }
+:is(.ts-salesdashboard, .ts-queue) #MainContent div.ctoolbar :is(#sfprevbtn, #sfnextbtn) { display: grid; place-items: center; width: 32px; }
+:is(.ts-salesdashboard, .ts-queue) #MainContent div.ctoolbar :is(.fprev, .fnext) { display: flex; width: auto; }
+:is(.ts-salesdashboard, .ts-queue) #MainContent div.ctoolbar :is(.fprev, .fnext)::before { content: ""; display: block; width: 14px; height: 14px; background: #fff; -webkit-mask: var(--qi-up) center / contain no-repeat; mask: var(--qi-up) center / contain no-repeat; rotate: -90deg; }
+:is(.ts-salesdashboard, .ts-queue) #MainContent div.ctoolbar .fnext::before { rotate: 90deg; }
+:is(.ts-salesdashboard, .ts-queue) div.ctoolbar div.fshowdatep { background: none !important; border-color: transparent !important; box-shadow: none; }
+:is(.ts-salesdashboard, .ts-queue) .chromeColor { display: none; }
+:is(.ts-salesdashboard, .ts-queue) :is(.calmain, #gridcontainer, .wk-top, .mv-daynames-table, .wk-dummyth) { background: var(--q-inset); border-color: var(--q-edge); }
+:is(.ts-salesdashboard, .ts-queue) .calmain { border-width: 0; border-radius: 8px; }
+:is(.ts-salesdashboard, .ts-queue) .mv-event-container { background: var(--q-inset); }
+:is(.ts-salesdashboard, .ts-queue) :is(.mv-daynames-table, .wk-dayname, .wk-daylink, .lk, .st-more) { color: var(--q-label) !important; font-weight: 600; }
+:is(.ts-salesdashboard, .ts-queue) .st-bg { border-color: var(--q-edge); }
+:is(.ts-salesdashboard, .ts-queue) .st-bg-today { background: color-mix(in srgb, var(--q-primary) 22%, var(--q-inset)); }
+:is(.ts-salesdashboard, .ts-queue) .st-dtitle { background: var(--q-panel); border-color: var(--q-edge); color: #fff; }
+:is(.ts-salesdashboard, .ts-queue) .st-dtitle-nonmonth { background: color-mix(in srgb, var(--q-panel) 60%, var(--q-inset)); color: #85858d; }
+:is(.ts-salesdashboard, .ts-queue) .st-dtitle-today { background: var(--q-primary); color: #fff; font-weight: 650; }
+:is(.ts-salesdashboard, .ts-queue) .month-row { border-color: var(--q-edge); }
+:is(.ts-salesdashboard, .ts-queue) :is(.st-moreicon, .cc-titlebar) { background: var(--q-panelhead); color: #fff; }
+:is(.ts-salesdashboard, .ts-queue) .cc { background: var(--q-chrome); border-color: var(--q-rim); }
 /* the day and the week */
-.ts-salesdashboard :is(.scolltimeevent, .wk-allday, .wk-allday .st-c, .tg-col, .tg-dualmarker, .tg-hourmarkers, .tg-timedevents, .tg-time, .tg-times) { border-color: var(--q-edge) !important; }
-.ts-salesdashboard .wk-allday { background: var(--q-panel); }
-.ts-salesdashboard .wk-today { background: var(--q-primary); border-color: var(--q-primary); }
-.ts-salesdashboard .wk-today .wk-daylink { color: #fff !important; }
-.ts-salesdashboard .tg-timedevents { background: var(--q-inset); }
-.ts-salesdashboard .tg-times { background: var(--q-panel); color: var(--q-muted); }
-.ts-salesdashboard .tg-today { background: color-mix(in srgb, var(--q-primary) 22%, var(--q-inset)); }
+:is(.ts-salesdashboard, .ts-queue) :is(.scolltimeevent, .wk-allday, .wk-allday .st-c, .tg-col, .tg-dualmarker, .tg-hourmarkers, .tg-timedevents, .tg-time, .tg-times) { border-color: var(--q-edge) !important; }
+:is(.ts-salesdashboard, .ts-queue) .wk-allday { background: var(--q-panel); }
+:is(.ts-salesdashboard, .ts-queue) .wk-today { background: var(--q-primary); border-color: var(--q-primary); }
+:is(.ts-salesdashboard, .ts-queue) .wk-today .wk-daylink { color: #fff !important; }
+:is(.ts-salesdashboard, .ts-queue) .tg-timedevents { background: var(--q-inset); }
+:is(.ts-salesdashboard, .ts-queue) .tg-times { background: var(--q-panel); color: var(--q-muted); }
+:is(.ts-salesdashboard, .ts-queue) .tg-today { background: color-mix(in srgb, var(--q-primary) 22%, var(--q-inset)); }
 /* adding or opening an event */
-.ts-salesdashboard .bubble-sprite { filter: invert(.9); }
-.ts-salesdashboard :is(.bubble-top, .bubble-mid, .bubble-bottom) { background: var(--q-chrome); border-color: var(--q-border); color: var(--q-ink); }
-.ts-salesdashboard #bbit-cal-what { box-sizing: border-box; height: 28px; padding: 0 8px; background: var(--q-well); border: 1px solid var(--q-fieldedge); border-radius: 6px; box-shadow: var(--q-sunk); color: #fff; }
-.ts-salesdashboard #bbit-cal-quickAddBTN { height: 28px; margin-right: 10px; padding: 0 12px; background: var(--q-primary); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-primaryshadow); color: #fff; font: 600 12px/1 var(--q-font); cursor: pointer; }
-.ts-salesdashboard .cb-example { color: var(--q-muted); }
+:is(.ts-salesdashboard, .ts-queue) .bubble-sprite { filter: invert(.9); }
+:is(.ts-salesdashboard, .ts-queue) :is(.bubble-top, .bubble-mid, .bubble-bottom) { background: var(--q-chrome); border-color: var(--q-border); color: var(--q-ink); }
+:is(.ts-salesdashboard, .ts-queue) #bbit-cal-what { box-sizing: border-box; height: 28px; padding: 0 8px; background: var(--q-well); border: 1px solid var(--q-fieldedge); border-radius: 6px; box-shadow: var(--q-sunk); color: #fff; }
+:is(.ts-salesdashboard, .ts-queue) #bbit-cal-quickAddBTN { height: 28px; margin-right: 10px; padding: 0 12px; background: var(--q-primary); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-primaryshadow); color: #fff; font: 600 12px/1 var(--q-font); cursor: pointer; }
+:is(.ts-salesdashboard, .ts-queue) .cb-example { color: var(--q-muted); }
 /* its event window holds a page of its own, which none of this reaches, so that page's colours are turned round. The same for the small date picker */
-.ts-salesdashboard .bbit-window { overflow: hidden; background: var(--q-chrome); border: 1px solid var(--q-rim); border-radius: 11px; box-shadow: inset 0 1px 2px rgba(255,255,255,.5), 0 10px 40px rgba(0,0,0,.6); }
-.ts-salesdashboard .bbit-window :is(.bbit-window-tl, .bbit-window-tr, .bbit-window-tc, .bbit-window-ml, .bbit-window-mr, .bbit-window-mc, .bbit-window-bl, .bbit-window-br, .bbit-window-bc) { background: none; border-color: transparent; }
-.ts-salesdashboard .bbit-window .bbit-window-header-text { padding-left: 4px; background: none; color: #fff; font: 650 13px/18px var(--q-font); }
-.ts-salesdashboard .bbit-window .bbit-tool { filter: grayscale(1) invert(1); }
-.ts-salesdashboard :is(.bbit-window iframe, .bbit-dp .bbit-dp-inner, .bbit-dp .bbit-dp-bottom, .bbit-dp .bbit-dp-mp) { filter: invert(.89) hue-rotate(180deg); }
-.ts-salesdashboard body > div[style*="z-index: 998"][style*="opacity"] { background: #000 !important; } /* the white haze behind it */
-.ts-salesdashboard .bbit-dp { overflow: hidden; background: #1c1c1c; border-color: var(--q-rim); border-radius: 7px; box-shadow: 0 10px 24px rgba(0,0,0,.6); }
-.ts-salesdashboard .bbit-dp .bbit-dp-top { background: var(--q-panelhead); }
-.ts-salesdashboard .bbit-dp .bbit-dp-inner { background: #fff; }
+:is(.ts-salesdashboard, .ts-queue) .bbit-window { overflow: hidden; background: var(--q-chrome); border: 1px solid var(--q-rim); border-radius: 11px; box-shadow: inset 0 1px 2px rgba(255,255,255,.5), 0 10px 40px rgba(0,0,0,.6); }
+:is(.ts-salesdashboard, .ts-queue) .bbit-window :is(.bbit-window-tl, .bbit-window-tr, .bbit-window-tc, .bbit-window-ml, .bbit-window-mr, .bbit-window-mc, .bbit-window-bl, .bbit-window-br, .bbit-window-bc) { background: none; border-color: transparent; }
+:is(.ts-salesdashboard, .ts-queue) .bbit-window .bbit-window-header-text { padding-left: 4px; background: none; color: #fff; font: 650 13px/18px var(--q-font); }
+:is(.ts-salesdashboard, .ts-queue) .bbit-window .bbit-tool { filter: grayscale(1) invert(1); }
+:is(.ts-salesdashboard, .ts-queue) :is(.bbit-window iframe, .bbit-dp .bbit-dp-inner, .bbit-dp .bbit-dp-bottom, .bbit-dp .bbit-dp-mp) { filter: invert(.89) hue-rotate(180deg); }
+:is(.ts-salesdashboard, .ts-queue) body > div[style*="z-index: 998"][style*="opacity"] { background: #000 !important; } /* the white haze behind it */
+:is(.ts-salesdashboard, .ts-queue) .bbit-dp { overflow: hidden; background: #1c1c1c; border-color: var(--q-rim); border-radius: 7px; box-shadow: 0 10px 24px rgba(0,0,0,.6); }
+:is(.ts-salesdashboard, .ts-queue) .bbit-dp .bbit-dp-top { background: var(--q-panelhead); }
+:is(.ts-salesdashboard, .ts-queue) .bbit-dp .bbit-dp-inner { background: #fff; }
 
 /* ===== Dark search pages (Accounts/AccountSearch.aspx, Estimates/EstimateSearch.aspx, Orders/OrderSearch.aspx) =====
    One layout, so one class: .ts-search. CSS only. The page keeps Corebridge's own 1150 px: the heading and the rows are separate tables that only line up at that width,
@@ -3672,7 +3672,6 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-account #MainContent :is(#pnlPrimaryContact, #pnlBillingContact) a { color: var(--q-link); }
 .ts-account #MainContent .pbContactLabel { color: var(--q-muted); }
 .ts-account #MainContent #orderHistoryTabs { padding: 0; }
-:is(.ts-account, .ts-queue) #MainContent .dataTable > thead th { box-sizing: content-box; } /* their widths are inline, without the padding */
 .ts-account #MainContent .historyTable :is(th, td):last-child { min-width: 20px; padding-right: 6px; padding-left: 4px; overflow: visible; } /* the printer */
 .ts-account #MainContent .historyTable a > img[src*="icon-print"] { filter: brightness(0) invert(.85); }
 .ts-account #MainContent .dataTables_filter input:is([type="text"], [type="search"], :not([type])) { height: 28px; padding: 0 9px; }
@@ -3699,7 +3698,7 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-account #divAnalysisWrapper label { color: var(--q-ink); }
 
 /* ===== Dark queues (the Queues menu: SalesModule/MyJobs/*.aspx, /sales/estimate-queue and /sales/on-account-queue) =====
-   Eleven pages with one layout, so one class: .ts-queue. CSS only. Their ids start with ctl00_ctl00_ (a master page inside a master page), which the header's rules allow for.
+   Twelve pages with one layout, so one class: .ts-queue. CSS only. Their ids start with ctl00_ctl00_ (a master page inside a master page), which the header's rules allow for.
    The table is a DataTable (#tblQueue), as on Sales Home. Its colours mean something: the due date's (late, soon), and the corner of the priority square */
 .ts-queue #MainContent { box-sizing: border-box; width: 1172px; max-width: none; margin-left: -586px; margin-top: calc(var(--q-headerheight) + 14px) !important; padding-bottom: 24px; border-radius: 0; font-size: 13px; }
 .ts-queue #MainContent :is(input, select, textarea, button, table, td, th, a, span, label) { font-family: var(--q-font); }
@@ -3716,7 +3715,7 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-queue #MainContent #ManagementSubNav .queueAlert { position: static; box-sizing: border-box; min-width: 18px; height: 17px; margin: 0; padding: 0 5px; background: var(--q-partfield); border: 0; border-radius: 9px; box-shadow: none; color: #fff; font-size: 10.5px; font-weight: 650; line-height: 17px; text-align: center; }
 
 /* ----- what to show ----- */
-.ts-queue #divQueueHeader { position: relative; box-sizing: border-box; display: flow-root; float: none; width: 100%; height: auto; margin: 0 0 14px; padding: 12px 16px; background: var(--q-panel); border: 1px solid var(--q-rim); border-radius: 10px; box-shadow: var(--q-cardshadow); color: var(--q-ink); }
+.ts-queue #divQueueHeader { position: relative; box-sizing: border-box; display: flow-root; float: none !important; width: 100%; height: auto; margin: 0 0 14px !important; padding: 12px 16px; background: var(--q-panel); border: 1px solid var(--q-rim); border-radius: 10px; box-shadow: var(--q-cardshadow); color: var(--q-ink); }
 .ts-queue #MainContent #divQueueHeader :is(.lblQueueFilterLabel, label) { color: var(--q-muted); font-weight: 500; }
 .ts-queue #MainContent #divQueueHeader select { box-sizing: border-box; height: 27px; padding: 0 24px 0 9px; font-size: 12.5px; }
 .ts-queue #MainContent a.filterPin { position: absolute; top: 12px; right: 14px; box-sizing: border-box; display: grid !important; place-items: center; float: none; width: 32px; height: 32px; margin: 0; padding: 0; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 8px; box-shadow: var(--q-shadow); }
@@ -3727,15 +3726,18 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-queue #MainContent .toggleView a:hover { background: var(--q-hover); }
 .ts-queue #MainContent .toggleView a.active { background: var(--q-primary); box-shadow: var(--q-primaryshadow); }
 
+.ts-queue #MainContentInner > br { display: none; }
+
 /* ----- the list ----- */
 .ts-queue #divQueueTable { box-sizing: border-box; display: flow-root; float: none; width: 100%; height: auto; min-height: 0; margin: 0; padding: 14px 16px 16px; background: var(--q-panel); border: 1px solid var(--q-rim); border-radius: 10px; box-shadow: var(--q-cardshadow); color: var(--q-ink); }
 .ts-queue #divTblLoading { background: var(--q-panel); }
 /* its toolbar on one line */
 .ts-queue #MainContent .tblQueueTop { display: flex; align-items: center; justify-content: space-between; gap: 12px; float: none; width: auto; min-height: 30px; margin: 0 0 10px; }
-.ts-queue #MainContent .tblQueueTop > :is(#divCustomSearch, .dataTables_length, .DTTT_container, .dataTables_paginate) { float: none !important; width: auto; margin: 0 !important; white-space: nowrap; }
+.ts-queue #MainContent .tblQueueTop > :is(#divCustomSearch, .dataTables_length, .DTTT_container, .dataTables_paginate) { float: none !important; position: static; width: auto; margin: 0 !important; white-space: nowrap; }
 .ts-queue #MainContent .tblQueueTop > .dataTables_length { order: 1; }
 .ts-queue #MainContent .tblQueueTop > .DTTT_container { order: 2; display: flex; align-items: center; gap: 10px; }
 .ts-queue #MainContent .tblQueueTop > .dataTables_paginate { order: 3; }
+.ts-queue #MainContent .DTTT_container > .DTTT_button_pdf { display: none; } /* it needs Flash, so it has done nothing for years but show a puzzle piece */
 .ts-queue #MainContent .DTTT_container > .timer { float: none; width: auto; margin: 0; }
 .ts-queue #MainContent #pnlCustomToolbar { float: left; width: auto; margin: 0 20px 0 0; }
 .ts-queue #MainContent .dataTables_paginate a.paginate_button:is(.previous, .next) { display: none; } /* Corebridge hides them here */
@@ -3746,7 +3748,7 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-queue #MainContent #divQueueTable :is(#imgPause, .imgPause, #btnForceRefresh img) { filter: brightness(0) invert(.9); }
 .ts-queue #MainContent #divQueueTable > .modalSectionBg { background: var(--q-inset); border: 1px solid var(--q-rim); border-radius: 8px; color: var(--q-ink); }
 .ts-queue #MainContent #tblQueue { border: 0; }
-.ts-queue #MainContent #tblQueue > thead th { height: auto; }
+.ts-queue #MainContent #tblQueue > thead th { box-sizing: content-box; height: auto; } /* their widths are inline, without the padding */
 .ts-queue #MainContent #tblQueue > thead img.assigned-to-header { filter: brightness(0) invert(1); }
 .ts-queue #MainContent #tblQueue > tbody > tr > td { font-size: 12px; }
 .ts-queue #MainContent #tblQueue a:is(:link, :visited, a):not(.btnAddProduct) { color: var(--q-link); }
@@ -3770,6 +3772,8 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-queue #MainContent #tblQueue .clsOpDetails { background: var(--q-inset); border: 1px solid var(--q-rim); border-radius: 9px; box-shadow: none; color: var(--q-ink); }
 .ts-queue #MainContent #tblQueue :is(.clsOpDetailsLeft, .clsOpDetailsRight) { border-color: var(--q-edge); color: var(--q-ink); }
 .ts-queue #MainContent #tblQueue .queue-detail-label { color: var(--q-muted); font-weight: 500; }
+.ts-queue #MainContent #tblQueue .clsOpDetails :is(div, span, hr, td) { border-color: var(--q-edge) !important; }
+.ts-queue #MainContent #tblQueue .clsOpDetails .lockFlag { width: 12px; height: 12px; margin-left: 3px; }
 .ts-queue #MainContent #tblQueue .clsOpDetailsRight div[style*="#666"] { background: var(--q-panelhead) !important; border-radius: 6px; }
 .ts-queue #MainContent #tblQueue .clsOpDetailsRight div[style*="#333"] { border-bottom-color: var(--q-edge) !important; color: var(--q-ink) !important; }
 .ts-queue #MainContent #tblQueue .clsOpDetailsRight span[style*="#ccc"] { border-right-color: var(--q-edge) !important; }
@@ -3780,3 +3784,9 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-queue #MainContent :is(ul#ddResponsibility, ul#ddResponsibility ul.sub-menu) { border-color: var(--q-rim); }
 .ts-queue #MainContent ul#ddResponsibility :is(li, div, li ul.sub-menu li div) { background: var(--q-control); color: #fff; }
 .ts-queue #MainContent ul#ddResponsibility li div:hover { background: var(--q-hover); }
+
+/* ----- Scheduling: its heading, the calendar's picker, and the calendar (see Sales Home) ----- */
+.ts-queue #MainContentInner > div[style*="padding: 15px"]:has(> .sectionTitle) { padding: 0 4px 12px !important; }
+.ts-queue #MainContent #MainContentInner > .modalSectionBg { box-sizing: border-box; width: 100%; height: auto; margin: 0 0 14px !important; padding: 14px 16px; background: var(--q-panel); border: 1px solid var(--q-rim); border-radius: 10px; box-shadow: var(--q-cardshadow); color: var(--q-ink); }
+.ts-queue #MainContent #MainContentInner > .modalSectionBg select { height: 28px; }
+.ts-queue #lnkManageOtherCalendars { color: var(--q-link); }
