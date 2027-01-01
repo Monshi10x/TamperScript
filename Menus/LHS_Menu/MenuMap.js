@@ -970,7 +970,7 @@ class MenuMap extends LHSMenuWindow {
 }
 
 /**
- * A quote with an install address is delivered there: once Step 3 is open, it changes Corebridge's In-Store Pickup to Installed, with the customer
+ * A new quote with an install address is delivered there: once Step 3 is open, it changes Corebridge's In-Store Pickup to Installed, with the customer
  * location "Other" (the customer's own location is often their billing address) and the install address filled in (user rule, v10.878).
  *
  * It decides once for each install address, and deliverySet in the quote's storage says how, so a delivery that's changed by hand afterwards stays:
@@ -994,7 +994,8 @@ class InstallDelivery {
       }
 
       static tick() {
-            if(this.#isBusy || !document.getElementById("finalizeOrder")?.offsetParent) return;
+            //it isn't shown for a saved quote: Corebridge only changes the delivery of one on its order page (Address Info)
+            if(this.#isBusy || !document.getElementById("ddlUpdateDeliveryMethod_Order")?.offsetParent) return;
             const {OrderProperties, OrderStep3} = getCorebridgePageWindow();
             if(!OrderProperties?.IsEstimate || OrderProperties.IsQuickPrice || !OrderStep3) return;
             const {formattedInstallAddress, deliverySet} = getKOStorageVariable() ?? {};
