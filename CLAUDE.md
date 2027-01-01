@@ -438,6 +438,7 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - Handy check for tick churn: attach a `MutationObserver` to `document.body` for ~8 s on an idle quote. It should be close to zero.
 
 ## Secrets
+- **The repo is public: never put a password in it, not even for a moment** (the history keeps it). The Admin window's password is only there as a salted PBKDF2 hash (`ADMIN_PASSWORD` in `Admin.js`, v10.870). The user sets it himself with **`node SetAdminPassword.js`**; never ask him for it. It only keeps staff out: the check runs in the browser, and the minimums are readable in the same file.
 - Don't add API keys or tokens to the repo. Some are already committed and should be rotated: the Google Maps key in `GoogleMap/GoogleMap.js`, the Convertio key (file deleted in v10.783) and the Spandex bearer token (removed from `spandexcharts.html` in v10.784, with the token address in `OrderedVinyls.js`). The last two are still in the git history.
 
 ## Definition of done

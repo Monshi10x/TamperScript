@@ -4,14 +4,18 @@ var global_orderMinimum_Profit_InstallJob = 100;
 var global_orderMinimum_Price = 95;
 var global_orderContainsAnInstall = false;
 var global_containsOtherInformation = false;
-var global_password = "ChewyYoda93";
+/** The Admin window's password, as a salted PBKDF2-SHA256 hash because this repo is public. Set a new one with `node SetAdminPassword.js`, never by hand */
+const ADMIN_PASSWORD = {salt: "25dd740c847780ecb91062eb97af7e0b", iterations: 600000, hash: "48834dafff871a4473489df76587031dec04476c81431b1ba18250c52ae8bbf2"};
 
 /** The order minimums behind the console's errors. Locked until the password is typed in, each time it's opened. Changes last until the page is reloaded */
 class AdminPanel extends LHSMenuWindow {
 
     static #UNLOCKED = -10000000;
+    /** The hash is slow on purpose, so it's only worked out once the typing has stopped for this long */
+    static #TYPING_PAUSE_MS = 350;
 
     #page = null;
+    #checkNo = 0;
 
     constructor(width, height, ID, windowTitle) {
         super(width, height, ID, windowTitle);
@@ -48,10 +52,31 @@ class AdminPanel extends LHSMenuWindow {
         return [...this.#page.querySelectorAll("[data-minimum]")];
     }
 
-    #updateLock() {
-        const isLocked = this.#page.querySelector("#ts-admin-password").value !== global_password;
+    /** Locks straight away, then unlocks if what's typed in turns out to be the password */
+    async #updateLock() {
+        const checkNo = ++this.#checkNo;
+        const page = this.#page;
+        const password = page.querySelector("#ts-admin-password").value;
+        this.#setLocked(true);
+        if(!password) return;
+
+        await new Promise(resolve => setTimeout(resolve, AdminPanel.#TYPING_PAUSE_MS));
+        if(checkNo !== this.#checkNo) return;
+        const isRight = await AdminPanel.#isPassword(password);
+        //something else may have been typed, or the window opened again, while it was being worked out
+        if(isRight && checkNo === this.#checkNo && page === this.#page) this.#setLocked(false);
+    }
+
+    #setLocked(isLocked) {
         this.#minimumFields.forEach(field => {field.disabled = isLocked;});
         this.#page.querySelector(".ld-smallbtn").disabled = isLocked;
+    }
+
+    static async #isPassword(password) {
+        const salt = Uint8Array.from(ADMIN_PASSWORD.salt.match(/../g), pair => parseInt(pair, 16));
+        const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+        const bits = await crypto.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt, iterations: ADMIN_PASSWORD.iterations}, key, 256);
+        return [...new Uint8Array(bits)].map(byte => byte.toString(16).padStart(2, "0")).join("") === ADMIN_PASSWORD.hash;
     }
 
     #applyMinimums() {
