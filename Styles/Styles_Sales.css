@@ -3762,6 +3762,7 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-queue :is(#divToolTip, #divQueueColorLegend) div[style*="FF9999" i], .ts-queue :is(#divToolTip, #divQueueColorLegend) div[style*="255, 153, 153"] { background-color: #66262b !important; }
 .ts-queue :is(#divToolTip, #divQueueColorLegend) div[style*="FCE1C4" i], .ts-queue :is(#divToolTip, #divQueueColorLegend) div[style*="252, 225, 196"] { background-color: #6a4519 !important; }
 .ts-queue :is(#divToolTip, #divQueueColorLegend) div[style*="FFFDD1" i], .ts-queue :is(#divToolTip, #divQueueColorLegend) div[style*="255, 253, 209"] { background-color: #57521c !important; }
+.ts-queue :is(#divToolTip, #divQueueColorLegend) div[style*="background-color: #fff" i]:not([style*="fffdd1" i]), .ts-queue :is(#divToolTip, #divQueueColorLegend) div[style*="background-color: rgb(255, 255, 255)"] { background-color: var(--q-control) !important; }
 /* the priority: its square is dark, its corner keeps the colour picked for it. A white corner means none */
 .ts-queue #MainContent #tblQueue [id^="divQueuePrioritization"] { background: var(--q-control) !important; border-radius: 6px; overflow: hidden; }
 .ts-queue #MainContent #tblQueue [id^="divQueuePrioritization"]:hover { background: var(--q-hover) !important; }
@@ -3780,10 +3781,17 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-queue #MainContent #tblQueue .clsOpDetails select { padding: 0 22px 0 7px; font-size: 12px; }
 .ts-queue #MainContent #tblQueue .clsOpDetails input[type="text"] { box-sizing: border-box; padding: 0 7px; }
 .ts-queue .skeleton-text { background-image: linear-gradient(90deg, #2a2a2d 25%, #3a3a3f 50%, #2a2a2d 75%); }
-/* who's responsible: a menu in a menu */
-.ts-queue #MainContent :is(ul#ddResponsibility, ul#ddResponsibility ul.sub-menu) { border-color: var(--q-rim); }
-.ts-queue #MainContent ul#ddResponsibility :is(li, div, li ul.sub-menu li div) { background: var(--q-control); color: #fff; }
-.ts-queue #MainContent ul#ddResponsibility li div:hover { background: var(--q-hover); }
+/* who's responsible, in the priority window: a list whose rows are white in their own style. The small squares are the colours to pick from, so they're left alone */
+.ts-queue :is(ul#ddResponsibility, ul#ddResponsibility ul.sub-menu) { border-color: var(--q-rim); }
+.ts-queue ul#ddResponsibility :is(li, li ul.sub-menu li) { background: var(--q-control); }
+.ts-queue ul#ddResponsibility li div[onclick] { background: var(--q-control) !important; color: #fff; }
+.ts-queue ul#ddResponsibility li div[onclick]:hover { background: var(--q-hover) !important; }
+.ts-queue ul#ddResponsibility li div[onclick] > span { color: #fff; }
+.ts-queue ul#ddResponsibility img { filter: brightness(0) invert(1); }
+/* the other products of the order */
+.ts-queue [id^="modalRelatedProducts"] div[style*="#666"] { background: var(--q-panelhead) !important; border-radius: 6px; }
+.ts-queue [id^="modalRelatedProducts"] div[style*="#333"] { border-bottom-color: var(--q-edge) !important; color: var(--q-ink) !important; }
+.ts-queue [id^="modalRelatedProducts"] span[style*="#ccc"] { border-right-color: var(--q-edge) !important; }
 
 /* ----- Scheduling: its heading, the calendar's picker, and the calendar (see Sales Home) ----- */
 .ts-queue #MainContentInner > div[style*="padding: 15px"]:has(> .sectionTitle) { padding: 0 4px 12px !important; }
