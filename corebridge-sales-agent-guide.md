@@ -597,9 +597,16 @@ Test: COMMERCIAL GRADE AFRAME – 600×900 = **$353.23**: price-note part ("Pric
 **Preferred: POS tool with Easy Signs' live price** (v10.881). Teardrop, bow and rectangle flags, and vinyl banners.
 1. Open **POS**, set **Type** to **Flags** or **Vinyl Banners**, and enter the **Quantity**. Pick the product under **Price from** (teardrop, bow or rectangle flag). Its own options appear (size, sides, base, finishing…).
 2. Press **Get live price**. It fills in Cost and Freight (ex GST) and shows the production time. Change anything and it has to be pressed again. Only press it for a product you're quoting: Easy Signs agreed to one price at a time, not bulk lookups. **Show me** opens the same thing on their website with its price, to compare.
-3. Check the **Markup** (typically 1.5x to 2x; freight gets the same markup), and the artwork time. Then **Create Product**.
+3. Check the **Markup** (typically 1.5x to 2x) and the **Freight markup** (1.3x to 1.5x; freight goes on as its own Freight From Supplier part, v10.883), and the artwork time. Then **Create Product**.
 4. The part's notes hold what was priced and when, with a link to the same quote on their website. The price is current, so no `?` is needed for it. If the status says delivery isn't given or the banner is joined from pieces, flag that with `?`.
 - If there's no live price (their website is down or has changed), look it up on their website and type the cost in, and prefix the product with `?`.
+
+**Business cards and flyers: POS tool with IBS's live price** (v10.883). Set **Type** to **Business Cards** or **Flyers**, and pick the stock, size, sides and any extras (rounded corners, folding…). Then the same steps as above.
+- It's our own trade price, with the delivery to the shop. Chrome has to be signed in to IBS: if it isn't, the menu shows **Sign in to IBS**. The salesperson signs in, with Remember Me ticked; agents never type passwords.
+- **Variations** = different names or designs. The quantity is for each of them, and the product gets the total.
+- The status also shows when it would leave IBS and what the next quantity up costs, which is often worth offering.
+- Extras that need a number (padding, bundling, numbering) aren't in the menu: price those on IBS's website.
+- Only get a price for a job you're quoting. Never order, save a quote or add to the cart on IBS.
 
 **Older way: + Add Quick Product → category Flags**
 37 flag products, named with Easy Signs codes, e.g. `FLAG - 2.7m Single-sided, Tear-drop - MEDIUM - ESSST-M` (ESSST = single-sided teardrop, ESDST = double-sided teardrop, ESDSF = double-sided feather). Test: that flag = **$284.39**: note part "Easy signs - updated 23/05/2024" $0; Flag incl spike (Easy Signs) $284.39; spike $0. **No freight and no artwork part.**
