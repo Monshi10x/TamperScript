@@ -1,7 +1,7 @@
 /**
  * A "Find address" row above Address 1 in Corebridge's address forms: pick an address from Google's list and it fills in the fields below.
  *
- * - On the quote pages our userscript runs this (tick). On the customer and contact pages, which have no userscript, the Quick Edit extension does
+ * - On the quote pages our userscript runs this (tick). On the customer, contact and order pages, which don't have that userscript, the Quick Edit extension does
  *   (addressSearchStart.js). It lives in the extension's folder because the extension can't read files outside it.
  * - Corebridge keeps many of these fields in Knockout, which only notices a change event. A value without one shows in the box but isn't saved:
  *   that's how "Use Install Address" made customers with no billing address, which then couldn't be quoted. So always fill in through fill().
@@ -9,7 +9,7 @@
  */
 class AddressSearch {
       /** What comes before "StreetTextBox" in the forms' ids */
-      static #PREFIXES = ["AccountBilling", "AccountShipping", "Billing", "Shipping", "AddShipping", "PreviewShipping", "txtReqBilling", "txtReqShipping"];
+      static #PREFIXES = ["AccountBilling", "AccountShipping", "Billing", "Shipping", "AddShipping", "PreviewShipping", "txtReqBilling", "txtReqShipping", "OrderAddress"];
       static #PRODUCT_STREET = "txtShippingAddressStreet1_"; //Step 3, a product with its own delivery address
       static #AUSTRALIAN_STATES = "ACT|NSW|NT|QLD|SA|TAS|VIC|WA";
       /** Addresses round here are listed first. Others still show */
