@@ -219,7 +219,7 @@ Build products with the Tampermonkey tools (Section 4). Then click **Next Step**
 - A **helper panel** opens on the left with the modal:
   - **Qty (opt) / Width / Height + ** inserts a size line at the top, e.g. `x2 @ 600mmW x 400mmH`.
   - **Quick add** buttons inside the window put a line in at the cursor, or at the end: **Includes Install**, **Install Not Included, or Separately**, **Includes Artwork & Proofing**, **Supply Only**, **Includes Freight & Handling**. **Important** (red bold) is the **!** button in the editor's toolbar since v10.802; with text highlighted, it makes that text red bold instead (v10.803). The size boxes are gone.
-  - **The window fills the page since v10.899**, with the editor on the left and the buttons on the right. Besides Note box, Spec list and Tick list there are:
+  - **The window fills the page since v10.899**, with the editor on the left and the buttons on the right. Since v10.900 the text is as wide as on the white quote or invoice, in the same font, so lines break where they will there. Words alone get a narrow column; a table, box, picture or SVG makes it wider, and a product discount takes a little off that. Besides Note box, Spec list and Tick list there are:
     - **Table**: a heading row and alternating row colours. Click in it for + / − Row and Column, Width %, Heading row and Alternating row colour. Tab goes to the next cell, and adds a row after the last one.
     - **Picture**: choose a file, or paste (Ctrl+V) or drop one in the text. It's made smaller and stored in the summary itself.
     - **SVG**: paste the code or artwork copied in Illustrator, or choose a file. Pasting SVG code straight into the text works too.
