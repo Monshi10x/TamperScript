@@ -485,9 +485,9 @@ class MenuCard {
         return sync;
     }
 
-    /** "1 D 2 h 30 m" for addSummary, or a red "Time not entered" */
+    /** "1 D 2 h 30 min" for addSummary, or a red "Time not entered" */
     static timeSummary(mins, hours, days) {
-        const text = [[days, "D"], [hours, "h"], [mins, "m"]].filter(([value]) => parseFloat(value) > 0).map(([value, unit]) => parseFloat(value) + " " + unit).join(" ");
+        const text = [[days, "D"], [hours, "h"], [mins, "min"]].filter(([value]) => parseFloat(value) > 0).map(([value, unit]) => parseFloat(value) + " " + unit).join(" ");
         return text ? {text} : {text: "Time not entered", isMissing: true};
     }
 

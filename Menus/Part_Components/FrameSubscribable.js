@@ -11,6 +11,10 @@ class FrameSubscribable extends Material {
             minsPerTee: 1.5,
             minsPerCross: 2
       };
+      /** Back-stays: same section as the frame; a plate that leaves this much beside the stay for bolts, mm; how it's fixed at the frame */
+      static SAME_SECTION = "Same as the frame";
+      static PLATE = {automatic: "Automatic size", none: "No plate", boltRoom: 80};
+      static TOP_FIXING = {welded: "Welded to the frame", bolted: "Bolted on with a plate"};
       static FRAME_KEYWORDS = ["RHS - ", "SHS - ", "Angle - "];
       static JOIN_PREFERENCES = {
             verticalFull: "Verticals Full Length",
@@ -45,6 +49,9 @@ class FrameSubscribable extends Material {
       #exportedTable;
       #paintedBy;
       #drawing;
+      #stays; //{isOn, qty, section, height, distance, clearance, fall, plate, fixing}: fields
+      #staysContainer;
+      #staysWarning;
       #dataForSubscribers = [];
       #frameEntries = []; //the same, with each frame's FrameLayout
 
@@ -158,8 +165,12 @@ class FrameSubscribable extends Material {
             this.#exportedTable.setHeading("Qty", "Width", "Height", "Length (m)", "Surface area (m²)", "Bounding area (m²)", "Painted area (m²)");
             this.#paintedBy = createDropdown_Infield("Painted Area Is", 0, "width:260px;", Object.values(FrameSubscribable.PAINTED_BY).map(name => createDropdownOption(name, name)), () => {this.UpdateFromFields();}, exportedContainer);
 
+            const [staysSection, staysContainer] = createDivStyle5(null, "Back-stays", this.container);
+            this.#makeStays(staysContainer);
+
             //saved menus restore by where a field was made, so it's only now that these are moved
             MenuStateSerializer.keepPaths(this.container);
+            drawingSection.before(staysSection);
             drawingSection.after(this.#makeAdvanced([statsSection, inheritedSection, exportedSection]));
 
             this.#refreshPartOptions();
@@ -172,10 +183,11 @@ class FrameSubscribable extends Material {
             super.UpdateFromFields();
             const frameEntries = this.#collectFrameEntries();
             this.#frameEntries = frameEntries;
-            this.#dataForSubscribers = frameEntries.map(({layout, ...entry}) => entry);
+            this.#dataForSubscribers = frameEntries.map(({layout, stays, ...entry}) => entry);
             this.#renderInheritedSizes(frameEntries);
             this.#renderStats(frameEntries);
             this.#renderExported(frameEntries);
+            this.#showStays(frameEntries);
             this.#drawing.show(frameEntries.map(({layout, QWHD: {qty}, materialType}) => ({layout, qty, isAluminium: materialType === "Aluminium"})));
             this.#renderProductionSpecs(frameEntries);
             this.#renderCutNotes(frameEntries);
@@ -186,6 +198,74 @@ class FrameSubscribable extends Material {
             this.UpdateSubscribedLabel();
             this.PushToSubscribers();
             if(this.#productionSubscribable) this.#productionSubscribable.UpdateFromFields();
+      }
+
+      /** Braces from the back of the frame down to the roof. Only the tick box shows until they're on */
+      #makeStays(container) {
+            const update = () => {this.UpdateFromFields();}, number = (label, value, postfix) => createInput_Infield(label, value, "width:120px;", update, container, true, 1, postfix ? {postfix} : undefined);
+            const dropdown = (label, names) => createDropdown_Infield(label, 0, "width:180px;", names.map(name => createDropdownOption(name, name)), update, container);
+            this.#staysContainer = container;
+            container.classList.add("fd-stays");
+            this.#stays = {
+                  isOn: createCheckbox_Infield("Back-stays to the roof", false, "width:200px;", update, container),
+                  qty: number("Qty", 2),
+                  section: dropdown("Section", [FrameSubscribable.SAME_SECTION]),
+                  height: number("Fixed up the frame", 0, "mm"),
+                  distance: number("Foot behind frame", 0, "mm"),
+                  clearance: number("Roof below frame", 0, "mm"),
+                  fall: number("Roof falls away", 0, "°"),
+                  plate: dropdown("Foot plate", [FrameSubscribable.PLATE.automatic, FrameSubscribable.PLATE.none]),
+                  fixing: dropdown("At the frame", Object.values(FrameSubscribable.TOP_FIXING))
+            };
+            this.#stays.fall[0].title = "The roof's slope behind the frame, in degrees. Below 0 when it rises away from the frame";
+            [this.#stays.qty, this.#stays.height, this.#stays.distance].forEach(field => CalculatedField.add(field));
+            this.#staysWarning = document.createElement("p");
+            this.#staysWarning.className = "fd-warning";
+            this.#staysWarning.hidden = true;
+            container.append(this.#staysWarning);
+      }
+
+      /** the plates in Corebridge. @returns {{name: string, width: number, length: number, thickness: number}[]} the smallest first */
+      #getPlates() {
+            return (typeof predefinedParts_obj === "undefined" || !Array.isArray(predefinedParts_obj) ? [] : predefinedParts_obj).filter(({Name}) => Name?.startsWith("Baseplate - " + this.materialType + " ")).map(({Name: name}) => {
+                  const [width, length, thickness] = (name.match(/[\d.]+/g) ?? []).map(Number);
+                  return {name, width, length, thickness};
+            }).filter(({thickness}) => thickness > 0).sort((a, b) => a.width * a.length - b.width * b.length);
+      }
+
+      /**
+       * A frame's back-stays, with the figures that weren't typed worked out for its size: one behind each upright, three quarters up, and as far back as they're high (45 degrees)
+       * @returns {{stays: FrameStays, partName: string, platePartName: string|null, defaults: number[], warnings: string[]}|null}
+       */
+      #buildStays(layout, framePartName) {
+            const fields = this.#stays, {PLATE, SAME_SECTION, TOP_FIXING} = FrameSubscribable, value = field => zeroIfNaNNullBlank(field[1].value), own = (field, exact) => CalculatedField.of(field).valueOr(exact);
+            if(!fields.isOn[1].checked || !layout.fits) return null;
+            const clearance = Math.max(value(fields.clearance), 0), fall = Math.min(Math.max(value(fields.fall), -40), 40), count = layout.uprights.length, high = Math.round(layout.height * 0.75);
+            const height = own(fields.height, high), back = Math.round(height + clearance), distance = own(fields.distance, back);
+            const partName = fields.section[1].value === SAME_SECTION ? framePartName : fields.section[1].value, isSame = partName === framePartName;
+            const section = isSame ? layout.section : this.#parseSectionDimensions(partName, false), isAngle = partName.includes("Angle -");
+            const options = {count: Math.min(Math.max(Math.round(own(fields.qty, count)), 1), 50), section, isAngle, height, distance, clearance, fall, isBolted: fields.fixing[1].value === TOP_FIXING.bolted};
+
+            const plates = this.#getPlates(), chosen = fields.plate[1].value, warnings = [];
+            //how much of the plate the stay covers, along the roof and across
+            const footLength = section.depth / Math.max(Math.sin((new FrameStays(layout, options).angle - fall) * Math.PI / 180), 0.2);
+            const hasRoom = ({width, length}) => length >= footLength && width >= section.face && (width >= section.face + PLATE.boltRoom || length >= footLength + PLATE.boltRoom);
+            const plate = chosen === PLATE.none ? null : chosen === PLATE.automatic ? plates.find(hasRoom) ?? plates.at(-1) ?? null : plates.find(({name}) => name === chosen) ?? null;
+            const stays = new FrameStays(layout, {...options, plate});
+            warnings.push(...stays.warnings);
+            if(plate && !hasRoom(plate)) warnings.push("The " + plate.width + " x " + plate.length + " plate has little room for bolts beside the back-stay.");
+            if(!plate && chosen !== PLATE.none) warnings.push("CoreBridge has no " + this.materialType.toLowerCase() + " plates, so none are added.");
+            if(!plate && options.isBolted) warnings.push("Bolting them on needs a plate, so they're counted as welded to the frame.");
+            return {stays, partName, platePartName: plate?.name ?? null, defaults: [count, high, back], warnings};
+      }
+
+      /** the figures that are worked out, what shows, and what's wrong */
+      #showStays(frameEntries) {
+            const {isOn, qty, height, distance} = this.#stays, first = frameEntries.find(({stays}) => stays)?.stays, warnings = [...new Set(frameEntries.flatMap(({stays}) => stays?.warnings ?? []))];
+            this.#staysContainer.classList.toggle("fd-off", !isOn[1].checked);
+            if(first) [qty, height, distance].forEach((field, i) => CalculatedField.of(field).set(first.defaults[i]));
+            setTextIfChanged(this.#staysWarning, warnings.join(" "));
+            this.#staysWarning.hidden = warnings.length === 0;
       }
 
       /** Advanced, and what it shows: nobody needs the figures every time (user's request). @param {HTMLElement[]} sections */
@@ -218,8 +298,8 @@ class FrameSubscribable extends Material {
       #renderExported(frameEntries) {
             this.#exportedTable.deleteAllRows();
             if(frameEntries.length === 0) this.#exportedTable.addRow("-", "-", "-", "-", "-", "-", "-");
-            for(const {QWHD: {qty, width, height}, totalLengthMmPerFrame, surfaceArea, boundingArea, paintedArea} of frameEntries) {
-                  this.#exportedTable.addRow(qty, roundNumber(width, 2), roundNumber(height, 2), roundNumber(mmToM(totalLengthMmPerFrame * qty), 2), roundNumber(surfaceArea, 2), roundNumber(boundingArea, 2), roundNumber(paintedArea, 2));
+            for(const {QWHD: {qty, width, height}, stays, totalLengthMmPerFrame, surfaceArea, boundingArea, paintedArea} of frameEntries) {
+                  this.#exportedTable.addRow(qty, roundNumber(width, 2), roundNumber(height, 2), roundNumber(mmToM((totalLengthMmPerFrame + (stays?.stays.totalLength ?? 0)) * qty), 2), roundNumber(surfaceArea, 2), roundNumber(boundingArea, 2), roundNumber(paintedArea, 2));
             }
       }
 
@@ -239,7 +319,7 @@ class FrameSubscribable extends Material {
             this.#faceField[1].value = roundNumber(firstEntry.section.face, 2);
             this.#depthField[1].value = roundNumber(firstEntry.section.depth, 2);
             this.#wallField[1].value = roundNumber(firstEntry.section.wall, 2);
-            this.#totalLengthField[1].value = roundNumber(firstEntry.totalLengthMmPerFrame, 2);
+            this.#totalLengthField[1].value = roundNumber(firstEntry.totalLengthMmPerFrame + (firstEntry.stays?.stays.totalLength ?? 0), 2);
 
             let totalProductionMins = 0;
             for(let i = 0; i < frameEntries.length; i++) {
@@ -275,6 +355,7 @@ class FrameSubscribable extends Material {
                   const entry = frameEntries[i];
                   notes.push("Frame " + (i + 1) + ": x" + entry.QWHD.qty + " @ " + roundNumber(entry.QWHD.width, 2) + "W x " + roundNumber(entry.QWHD.height, 2) + "H");
                   notes.push(entry.cutNotes);
+                  if(entry.staysNotes) notes.push(entry.staysNotes);
             }
             this.#summaryField.value = notes.join("\n\n");
       }
@@ -309,19 +390,16 @@ class FrameSubscribable extends Material {
             const totalPiecesPerFrame = members.reduce((total, member) => total + member.qty, 0);
             const qty = qwhd.qty * this.qty;
 
-            const cornerJointCount = 4;
-            const teeJoints = verticals * 2 + horizontals * 2;
-            const crossJoints = 0;
-            const totalProductionMins = roundNumber(
-                  FrameSubscribable.PRODUCTION_DEFAULTS.setupMins +
-                  totalPiecesPerFrame * FrameSubscribable.PRODUCTION_DEFAULTS.minsPerPiece +
-                  cornerJointCount * FrameSubscribable.PRODUCTION_DEFAULTS.minsPerCorner +
-                  teeJoints * FrameSubscribable.PRODUCTION_DEFAULTS.minsPerTee +
-                  crossJoints * FrameSubscribable.PRODUCTION_DEFAULTS.minsPerCross,
-                  2
-            ) * qty;
+            const backStays = this.#buildStays(layout, selectedPart.Name), stays = backStays?.stays ?? null;
+            layout.stays = stays;
+
+            const {corners, tees, crosses} = layout.joints, {setupMins, minsPerPiece, minsPerCorner, minsPerTee, minsPerCross} = FrameSubscribable.PRODUCTION_DEFAULTS;
+            //a back-stay's ends are cut at an angle and welded all round, like a corner
+            const staysMins = stays ? stays.count * minsPerPiece + stays.welds * minsPerCorner : 0;
+            const totalProductionMins = roundNumber(setupMins + totalPiecesPerFrame * minsPerPiece + corners * minsPerCorner + tees * minsPerTee + crosses * minsPerCross + staysMins, 2) * qty;
             //for every copy, as the other cards send theirs
-            const surfaceArea = layout.surfaceArea * qty;
+            const staysArea = (stays?.surfaceArea ?? 0) * qty;
+            const surfaceArea = layout.surfaceArea * qty + staysArea;
             const boundingArea = layout.boundingArea * qty;
 
             const cutLines = layout.cutList.map((member) => member.key + ": x" + member.qty + " @ " + roundNumber(member.length, 2) + "mm - " + member.label + " (" + member.cut + ")");
@@ -330,9 +408,18 @@ class FrameSubscribable extends Material {
                   "Corner Type: " + cornerType,
                   "Total Length per Frame: " + roundNumber(totalLengthMmPerFrame, 2) + "mm",
                   "Surface Area per Frame: " + roundNumber(layout.surfaceArea, 2) + "m2",
-                  "Corners: " + cornerJointCount + ", Tee Joints: " + teeJoints + ", Cross Joints: " + crossJoints,
+                  "Corners: " + corners + ", Tee Joints: " + tees + ", Cross Joints: " + crosses,
                   "Cut To:",
                   cutLines.join("\n")
+            ].join("\n");
+            const staysNotes = stays && [
+                  "Back-stays per Frame: " + stays.count,
+                  "Section: " + backStays.partName,
+                  "S: x" + stays.count + " @ " + stays.length + "mm - longest edge, ends cut " + stays.cuts[0] + "deg (at the frame) and " + stays.cuts[1] + "deg (at the foot) from square",
+                  "Fixed " + roundNumber(stays.height, 1) + "mm up the frame (middle of the stay), " + (stays.isBolted ? "bolted on with a plate" : "welded to the frame"),
+                  "Foot " + roundNumber(stays.distance, 1) + "mm behind the frame" + (stays.clearance ? ", roof " + stays.clearance + "mm below the frame" : "") + (stays.fall ? ", roof " + (stays.fall > 0 ? "falls" : "rises") + " away " + Math.abs(stays.fall) + "deg" : ""),
+                  ...(stays.plate ? ["P: x" + stays.plateCount + " " + backStays.platePartName] : []),
+                  "Surface Area per Frame: " + roundNumber(stays.surfaceArea, 2) + "m2"
             ].join("\n");
 
             return {
@@ -342,7 +429,9 @@ class FrameSubscribable extends Material {
                   QWHD: new QWHD(qty, qwhd.width, qwhd.height, qwhd.depth),
                   surfaceArea,
                   boundingArea,
-                  paintedArea: this.paintedBy === FrameSubscribable.PAINTED_BY.bounding ? boundingArea : surfaceArea,
+                  paintedArea: this.paintedBy === FrameSubscribable.PAINTED_BY.bounding ? boundingArea + staysArea : surfaceArea, //the stays take up room of their own
+                  stays: backStays,
+                  staysNotes,
                   materialType: this.materialType,
                   partName: selectedPart.Name,
                   section,
@@ -394,6 +483,7 @@ class FrameSubscribable extends Material {
             }
 
             const parts = this.#getFrameCapableParts();
+            if(this.#stays) this.#refreshStaysOptions(parts);
             for(let i = 0; i < parts.length; i++) {
                   const partName = parts[i].Name;
                   let label = partName;
@@ -412,7 +502,17 @@ class FrameSubscribable extends Material {
             partField.value = matchedValue;
       }
 
-      #parseSectionDimensions(partName) {
+      #refreshStaysOptions(parts) {
+            const {SAME_SECTION, PLATE} = FrameSubscribable, fill = ([, field], names) => {
+                  const before = field.value;
+                  field.replaceChildren(...names.map(name => createDropdownOption(name, name)));
+                  field.value = names.includes(before) ? before : names[0];
+            };
+            fill(this.#stays.section, [SAME_SECTION, ...parts.map(({Name}) => Name)]);
+            fill(this.#stays.plate, [PLATE.automatic, PLATE.none, ...this.#getPlates().map(({name}) => name)]);
+      }
+
+      #parseSectionDimensions(partName, isFlipped = this.flipSection) {
             if(!partName) return null;
             const compactName = ("" + partName).replaceAll(" ", "");
             const match = compactName.match(/(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)(?:x(\d+(?:\.\d+)?))?/);
@@ -420,7 +520,7 @@ class FrameSubscribable extends Material {
 
             let face = zeroIfNaNNullBlank(parseFloat(match[1]));
             let depth = zeroIfNaNNullBlank(parseFloat(match[2]));
-            if(this.flipSection) {
+            if(isFlipped) {
                   const temp = face;
                   face = depth;
                   depth = temp;
@@ -443,7 +543,8 @@ class FrameSubscribable extends Material {
                   framePiecesX: this.framePiecesX,
                   framePiecesY: this.framePiecesY,
                   flipSection: this.flipSection,
-                  paintedBy: this.paintedBy
+                  paintedBy: this.paintedBy,
+                  stays: {section: this.#stays.section[1].value, plate: this.#stays.plate[1].value}
             };
       }
 
@@ -459,6 +560,8 @@ class FrameSubscribable extends Material {
             if(state.framePiecesY !== undefined) this.framePiecesY = state.framePiecesY;
             if(state.flipSection !== undefined) this.flipSection = state.flipSection;
             if(state.paintedBy !== undefined) this.paintedBy = state.paintedBy;
+            //these lists follow the material, so they're only picked now
+            for(const key of ["section", "plate"]) if([...this.#stays[key][1].options].some(({value}) => value === state.stays?.[key])) this.#stays[key][1].value = state.stays[key];
             this.UpdateFromFields();
       }
 
@@ -478,14 +581,26 @@ class FrameSubscribable extends Material {
                         false,
                         entry.layout.toPartSvg()
                   );
+                  if(entry.stays) partIndex = await this.#createStays(productNo, partIndex, entry);
             }
             if(this.#f_production) partIndex = await this.#f_production.Create(productNo, partIndex);
             else if(this.#productionSubscribable?.Create) partIndex = await this.#productionSubscribable.Create(productNo, partIndex);
             return partIndex;
       }
 
+      async #createStays(productNo, partIndex, {QWHD: {qty}, stays: {stays, partName, platePartName}, staysNotes}) {
+            partIndex = await q_AddPart_DimensionWH(productNo, partIndex, true, partName, qty * stays.count, stays.length, null, "[BACK-STAYS] " + partName, staysNotes, false, stays.toPartSvg());
+            if(!platePartName) return partIndex;
+            await AddPart(platePartName, productNo);
+            partIndex++;
+            await setPartQty(productNo, partIndex, qty * stays.plateCount);
+            await setPartDescription(productNo, partIndex, "[BACK-STAYS] " + platePartName);
+            await savePart(productNo, partIndex);
+            return partIndex;
+      }
+
       Description() {
             if(!this.framePartName) return "";
-            return "Includes welded frame made from " + this.materialType;
+            return "Includes welded frame made from " + this.materialType + (this.#frameEntries.some(({stays}) => stays) ? ", with back-stays down to the roof" : "");
       }
 }

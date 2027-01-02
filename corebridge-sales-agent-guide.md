@@ -1056,6 +1056,7 @@ Gaps to fix by hand:
    - Post & panel / billboards → **Billboard** (add footing, production and the real leg length)
    - Customer wants an upgrade option (long-term laminate, 3M vinyl) → **Compare** (No Influence to show it as an option, Price Influence to add it)
    - Panel with a steel or aluminium frame → **Panel Signs** + Add component **Frame**
+   - Rooftop sign that needs bracing → tick **Back-stays to the roof** on the Frame card (v10.908). Qty, height up the frame and distance back are worked out (one per upright, 3/4 up, 45 degrees) until you type your own; enter how far the roof is below the frame and its slope. It adds the stays, their steel plates, welding time and paint area. It doesn't price roof bolts, sealing or an engineer: flag those to the salesperson
    - Vehicles → **Vehicles**
    - Bought-in print / promo → **POS**
    - Simple stock items (A-frames, flags, pull-up banners, frames, corflute faces) → **+ Add Quick Product**

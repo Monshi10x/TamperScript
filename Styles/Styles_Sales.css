@@ -2377,14 +2377,30 @@ td > .cf-field > .cf-badge { left: 2px; }
 .ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card .ts-sectionbody.fd-setup:not(.x) { grid-template-columns: repeat(5, minmax(0,1fr)); }
 .ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card .fd-setup > div:nth-child(2) { grid-column: span 2; }
 .fd-box { container-type: inline-size; display: flex; flex-wrap: wrap; gap: 10px; color: #e1e1e4; font: 12px/1.45 Manrope, Inter, "Segoe UI", Arial, sans-serif; }
-.fd-main { position: relative; flex: 1 1 400px; min-width: 0; background: radial-gradient(circle at 50% 40%, #222226, #131315 75%); border: 1px solid #000; border-radius: 9px; box-shadow: inset 0 2px 7px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.08); overflow: hidden; }
+.fd-main { position: relative; display: flex; flex: 1 1 400px; flex-direction: column; min-width: 0; background: radial-gradient(circle at 50% 40%, #222226, #131315 75%); border: 1px solid #000; border-radius: 9px; box-shadow: inset 0 2px 7px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.08); overflow: hidden; }
+/* Back-stays: nothing but the tick box until they're on */
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card .ts-sectionbody.fd-stays:not(.x) { grid-template-columns: repeat(5, minmax(0,1fr)); }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .pc-card .fd-stays > div:is(:nth-child(1), :nth-child(3), :nth-child(8), :nth-child(9)) { grid-column: span 2; }
+.fd-stays.fd-off > :not(:first-child) { display: none !important; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .fd-stays > .fd-warning.fd-warning { grid-column: 1 / -1; color: #ffc46b !important; line-height: 1.45 !important; }
+.ts-darkmenu:is(.ts-buildmenu, .pc-modal) .fd-stays > .fd-warning[hidden] { display: none !important; }
 .fd-stage { position: relative; height: 340px; overflow: hidden; }
+.fd-stage[hidden], .fd-3d[hidden] { display: none; }
+.fd-3d { position: relative; height: 440px; overflow: hidden; }
+.fd-3d > canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.fd-3d > canvas:active { cursor: grabbing; }
+.fd-3d > p { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 0 30px; color: #a9a9b0; text-align: center; pointer-events: none; }
+.fd-labels { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.fd-labels > span { position: absolute; left: 0; top: 0; padding: 2px 7px; background: rgba(23,24,27,.88); border: 1px solid #55637c; border-radius: 5px; color: #f0f0f2; font: 600 12px/1.3 Manrope, Inter, "Segoe UI", Arial, sans-serif; white-space: nowrap; }
+.fd-stage .fd-roof { fill: none; stroke: #6d7582; stroke-width: 4; }
+.fd-staytag > circle { stroke: #9ec0ff; }
+.fd-loose > circle { stroke: #ffc46b; }
 .fd-stage > svg { display: block; }
 .fd-zoomed .fd-stage { cursor: grab; touch-action: none; }
 .fd-zoomed .fd-stage:active { cursor: grabbing; }
 .fd-stage > p { display: grid; place-items: center; height: 100%; margin: 0; padding: 0 30px; color: #a9a9b0; font-size: 13px; text-align: center; }
 .fd-stage > .fd-wrong { color: #ffb4ae; }
-.fd-empty .fd-zoom, .fd-nofit .fd-zoom { display: none; }
+.fd-empty :is(.fd-zoom, .fd-top), .fd-nofit .fd-zoom { display: none; }
 .fd-stage path { stroke: #1a1c1f; stroke-width: 1; stroke-linejoin: round; transition: opacity .12s; }
 .fd-thin .fd-stage path, .fd-thin path { stroke-width: .5; }
 .fd-stage .fd-line, .fd-section .fd-line { fill: none; stroke: #7f8894; stroke-width: 1; }
@@ -2394,13 +2410,15 @@ td > .cf-field > .cf-badge { left: 2px; }
 .fd-stage .fd-tag > text { font-size: 10.5px; font-weight: 700; }
 .fd-pointing .fd-stage g[data-cut]:not(.fd-on) { opacity: .28; }
 .fd-pointing .fd-tag.fd-on > circle { fill: #245bc2; }
-.fd-zoom { display: flex; align-items: center; gap: 4px; padding: 0 8px 8px 12px; }
+.fd-zoom { display: flex; align-items: center; gap: 4px; margin-top: auto; padding: 0 8px 8px 12px; }
 .fd-zoom > span { flex: 1; color: #8f8f96; font-size: 11px; }
-.fd-zoom > button, .fd-tabs > button { min-width: 27px; height: 26px; margin: 0; padding: 0 8px; background: #2c2c2f; border: 1px solid #000; border-radius: 6px; box-shadow: inset 0 1px 2px rgba(255,255,255,.4), 0 2px 4px rgba(0,0,0,.4); color: #e8e8ec; font: 600 12px/1 Manrope, Inter, "Segoe UI", Arial, sans-serif; cursor: pointer; }
-.fd-zoom > button:hover, .fd-tabs > button:hover { background: #3b3b3e; }
-.fd-tabs { display: flex; flex-wrap: wrap; gap: 5px; padding: 8px 8px 0; }
+.fd-zoom > button, .fd-tabs > button, .fd-views > button { min-width: 27px; height: 26px; margin: 0; padding: 0 8px; background: #2c2c2f; border: 1px solid #000; border-radius: 6px; box-shadow: inset 0 1px 2px rgba(255,255,255,.4), 0 2px 4px rgba(0,0,0,.4); color: #e8e8ec; font: 600 12px/1 Manrope, Inter, "Segoe UI", Arial, sans-serif; cursor: pointer; }
+.fd-zoom > button:hover, .fd-tabs > button:hover, .fd-views > button:hover { background: #3b3b3e; }
+.fd-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 5px 14px; padding: 8px 8px 0; }
+.fd-tabs, .fd-views { display: flex; flex-wrap: wrap; gap: 5px; }
+.fd-box:not(.fd-hasstays) [data-look="side"] { display: none; }
 .fd-tabs:empty { display: none; }
-.fd-tabs > button[aria-pressed="true"] { background: #245bc2; box-shadow: inset 0 1px 2px #b9d0ff, 0 2px 4px rgba(0,0,0,.4); color: #fff; }
+:is(.fd-tabs, .fd-views) > button[aria-pressed="true"] { background: #245bc2; box-shadow: inset 0 1px 2px #b9d0ff, 0 2px 4px rgba(0,0,0,.4); color: #fff; }
 .fd-side { display: flex; flex: 0 1 230px; flex-direction: column; gap: 9px; min-width: 200px; }
 .fd-empty .fd-side { display: none; }
 .fd-side > * { margin: 0; padding: 9px 11px; background: #151517; border: 1px solid #353538; border-radius: 8px; }
