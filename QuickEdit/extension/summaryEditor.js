@@ -51,16 +51,17 @@ class ProductSummaryQuickAdd {
 		if(!this.#importantItems?.[0].isConnected && performance.now() < until) requestAnimationFrame(() => this.#watchOpening(until));
 	}
 
-	get #modal() {return document.getElementById("modalProductSummary") ?? document.getElementById("modalProductDesc");}
+	/** The one that's open. The estimate and invoice page has both, and one of them is always hidden */
+	get #modal() {return document.querySelector("#simplemodal-container :is(#modalProductSummary, #modalProductDesc)");}
 	get #editor() {return this.#modal?.querySelector(".trumbowyg-editor");}
 
 	/** Called every tick. When its window closes, Corebridge swaps it for a copy, with a copy of this panel in it whose buttons do nothing: that has to go. */
 	tick() {
-		let textBox = this.#modal?.querySelector(".trumbowyg-box"), container = document.getElementById("simplemodal-container"), isOpen = !!container?.contains(textBox);
-		if(!textBox || (!isOpen && this.#modal.id === "modalProductDesc")) return; //that one's editor is made again at each opening
+		let textBox = this.#modal?.querySelector(".trumbowyg-box"), container = document.getElementById("simplemodal-container");
+		if(!textBox) return;
 		if(!this.#element) this.#create();
 		let editorBox = textBox.closest("#modalProductSummary > div") ?? textBox;
-		if(isOpen && !container.dataset.summaryEditor) { //a new one at each opening, and so is what's behind it
+		if(!container.dataset.summaryEditor) { //a new one at each opening, and so is what's behind it
 			container.dataset.summaryEditor = "1";
 			document.getElementById("simplemodal-overlay")?.setAttribute("data-summary-editor", "1");
 			//the newer editor puts tags of its own in place of some: what's saved has to be what the quote's page would save
