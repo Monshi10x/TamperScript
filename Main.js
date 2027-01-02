@@ -64,8 +64,7 @@ let leftColumn;
   const myCss = GM_getResourceText("IMPORTED_CSS");
   GM_addStyle(myCss);
   document.documentElement.classList.add("ts-quotedark"); //turns on the "Dark quote page" section of Styles_Sales.css
-  let quoteColours = new QuoteColours({css: myCss, onSave: savedStyles => keepDarkStylesForNextLoad(myCss + savedStyles)});
-  keepDarkStylesForNextLoad(myCss + quoteColours.savedStyles);
+  keepDarkStylesForNextLoad(myCss + new QuoteColours().savedStyles);
 
   leftColumn = new LeftColumn();
   createCostAnalysisSummaryContainer();
@@ -77,6 +76,7 @@ let leftColumn;
   quoteReorder = new QuoteReorder();
   installProductDiscountFields();
   DeleteHold.install();
+  new ConvertPanel();
   PartNameTip.install();
   new VersionBadge();
   initLHSMenu();

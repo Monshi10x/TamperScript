@@ -1,4 +1,7 @@
-/** Quick lines for the customer's product summary, inside Corebridge's Product Summary window: under its editor, and Important (!) in the editor's toolbar. */
+/**
+ * Quick lines, layouts, pictures, SVGs and tables for the customer's product summary, inside Corebridge's Product Summary window: beside its editor, and Important (!) in the
+ * editor's toolbar. The window itself is made to fill the page by the styles that hang on data-summary-editor ("Product Summary window" in Styles_Sales.css).
+ */
 class ProductSummaryQuickAdd {
 	static #LINES = ["Includes Install", "Install Not Included, or Separately", "Includes Artwork & Proofing", "Supply Only", "Includes Freight & Handling"];
 	/** Ready-made layouts for the white quote design (OrderHome/corebridge-email-pdf-editor.user.js draws them from this HTML).
@@ -13,6 +16,8 @@ class ProductSummaryQuickAdd {
 	#panels = document.getElementsByClassName("summaryQuickAdd"); //live
 	#importantItems = null;
 	#caret = null; //where the typing cursor last was in the editor
+	#objects = new SummaryObjects({getEditor: () => this.#editor, onChange: () => this.#tellCorebridge()});
+	#svgBox;
 
 	constructor() {
 		document.addEventListener("selectionchange", () => {
@@ -23,6 +28,8 @@ class ProductSummaryQuickAdd {
 		document.addEventListener("click", event => {
 			if(event.target.closest?.("[id^='productSummary_']")) this.#watchOpening(performance.now() + 2000);
 		}, true);
+		document.addEventListener("paste", event => this.#onPaste(event), true);
+		for(let type of ["dragover", "drop"]) document.addEventListener(type, event => this.#onDrop(event), true);
 	}
 
 	#watchOpening(until) {
@@ -38,6 +45,11 @@ class ProductSummaryQuickAdd {
 		let editorBox = this.#modal?.querySelector("#txtProductSummary")?.closest("#modalProductSummary > div");
 		if(!editorBox) return;
 		if(!this.#element) this.#create();
+		for(let id of ["simplemodal-container", "simplemodal-overlay"]) { //new ones at each opening
+			let part = document.getElementById(id);
+			if(part && !part.dataset.summaryEditor && document.getElementById("simplemodal-container")?.contains(editorBox)) part.dataset.summaryEditor = "1";
+		}
+		this.#objects.tick();
 		if(this.#panels.length !== 1 || editorBox.nextElementSibling !== this.#element) {
 			[...this.#panels].forEach(panel => panel.remove());
 			editorBox.after(this.#element);
@@ -70,7 +82,13 @@ class ProductSummaryQuickAdd {
 		let blocks = document.createElement("div");
 		blocks.className = "summaryQuickLines";
 		Object.entries(ProductSummaryQuickAdd.#BLOCKS).forEach(([name, html]) => blocks.appendChild(this.#createButton(name, () => this.#add(html, {isBox: true}))));
-		this.#element.append(title, lines, blocksTitle, blocks);
+		blocks.append(
+			this.#createButton("Table", () => this.#addObject(SummaryObjects.makeTable())),
+			this.#createButton("Picture", () => this.#chooseFile("image/*")),
+			this.#createButton("SVG", () => this.#openSvgBox(this.#svgBox.hidden))
+		);
+		this.#svgBox = this.#createSvgBox();
+		this.#element.append(title, lines, blocksTitle, blocks, this.#svgBox, ...this.#objects.elements);
 
 		let separator = document.createElement("li");
 		separator.className = "trumbowyg-separator summaryImportantItem";
@@ -136,9 +154,137 @@ class ProductSummaryQuickAdd {
 		if(isBox && after === "") after = "<br>"; //somewhere to type below the box, not in it
 		editor.innerHTML = before + line + MARKER + after;
 		this.#putCaretAtMarker(editor, MARKER);
+		this.#tellCorebridge();
+	}
 
-		$(editor).keyup();
+	/** Corebridge takes the text from the editor after a key has been let go */
+	#tellCorebridge() {
+		let editor = this.#editor;
+		if(!editor) return;
 		$(editor).trigger("keyup");
+		editor.dispatchEvent(new KeyboardEvent("keyup", {bubbles: true}));
+	}
+
+	// ---------- pictures, SVGs and tables ----------
+
+	/** In the text at the cursor, and picked, so that its settings show */
+	#addObject(html) {
+		let editor = this.#editor;
+		if(!editor) return;
+		if(!editor.offsetParent) {
+			Toast.notify("Go back from the code view first (the <> button)", 4000, {position: "top-right"});
+			return;
+		}
+		let isTable = html.includes('data-ts-object="table"'), start = this.#caret && editor.contains(this.#caret.startContainer) ? this.#caret.startContainer : null;
+		let around = (start?.nodeType === Node.ELEMENT_NODE ? start : start?.parentElement)?.closest("[data-ts-object]");
+		if(around && (isTable || around.dataset.tsObject !== "table")) { //after it, not in it. Only a table can have something in its cells
+			this.#caret.setStartAfter(around);
+			this.#caret.collapse(true);
+		}
+		this.#add(html.replace("<div ", "<div data-ts-new "), {isBox: true});
+		let added = editor.querySelector("[data-ts-new]");
+		added?.removeAttribute("data-ts-new");
+		this.#tellCorebridge();
+		this.#objects.select(added);
+		added?.scrollIntoView({block: "nearest"});
+	}
+
+	/** @param {() => Promise<string>} make */
+	async #addMade(make) {
+		try {
+			this.#addObject(await make());
+			this.#openSvgBox(false);
+			return true;
+		} catch(error) {
+			console.warn("[TamperScript] Product summary:", error);
+			Toast.error(error.message + ".", 6000, {position: "top-right"});
+			return false;
+		}
+	}
+
+	#chooseFile(accept) {
+		let input = document.createElement("input");
+		input.type = "file";
+		input.accept = accept;
+		input.addEventListener("change", () => input.files[0] && this.#addMade(() => SummaryObjects.makePicture(input.files[0])));
+		input.click();
+	}
+
+	#createSvgBox() {
+		let box = document.createElement("div"), text = document.createElement("textarea"), row = document.createElement("div");
+		box.className = "summarySvgBox";
+		box.hidden = true;
+		text.placeholder = "Paste here (Ctrl+V): SVG code, or artwork copied in Illustrator";
+		text.spellcheck = false;
+		text.setAttribute("aria-label", "SVG code");
+		for(let type of ["keydown", "keypress", "keyup"]) text.addEventListener(type, event => event.stopPropagation()); //Enter is Corebridge's shortcut for the next step
+		row.className = "summaryQuickLines";
+		row.append(
+			this.#createButton("Add", async () => {
+				if(!text.value.trim()) text.focus();
+				else if(await this.#addMade(() => SummaryObjects.makeSvg(text.value))) text.value = "";
+			}),
+			this.#createButton("Choose a file", () => this.#chooseFile(".svg,image/svg+xml")),
+			this.#createButton("Cancel", () => this.#openSvgBox(false))
+		);
+		box.append(text, row);
+		return box;
+	}
+
+	#openSvgBox(isOpen) {
+		this.#svgBox.hidden = !isOpen;
+		if(isOpen) this.#svgBox.querySelector("textarea").focus();
+		else this.#svgBox.querySelector("textarea").value = "";
+	}
+
+	/** SVG code, artwork from Illustrator, or a picture. Anything else is pasted by the editor itself */
+	async #onPaste(event) {
+		let isInBox = this.#svgBox?.contains(event.target), data = event.clipboardData;
+		if(!data || !(isInBox || this.#editor?.contains(event.target))) return;
+		let text = data.getData("text/plain"), take = () => {
+			event.preventDefault();
+			event.stopImmediatePropagation();
+		};
+		if(SummaryObjects.isSvg(text)) {
+			take();
+			await this.#addMade(() => SummaryObjects.makeSvg(text));
+			return;
+		}
+		let pictures = [...data.files].filter(file => file.type.startsWith("image/")); //before the first wait: it's emptied after that
+		if([...data.types].includes("image/svg+xml") && !text.trim()) { //Illustrator: Chrome names it here, but only hands it over this way
+			take();
+			let code = "";
+			try {
+				for(let item of await unsafeWindow.navigator.clipboard.read()) if(item.types.includes("image/svg+xml")) code = await (await item.getType("image/svg+xml")).text();
+			} catch(error) {
+				console.warn("[TamperScript] Product summary, clipboard:", error);
+				if(!pictures.length) Toast.error("Couldn't read the clipboard. Allow clipboard access for this site (the icon at the left of the address bar), then paste again.", 8000, {position: "top-right"});
+			}
+			if(code) await this.#addMade(() => SummaryObjects.makeSvg(code));
+			else if(pictures.length) await this.#addMade(() => SummaryObjects.makePicture(pictures[0]));
+			return;
+		}
+		//Word and Excel copy their text as a picture too: then the text is what's wanted
+		if(!pictures.length || text.trim()) return;
+		take();
+		for(let picture of pictures) await this.#addMade(() => SummaryObjects.makePicture(picture));
+	}
+
+	async #onDrop(event) {
+		if(!event.dataTransfer?.types.includes("Files") || !document.getElementById("simplemodal-container")?.contains(event.target) || !this.#modal?.contains(event.target)) return;
+		event.preventDefault(); //anywhere in the window, or the browser would open the file in place of the quote
+		event.stopImmediatePropagation();
+		if(event.type !== "drop") return;
+		let files = [...event.dataTransfer.files], place = this.#editor?.contains(event.target) ? document.caretRangeFromPoint(event.clientX, event.clientY) : null;
+		for(let file of files) await this.#addMade(async () => {
+			let html = await SummaryObjects.makePicture(file);
+			if(place && file === files[0]) { //only now: the cursor may have moved while it was made
+				if(place.startContainer.nodeType === Node.TEXT_NODE) place.setStart(place.startContainer, place.startContainer.length); //after the words, not between them
+				place.collapse(true);
+				this.#caret = place;
+			}
+			return html;
+		});
 	}
 
 	#putCaretAtMarker(editor, marker) {
