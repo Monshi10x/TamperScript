@@ -106,8 +106,9 @@ class ModalManageSubscriptions2 extends Modal {
                               this.materialClass.UnSubscribeFrom(allAvailableSubscriptionObjects[i]);
                         }
                   }, null);
-                  setFieldDisabled(isSelf || availableSubscriptionIsSubscriber, subscribedCkb, null);
-                  let otherWording = (isSelf ? "Cannot subscribe to self" : "") + (availableSubscriptionIsSubscriber ? "Is a subscriber" : "");
+                  const givesNothing = allAvailableSubscriptionObjects[i].constructor.GIVES_SIZES === false;
+                  setFieldDisabled(isSelf || availableSubscriptionIsSubscriber || givesNothing, subscribedCkb, null);
+                  let otherWording = (isSelf ? "Cannot subscribe to self" : "") + (availableSubscriptionIsSubscriber ? "Is a subscriber" : "") + (givesNothing ? "Has no sizes to give" : "");
                   this.table.addRow(allAvailableSubscriptionObjects[i].Type + " " + allAvailableSubscriptionObjects[i].productNumber, subscribedCkb, otherWording);
             }
             this.table.container.style.cssText += "width:calc(100% - 20px);margin:10px;";

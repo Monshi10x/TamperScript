@@ -6,7 +6,7 @@ class Menu3D extends LHSMenuWindow {
       #showCards;
       #groupMaterialDuringPartCreation;
       #numProducts = 0;
-      #creationOrder = [ProductDetails, Size, SVGCutfile, Coil, Sheet, FrameSubscribable, LED, Transformer, Painting, DirectPrint, Vinyl, Laminate, AppTaping, HandTrimming, PrintMounting, Finishing, ProductionSubscribable, ArtworkSubscribable, InstallSubscribable];
+      #creationOrder = [ProductDetails, Size, SVGCutfile, Coil, Sheet, FrameSubscribable, LED, Transformer, Painting, PowdercoatSubscribable, DirectPrint, Vinyl, Laminate, AppTaping, HandTrimming, PrintMounting, Finishing, ProductionSubscribable, ArtworkSubscribable, InstallSubscribable];
 
 
       /** @QuickTemplate */
@@ -85,6 +85,7 @@ class Menu3D extends LHSMenuWindow {
                   LED: [],
                   Transformer: [],
                   Painting: [],
+                  PowdercoatSubscribable: [FrameSubscribable],
                   DirectPrint: [Sheet],
                   Vinyl: [Sheet],
                   Laminate: [Vinyl],
@@ -267,6 +268,7 @@ class Menu3D extends LHSMenuWindow {
                   LED,
                   Transformer,
                   Painting,
+                  PowdercoatSubscribable,
                   DirectPrint,
                   Vinyl,
                   Laminate,

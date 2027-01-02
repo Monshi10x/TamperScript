@@ -117,7 +117,7 @@ class ComponentMap {
     static #givesSizes(item) {return ComponentMap.#canGive(item.constructor);}
     /** the same for a kind of component */
     static #canTake(classType) {return classType.prototype instanceof Material;}
-    static #canGive(classType) {return classType !== ProductDetails;}
+    static #canGive(classType) {return classType !== ProductDetails && classType.GIVES_SIZES !== false;}
 
     /** why target can't take its sizes from source, or "" when it can */
     static #whyNot(source, target) {

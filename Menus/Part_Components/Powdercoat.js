@@ -31,6 +31,38 @@ class Powdercoat {
             return rate * areaM2;
       }
 
+      /** up to this wide, mm, and this many times as long, something is a beam or length, not a large object */
+      static #LENGTH = {widest: 250, times: 6};
+
+      /**
+       * What a card's entry for the cards joined to it is to the powdercoater. A Frame says it itself (FrameLayout.coating); the rest goes by what they send
+       * @param {{coating?: object[], QWHD?: QWHD, paintedArea?: number, totalLength?: number, returnDepth?: number, qty?: number}} entry its areas are for every copy
+       * @returns {{name: string, qty: number, sides: number[], skin: [number, number], isLength: boolean}[]} for charge()
+       */
+      static piecesOf(entry, name) {
+            if(entry.coating) return entry.coating;
+            if(entry.totalLength > 0 && entry.returnDepth > 0) return [{name, qty: entry.qty, sides: [entry.totalLength, entry.returnDepth], skin: [entry.totalLength, entry.returnDepth], isLength: true}];
+            const {qty = 0, width = 0, height = 0, depth = 0} = entry.QWHD ?? {};
+            if(!(qty > 0 && width > 0 && height > 0)) return [];
+            //cut shapes: only what's left of the size they're cut from
+            if(entry.pathLength !== undefined) return entry.paintedArea > 0 ? [{name: "Cut shapes", qty, sides: [width, height], skin: [1000, entry.paintedArea * 1000 / qty], isLength: true}] : [];
+            const sides = [width, height, zeroIfNaNNullBlank(depth)], [long, second, third] = [...sides].sort((a, b) => b - a), {widest, times} = Powdercoat.#LENGTH;
+            //a folded sheet knows its own faces; a flat one is charged one side
+            const skin = entry.paintedArea > 0 ? [1000, entry.paintedArea * 1000 / qty] : third > 0 ? [long, 2 * (second + third)] : [long, second];
+            return [{name, qty, sides, skin, isLength: third > 0 && second <= widest && long >= second * times}];
+      }
+
+      /**
+       * How the powdercoater charges for a piece (the user's rules): a frame or large object by its two largest sides, which is the room it takes in the booth; a beam or length by all its faces.
+       * @param {{name: string, qty: number, sides: number[], skin: [number, number], isLength: boolean}} piece sides = its overall size, mm; skin = all its faces together as one rectangle
+       * @param {"automatic"|"size"|"faces"} [by] automatic = by what it is
+       * @returns {{name: string, qty: number, width: number, height: number, sqm: number, text: string}} the size to quote, and the square metres of all of them
+       */
+      static charge({name, qty, sides, skin, isLength}, by = "automatic") {
+            const isFaces = by === "automatic" ? isLength : by === "faces", [width, height] = isFaces ? skin : [...sides].sort((a, b) => b - a);
+            return {name, qty, width, height, sqm: qty * width * height / 1000000, text: isFaces ? "surface area" : "two largest sides"};
+      }
+
       /** a lightbox's coated faces, mm: the wall's depth, then the capping's outside faces. Flexface capping covers the whole wall, so the box under it isn't coated */
       static #LIGHTBOX = {
             acrylic: {wall: 150, capping: {side: 25, front: 25}},

@@ -96,6 +96,27 @@ class FrameLayout {
         return onePiece * this.pieces / 1e6;
     }
 
+    /**
+     * The frame as the powdercoater gets it, for a Powdercoating card: what hangs as one, and what comes loose.
+     * Back-stays that are welded on make the frame deeper; any others, and what's under their feet, are pieces of their own.
+     * @returns {{name: string, qty: number, sides: number[], skin: [number, number], isLength: boolean}[]} sides = its overall size; skin = all its faces together as one rectangle; isLength = charged by its faces
+     */
+    get coating() {
+        const {stays, width, height, piecesX, piecesY, section: {face, depth}} = this, pieces = {name: "Frame", qty: this.pieces, sides: [this.pieceWidth, this.pieceHeight, depth], skin: [this.surfaceArea * 1e6 / this.pieces / (2 * (face + depth)), 2 * (face + depth)], isLength: false};
+        if(!stays) return [pieces];
+        const {plate, angle, section, count} = stays, staySkin = [stays.middleLength, 2 * (section.face + section.depth)], list = [pieces];
+        if(stays.isWeldedOn) {
+            const ys = [0, height, ...stays.points.map(point => point[1])], back = Math.max(...stays.points.map(point => point[0]), ...stays.fixings.filter(([, key]) => key === "P").flatMap(([outline]) => outline.map(point => point[0])));
+            //the pieces over each other are joined by the stays, so it's one object for each piece across
+            list[0] = {name: "Frame with its back-stays", qty: piecesX, sides: [width / piecesX, Math.max(...ys) - Math.min(...ys), depth + back], skin: [(this.surfaceArea * 1e6 + count * (staySkin[0] * staySkin[1] + (plate ? 2 * plate.width * plate.length : 0))) / piecesX / (2 * (face + depth)), 2 * (face + depth)], isLength: false};
+        } else {
+            list.push({name: "Back-stays", qty: count, sides: [stays.length, section.face, section.depth], skin: staySkin, isLength: true});
+            if(plate) list.push({name: "Back-stay plates", qty: stays.plateCount, sides: [plate.width, plate.length, plate.thickness], skin: [plate.length, 2 * plate.width], isLength: true});
+        }
+        if(angle) list.push({name: "Back-stay roof angles", qty: stays.angleCount, sides: [angle.length, angle.upright, angle.flat], skin: [angle.length, 2 * (angle.upright + angle.flat)], isLength: true});
+        return list;
+    }
+
     /** how much one cut end covers, in mm² */
     static endArea({face, depth, wall}, isAngle) {return isAngle && wall ? wall * (face + depth - wall) : face * depth;}
 
@@ -119,73 +140,127 @@ class FrameLayout {
 
 /**
  * Back-stays: braces from the back of a frame down to the roof it stands on. All the same, side by side. mm.
- * Seen from the side, x = how far behind the frame, y = how far above its bottom.
+ * Seen from the side, x = how far behind the frame (the frame itself is from -its depth to 0), y = how far above its bottom.
  */
 class FrameStays {
+    /** how one is fixed at the frame: its end welded on, or welded to a plate that's bolted on, or inside the frame beside an upright with a bolt through both */
+    static TOP = {welded: "welded", plate: "plate", through: "through"};
+    /** and at the roof: welded to a plate, or a screw through it into an angle that's screwed down, which suits any slope */
+    static FOOT = {plate: "plate", angle: "angle", none: "none"};
+    /** a bolted stay's end stops this far behind the frame's front; an angle's stay stops this far above the roof, in case the slope is a little different */
+    /** how high a Colorbond roof's ribs are. Everything stands on top of them */
+    static RIB = 29;
+    static #FRONT_GAP = 2;
+    static #ROOF_GAP = 10;
+
     /**
      * @param {FrameLayout} frame
-     * @param {{count: number, section: {face: number, depth: number, wall: number}, isAngle: boolean, height: number, distance: number, clearance: number, fall: number,
-     *   plate: {width: number, length: number, thickness: number}|null, isBolted: boolean}} options height = from the frame's bottom to the middle of a stay's top end, distance = from the frame's back to the middle of its foot,
-     *   clearance = from the roof up to the frame's bottom, fall = the roof's slope in degrees, down and away behind the frame (minus: up). plate = under each foot, and with isBolted one at the frame too
+     * @param {{count: number, section: {face: number, depth: number, wall: number}, isAngle: boolean, height: number, distance: number, clearance: number, fall: number, top: string, foot: string,
+     *   plate: {width: number, length: number, thickness: number}|null, angle: {upright: number, flat: number, wall: number, length: number}|null}} options
+     *   height = from the frame's bottom to the middle of a stay's top end (its bolt), distance = from the frame's back to the middle of its foot, clearance = from the roof up to the frame's bottom,
+     *   fall = the roof's slope in degrees, down and away behind the frame (minus: up). plate and angle = what there is for top and foot; without one they're left out
      */
-    constructor(frame, {count, section, isAngle = false, height, distance, clearance = 0, fall = 0, plate = null, isBolted = false}) {
-        Object.assign(this, {frame, count, section, isAngle, height, distance, clearance, fall, plate, isBolted: isBolted && !!plate});
-        const slope = fall * Math.PI / 180, thick = plate?.thickness ?? 0, face = this.isBolted ? thick : 0;
+    constructor(frame, {count, section, isAngle = false, height, distance, clearance = 0, fall = 0, top = "welded", foot = "plate", plate = null, angle = null}) {
+        const {TOP, FOOT} = FrameStays;
+        top = top === TOP.plate && !plate ? TOP.welded : top;
+        foot = foot === FOOT.plate && !plate || foot === FOOT.angle && !angle ? FOOT.none : foot;
+        Object.assign(this, {frame, count, section, isAngle, height, distance, clearance, fall, top, foot, plate: top === TOP.plate || foot === FOOT.plate ? plate : null, angle: foot === FOOT.angle ? angle : null});
+        const slope = fall * Math.PI / 180, lift = foot === FOOT.plate ? plate.thickness : foot === FOOT.angle ? FrameStays.#ROOF_GAP : 0, through = top === TOP.through, frameDepth = frame.section.depth;
         /** straight up from the roof */
         this.up = [Math.sin(slope), Math.cos(slope)];
-        /** where the foot is on the roof, and the ends of the stay's middle line */
-        this.foot = [distance, this.roofAt(distance)];
-        const start = [face, height], end = [this.foot[0] + this.up[0] * thick, this.foot[1] + this.up[1] * thick], long = Math.hypot(end[0] - start[0], end[1] - start[1]) || 1;
-        const way = [(end[0] - start[0]) / long, (end[1] - start[1]) / long], half = section.depth / 2;
+        /** where the foot is on the roof, and the ends of the stay's middle line. Bolted through, it goes on past its bolt, in the middle of the upright, to the front */
+        this.footAt = [distance, this.roofAt(distance)];
+        const end = [this.footAt[0] + this.up[0] * lift, this.footAt[1] + this.up[1] * lift], start = [through ? -frameDepth / 2 : top === TOP.plate ? plate.thickness : 0, height], face = through ? FrameStays.#FRONT_GAP - frameDepth : start[0];
+        const long = Math.hypot(end[0] - start[0], end[1] - start[1]) || 1, way = [(end[0] - start[0]) / long, (end[1] - start[1]) / long], half = section.depth / 2;
+        /** the bolt through the upright, and how the stay runs */
+        this.bolt = through ? start : null;
+        this.way = way;
         const edge = side => {
             const at = [start[0] - way[1] * half * side, start[1] + way[0] * half * side], across = this.up[0] * way[0] + this.up[1] * way[1];
             const along = distance => [at[0] + way[0] * distance, at[1] + way[1] * distance];
             return [along((face - at[0]) / way[0]), along((this.up[0] * (end[0] - at[0]) + this.up[1] * (end[1] - at[1])) / across)];
         };
-        const [top, bottom] = [edge(1), edge(-1)], size = ([[x1, y1], [x2, y2]]) => Math.hypot(x2 - x1, y2 - y1);
+        const [upper, lower] = [edge(1), edge(-1)], size = ([[x1, y1], [x2, y2]]) => Math.hypot(x2 - x1, y2 - y1);
         /** one stay's outline: along its top edge from the frame to its foot, and back along the bottom one */
-        this.points = [top[0], top[1], bottom[1], bottom[0]];
+        this.points = [upper[0], upper[1], lower[1], lower[0]];
         /** what to cut: its longest edge */
-        this.length = roundNumber(Math.max(size(top), size(bottom)), 1);
-        this.middleLength = long;
+        this.length = roundNumber(Math.max(size(upper), size(lower)), 1);
+        this.middleLength = (size(upper) + size(lower)) / 2;
         /** degrees: how steep it is, and how far each end's cut is from square */
-        this.angle = Math.atan2(-way[1], way[0]) * 180 / Math.PI;
-        this.cuts = [this.angle, 90 - (this.angle - fall)].map(cut => roundNumber(Math.abs(cut), 1));
-        /** @type {{x: number, isBacked: boolean}[]} across the frame. isBacked = there's an upright for it */
+        this.slope = Math.atan2(-way[1], way[0]) * 180 / Math.PI;
+        this.cuts = [this.slope, 90 - (this.slope - fall)].map(cut => roundNumber(Math.abs(cut), 1));
+        /** @type {{x: number, upright: number, isBacked: boolean}[]} across the frame. x = the stay's middle, upright = its upright's. isBacked = there is one */
         this.places = this.#places();
     }
+
+    /** how many it takes for one at least every so many uprights, and always one at each end */
+    static countFor(uprights, every) {return uprights < 2 ? uprights : Math.ceil((uprights - 1) / Math.max(1, Math.round(every))) + 1;}
 
     /** the roof's height */
     roofAt(x) {return -this.clearance - x * Math.tan(this.fall * Math.PI / 180);}
 
-    /** on the uprights, spread out evenly; with more stays than uprights, evenly across */
+    /** on the uprights, spread out evenly; with more stays than uprights, evenly across. Bolted through, each is beside its upright, towards the frame's middle */
     #places() {
-        const {uprights} = this.frame, {count} = this;
-        if(count <= uprights.length) return Array.from({length: count}, (_, i) => ({x: uprights[count === 1 ? uprights.length >> 1 : Math.round(i * (uprights.length - 1) / (count - 1))], isBacked: true}));
-        const [first, last] = [uprights[0], uprights.at(-1)], reach = this.frame.section.face / 2;
-        return Array.from({length: count}, (_, i) => first + i * (last - first) / (count - 1)).map(x => ({x, isBacked: uprights.some(upright => Math.abs(upright - x) <= reach)}));
+        const {uprights, section: {face}} = this.frame, {count} = this, beside = this.bolt ? (face + this.section.face) / 2 : 0;
+        const place = (upright, isBacked) => ({x: upright + (upright <= uprights[0] ? beside : -beside), upright, isBacked});
+        if(count <= uprights.length) return Array.from({length: count}, (_, i) => place(uprights[count === 1 ? uprights.length >> 1 : Math.round(i * (uprights.length - 1) / (count - 1))], true));
+        const [first, last] = [uprights[0], uprights.at(-1)], reach = face / 2;
+        return Array.from({length: count}, (_, i) => first + i * (last - first) / (count - 1)).map(x => place(x, uprights.some(upright => Math.abs(upright - x) <= reach)));
     }
 
     /** What's wrong or worth a look, in words. @returns {string[]} */
     get warnings() {
-        const list = [], loose = this.places.filter(({isBacked}) => !isBacked).length, [topY] = this.points.map(([, y]) => y).sort((a, b) => b - a);
-        if(!(this.height > 0 && this.distance > 0) || this.angle <= 0) return ["The back-stays need a height up the frame and a distance back that make them slope down to the roof."];
-        if(topY > this.frame.height) list.push("The top of the back-stays is above the frame. Fix them lower.");
-        if(this.angle > 70) list.push("The back-stays are very steep, so they hold the frame back less. Put their feet further back.");
+        const list = [], loose = this.places.filter(({isBacked}) => !isBacked).length, high = Math.max(...this.points.map(([, y]) => y));
+        if(!(this.height > 0 && this.distance > 0) || this.slope <= 0) return ["The back-stays need a height up the frame and a distance back that make them slope down to the roof."];
+        if(high > this.frame.height) list.push("The top of the back-stays is above the frame. Fix them lower.");
+        else if(this.bolt && this.#hitsRail()) list.push("A rail is in the way where the back-stays go into the frame. Move them up or down.");
+        if(this.slope > 70) list.push("The back-stays are very steep, so they hold the frame back less. Put their feet further back.");
         if(loose) list.push(loose + (loose === 1 ? " back-stay has" : " back-stays have") + " no upright to be fixed to. Add verticals or use fewer.");
         return list;
     }
 
+    /** inside the frame, between its front and back, does a stay cross a rail? */
+    #hitsRail() {
+        const {section: {depth}, height, members, places} = this.frame, at = (from, to, x) => from[1] + (to[1] - from[1]) * (x - from[0]) / (to[0] - from[0]), [a, b, c, d] = this.points;
+        const inside = [at(a, b, -depth), at(a, b, 0), at(d, c, -depth), at(d, c, 0)], [low, high] = [Math.min(...inside), Math.max(...inside)];
+        return places.some(({y}) => members.some(({isUp, points}) => {
+            if(isUp) return false;
+            const ys = points.map(point => height - y - point[1]);
+            return Math.min(...ys) < high - 1 && Math.max(...ys) > low + 1;
+        }));
+    }
+
     /** the whole frame's */
     get totalLength() {return this.count * this.length;}
-    get plateCount() {return this.plate ? this.count * (this.isBolted ? 2 : 1) : 0;}
-    /** ends that are welded: at the frame (to it, or to the plate that's bolted on), and to the plate under the foot */
-    get welds() {return this.count * (this.plate ? 2 : 1);}
+    get plateCount() {return this.count * ((this.top === FrameStays.TOP.plate) + (this.foot === FrameStays.FOOT.plate));}
+    get angleCount() {return this.angle ? this.count : 0;}
+    get boltCount() {return this.bolt ? this.count : 0;}
+    /** ends that are welded: to the frame or the plate that's bolted on, and to the plate under the foot */
+    get welds() {return this.count * ((this.top !== FrameStays.TOP.through) + (this.foot === FrameStays.FOOT.plate));}
+    /** welded to the frame, so they can't come off for the powdercoater */
+    get isWeldedOn() {return this.top === FrameStays.TOP.welded;}
 
-    /** to paint, in m²: every outside face of the stays, and both faces of the plates less what's welded on */
+    /** to paint, in m²: every outside face of the stays and angles, and both faces of the plates less what's welded on */
     get surfaceArea() {
-        const {face, depth} = this.section, plates = this.plate ? this.plateCount * (2 * this.plate.width * this.plate.length - FrameLayout.endArea(this.section, this.isAngle)) : 0;
-        return (this.count * 2 * (face + depth) * this.middleLength + plates) / 1e6;
+        const {face, depth} = this.section, {plate, angle} = this, plates = plate ? this.plateCount * (2 * plate.width * plate.length - FrameLayout.endArea(this.section, this.isAngle)) : 0;
+        return (this.count * 2 * (face + depth) * this.middleLength + plates + (angle ? this.angleCount * 2 * (angle.upright + angle.flat) * angle.length : 0)) / 1e6;
+    }
+
+    /** what's on the roof, and the plate at the frame: [outline, "P" or "L"] from the side */
+    get fixings() {
+        const {plate, angle, height} = this, [nx, ny] = this.up, along = [ny, -nx], [x, y] = this.footAt, at = (a, b) => [x + along[0] * a + nx * b, y + along[1] * a + ny * b];
+        const onRoof = (length, tall) => [at(-length / 2, 0), at(length / 2, 0), at(length / 2, tall), at(-length / 2, tall)], list = [];
+        if(this.foot === FrameStays.FOOT.plate) list.push([onRoof(plate.length, plate.thickness), "P"]);
+        if(angle) list.push([onRoof(angle.length, angle.upright), "L"]);
+        if(this.top === FrameStays.TOP.plate) list.push([[[0, height - plate.length / 2], [plate.thickness, height - plate.length / 2], [plate.thickness, height + plate.length / 2], [0, height + plate.length / 2]], "P"]);
+        return list;
+    }
+
+    /** where the screw goes through the stay and the angle's upright leg: on the stay's middle line, level with the middle of the leg */
+    get screwAt() {
+        if(!this.angle) return null;
+        const tall = this.angle.upright * 0.55, rise = -(this.up[0] * this.way[0] + this.up[1] * this.way[1]), back = (tall - FrameStays.#ROOF_GAP) / rise, [x, y] = this.footAt;
+        return [x + this.up[0] * FrameStays.#ROOF_GAP - this.way[0] * back, y + this.up[1] * FrameStays.#ROOF_GAP - this.way[1] * back];
     }
 
     /** One stay from the side, real size, for its part's SVG button. The frame, plates and roof are only notes */
@@ -193,16 +268,9 @@ class FrameStays {
         const mm = svg_mmToPixel(1), {height, section: {depth}} = this.frame, f = value => roundNumber(value * mm, 2), line = points => "M" + points.map(([x, y]) => f(x) + " " + f(height - y)).join("L") + "Z";
         const roof = [[-depth * 2, this.roofAt(-depth * 2)], [this.distance * 1.15, this.roofAt(this.distance * 1.15)]];
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(-depth * 2)} 0 ${f(depth * 2 + this.distance * 1.15)} ${f(height - Math.min(roof[0][1], roof[1][1]))}"><g id="mainGcreatedByT"><g data-tsvg-info="1" pointer-events="none">
-            <path d="${line([[-depth, 0], [0, 0], [0, height], [-depth, height]])}" fill="#d5dade" stroke="#8b939c" data-tsvg-stroke="1"/>${this.platePoints.map(points => `<path d="${line(points)}" fill="#6b727c" stroke="#3c4249" data-tsvg-stroke="1"/>`).join("")}
-            <path d="M${roof.map(([x, y]) => f(x) + " " + f(height - y)).join("L")}" fill="none" stroke="#3c4249" data-tsvg-stroke="2"/></g><path d="${line(this.points)}" fill="#8f98a3" stroke="#23272c" data-tsvg-stroke="1"/></g></svg>`;
-    }
-
-    /** the plates' outlines from the side: the one under the foot, and the one at the frame */
-    get platePoints() {
-        if(!this.plate) return [];
-        const {length, thickness} = this.plate, [nx, ny] = this.up, along = [ny, -nx], [x, y] = this.foot, at = (a, b) => [x + along[0] * a + nx * b, y + along[1] * a + ny * b];
-        const foot = [at(-length / 2, 0), at(length / 2, 0), at(length / 2, thickness), at(-length / 2, thickness)];
-        return this.isBolted ? [foot, [[0, this.height - length / 2], [thickness, this.height - length / 2], [thickness, this.height + length / 2], [0, this.height + length / 2]]] : [foot];
+            <path d="${line([[-depth, 0], [0, 0], [0, height], [-depth, height]])}" fill="#d5dade" stroke="#8b939c" data-tsvg-stroke="1"/>${this.fixings.map(([points]) => `<path d="${line(points)}" fill="#6b727c" stroke="#3c4249" data-tsvg-stroke="1"/>`).join("")}
+            <path d="M${roof.map(([x, y]) => f(x) + " " + f(height - y)).join("L")}" fill="none" stroke="#3c4249" data-tsvg-stroke="2"/></g><path d="${line(this.points)}" fill="#8f98a3" stroke="#23272c" data-tsvg-stroke="1"/>
+            <g data-tsvg-info="above" pointer-events="none">${[this.bolt, this.screwAt].filter(Boolean).map(([x, y]) => `<circle cx="${f(x)}" cy="${f(height - y)}" r="${f(6)}" fill="#fff" stroke="#23272c" data-tsvg-stroke="1"/>`).join("")}</g></g></svg>`;
     }
 }
 
@@ -348,8 +416,10 @@ class FrameDrawing {
             <dl class="fd-totals"><div><dt>Length</dt><dd>${total((layout.totalLength + (layout.stays?.totalLength ?? 0)) / 1000)} m</dd></div><div><dt>Surface area</dt><dd>${total(layout.surfaceArea + (layout.stays?.surfaceArea ?? 0))} m²</dd></div><div><dt>Bounding area</dt><dd>${total(layout.boundingArea)} m²</dd></div></dl>`;
     }
 
-    #staysList({count, length, cuts: [top, foot], plate, plateCount}) {
-        const plates = plate ? `<div data-cut="P"><i>P</i><span>${plateCount} × ${plate.width} × ${plate.length} × ${plate.thickness}</span><small>Plate for the back-stays</small></div>` : "";
+    #staysList({count, length, cuts: [top, foot], plate, plateCount, angle, angleCount, boltCount}) {
+        const row = (key, size, name) => `<div data-cut="${key}"><i>${key}</i><span>${size}</span><small>${name}</small></div>`;
+        const plates = (plate ? row("P", `${plateCount} × ${plate.width} × ${plate.length} × ${plate.thickness}`, "Plate for the back-stays") : "")
+            + (angle ? row("L", `${angleCount} × ${angle.length} mm`, `Angle ${angle.upright} × ${angle.flat} × ${angle.wall}, screwed to the roof`) : "") + (boltCount ? row("B", `${boltCount} × bolt`, "Through the upright and the back-stay") : "");
         return `<div data-cut="S"><i>S</i><span>${count} × ${roundNumber(length, 1)} mm</span><small>Back-stay, cut ${top}° at the frame, ${foot}° at the foot</small></div>` + plates;
     }
 
@@ -417,21 +487,22 @@ class FrameDrawing {
 
     /** The frame, one back-stay and the roof, from the side */
     #drawSide({layout, isAluminium}, room) {
-        const {height, stays, section: {depth}} = layout, mm = value => roundNumber(value, 1), past = Math.max(stays.distance * 0.06, 60), from = -depth - past, to = stays.distance + Math.max(past, (stays.plate?.length ?? 0) * 0.6);
-        const roof = [from, to].map(x => [x, stays.roofAt(x)]), low = Math.min(roof[0][1], roof[1][1], stays.foot[1]), high = Math.max(height, roof[0][1], roof[1][1]), edge = {left: 66, top: 22, right: 20, bottom: 40};
+        const {height, stays, section: {depth}} = layout, mm = value => roundNumber(value, 1), past = Math.max(stays.distance * 0.06, 60), from = -depth - past, to = stays.distance + Math.max(past, Math.max(stays.plate?.length ?? 0, stays.angle?.length ?? 0) * 0.6);
+        const roof = [from, to].map(x => [x, stays.roofAt(x)]), low = Math.min(roof[0][1], roof[1][1], stays.footAt[1]), high = Math.max(height, roof[0][1], roof[1][1]), edge = {left: 66, top: 22, right: 20, bottom: 40};
         const places = this.#scaleTo({width: to - from, height: high - low}, edge, room, 440);
         if(!places) return;
         const atX = x => places.atX(x - from), atY = y => places.atY(high - y), path = points => "M" + points.map(([x, y]) => atX(x) + " " + atY(y)).join("L");
         const [topStart, topEnd, lowEnd, lowStart] = stays.points, tag = {x: (atX(topStart[0]) + atX(topEnd[0]) + atX(lowEnd[0]) + atX(lowStart[0])) / 4, y: (atY(topStart[1]) + atY(topEnd[1]) + atY(lowEnd[1]) + atY(lowStart[1])) / 4};
         const [light, metal, dark] = FrameDrawing.#metal(isAluminium), left = atX(from) - 4;
         this.#stage.innerHTML = `<svg width="${room.w}" height="${room.h}" role="img" aria-label="Back-stay from the side: ${mm(stays.length)} mm"><defs><linearGradient id="${this.#gradient}"><stop offset="0" stop-color="${metal}"/><stop offset=".3" stop-color="${light}"/><stop offset="1" stop-color="${dark}"/></linearGradient></defs>
-            <path class="fd-roof" d="${path(roof)}"/>
+            <path class="fd-pan" d="${path(roof.map(([x, y]) => [x - stays.up[0] * FrameStays.RIB, y - stays.up[1] * FrameStays.RIB]))}"/><path class="fd-roof" d="${path(roof)}"/>
             <g><title>Frame, ${mm(height)} mm high</title><path d="${path([[-depth, 0], [0, 0], [0, height], [-depth, height]])}Z" style="fill:url(#${this.#gradient}) !important"/></g>
             <g data-cut="S"><title>Back-stay: ${mm(stays.length)} mm along its longest edge</title><path d="${path(stays.points)}Z" style="fill:${metal} !important"/></g>
-            <g data-cut="P">${stays.platePoints.map(points => `<path d="${path(points)}Z" style="fill:${dark} !important"/>`).join("")}</g>
+            ${stays.fixings.map(([points, key]) => `<g data-cut="${key}"><path d="${path(points)}Z" style="fill:${dark} !important"/></g>`).join("")}
+            ${[[stays.bolt, "B"], [stays.screwAt, "L"]].filter(([at]) => at).map(([[x, y], key]) => `<g data-cut="${key}"><circle class="fd-hole" cx="${atX(x)}" cy="${atY(y)}" r="${Math.max(6 * places.scale, 2.5)}"/></g>`).join("")}
             ${FrameDrawing.#size(atY(height), atY(0), left - 28, mm(height), true)}${FrameDrawing.#size(atY(stays.height), atY(0), left, mm(stays.height), true)}${stays.clearance ? FrameDrawing.#size(atY(0), atY(-stays.clearance), left, mm(stays.clearance), true) : ""}
             ${FrameDrawing.#size(atX(0), atX(stays.distance), atY(low) + 24, mm(stays.distance))}
-            <text class="fd-size" x="${tag.x}" y="${tag.y - 24}">${mm(stays.length)} mm at ${mm(stays.angle)}°</text><g class="fd-tag" data-cut="S"><circle cx="${tag.x}" cy="${tag.y}" r="8.5"/><text x="${tag.x}" y="${tag.y}">S</text></g></svg>`;
+            <text class="fd-size" x="${tag.x}" y="${tag.y - 24}">${mm(stays.length)} mm at ${mm(stays.slope)}°</text><g class="fd-tag" data-cut="S"><circle cx="${tag.x}" cy="${tag.y}" r="8.5"/><text x="${tag.x}" y="${tag.y}">S</text></g></svg>`;
     }
 
     /** light, middle and dark */

@@ -9,12 +9,14 @@ class FrameSubscribable extends Material {
             minsPerPiece: 0.75,
             minsPerCorner: 3,
             minsPerTee: 1.5,
-            minsPerCross: 2
+            minsPerCross: 2,
+            minsPerBoltHole: 2 //drilled through a back-stay and its upright
       };
       /** Back-stays: same section as the frame; a plate that leaves this much beside the stay for bolts, mm; how it's fixed at the frame */
       static SAME_SECTION = "Same as the frame";
       static PLATE = {automatic: "Automatic size", none: "No plate", boltRoom: 80};
-      static TOP_FIXING = {welded: "Welded to the frame", bolted: "Bolted on with a plate"};
+      static TOP_FIXING = {welded: "Welded to the frame", bolted: "Bolted on with a plate", through: "Bolted through, inside the frame"};
+      static FOOT_FIXING = {plate: "Base plate, welded on", angle: "Angle, screwed to the roof"};
       static FRAME_KEYWORDS = ["RHS - ", "SHS - ", "Angle - "];
       static JOIN_PREFERENCES = {
             verticalFull: "Verticals Full Length",
@@ -171,6 +173,8 @@ class FrameSubscribable extends Material {
             //saved menus restore by where a field was made, so it's only now that these are moved
             MenuStateSerializer.keepPaths(this.container);
             drawingSection.before(staysSection);
+            const {isOn, every, qty, section, fixing, height, distance, clearance, fall, foot, plate, angle, angleLength} = this.#stays;
+            staysContainer.prepend(...[isOn, every, qty, section, fixing, height, distance, clearance, fall, foot, plate, angle, angleLength].map(([container]) => container));
             drawingSection.after(this.#makeAdvanced([statsSection, inheritedSection, exportedSection]));
 
             this.#refreshPartOptions();
@@ -215,8 +219,14 @@ class FrameSubscribable extends Material {
                   clearance: number("Roof below frame", 0, "mm"),
                   fall: number("Roof falls away", 0, "°"),
                   plate: dropdown("Foot plate", [FrameSubscribable.PLATE.automatic, FrameSubscribable.PLATE.none]),
-                  fixing: dropdown("At the frame", Object.values(FrameSubscribable.TOP_FIXING))
+                  fixing: dropdown("At the frame", Object.values(FrameSubscribable.TOP_FIXING)),
+                  //saved menus restore by where a field was made, so new ones are made last. They're put in order once that's been noted
+                  every: number("Stay every", 1, "uprights"),
+                  foot: dropdown("At the roof", Object.values(FrameSubscribable.FOOT_FIXING)),
+                  angle: dropdown("Roof angle", []),
+                  angleLength: number("Angle length", 150, "mm")
             };
+            this.#stays.every[0].title = "1 = a stay behind every upright, 2 = every second one. There's always one at each end";
             this.#stays.fall[0].title = "The roof's slope behind the frame, in degrees. Below 0 when it rises away from the frame";
             [this.#stays.qty, this.#stays.height, this.#stays.distance].forEach(field => CalculatedField.add(field));
             this.#staysWarning = document.createElement("p");
@@ -233,36 +243,56 @@ class FrameSubscribable extends Material {
             }).filter(({thickness}) => thickness > 0).sort((a, b) => a.width * a.length - b.width * b.length);
       }
 
+      /** the angles in Corebridge, the smallest first. Steel stays take them too: there are only aluminium ones. @returns {{name: string, upright: number, flat: number, wall: number}[]} */
+      #getAngles() {
+            return (typeof predefinedParts_obj === "undefined" || !Array.isArray(predefinedParts_obj) ? [] : predefinedParts_obj).filter(({Name}) => Name?.startsWith("Angle - ")).map(({Name: name}) => {
+                  const {face, depth, wall} = this.#parseSectionDimensions(name, false) ?? {};
+                  return {name, upright: face, flat: depth, wall};
+            }).filter(({wall}) => wall > 0).sort((a, b) => a.upright + a.flat - b.upright - b.flat || a.wall - b.wall);
+      }
+
       /**
-       * A frame's back-stays, with the figures that weren't typed worked out for its size: one behind each upright, three quarters up, and as far back as they're high (45 degrees)
-       * @returns {{stays: FrameStays, partName: string, platePartName: string|null, defaults: number[], warnings: string[]}|null}
+       * A frame's back-stays, with the figures that weren't typed worked out for its size: one behind each upright (or every so many), three quarters up, and as far back as they're high (45 degrees)
+       * @returns {{stays: FrameStays, partName: string, platePartName: string|null, anglePartName: string|null, defaults: number[], warnings: string[]}|null}
        */
       #buildStays(layout, framePartName) {
-            const fields = this.#stays, {PLATE, SAME_SECTION, TOP_FIXING} = FrameSubscribable, value = field => zeroIfNaNNullBlank(field[1].value), own = (field, exact) => CalculatedField.of(field).valueOr(exact);
+            const fields = this.#stays, {PLATE, SAME_SECTION, TOP_FIXING, FOOT_FIXING} = FrameSubscribable, {TOP, FOOT} = FrameStays, value = field => zeroIfNaNNullBlank(field[1].value), own = (field, exact) => CalculatedField.of(field).valueOr(exact);
             if(!fields.isOn[1].checked || !layout.fits) return null;
-            const clearance = Math.max(value(fields.clearance), 0), fall = Math.min(Math.max(value(fields.fall), -40), 40), count = layout.uprights.length, high = Math.round(layout.height * 0.75);
+            const clearance = Math.max(value(fields.clearance), 0), fall = Math.min(Math.max(value(fields.fall), -40), 40), count = FrameStays.countFor(layout.uprights.length, value(fields.every)), high = Math.round(layout.height * 0.75);
             const height = own(fields.height, high), back = Math.round(height + clearance), distance = own(fields.distance, back);
             const partName = fields.section[1].value === SAME_SECTION ? framePartName : fields.section[1].value, isSame = partName === framePartName;
             const section = isSame ? layout.section : this.#parseSectionDimensions(partName, false), isAngle = partName.includes("Angle -");
-            const options = {count: Math.min(Math.max(Math.round(own(fields.qty, count)), 1), 50), section, isAngle, height, distance, clearance, fall, isBolted: fields.fixing[1].value === TOP_FIXING.bolted};
+            const {top, foot} = this.#stayFixing;
+            const options = {count: Math.min(Math.max(Math.round(own(fields.qty, count)), 1), 50), section, isAngle, height, distance, clearance, fall, top, foot};
 
-            const plates = this.#getPlates(), chosen = fields.plate[1].value, warnings = [];
+            const plates = this.#getPlates(), chosen = fields.plate[1].value, warnings = [], needsPlate = top === TOP.plate || foot === FOOT.plate;
             //how much of the plate the stay covers, along the roof and across
-            const footLength = section.depth / Math.max(Math.sin((new FrameStays(layout, options).angle - fall) * Math.PI / 180), 0.2);
+            const footLength = section.depth / Math.max(Math.sin((new FrameStays(layout, options).slope - fall) * Math.PI / 180), 0.2);
             const hasRoom = ({width, length}) => length >= footLength && width >= section.face && (width >= section.face + PLATE.boltRoom || length >= footLength + PLATE.boltRoom);
-            const plate = chosen === PLATE.none ? null : chosen === PLATE.automatic ? plates.find(hasRoom) ?? plates.at(-1) ?? null : plates.find(({name}) => name === chosen) ?? null;
-            const stays = new FrameStays(layout, {...options, plate});
+            const plate = !needsPlate || chosen === PLATE.none ? null : chosen === PLATE.automatic ? plates.find(hasRoom) ?? plates.at(-1) ?? null : plates.find(({name}) => name === chosen) ?? null;
+            const picked = foot === FOOT.angle ? this.#getAngles().find(({name}) => name === fields.angle[1].value) : null, angle = picked && {...picked, length: Math.min(Math.max(value(fields.angleLength), 20), 6000)};
+            const stays = new FrameStays(layout, {...options, plate, angle});
             warnings.push(...stays.warnings);
             if(plate && !hasRoom(plate)) warnings.push("The " + plate.width + " x " + plate.length + " plate has little room for bolts beside the back-stay.");
-            if(!plate && chosen !== PLATE.none) warnings.push("CoreBridge has no " + this.materialType.toLowerCase() + " plates, so none are added.");
-            if(!plate && options.isBolted) warnings.push("Bolting them on needs a plate, so they're counted as welded to the frame.");
-            return {stays, partName, platePartName: plate?.name ?? null, defaults: [count, high, back], warnings};
+            if(needsPlate && !plate && chosen !== PLATE.none) warnings.push("CoreBridge has no " + this.materialType.toLowerCase() + " plates, so none are added. An angle at the roof does without.");
+            if(!plate && top === TOP.plate) warnings.push("Bolting them on needs a plate, so they're counted as welded to the frame.");
+            if(foot === FOOT.angle && !angle) warnings.push("CoreBridge has no angles to choose from, so none are added.");
+            return {stays, partName, platePartName: plate?.name ?? null, anglePartName: angle?.name ?? null, defaults: [count, high, back], warnings};
+      }
+
+      /** what's picked for the two ends, in FrameStays's words */
+      get #stayFixing() {
+            const {TOP_FIXING, FOOT_FIXING} = FrameSubscribable, {TOP, FOOT} = FrameStays, {fixing, foot} = this.#stays;
+            return {top: {[TOP_FIXING.bolted]: TOP.plate, [TOP_FIXING.through]: TOP.through}[fixing[1].value] ?? TOP.welded, foot: foot[1].value === FOOT_FIXING.angle ? FOOT.angle : FOOT.plate};
       }
 
       /** the figures that are worked out, what shows, and what's wrong */
       #showStays(frameEntries) {
-            const {isOn, qty, height, distance} = this.#stays, first = frameEntries.find(({stays}) => stays)?.stays, warnings = [...new Set(frameEntries.flatMap(({stays}) => stays?.warnings ?? []))];
+            const {isOn, qty, height, distance, plate, angle, angleLength} = this.#stays, first = frameEntries.find(({stays}) => stays)?.stays, warnings = [...new Set(frameEntries.flatMap(({stays}) => stays?.warnings ?? []))];
+            const {top, foot} = this.#stayFixing, isAngled = foot === FrameStays.FOOT.angle;
             this.#staysContainer.classList.toggle("fd-off", !isOn[1].checked);
+            plate[0].classList.toggle("fd-unused", isAngled && top !== FrameStays.TOP.plate);
+            for(const [container] of [angle, angleLength]) container.classList.toggle("fd-unused", !isAngled);
             if(first) [qty, height, distance].forEach((field, i) => CalculatedField.of(field).set(first.defaults[i]));
             setTextIfChanged(this.#staysWarning, warnings.join(" "));
             this.#staysWarning.hidden = warnings.length === 0;
@@ -393,14 +423,15 @@ class FrameSubscribable extends Material {
             const backStays = this.#buildStays(layout, selectedPart.Name), stays = backStays?.stays ?? null;
             layout.stays = stays;
 
-            const {corners, tees, crosses} = layout.joints, {setupMins, minsPerPiece, minsPerCorner, minsPerTee, minsPerCross} = FrameSubscribable.PRODUCTION_DEFAULTS;
+            const {corners, tees, crosses} = layout.joints, {setupMins, minsPerPiece, minsPerCorner, minsPerTee, minsPerCross, minsPerBoltHole} = FrameSubscribable.PRODUCTION_DEFAULTS;
             //a back-stay's ends are cut at an angle and welded all round, like a corner
-            const staysMins = stays ? stays.count * minsPerPiece + stays.welds * minsPerCorner : 0;
+            const staysMins = stays ? (stays.count + stays.angleCount) * minsPerPiece + stays.welds * minsPerCorner + stays.boltCount * minsPerBoltHole : 0;
             const totalProductionMins = roundNumber(setupMins + totalPiecesPerFrame * minsPerPiece + corners * minsPerCorner + tees * minsPerTee + crosses * minsPerCross + staysMins, 2) * qty;
             //for every copy, as the other cards send theirs
             const staysArea = (stays?.surfaceArea ?? 0) * qty;
             const surfaceArea = layout.surfaceArea * qty + staysArea;
             const boundingArea = layout.boundingArea * qty;
+            const coating = layout.coating.map(piece => ({...piece, qty: piece.qty * qty}));
 
             const cutLines = layout.cutList.map((member) => member.key + ": x" + member.qty + " @ " + roundNumber(member.length, 2) + "mm - " + member.label + " (" + member.cut + ")");
             const cutNotes = [
@@ -416,9 +447,15 @@ class FrameSubscribable extends Material {
                   "Back-stays per Frame: " + stays.count,
                   "Section: " + backStays.partName,
                   "S: x" + stays.count + " @ " + stays.length + "mm - longest edge, ends cut " + stays.cuts[0] + "deg (at the frame) and " + stays.cuts[1] + "deg (at the foot) from square",
-                  "Fixed " + roundNumber(stays.height, 1) + "mm up the frame (middle of the stay), " + (stays.isBolted ? "bolted on with a plate" : "welded to the frame"),
+                  (stays.bolt ? "Bolted through" : "Fixed") + " " + roundNumber(stays.height, 1) + "mm up the frame (middle of the stay), " + {
+                        [FrameStays.TOP.welded]: "welded to the frame",
+                        [FrameStays.TOP.plate]: "bolted on with a plate",
+                        [FrameStays.TOP.through]: "inside the frame beside an upright, one bolt through both, " + roundNumber(layout.section.face + stays.section.face, 1) + "mm across the two"
+                  }[stays.top],
                   "Foot " + roundNumber(stays.distance, 1) + "mm behind the frame" + (stays.clearance ? ", roof " + stays.clearance + "mm below the frame" : "") + (stays.fall ? ", roof " + (stays.fall > 0 ? "falls" : "rises") + " away " + Math.abs(stays.fall) + "deg" : ""),
                   ...(stays.plate ? ["P: x" + stays.plateCount + " " + backStays.platePartName] : []),
+                  ...(stays.angle ? ["L: x" + stays.angleCount + " @ " + stays.angle.length + "mm " + backStays.anglePartName + " - screwed to the roof, and a screw through the stay and the angle"] : []),
+                  ...(stays.bolt ? ["B: x" + stays.boltCount + " bolt with nut and washers (not priced)"] : []),
                   "Surface Area per Frame: " + roundNumber(stays.surfaceArea, 2) + "m2"
             ].join("\n");
 
@@ -429,7 +466,8 @@ class FrameSubscribable extends Material {
                   QWHD: new QWHD(qty, qwhd.width, qwhd.height, qwhd.depth),
                   surfaceArea,
                   boundingArea,
-                  paintedArea: this.paintedBy === FrameSubscribable.PAINTED_BY.bounding ? boundingArea + staysArea : surfaceArea, //the stays take up room of their own
+                  paintedArea: this.paintedBy === FrameSubscribable.PAINTED_BY.bounding ? coating.reduce((total, piece) => total + Powdercoat.charge(piece).sqm, 0) : surfaceArea,
+                  coating,
                   stays: backStays,
                   staysNotes,
                   materialType: this.materialType,
@@ -503,12 +541,15 @@ class FrameSubscribable extends Material {
       }
 
       #refreshStaysOptions(parts) {
-            const {SAME_SECTION, PLATE} = FrameSubscribable, fill = ([, field], names) => {
+            const {SAME_SECTION, PLATE} = FrameSubscribable, fill = ([, field], names, labelOf = name => name) => {
                   const before = field.value;
-                  field.replaceChildren(...names.map(name => createDropdownOption(name, name)));
-                  field.value = names.includes(before) ? before : names[0];
+                  field.replaceChildren(...names.map(name => createDropdownOption(labelOf(name), name)));
+                  field.value = names.includes(before) ? before : names[0] ?? "";
             };
             fill(this.#stays.section, [SAME_SECTION, ...parts.map(({Name}) => Name)]);
+            const angles = this.#getAngles().map(({name}) => name), {value: before} = this.#stays.angle[1];
+            fill(this.#stays.angle, angles, name => name.replace(/^Angle - /, ""));
+            if(!before) this.#stays.angle[1].value = angles.find(name => /\D50x50x3\b/.test(name)) ?? angles.find(name => /\D40x40x/.test(name)) ?? angles[0] ?? "";
             fill(this.#stays.plate, [PLATE.automatic, PLATE.none, ...this.#getPlates().map(({name}) => name)]);
       }
 
@@ -544,7 +585,7 @@ class FrameSubscribable extends Material {
                   framePiecesY: this.framePiecesY,
                   flipSection: this.flipSection,
                   paintedBy: this.paintedBy,
-                  stays: {section: this.#stays.section[1].value, plate: this.#stays.plate[1].value}
+                  stays: {section: this.#stays.section[1].value, plate: this.#stays.plate[1].value, angle: this.#stays.angle[1].value}
             };
       }
 
@@ -561,7 +602,7 @@ class FrameSubscribable extends Material {
             if(state.flipSection !== undefined) this.flipSection = state.flipSection;
             if(state.paintedBy !== undefined) this.paintedBy = state.paintedBy;
             //these lists follow the material, so they're only picked now
-            for(const key of ["section", "plate"]) if([...this.#stays[key][1].options].some(({value}) => value === state.stays?.[key])) this.#stays[key][1].value = state.stays[key];
+            for(const key of ["section", "plate", "angle"]) if([...this.#stays[key][1].options].some(({value}) => value === state.stays?.[key])) this.#stays[key][1].value = state.stays[key];
             this.UpdateFromFields();
       }
 
@@ -588,14 +629,16 @@ class FrameSubscribable extends Material {
             return partIndex;
       }
 
-      async #createStays(productNo, partIndex, {QWHD: {qty}, stays: {stays, partName, platePartName}, staysNotes}) {
+      async #createStays(productNo, partIndex, {QWHD: {qty}, stays: {stays, partName, platePartName, anglePartName}, staysNotes}) {
             partIndex = await q_AddPart_DimensionWH(productNo, partIndex, true, partName, qty * stays.count, stays.length, null, "[BACK-STAYS] " + partName, staysNotes, false, stays.toPartSvg());
-            if(!platePartName) return partIndex;
-            await AddPart(platePartName, productNo);
-            partIndex++;
-            await setPartQty(productNo, partIndex, qty * stays.plateCount);
-            await setPartDescription(productNo, partIndex, "[BACK-STAYS] " + platePartName);
-            await savePart(productNo, partIndex);
+            if(platePartName) {
+                  await AddPart(platePartName, productNo);
+                  partIndex++;
+                  await setPartQty(productNo, partIndex, qty * stays.plateCount);
+                  await setPartDescription(productNo, partIndex, "[BACK-STAYS] " + platePartName);
+                  await savePart(productNo, partIndex);
+            }
+            if(anglePartName) partIndex = await q_AddPart_DimensionWH(productNo, partIndex, true, anglePartName, qty * stays.angleCount, stays.angle.length, null, "[BACK-STAYS] Roof angles " + anglePartName, "Screwed to the roof, with a screw through the back-stay and the angle", false);
             return partIndex;
       }
 

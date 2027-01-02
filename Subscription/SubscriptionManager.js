@@ -27,6 +27,8 @@ class SubscriptionManager {
             //going round in a circle, each would update the next for ever
             if(this.wouldLoop(parent)) return Toast.error("These can't be joined, because they'd take their sizes from each other in a circle.", 5000);
 
+            if(parent.constructor.GIVES_SIZES === false) return Toast.error("That card has no sizes to give.", 4000);
+
             if(!this.isSubscribedTo(parent)) this.#subscriptions.push(parent);
 
             if(!parent.AddSubscriber) return new Error("parent does not contain AddSubscriber method");

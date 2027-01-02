@@ -21,6 +21,7 @@ class PartCard {
         LED: "light",
         Transformer: "power",
         Painting: "paint",
+        PowdercoatSubscribable: '<path d="M3 6h10v5H3zM5 11l-1 9h4l1-9"/><path d="M17 8.500h.01M20.500 5.500h.01M20.500 8.500h.01M20.500 11.500h.01"/>',
         DirectPrint: '<path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/>',
         Vinyl: '<ellipse cx="6" cy="6.5" rx="3" ry="4"/><path d="M6 2.500h12c1.7 0 3 1.8 3 4V21H9V6.500M18 10.500H9"/>',
         Laminate: "layers",
@@ -159,7 +160,7 @@ class PartCard {
         const name = PartCard.nameOf(item), label = item.typeLabel;
         if(label.dataset.name !== name) label.dataset.name = name;
         syncs.forEach(sync => sync());
-        const parts = PartCard.#summaryOf(card), text = parts.map(part => part.textContent ?? part).join(" · ");
+        const parts = item.cardSummary ?? PartCard.#summaryOf(card), text = parts.map(part => part.textContent ?? part).join(" · ");
         if(summary.title === text) return;
         summary.title = text;
         summary.replaceChildren(...parts.flatMap((part, i) => i ? [" · ", part] : [part]));
@@ -196,7 +197,7 @@ class PartCard {
             return shapes ? [Math.round(size?.width || 0) + " × " + Math.round(size?.height || 0) + " mm", shapes + (shapes === 1 ? " shape" : " shapes"), ...copies] : [missing("No artwork yet")];
         }
         //without the parts of its name that every one of them has: "ACM · 2440x1220x3x0.21 Primer/Primer"
-        const parts = PartCard.#summaryOf(item.container).map(part => typeof part !== "string" ? part.classList.contains("mc-missing") ? missing(part.textContent) : part
+        const parts = (item.cardSummary ?? PartCard.#summaryOf(item.container)).map(part => typeof part !== "string" ? part.classList.contains("mc-missing") ? missing(part.textContent) : part
             : part.replace(/ - \((sqm|perimeter|lnm|ea)\) - /i, " · ").replace(/^(Vinyl|Laminate|Tape|Coil|LED Module) - /, "").replace(/ \([^()]*\)$/, ""));
         if(item instanceof LED || item instanceof Transformer) parts.unshift("x" + item.qty);
         if(getComputedStyle(item.container.querySelector(".pc-needs")).display !== "none") parts.unshift(missing("Needs your input"));

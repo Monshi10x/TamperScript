@@ -6,7 +6,9 @@
 class FrameScene {
     /** which way to look from */
     static #LOOKS = {plain: [0.62, 0.38, 1], stays: [1, 0.42, -0.95]};
-    static #COLOURS = {steel: "#aab1b9", aluminium: "#cfd5db", pointed: "#1f5fe0", lines: "#16181b", measure: "#9fb4d6"};
+    static #COLOURS = {steel: "#aab1b9", aluminium: "#cfd5db", pointed: "#1f5fe0", lines: "#16181b", measure: "#9fb4d6", bolts: "#7f868e", roof: "#7c7b7d"};
+    /** a Colorbond roof sheet (a trapezium rib, like Trimdek): from one rib to the next, and a rib's width at its foot and top, mm */
+    static #ROOF = {pitch: 190.5, foot: 54, top: 24};
     /** nearest and furthest, as a share of the distance that shows all of it */
     static #ZOOM = {least: 0.05, most: 3, perDelta: 1 / 400};
 
@@ -141,7 +143,7 @@ class FrameScene {
             measure: new THREE.LineBasicMaterial({color: FrameScene.#COLOURS.measure, depthTest: false, transparent: true})
         };
         //always there, or the graphics card would have to be got ready again for the first back-stay
-        this.#roof = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({color: "#4a5058", roughness: 0.75, metalness: 0.1, side: THREE.DoubleSide}));
+        this.#roof = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({color: FrameScene.#COLOURS.roof, roughness: 0.55, metalness: 0.15, envMapIntensity: 0.6, side: THREE.DoubleSide}));
         this.#roof.receiveShadow = true;
         this.#parts = new THREE.Group();
         this.#lines = new THREE.Group();
@@ -236,8 +238,8 @@ class FrameScene {
         line([0, height, 0], [width, height, 0], roundNumber(width, 1), [0, 1, 0]);
         line([0, 0, 0], [0, height, 0], roundNumber(height, 1), [-1, 0, 0]);
         if(stays) {
-            const x = stays.places.at(-1).x + stays.section.face / 2, [footX, footY] = stays.foot, [start, end] = [[x, stays.height, -depth], [x, footY, -depth - footX]];
-            line([x, 0, -depth], start, roundNumber(stays.height, 1) + " up", [1, 0, 0]);
+            const x = stays.places.at(-1).x + stays.section.face / 2, [footX, footY] = stays.footAt, [start, end] = [[x, stays.height, stays.bolt ? -depth / 2 : -depth], [x, footY, -depth - footX]];
+            line([x, 0, start[2]], start, roundNumber(stays.height, 1) + " up", [1, 0, 0]);
             line([x, footY, -depth], end, roundNumber(footX, 1) + " back", [1, 0, 0]);
             this.#label(new THREE.Vector3(...put(start)).lerp(new THREE.Vector3(...put(end)), 0.5), roundNumber(stays.length, 1) + " stay");
         }
@@ -262,16 +264,49 @@ class FrameScene {
     }
 
     #buildStays(stays, depth, put, colour, longest) {
-        const {section, points: [topStart, topEnd, lowEnd, lowStart], plate} = stays;
-        const mix = (from, to, share) => [from[1] + (to[1] - from[1]) * share, -depth - from[0] - (to[0] - from[0]) * share];
-        for(const {x} of stays.places) {
+        const {section, points: [topStart, topEnd, lowEnd, lowStart], plate, angle, up, bolt, screwAt, footAt, frame} = stays, {width} = frame, along = [up[1], -up[0]];
+        const mix = (from, to, share) => [from[1] + (to[1] - from[1]) * share, -depth - from[0] - (to[0] - from[0]) * share], at = (x, [back, high]) => put([x, high, -depth - back]);
+        /** a bolt or screw, round a line: u and v = two directions across it, [x, back, up] */
+        const rod = (key, from, to, u, v, radius) => this.#add(FrameScene.#prism(Array.from({length: 6}, (_, i) => [Math.cos(i * Math.PI / 3) * radius, Math.sin(i * Math.PI / 3) * radius]), (i, isFar, [across, over]) => {
+            const [x, back, high] = (isFar ? to : from).map((value, axis) => value + u[axis] * across + v[axis] * over);
+            return at(x, [back, high]);
+        }), key, FrameScene.#COLOURS.bolts, longest);
+        const sideways = (key, x1, x2, [back, high], radius) => rod(key, [x1, back, high], [x2, back, high], [0, 1, 0], [0, 0, 1], radius);
+        for(const {x, upright} of stays.places) {
             //seen from the side its depth is across, so it's swept the other way round
             this.#add(FrameScene.#sweep({face: section.depth, depth: section.face, wall: section.wall}, stays.isAngle, (u, v, isEnd) => put([x - section.face / 2 + v, ...(isEnd ? mix(topEnd, lowEnd, u / section.depth) : mix(topStart, lowStart, u / section.depth))])), "S", colour, longest);
-            for(const outline of stays.platePoints) this.#add(FrameScene.#prism(outline, (u, side) => put([x + (side ? 1 : -1) * plate.width / 2, outline[u][1], -depth - outline[u][0]])), "P", colour, longest);
+            const inward = x > width / 2 ? -1 : 1, side = x + inward * section.face / 2;
+            for(const [outline, key] of stays.fixings) {
+                const block = (points, x1, x2) => this.#add(FrameScene.#prism(points, (i, isFar, point) => at(isFar ? x2 : x1, point)), key, colour, longest);
+                if(key === "P") block(outline, x - plate.width / 2, x + plate.width / 2);
+                else {
+                    const [a, b] = outline, thick = point => [point[0] + up[0] * angle.wall, point[1] + up[1] * angle.wall];
+                    block(outline, side, side + inward * angle.wall);
+                    block([a, b, thick(b), thick(a)], side + inward * angle.wall, side + inward * angle.flat);
+                }
+            }
+            if(bolt) {
+                const ends = [upright - inward * frame.section.face / 2, side];
+                sideways("B", ...ends, bolt, 6);
+                sideways("B", ends[0], ends[0] - inward * 8, bolt, 11);
+                sideways("B", ends[1], ends[1] + inward * 11, bolt, 11);
+            }
+            if(angle) {
+                const head = side + inward * angle.wall, middle = side + inward * (angle.flat + angle.wall) / 2;
+                sideways("L", head, head + inward * 6, screwAt, 6);
+                for(const share of [-0.3, 0.3]) {
+                    const [from, to] = [angle.wall, angle.wall + 6].map(high => [middle, ...footAt.map((value, i) => value + along[i] * angle.length * share + up[i] * high)]);
+                    rod("L", from, to, [1, 0, 0], [0, ...along], 6);
+                }
+            }
         }
-        const over = Math.max(longest * 0.08, 150), {width} = stays.frame, sheet = [-depth - over, stays.distance + over].map(x => [x, stays.roofAt(x) - 1]);
+
+        //the ribs run down the slope, and everything stands on top of them
+        const over = Math.max(longest * 0.08, 150), {pitch, foot, top} = FrameScene.#ROOF, {RIB} = FrameStays, ends = [-depth - over, stays.distance + over], profile = [];
+        for(let x = -Math.ceil(over / pitch) * pitch; x <= width + over; x += pitch) profile.push([x - foot / 2, RIB], [x - top / 2, 0], [x + top / 2, 0], [x + foot / 2, RIB]);
+        const spot = ([x, down], back) => at(x, [back - up[0] * down, stays.roofAt(back) - 1 - up[1] * down]);
         this.#roof.geometry.dispose();
-        this.#roof.geometry = this.#geometry([[[-over, 0], [width + over, 0], [width + over, 1], [-over, 1]].map(([x, end]) => put([x, sheet[end][1], -depth - sheet[end][0]]))]);
+        this.#roof.geometry = this.#geometry(profile.slice(1).map((to, i) => [spot(profile[i], ends[0]), spot(to, ends[0]), spot(to, ends[1]), spot(profile[i], ends[1])]));
     }
 
     /** @param {number[][][]} quads four corners each */
@@ -312,10 +347,11 @@ class FrameScene {
 
     // ----- shapes, as lists of quads -----
 
-    /** A flat outline with a thickness. @param {(u: number, isFar: boolean) => number[]} at where a corner of it is */
+    /** A flat outline (4 or 6 corners) with a thickness. @param {(i: number, isFar: boolean, corner: number[]) => number[]} at where a corner of it is */
     static #prism(outline, at) {
-        const near = outline.map((_, i) => at(i, false)), far = outline.map((_, i) => at(i, true));
-        return {faces: [near, far, ...near.map((point, i) => [point, near[(i + 1) % 4], far[(i + 1) % 4], far[i]])], edges: [near, far]};
+        const near = outline.map((corner, i) => at(i, false, corner)), far = outline.map((corner, i) => at(i, true, corner)), {length} = outline;
+        const ends = [near, far].flatMap(([a, b, c, d, e, f]) => length === 6 ? [[a, b, c, d], [a, d, e, f]] : [[a, b, c, d]]);
+        return {faces: [...ends, ...near.map((point, i) => [point, near[(i + 1) % length], far[(i + 1) % length], far[i]])], edges: [near, far]};
     }
 
     /**

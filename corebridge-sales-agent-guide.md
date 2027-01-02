@@ -1056,7 +1056,8 @@ Gaps to fix by hand:
    - Post & panel / billboards → **Billboard** (add footing, production and the real leg length)
    - Customer wants an upgrade option (long-term laminate, 3M vinyl) → **Compare** (No Influence to show it as an option, Price Influence to add it)
    - Panel with a steel or aluminium frame → **Panel Signs** + Add component **Frame**
-   - Rooftop sign that needs bracing → tick **Back-stays to the roof** on the Frame card (v10.908). Qty, height up the frame and distance back are worked out (one per upright, 3/4 up, 45 degrees) until you type your own; enter how far the roof is below the frame and its slope. It adds the stays, their steel plates, welding time and paint area. It doesn't price roof bolts, sealing or an engineer: flag those to the salesperson
+   - Rooftop sign that needs bracing → tick **Back-stays to the roof** on the Frame card (v10.909). Qty, height up the frame and distance back are worked out (3/4 up, 45 degrees) until you type your own. **Stay every** 2 = a stay on every second upright. **At the frame:** welded, bolted on with a plate, or bolted through inside the frame. **At the roof:** a base plate, or an angle screwed down (use this when the roof's slope isn't quite known). Enter how far the roof is below the frame and its slope. It adds the stays, plates or angles, welding time and paint area. It doesn't price bolts, roof screws, sealing or an engineer: flag those to the salesperson
+   - Powdercoated frame, panel, beam or letters → add component **Powdercoating** and join it to what's coated (v10.909). Frames and large objects are charged width x height, beams and lengths by their surface area. Coat only unless the job needs priming or blasting; type the colour
    - Vehicles → **Vehicles**
    - Bought-in print / promo → **POS**
    - Simple stock items (A-frames, flags, pull-up banners, frames, corflute faces) → **+ Add Quick Product**
