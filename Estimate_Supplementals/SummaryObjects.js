@@ -10,7 +10,7 @@
  * Pictures go in as data, not as a link, so nothing can go missing later. They're made smaller first: they're saved with the product, and loaded with every page that shows it.
  */
 class SummaryObjects {
-	/** The summary's width in the white quote PDF: 490 pt */
+	/** The width of a summary with a table, box or picture in the white quote PDF: 490 pt */
 	static QUOTE_WIDTH = 653;
 	static #LONGEST_SIDE = 1200; //px. At the full width of the quote that's about 180 dpi
 	static #MOST_BYTES = 220000;
@@ -21,6 +21,7 @@ class SummaryObjects {
 
 	#getEditor;
 	#onChange;
+	#getWidth;
 	#selected = null;
 	#panel;
 	#outline;
@@ -28,8 +29,9 @@ class SummaryObjects {
 	#place = "";
 	#pickedAt = 0;
 
-	/** @param {{getEditor: () => HTMLElement, onChange: () => void}} options */
-	constructor({getEditor, onChange}) {
+	/** @param {{getEditor: () => HTMLElement, onChange: () => void, getWidth: () => number}} options getWidth: how wide this summary is on the quote, in px */
+	constructor({getEditor, onChange, getWidth}) {
+		this.#getWidth = getWidth;
 		this.#getEditor = getEditor;
 		this.#onChange = onChange;
 		this.#panel = document.createElement("div");
@@ -324,7 +326,7 @@ class SummaryObjects {
 			: choices("unit", [["%", "% of width"], ["px", "Pixels"]])
 				+ '<div class="summaryObjectRow" data-unit="%"><input type="range" data-field="width" min="5" max="100" step="1" aria-label="Width, %"><label>Width %<input type="number" data-field="width" min="5" max="100"></label></div>'
 				+ '<div class="summaryObjectRow" data-unit="px"><label>Width px<input type="number" data-field="width" min="10" max="2000"></label><label>Height px<input type="number" data-field="height" min="10" max="2000" placeholder="auto"></label></div>'
-				+ '<p class="summaryObjectHint" data-unit="px">It keeps its shape and fits inside this size. The quote is about ' + SummaryObjects.QUOTE_WIDTH + " px wide.</p>"
+				+ '<p class="summaryObjectHint" data-unit="px">It keeps its shape and fits inside this size. This summary is ' + this.#getWidth() + " px wide on the quote.</p>"
 				+ choices("align", [["left", "Left"], ["center", "Centre"], ["right", "Right"]]) + tick("isBoxed", "Box around it"))
 			+ '<div class="summaryObjectRow">' + button("remove", "Remove") + "</div>";
 		for(let item of this.#panel.querySelectorAll("button")) {
@@ -376,7 +378,7 @@ class SummaryObjects {
 		if("unit" in change) {
 			next.isPixels = change.unit === "px";
 			if(next.isPixels !== now.isPixels) { //it stays as big as it is
-				next.width = next.isPixels ? Math.round(SummaryObjects.QUOTE_WIDTH * now.width / 100) : Math.max(5, Math.min(100, Math.round(now.width / SummaryObjects.QUOTE_WIDTH * 100)));
+				next.width = next.isPixels ? Math.round(this.#getWidth() * now.width / 100) : Math.max(5, Math.min(100, Math.round(now.width / this.#getWidth() * 100)));
 				next.height = "";
 			}
 		}
@@ -474,8 +476,8 @@ class SummaryObjects {
 			if(!this.#outline.hidden) this.#outline.hidden = true;
 			return;
 		}
-		let inside = editor.getBoundingClientRect(), box = target.getBoundingClientRect();
-		let left = Math.max(inside.left, box.left - 3), top = Math.max(inside.top, box.top - 3), right = Math.min(inside.left + editor.clientWidth, box.right + 3), bottom = Math.min(inside.bottom, box.bottom + 3);
+		let view = editor.parentElement, inside = view.getBoundingClientRect(), toolbar = view.querySelector(".trumbowyg-button-pane")?.getBoundingClientRect(), box = target.getBoundingClientRect();
+		let left = Math.max(inside.left, box.left - 3), top = Math.max(toolbar?.bottom ?? inside.top, box.top - 3), right = Math.min(inside.left + view.clientWidth, box.right + 3), bottom = Math.min(inside.bottom, box.bottom + 3);
 		this.#outline.hidden = right <= left || bottom <= top;
 		let place = "left:" + left + "px;top:" + top + "px;width:" + (right - left) + "px;height:" + (bottom - top) + "px";
 		if(this.#place !== place) this.#outline.style.cssText = this.#place = place;

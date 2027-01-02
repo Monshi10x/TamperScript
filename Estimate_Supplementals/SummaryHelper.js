@@ -16,7 +16,10 @@ class ProductSummaryQuickAdd {
 	#panels = document.getElementsByClassName("summaryQuickAdd"); //live
 	#importantItems = null;
 	#caret = null; //where the typing cursor last was in the editor
-	#objects = new SummaryObjects({getEditor: () => this.#editor, onChange: () => this.#tellCorebridge()});
+	#objects = new SummaryObjects({getEditor: () => this.#editor, onChange: () => this.#tellCorebridge(), getWidth: () => this.#quoteWidth});
+	#product = null; //Corebridge's own data of the product whose summary is open
+	#quoteWidth = 400;
+	#widthNote;
 	#svgBox;
 
 	constructor() {
@@ -26,8 +29,12 @@ class ProductSummaryQuickAdd {
 		});
 		//Corebridge builds the toolbar as the window opens: add to it then, not up to a tick later
 		document.addEventListener("click", event => {
-			if(event.target.closest?.("[id^='productSummary_']")) this.#watchOpening(performance.now() + 2000);
+			if(!event.target.closest?.("[id^='productSummary_']")) return;
+			this.#product = ko.contextFor(event.target.closest("div[class^='ord-prod-model-item']") ?? event.target)?.$data ?? null;
+			SummaryFont.load();
+			this.#watchOpening(performance.now() + 2000);
 		}, true);
+		window.addEventListener("resize", () => this.#fitToQuote());
 		document.addEventListener("paste", event => this.#onPaste(event), true);
 		for(let type of ["dragover", "drop"]) document.addEventListener(type, event => this.#onDrop(event), true);
 	}
@@ -49,12 +56,48 @@ class ProductSummaryQuickAdd {
 			let part = document.getElementById(id);
 			if(part && !part.dataset.summaryEditor && document.getElementById("simplemodal-container")?.contains(editorBox)) part.dataset.summaryEditor = "1";
 		}
+		this.#fitToQuote();
 		this.#objects.tick();
 		if(this.#panels.length !== 1 || editorBox.nextElementSibling !== this.#element) {
 			[...this.#panels].forEach(panel => panel.remove());
 			editorBox.after(this.#element);
 		}
 		this.#addToToolbar(editorBox);
+	}
+
+	/**
+	 * The text as wide as on the white quote, with its font and sizes ("Product Summary window" in Styles_Sales.css), so its lines break where they will there. All of it is shown
+	 * bigger by the same amount (--quotezoom). The widths are those of build() in OrderHome/corebridge-email-pdf-editor.user.js: change them together.
+	 */
+	#fitToQuote() {
+		let editor = this.#editor, box = editor?.parentElement;
+		if(!box?.clientWidth || !this.#widthNote) return;
+		let isInfo = /^\??\s*other information\b/i.test(this.#product?.Description?.() ?? ""), isWide = isInfo || ProductSummaryQuickAdd.#isWide(editor), hasOffer = isWide && !isInfo && this.#hasDiscount(editor);
+		let points = isInfo ? 523.28 : isWide ? 490 - (hasOffer ? 90 : 0) : 300, width = Math.round(points / .75);
+		let zoom = Math.min(1.6, (box.clientWidth - 40) / (Math.max(SummaryObjects.QUOTE_WIDTH, width) + 28)).toFixed(3), style = this.#modal.style;
+		if(style.getPropertyValue("--quotewidth") !== width + "px") style.setProperty("--quotewidth", width + "px");
+		if(style.getPropertyValue("--quotezoom") !== zoom) style.setProperty("--quotezoom", zoom);
+		this.#quoteWidth = width;
+		setTextIfChanged(this.#widthNote, "Shown as wide as on the quote or invoice. " + (isInfo ? "Other information has a page of its own there." : !isWide ? "Words alone get a narrow column there. A table, box, picture or SVG makes it wider."
+			: hasOffer ? "It's a little narrower here, because the discount is shown beside it." : "This is the full width. Words alone get a narrower column."));
+	}
+
+	/** The same rule as wide() in the quote PDF's script. Its discount block is left out there, because the white design draws its own */
+	static #isWide(editor) {
+		let start = editor.querySelector('[data-cbdisc="start"]'), end = editor.querySelector('[data-cbdisc="end"]'), after = Node.DOCUMENT_POSITION_FOLLOWING;
+		let counts = element => !start || !end || !(element === start || element === end || end.contains(element) || ((start.compareDocumentPosition(element) & after) && (element.compareDocumentPosition(end) & after)));
+		for(let element of editor.querySelectorAll("table, svg, img, style, [bgcolor]")) if(counts(element)) return true;
+		let isFromWord = !!editor.querySelector('[class^="Mso"]'); //Word's own boxes and backgrounds are left out there too
+		for(let element of editor.querySelectorAll("[style]")) for(let name of element.style) {
+			if(!/^(background-color|background-image|border.*-width|width|display|box-shadow|float|position)$/.test(name) || (isFromWord && /^(background|border)/.test(name))) continue;
+			if(!/^(|normal|none|initial|inherit|unset|auto|start|left|0|0px|transparent|rgba\(0, 0, 0, 0\)|block|inline)$/.test(element.style.getPropertyValue(name)) && counts(element)) return true;
+		}
+		return false;
+	}
+
+	#hasDiscount(editor) {
+		let product = this.#product;
+		return Number(product?.DiscountPercentage?.()) > 0 || Number(product?.DiscountPrice?.()) > 0 || !!editor.querySelector('[data-cbdisc="start"]');
 	}
 
 	#addToToolbar(editorBox) {
@@ -88,7 +131,9 @@ class ProductSummaryQuickAdd {
 			this.#createButton("SVG", () => this.#openSvgBox(this.#svgBox.hidden))
 		);
 		this.#svgBox = this.#createSvgBox();
-		this.#element.append(title, lines, blocksTitle, blocks, this.#svgBox, ...this.#objects.elements);
+		this.#widthNote = document.createElement("p");
+		this.#widthNote.className = "summaryObjectHint summaryWidthNote";
+		this.#element.append(title, lines, blocksTitle, blocks, this.#svgBox, ...this.#objects.elements, this.#widthNote);
 
 		let separator = document.createElement("li");
 		separator.className = "trumbowyg-separator summaryImportantItem";
@@ -163,6 +208,7 @@ class ProductSummaryQuickAdd {
 		if(!editor) return;
 		$(editor).trigger("keyup");
 		editor.dispatchEvent(new KeyboardEvent("keyup", {bubbles: true}));
+		this.#fitToQuote();
 	}
 
 	// ---------- pictures, SVGs and tables ----------
