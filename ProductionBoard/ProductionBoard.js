@@ -2,6 +2,8 @@
       'use strict';
       const myCss = GM_getResourceText("IMPORTED_CSS");
       GM_addStyle(myCss);
+      // The design board's slim one-bar header and dark look ("Slim header" in Styles_DesignBoard.css). Before JobBoard is made, which reads it.
+      document.documentElement.classList.add("ts-boardheader", "ts-productionboard");
 })();
 
 window.addEventListener("load", async (event) => {

@@ -1743,7 +1743,7 @@
 }
 
 /* ===== Slim header (v2.7131, the quote page's v10.836 header) =====
-   The same one 54px bar as the "header: ONE slim bar" part of Styles_Sales.css, with its colours, so change the two together. It's always dark. Scoped to .ts-boardheader, which DesignBoard2 puts on <html>: the production board loads this file as well and keeps Corebridge's header.
+   The same one 54px bar as the "header: ONE slim bar" part of Styles_Sales.css, with its colours, so change the two together. It's always dark. Scoped to .ts-boardheader, which both boards put on <html>. The production board also has .ts-productionboard, for what's different there: its name, and a longer menu.
    CSS only. Corebridge's two bars (#Header, #ctl00_RibbonsTabs) stay where they are: the second lies over the first, see-through and letting clicks past it, and
    its three tools are placed from the user's left edge with an anchor. Our two links show under the logo and the date under the user's name, on hover.
    The !importants beat Corebridge's a:link rules and inline styles. Icons: Lucide (ISC licence). */
@@ -1798,11 +1798,19 @@
 
 /* the menu, in a sunk track with the open page raised. Its job counts are beside the names, not over their corners */
 .ts-boardheader #divLinksWrapper { position: relative; left: 0; box-sizing: border-box; display: flex; align-items: center; gap: 2px; height: 38px; margin: 0; padding: 0 4px; background: var(--q-tabs); border-radius: 10px; box-shadow: var(--q-sunk); transition: none; }
-.ts-boardheader #ctl00_pnlDesignNav { display: flex; align-items: center; gap: 2px; }
-.ts-boardheader #ctl00_pnlDesignNav > a { box-sizing: border-box; display: flex; align-items: center; min-width: 0; height: 30px; padding: 0 var(--q-navpad); border: 1px solid transparent; border-radius: 7px; color: var(--q-label); font-weight: 500; white-space: nowrap; }
-.ts-boardheader #ctl00_pnlDesignNav > a:hover { background: var(--q-hover); color: #fff; }
-.ts-boardheader #ctl00_pnlDesignNav > a.TopNavSelected { background: var(--q-control); border-color: var(--q-rim); box-shadow: var(--q-shadow); color: #fff; font-weight: 700; }
-.ts-boardheader #ctl00_pnlDesignNav .queueAlert { position: static; box-sizing: border-box; flex: none; min-width: 18px; height: 18px; margin: 0 0 0 6px; padding: 0 5px; background: var(--q-partfield); border: 0; border-radius: 9px; box-shadow: none; color: #fff; font: 600 11.5px/18px var(--q-font); text-align: center; }
+.ts-boardheader :is(#ctl00_pnlDesignNav, #ctl00_pnlProductionNav, #ProductionModuleNav, #ProductionModuleNav > li) { float: none; display: flex; align-items: center; gap: 2px; height: auto; margin: 0; padding: 0; background: none; border: 0; } /* the production menu is a list */
+.ts-boardheader :is(#ctl00_pnlDesignNav, #ProductionModuleNav > li) > a { box-sizing: border-box; display: flex; align-items: center; float: none; min-width: 0; height: 30px; margin: 0; padding: 0 var(--q-navpad); background: none; border: 1px solid transparent; border-radius: 7px; color: var(--q-label); font-weight: 500; white-space: nowrap; }
+.ts-boardheader :is(#ctl00_pnlDesignNav, #ProductionModuleNav > li) > a:hover { background: var(--q-hover); color: #fff; }
+.ts-boardheader :is(#ctl00_pnlDesignNav, #ProductionModuleNav > li) > a.TopNavSelected { background: var(--q-control); border-color: var(--q-rim); box-shadow: var(--q-shadow); color: #fff; font-weight: 700; }
+.ts-boardheader :is(#ctl00_pnlDesignNav, #ProductionModuleNav) .queueAlert { position: static; box-sizing: border-box; flex: none; min-width: 18px; height: 18px; margin: 0 0 0 6px; padding: 0 5px; background: var(--q-partfield); border: 0; border-radius: 9px; box-shadow: none; color: #fff; font: 600 11.5px/18px var(--q-font); text-align: center; }
+
+/* what opens under Shipping, on the production board. Fixed, because the menu scrolls sideways in a narrow window and would cut it off */
+.ts-boardheader #ProductionModuleNav .subUL { position: fixed; z-index: 6; top: calc(var(--q-headerheight) + 2px); left: auto; display: none !important; box-sizing: border-box; width: max-content; margin: 0; padding: 5px; background: var(--q-panel); border: 1px solid var(--q-rim); border-radius: 10px; box-shadow: inset 0 1px 2px var(--q-panellight), 0 12px 26px rgba(0,0,0,.75); }
+.ts-boardheader #ProductionModuleNav > li:is(:hover, :focus-within) > .subUL { display: block !important; }
+.ts-boardheader #ProductionModuleNav .subUL::before { content: ""; position: absolute; right: 0; bottom: 100%; left: 0; height: 16px; }
+.ts-boardheader #ProductionModuleNav .subUL li { float: none; width: auto; margin: 0; padding: 0; background: none; border: 0; }
+.ts-boardheader #ProductionModuleNav .subUL a { box-sizing: border-box; display: flex; align-items: center; float: none; width: auto; height: 33px; padding: 0 11px; background: none; border: 0; border-radius: 6px; color: var(--q-ink); font-weight: 500; white-space: nowrap; }
+.ts-boardheader #ProductionModuleNav .subUL a:hover { background: var(--q-hover); }
 
 /* buttons */
 .ts-boardheader #LogInfoDiv { flex: 1 1 0; display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; min-width: 0; height: 100%; } /* reversed, as they all used to float right */
@@ -1829,11 +1837,12 @@
 .ts-boardheader #ctl00_RibbonsTabs #helpDropDown { left: calc(anchor(--q-headeruser left, 900px) - 32px); float: none; }
 .ts-boardheader #helpDropDown > li { padding: 0; }
 
-/* the module: this only runs in the Design module */
+/* the module */
 .ts-boardheader #portalChooser { position: relative; border: 0; }
 .ts-boardheader :is(#divPortlListWrapper, #jsddm, #jsddm > li) { float: none; }
 .ts-boardheader #Header .ModChooser { gap: 7px; padding: 0 10px; font-size: 0; }
 .ts-boardheader #Header .ModChooser::before { content: "Design"; width: auto; height: auto; background: none; -webkit-mask: none; mask: none; font-size: 13px; font-weight: 650; line-height: 1; text-transform: none; }
+.ts-productionboard #Header .ModChooser::before { content: "Production"; }
 .ts-boardheader #Header .ModChooser::after { --qi: var(--q-chevron); width: 10px; height: 6px; }
 
 /* everything that opens under the bar */
@@ -1849,7 +1858,7 @@
 .ts-boardheader #Header #spanDateTimeWrapper { right: 0; left: auto; padding: 9px 12px; color: var(--q-label); white-space: nowrap; pointer-events: none; }
 .ts-boardheader #Header #jsddm ul { right: -42px; left: auto; width: 134px; } /* as far right as the sign off button */
 .ts-boardheader #jsddm ul li { display: block !important; float: none !important; width: auto !important; }
-.ts-boardheader #jsddm ul a#ctl00_Header1_hlDesignViewLink { background: var(--q-control); }
+:is(.ts-boardheader:not(.ts-productionboard) #jsddm ul a#ctl00_Header1_hlDesignViewLink, .ts-productionboard #jsddm ul a#ctl00_Header1_hlProductionViewLink) { background: var(--q-control); }
 .ts-boardheader #helpDropDown ul { width: max-content; }
 .ts-boardheader #helpDropDown ul a :is(span, i) { margin: 0; color: var(--q-link); font-size: 15px; }
 .ts-boardheader #helpDropDown ul li { float: none; width: auto; border: 0; }
@@ -1866,7 +1875,7 @@
 @media (max-width: 1270px) { .ts-boardheader { --q-navpad: 4px; } }
 
 /* ===== Dark filter row and board background (v2.7141, user's request) =====
-   The quote page's dark look under the slim header, on the design board only (.ts-boardheader, whose colours it uses). Always dark: the board's own dark / light
+   The quote page's dark look under the slim header, on both boards (.ts-boardheader, whose colours it uses). Always dark: the board's own dark / light
    switch now only picks the look of an opened job. As on the quote page: what's pressed is raised, what's typed in is sunk, and everything is lit from above. */
 .ts-boardheader .boardLightOptions { height: var(--board-toolbar) !important; padding: 0 8px; background: var(--q-page) !important; border-bottom: 0; color-scheme: dark; }
 .ts-boardheader .boardLightOptions > .boardHeaderFilters { gap: 8px; scrollbar-color: #4a4a4f transparent; }
@@ -1922,7 +1931,7 @@
 
 /* ----- an opened job in its dark mode (v2.7151, user's request) -----
    The quote page's greys in place of the navy, laid out as before. The same rules: containers and buttons raised and lit from above, typed-in fields sunk, and
-   blue only for the main buttons and what's picked. Its light mode and the production board's dark mode are untouched. */
+   blue only for the main buttons and what's picked. Its light mode is untouched. */
 .ts-boardheader .boardDarkMode .boardLightExpandedOverlay { background: rgba(0,0,0,.7) !important; }
 .ts-boardheader .boardDarkMode .boardLightExpandedModal { --board-plane: #0f0f11; --board-card: var(--q-panel); --board-field: #0a0a0b; --board-border: #3b3b40; --board-ink: var(--q-ink); --board-muted: var(--q-muted); --board-accent: var(--q-primary); --board-accent-text: var(--q-link); --board-accent-soft: var(--q-control); --board-hover: var(--q-hover); --board-scroll: #4a4a4f;
       --detail-panel-shadow: var(--q-cardshadow); --detail-action-shadow: var(--q-shadow); border-color: var(--q-rim); box-shadow: 0 5px 12px rgba(0,0,0,.6), 0 22px 65px rgba(0,0,0,.8) !important; }

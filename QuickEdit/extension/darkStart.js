@@ -14,11 +14,13 @@
 	"use strict";
 
 	const STYLES_KEY = "quoteDarkStyles"; //also in Main.js
-	//the end of a page's address, in lower case, and the class its styling goes by (Styles_Sales.css). A new page also needs its address in manifest.json
+	//the end of a page's address, in lower case, and the class (or classes) its styling goes by (Styles_Sales.css). A new page also needs its address in manifest.json
 	const OWN_STYLES = {
 		"/orders/order.aspx": "ts-orderhome", //an estimate or an invoice
 		"/orders/orderproduct.aspx": "ts-orderproduct", //one product of an order
 		"/sales/dashboard": "ts-salesdashboard", //Sales Home
+		"/designmodule/designhome.aspx": "ts-salesdashboard ts-designhome", //the same page with fewer tabs and another menu
+		"/productionmodule/productionhome.aspx": "ts-salesdashboard ts-productionhome",
 		"/accounts/accountsearch.aspx": "ts-search", //the three searches have the same layout
 		"/estimates/estimatesearch.aspx": "ts-search",
 		"/orders/ordersearch.aspx": "ts-search",
@@ -52,19 +54,18 @@
 	if(!styles) return;
 
 	let path = location.pathname.toLowerCase().replace(/\/+$/, "");
-	let ownClass = OWN_STYLES[Object.keys(OWN_STYLES).find(end => path.endsWith(end))];
+	let ownClasses = (OWN_STYLES[Object.keys(OWN_STYLES).find(end => path.endsWith(end))] || "").split(" ").filter(Boolean);
 	//styling from before the page had its own part would only do half of it
-	if(ownClass && !styles.includes("." + ownClass)) return;
+	if(ownClasses.some(name => !styles.includes("." + name))) return;
 	//a quote's page hides buttons that our script replaces, so it only goes dark early where that script has run (it's what saves a copy)
-	if(!ownClass && !saved) return;
+	if(ownClasses.length === 0 && !saved) return;
 
 	let addStyles = () => {
 		let element = document.createElement("style");
 		element.id = "quoteDarkEarlyStyles";
 		element.textContent = styles;
 		document.documentElement.appendChild(element);
-		document.documentElement.classList.add("ts-quotedark");
-		if(ownClass) document.documentElement.classList.add(ownClass);
+		document.documentElement.classList.add("ts-quotedark", ...ownClasses);
 	};
 	if(document.documentElement) addStyles();
 	else new MutationObserver((changes, observer) => {
