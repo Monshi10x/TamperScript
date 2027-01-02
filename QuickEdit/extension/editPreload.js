@@ -17,6 +17,7 @@ class EditPreload {
 	static #WAIT = 1500; //ms on the page before it starts, so a quick look costs nothing
 	static #FRESH = 4000; //ms. What was asked for this recently isn't asked for again
 	static #LONGEST = 4000; //ms. If the check takes longer than this, the edit page is opened the normal way
+	static #SLOWEST = 20000; //ms. The main page has always arrived by then
 	static #BACKGROUND = 5 * 60 * 1000; //ms. A tab that's been in the background this long gives the memory back (about 150 MB for a big quote)
 	static #CHANGES = /\/(?!Get|Check|Load|Search|postEvent)[^/?]*(?:\?|$)/i; //a request whose name doesn't say that it only reads
 
@@ -27,6 +28,7 @@ class EditPreload {
 	static #isGoing = false;
 	static #dropTimer = 0;
 	static #changeTimer = 0;
+	static #stayTimer = 0;
 
 	static start() {
 		if(window.top !== window || typeof window.navigation?.addEventListener !== "function") return;
@@ -165,7 +167,9 @@ class EditPreload {
 	static #onBack() {
 		if(!this.#isShown || location.href === this.#frame.src) return;
 		location.reload();
-		setTimeout(() => history.forward(), 1000); //still here: they chose to stay
+		//still here: they chose to stay. Not sooner, because this would also stop a main page that's slow to arrive (1 s was too soon)
+		clearTimeout(this.#stayTimer);
+		this.#stayTimer = setTimeout(() => history.forward(), this.#SLOWEST);
 	}
 
 	static #onVisibility() {
