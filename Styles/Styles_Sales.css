@@ -2373,7 +2373,7 @@ td > .cf-field > .cf-badge { left: 2px; }
    Corebridge's own controls are restyled in place: nothing is moved or replaced, because its code (and ours) finds them by id, class and position.
    !important beats Corebridge's two-id selectors and the inline styles from Corebridge and createButton (including createButton's hover colours).
    Speed: a quote can hold 100,000 elements, so no :has() and no bare "*" in here. Icons: Lucide (ISC licence, see MenuCard in LEDBuilder.js). */
-/* dark styles of 2027-01-02T05:03:23Z */
+/* dark styles of 2027-01-02T05:04:08Z */
 .ts-quotedark {
       /* the page's main colours. Some computers have others, picked while there was a Colours panel (UI/QuoteColours.js) */
       --q-page: #08080a; --q-header: #1b1b1d; --q-tabs: #050506;
@@ -3798,8 +3798,9 @@ html[data-summary-open] :is(#order-home-pdf-footer, #cbdisc-panel) { display: no
 @media (max-width: 1720px) { .ts-productionhome #CurrentUserLabel { display: none; } .ts-productionhome #divLinksWrapper { max-width: calc(100vw - var(--q-logowidth) - 420px); } }
 @media (max-width: 1610px) { .ts-productionhome { --q-navpad: 4px; } .ts-productionhome #ProductionModuleNav > li:first-child > a { font-size: 0; } .ts-productionhome #ProductionModuleNav > li:first-child > a::before { content: "Home"; font-size: 13px; } }
 @media (max-width: 1490px) { .ts-productionhome { --q-logowidth: 40px; } .ts-productionhome #Header .companyLogo { object-fit: cover; } }
-/* the page itself: only its heading is in another box than on Sales Home */
+/* the page itself: only some of its boxes are others than on Sales Home */
 :is(.ts-designhome, .ts-productionhome) [id$="_UpdatePanel1"] > div:first-child { padding: 0 4px 12px !important; }
+:is(.ts-designhome, .ts-productionhome) .tabHome > .messageAlertsWrappers { margin: 6px 0 20px; }
 :is(.ts-designhome, .ts-productionhome) #MainContent [id$="_UpdatePanel1"] > div:first-child > .sectionTitle { margin: 0; padding: 0; font-size: 22px; font-weight: 700; letter-spacing: -.3px; }
 
 /* ===== Dark search pages (Accounts/AccountSearch.aspx, Estimates/EstimateSearch.aspx, Orders/OrderSearch.aspx) =====
