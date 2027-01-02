@@ -914,8 +914,8 @@ class MenuMap extends LHSMenuWindow {
             await setFuelLitres(productNo, fuelPartNo, litresRounded);
             //internal note so the figure can be checked later
             const share = lift ? lift.share ?? 0 : litres, notes = [];
-            if(lift) notes.push("Towing fuel: " + roundNumber(lift.litres, 2) + " L over the Ford Ranger's (" + roundNumber(tripFuel.totalKm, 1) + " km x " + lift.usage + " - " + this.fuelUsagePer100km
-                  + " L/100km, Isuzu towing the " + lift.name + ")");
+            if(lift) notes.push("Towing fuel: " + roundNumber(lift.litres, 2) + " L over the Ford Ranger's (" + roundNumber(tripFuel.totalKm, 1) + " km x (" + lift.usage + " - " + this.fuelUsagePer100km
+                  + ") L/100km, Isuzu towing the " + lift.name + ")");
             if(share > 0) notes.push("Auto fuel: " + roundNumber(share, 2) + " L of " + roundNumber(tripFuel.litres, 2) + " L trip total ("
                   + roundNumber(tripFuel.totalKm, 1) + " km x " + this.fuelUsagePer100km + " L/100km, Ford Ranger 3.2L)");
             await setPartNotes(productNo, fuelPartNo, notes.join(". "));
