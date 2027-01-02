@@ -1029,11 +1029,11 @@
     .cw-row:has(> input:checked) { background: #1d3560; box-shadow: inset 0 1px 2px rgba(160,195,255,.75), 0 3px 6px rgba(0,0,0,.4); color: #fff; }
     .cw-row:has(> input:checked):hover { background: #26447a; }
     .cw-row:has(> input:disabled) { opacity: .45; cursor: default; }
-    .cw-row > input[type="checkbox"] { appearance: none; -webkit-appearance: none; flex: none; box-sizing: border-box; display: grid; place-items: center; width: 22px; height: 22px; margin: 0; background: #09090a; border: 1px solid #85858d; border-radius: 6px;
+    :is(.cw-row, .rb-warning label) > input[type="checkbox"] { appearance: none; -webkit-appearance: none; flex: none; box-sizing: border-box; display: grid; place-items: center; width: 22px; height: 22px; margin: 0; background: #09090a; border: 1px solid #85858d; border-radius: 6px;
       box-shadow: inset 0 2px 4px rgba(0,0,0,.9); cursor: inherit; }
     .cw-row:hover > input[type="checkbox"]:not(:disabled) { border-color: #fff; }
-    .cw-row > input[type="checkbox"]:checked { background: #1f8a4c; border-color: #7fe0a7; box-shadow: none; }
-    .cw-row > input[type="checkbox"]:checked::after { content: ""; width: 6px; height: 11px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
+    :is(.cw-row, .rb-warning label) > input[type="checkbox"]:checked { background: #1f8a4c; border-color: #7fe0a7; box-shadow: none; }
+    :is(.cw-row, .rb-warning label) > input[type="checkbox"]:checked::after { content: ""; width: 6px; height: 11px; border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
     .cw-row > .mp-number { flex: none; min-width: 22px; color: inherit; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; }
     .cw-row > .mp-name { flex: 1 1 0; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
     .cw-row > .mp-price { flex: none; font-weight: 500; font-variant-numeric: tabular-nums; }
@@ -1053,6 +1053,14 @@
     .rb-modal .cw-mode .cd-button { min-width: 130px; }
     .rb-modal .mp-list { min-height: 180px; }
     .rb-modal .rb-note { margin: auto; padding: 14px; color: #c8c8cc; font-size: 13px; line-height: 1.5; text-align: center; }
+    .rb-modal .rb-warning { flex: none; max-height: 190px; margin: 14px 20px 0; padding: 12px 14px; overflow-y: auto; background: #33290a; border: 1px solid #000; border-radius: 9px; box-shadow: inset 0 1px 2px #a98a2c; color: #ffe9a6; font-size: 13px; line-height: 1.45; }
+    .rb-modal .rb-warning[hidden] { display: none; }
+    .rb-modal .rb-warning b { display: block; font-weight: 650; }
+    .rb-modal .rb-warning ul { margin: 8px 0 0; padding: 0; list-style: none; }
+    .rb-modal .rb-warning li { display: flex; align-items: baseline; gap: 14px; padding: 4px 0; color: #fff; }
+    .rb-modal .rb-warning li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: pre; }
+    .rb-modal .rb-warning li a { flex: none; color: #9cc3ff; text-decoration: underline; }
+    .rb-modal .rb-warning label { display: flex; align-items: center; gap: 9px; width: fit-content; margin: 10px 0 0; color: #fff; font-weight: 600; cursor: pointer; }
     .rb-modal .rb-backup > input[type="radio"] { appearance: none; -webkit-appearance: none; flex: none; box-sizing: border-box; width: 20px; height: 20px; margin: 0; background: #09090a; border: 1px solid #85858d; border-radius: 50%; cursor: pointer; }
     .rb-modal .rb-backup > input[type="radio"]:checked { border: 6px solid #fff; background: #245bc2; }
     .rb-modal .rb-backup b { display: block; font-weight: 650; }

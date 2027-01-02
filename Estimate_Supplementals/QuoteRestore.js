@@ -38,11 +38,11 @@ class QuoteRestore {
 
 	/**
 	 * @param {string} label what the backup is called in the note
-	 * @returns {{products: {name: string, quantity: number, total: number, discount: string, saved: object, parts: object[], quantities: object[], notes: object[]}[], quote: object}} total: after
+	 * @returns {{products: {name: string, quantity: number, total: number, discount: string, saved: object, parts: object[], quantities: object[], notes: object[], attachments: ?{proof: string, proofName: string, hasFiles: boolean}}[], quote: object}} total: after
 	 * the product's own discount, before the quote's. quote: the description, discount, shipping and postage of the whole quote. quote.hasNotes: false for a backup from before v10.897, without product notes
 	 */
 	static unpack(backup, label = "a backup") {
-		let page = getCorebridgePageWindow(), {order, parts, quantities, notes} = structuredClone(backup);
+		let page = getCorebridgePageWindow(), {order, parts, quantities, notes, attachments} = structuredClone(backup);
 		let info = page.PopulateOrderExtractMinify(order.OrderInformation.OrderInformation);
 		page.IntegratePart(info.OrderProducts, order.OrderInformation.Parts);
 		page.SetIndexValueHelper(info);
@@ -59,7 +59,7 @@ class QuoteRestore {
 			return {
 				name: saved.Description?.trim() || "(no name)", quantity: saved.Qty, total: Number(saved.TotalPrice) || 0, saved, quote,
 				discount: QuoteRestore.#describeDiscount(saved.DiscountTypeId, saved.DiscountPercentage, saved.DiscountPrice),
-				quantities: quantities?.[saved.Id] ?? [], charts, notes: notes?.[saved.Id] ?? [],
+				quantities: quantities?.[saved.Id] ?? [], charts, notes: notes?.[saved.Id] ?? [], attachments: attachments?.[saved.Id] ?? null,
 				parts: shortParts.map((short, index) => {
 					let reply = parts[short.Id];
 					if(!reply?.OrderProductPart) throw new Error("A part is missing from this backup: " + short.PartDescription);
@@ -74,6 +74,12 @@ class QuoteRestore {
 			};
 		});
 		return {products, quote};
+	}
+
+	/** What Whole quote would lose. @returns {Promise<{number: number, name: string, id: number, proof: string, hasFiles: boolean}[]>} */
+	static async listAttachments() {
+		let {CurrentOrder: order, ko: pageKo} = getCorebridgePageWindow(), found = await QuoteBackup.listAttachments(order.Id, pageKo.utils.unwrapObservable(order.AccountId));
+		return order.OrderProducts().filter(product => found[product.Id]).map(product => ({number: product.LineItemOrder(), name: product.Description(), id: product.Id, ...found[product.Id]}));
 	}
 
 	/** The discount on the whole quote (Step 3) as it is now. "" if there's none */
@@ -170,7 +176,7 @@ class QuoteRestore {
 		product.Index = page.GenerateIndex(others);
 		product.LineItemOrder(page.GenerateLineItemOrder(others));
 		let notes = entry.notes.toSorted((a, b) => a.id - b.id).map(note => ({type: note.type, text: QuoteRestore.#writeNote(note)})); //the oldest first
-		if(entry.total || parts.some(part => Number(part.CalculatedPartTotalRetailTotal))) notes.push({type: QuoteRestore.#SALES, text: QuoteRestore.#writePriceRecord(entry)}); //not for the information products
+		if(entry.total || entry.attachments || parts.some(part => Number(part.CalculatedPartTotalRetailTotal))) notes.push({type: QuoteRestore.#SALES, text: QuoteRestore.#writePriceRecord(entry)}); //not for the information products
 		product.ProductNoteList = notes.map(({type, text}, index) => {
 			let note = new page.OrderProductNoteData();
 			//SelectedNoteTypesText is who it's for. Without it the whole quote can't be saved
@@ -195,12 +201,14 @@ class QuoteRestore {
 	}
 
 	/** What it cost then, part by part. Customers don't see product notes */
-	static #writePriceRecord({saved, parts, total, discount, quote}) {
+	static #writePriceRecord({saved, parts, total, discount, quote, attachments}) {
 		let money = amount => "$" + (Number(amount) || 0).toFixed(2), safe = text => String(text ?? "").replace(/[&<>]/g, letter => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"})[letter]);
 		let lines = ["PRICE RECORD: restored from " + safe(quote.label) + ".", "Price then: " + money(total) + " +GST" + (discount ? ", after its " + discount + " discount (" + money(saved.CalculatedPartsTotalRetail) + " before)." : ".")];
 		if(quote.discount) lines.push("With the " + quote.discount + " discount on the whole quote: " + money(total * quote.leftShare) + ".");
 		let priced = parts.filter(part => Number(part.CalculatedPartTotalRetailTotal) > 0);
 		if(priced.length) lines.push("Parts then" + (discount ? ", after its discount" : "") + ":", ...priced.map(part => safe(part.PartDescription || part.Part?.DetailedName) + ": " + money(part.CalculatedPartTotalRetailTotal)));
+		if(attachments?.proof) lines.push("Proof then: " + safe(attachments.proofName ? attachments.proofName + " (Corebridge's " + attachments.proof + ")" : attachments.proof) + ". It hasn't been attached again.");
+		if(attachments?.hasFiles) lines.push("It had files attached too. They aren't in the backup.");
 		return lines.join("<br>");
 	}
 

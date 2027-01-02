@@ -22,8 +22,8 @@ class QuoteBackupButtons {
 		};
 		let backUp = add("qbBackUp", "Back Up " + word, "fa-archive", menu.querySelector("#imgbtnCloneProduct") ?? edit, () => QuoteBackupButtons.#ask(orderId, word.toLowerCase()));
 		add("qbRestore", "Restore Backup", "fa-history", backUp, () => {
-			if(edit.hasAttribute("disabled")) { //a completed or closed order
-				QuoteBackupButtons.#tell("This order can't be edited any more, so nothing can be restored on it.");
+			if(edit.hasAttribute("disabled") || edit.classList.contains("btnDisabled2") || ["COMPLETED", "CLOSED", "VOIDED", "CANCELLED"].includes(page.OrderStatus)) {
+				QuoteBackupButtons.#tell("This " + word.toLowerCase() + " can't be edited any more, so nothing can be restored on it.");
 				return;
 			}
 			//restoring needs the edit page: QuoteRestore.js opens its window there
@@ -67,7 +67,7 @@ class QuoteBackupButtons {
 				let saved = await QuoteBackup.save(orderId, {name: input.value, onProgress: say});
 				say("");
 				status.dataset.isDone = "1";
-				status.textContent = "Backed up: " + saved.count + (saved.count === 1 ? " product" : " products") + ", $" + saved.total.toFixed(2) + " +GST.";
+				status.textContent = "Backed up: " + saved.count + (saved.count === 1 ? " product" : " products") + ", $" + saved.total.toFixed(2) + " +GST." + (saved.hasProofNames === false ? " The names of its proofs couldn't be read." : "");
 				apply.remove();
 				input.parentElement.remove();
 				cancel.textContent = "Close";

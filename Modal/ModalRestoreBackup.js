@@ -18,6 +18,9 @@ class ModalRestoreBackup extends Modal {
       #products;
       #count;
       #tickAll;
+      #warning;
+      #attachments = null; //what Whole quote would lose: null = not looked yet, "failed", or a list
+      #isLooking = false;
       #status;
       #applyButton;
 
@@ -44,12 +47,14 @@ class ModalRestoreBackup extends Modal {
                         <section data-side="backups"><header><h2>Backups</h2></header><div class="mp-list" role="radiogroup" aria-label="Backups"></div></section>
                         <section data-side="products"><header><h2>Products in it</h2><span></span><button type="button" class="cd-button">Tick all</button></header><div class="mp-list"></div></section>
                   </div>
+                  <div class="rb-warning" role="alert" hidden></div>
                   <p class="cw-status" aria-live="polite"></p>
                   <div class="mp-footer cd-actions"><button type="button" class="cd-button">Cancel</button><button type="button" class="cd-button cd-apply"></button></div>`;
             body.querySelector(".cd-close").addEventListener("click", () => this.#close());
             this.#modeButtons = [...body.querySelectorAll(".cw-mode button")];
             this.#modeButtons.forEach((button, index) => button.addEventListener("click", () => {
                   this.#isWhole = index === 1;
+                  if(this.#isWhole) this.#lookForAttachments();
                   this.#show();
             }));
             if(QuoteRestore.isOrder) body.querySelector(".cw-mode > div").remove(); //only certain products
@@ -62,6 +67,7 @@ class ModalRestoreBackup extends Modal {
                   this.#ticks.forEach(tick => {tick.checked = isOn;});
                   this.#show();
             });
+            this.#warning = body.querySelector(".rb-warning");
             this.#status = body.querySelector(".cw-status");
             const [cancel, apply] = body.querySelectorAll(".mp-footer button");
             cancel.addEventListener("click", () => this.#close());
@@ -153,8 +159,8 @@ class ModalRestoreBackup extends Modal {
             tick.addEventListener("change", () => this.#show());
             place.textContent = number;
             name.textContent = entry.name;
-            row.title = [entry.name, ...entry.parts.map(part => "  " + part.PartDescription + "  $" + (Number(part.CalculatedPartTotalRetailTotal) || 0).toFixed(2))].join("\n");
-            note.textContent = (Number(entry.quantity) > 1 ? "Qty " + entry.quantity + " \u00b7 " : "") + ModalRestoreBackup.#plural(entry.parts.length, "part") + (entry.notes.length ? " \u00b7 " + ModalRestoreBackup.#plural(entry.notes.length, "note") : "") + (entry.discount ? " \u00b7 " + entry.discount + " off" : "");
+            row.title = [entry.name, ...(entry.attachments?.proof ? ["Proof: " + (entry.attachments.proofName || entry.attachments.proof)] : []), ...entry.parts.map(part => "  " + part.PartDescription + "  $" + (Number(part.CalculatedPartTotalRetailTotal) || 0).toFixed(2))].join("\n");
+            note.textContent = (Number(entry.quantity) > 1 ? "Qty " + entry.quantity + " \u00b7 " : "") + ModalRestoreBackup.#plural(entry.parts.length, "part") + (entry.notes.length ? " \u00b7 " + ModalRestoreBackup.#plural(entry.notes.length, "note") : "") + (entry.attachments?.proof ? " \u00b7 had a proof" : "") + (entry.discount ? " \u00b7 " + entry.discount + " off" : "");
             price.textContent = "$" + entry.total.toFixed(2);
             this.#products.append(row);
             return tick;
@@ -172,13 +178,59 @@ class ModalRestoreBackup extends Modal {
             this.#count.textContent = this.#ticks.length && !this.#isWhole ? ticked + " of " + this.#ticks.length + " ticked" : "";
             this.#tickAll.style.visibility = this.#ticks.length && !this.#isWhole ? "" : "hidden";
             this.#tickAll.textContent = this.#ticks.length && this.#ticks.every(tick => tick.checked) ? "Untick all" : "Tick all";
-            this.#applyButton.disabled = !this.#backup || !ticked;
-            this.#applyButton.textContent = !this.#backup ? "Pick a backup" : !ticked ? "Tick a product first" : this.#isWhole
+            this.#warning.hidden = !this.#isWhole || !this.#warning.firstChild;
+            const isWarned = !this.#isWhole || (this.#attachments !== null && (!this.#attachments.length || this.#warning.querySelector("input").checked));
+            this.#applyButton.disabled = !this.#backup || !ticked || !isWarned;
+            this.#applyButton.textContent = !this.#backup ? "Pick a backup" : !ticked ? "Tick a product first" : !isWarned ? (this.#attachments ? "Read the warning first" : "Looking for proofs and files\u2026") : this.#isWhole
                   ? "Replace the " + ModalRestoreBackup.#plural(onQuote, "product") + " with these " + ticked : "Add " + ModalRestoreBackup.#plural(ticked, "product") + " at the bottom";
       }
 
       #missingNotes() {
             return this.#quote?.hasNotes === false ? " This backup is an older one, without product notes." : "";
+      }
+
+      /** Proofs and files stay with the product that's taken off, and a backup doesn't have them (user's request) */
+      async #lookForAttachments() {
+            if(this.#isLooking || Array.isArray(this.#attachments)) return;
+            this.#isLooking = true;
+            try {
+                  this.#attachments = await QuoteRestore.listAttachments();
+            } catch(error) {
+                  console.error("[Quote backup]", error);
+                  this.#attachments = "failed";
+            }
+            this.#isLooking = false;
+            this.#writeWarning();
+            this.#show();
+      }
+
+      #writeWarning() {
+            const list = this.#attachments, title = document.createElement("b"), tick = document.createElement("label");
+            this.#warning.replaceChildren();
+            if(!list.length) return;
+            title.textContent = list === "failed" ? "Couldn't check whether products on this quote have proofs or files. Whole quote loses them, so look on the quote's main page first."
+                  : "Whole quote loses what's attached to " + (list.length === 1 ? "this product" : "these " + list.length + " products") + ". Download what you need first:";
+            this.#warning.append(title);
+            if(list !== "failed") {
+                  const rows = document.createElement("ul");
+                  for(const {number, name, id, proof, hasFiles} of list) {
+                        const row = document.createElement("li"), links = [];
+                        if(proof) links.push(["Proof", QuoteBackup.getProofAddress(proof)]);
+                        if(hasFiles) links.push(["Files", "/SalesModule/Orders/OrderProduct.aspx?" + new URLSearchParams({OrderProductId: id, OrderId: this.#orderId})]);
+                        const text = document.createElement("span");
+                        text.textContent = number + "  " + name;
+                        row.append(text, ...links.map(([label, address]) => {
+                              const link = document.createElement("a");
+                              Object.assign(link, {textContent: label, href: address, target: "_blank", rel: "noopener", title: "Opens in a new tab"});
+                              return link;
+                        }));
+                        rows.append(row);
+                  }
+                  this.#warning.append(rows);
+            }
+            tick.innerHTML = '<input type="checkbox"> I have what I need, go ahead';
+            tick.firstChild.addEventListener("change", () => this.#show());
+            this.#warning.append(tick);
       }
 
       /** A product costs the customer something else if the discount on the whole quote is another one now */

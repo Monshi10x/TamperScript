@@ -5,15 +5,18 @@
  *
  * A backup is the raw replies Corebridge's own edit page gets when it opens the quote, as it was last saved, so QuoteRestore can hand them to Corebridge's own code again.
  * Product notes aren't in those replies, so they're asked for as well (v10.897, backup.notes).
+ * Proofs are left out, because one is often over 10 MB (user's choice). Only what each was called is kept (v10.898, backup.attachments).
  * Sizes: 5 products with 17 parts are 270 KB, 41 KB zipped.
  */
 class QuoteBackup {
 	static #VERSION = 1;
 	static #FILES_PAGE = "/MediaRepository/MediaRepositoryModal.aspx?OrderId=";
 	static #TIMEOUT_MS = 60000;
+	static #PROOF_PAGE = "/ShowImage.aspx?LoadLocalProof=";
+	static #PROOFS_AT_ONCE = 2;
 	static #AT_ONCE = 8; //parts asked for together. The server gets no faster above this
 	//Corebridge's short names, from Order.FromMinify, Product.FromMinify and PartPeekView
-	static #KEYS = {subtotal: "F3", discount: "F1", products: "H2", productId: "A2", partId: "H8"};
+	static #KEYS = {subtotal: "F3", discount: "F1", products: "H2", productId: "A2", partId: "H8", accountId: "C6"};
 
 	/** Reads the quote as it was last saved, and puts it in the quote's files. @returns {Promise<object>} the backup, as list() gives it */
 	static async save(orderId, {name = "", onProgress = () => {}} = {}) {
@@ -29,7 +32,7 @@ class QuoteBackup {
 		let saved = (await QuoteBackup.list(orderId)).find(other => other.fileName === fileName);
 		if(!saved) throw new Error("Corebridge didn't keep the file");
 		onProgress("", 1);
-		return saved;
+		return {...saved, hasProofNames: !!backup.attachments};
 	}
 
 	/** @returns {Promise<{fileName: string, savedAt: Date, count: number, total: number, name: string, url: string}[]>} the newest first. url only works for a while */
@@ -70,7 +73,7 @@ class QuoteBackup {
 		});
 		let products = order.OrderInformation?.OrderInformation?.[keys.products];
 		if(!products) throw new Error("Corebridge didn't send the quote");
-		let partIds = products.flatMap(product => (product.PartPeekViews ?? []).map(part => part[keys.partId])), parts = {}, quantities = {}, notes = {}, done = 0;
+		let partIds = products.flatMap(product => (product.PartPeekViews ?? []).map(part => part[keys.partId])), parts = {}, quantities = {}, notes = {}, attachments = null, done = 0;
 		let jobs = [
 			...partIds.map(id => async () => {
 				parts[id] = await QuoteBackup.#ask("/OrderEntryProducts/GetOrderProductPartByOppId", {oppId: id, criteria: "", isDraft: false, existInIntegrationObjectMaps: order.ExistInIntegrationObjectMaps ?? false});
@@ -84,14 +87,62 @@ class QuoteBackup {
 					.map(({Id, NoteTypeId, Note, CreatedByName, CreateDateTime}) => ({id: Id, type: NoteTypeId, text: Note, by: CreatedByName, at: CreateDateTime?.Display}));
 			})
 		];
-		let total = jobs.length;
-		await Promise.all(Array.from({length: QuoteBackup.#AT_ONCE}, async () => {
-			while(jobs.length) {
-				await jobs.shift()();
+		try {
+			attachments = await QuoteBackup.listAttachments(orderId, order.OrderInformation.OrderInformation[keys.accountId]);
+		} catch(error) { //a backup without them is better than none
+			console.warn("[Quote backup] Proofs and files:", error);
+		}
+		let proofJobs = Object.values(attachments ?? {}).filter(({proof}) => proof).map(item => async () => {
+			item.proofName = await QuoteBackup.#readProofName(item.proof);
+		});
+		let total = jobs.length + proofJobs.length;
+		let run = (list, atOnce) => Promise.all(Array.from({length: atOnce}, async () => {
+			while(list.length) {
+				await list.shift()();
 				onShare(++done / total);
 			}
 		}));
-		return {format: "corebridge-quote-backup", version: QuoteBackup.#VERSION, orderId: Number(orderId), savedAt: new Date().toISOString(), order, parts, quantities, notes};
+		await run(jobs, QuoteBackup.#AT_ONCE);
+		await run(proofJobs, QuoteBackup.#PROOFS_AT_ONCE);
+		return {format: "corebridge-quote-backup", version: QuoteBackup.#VERSION, orderId: Number(orderId), savedAt: new Date().toISOString(), order, parts, quantities, notes, attachments};
+	}
+
+	/** What the quote's main page asks for its list of products. @returns {Promise<Object<string, {proof: string, hasFiles: boolean}>>} by product id, only those with a proof or files */
+	static async listAttachments(orderId, accountId) {
+		let response = await fetch("/Api/OrderViewBase/GetOrderProductsView", {
+			method: "POST", body: JSON.stringify({OrderId: Number(orderId), OrderAccountId: Number(accountId)}), credentials: "include", signal: AbortSignal.timeout(QuoteBackup.#TIMEOUT_MS),
+			headers: {"accept": "application/json", "content-type": "application/json; charset=utf-8", "x-requested-with": "XMLHttpRequest"}
+		});
+		if(!response.ok) throw new Error("Corebridge answered " + response.status);
+		let reply = await response.json();
+		if(!reply.IsSuccess || !Array.isArray(reply.OrderProducts)) throw new Error(reply.Message || "Corebridge couldn't list the products");
+		return Object.fromEntries(reply.OrderProducts.filter(product => product.ProofFileName || product.LargeFileManagementFilesPresent)
+			.map(product => [product.Id, {proof: product.ProofFileName || "", hasFiles: product.LargeFileManagementFilesPresent === true}]));
+	}
+
+	static getProofAddress(proof) {return QuoteBackup.#PROOF_PAGE + encodeURIComponent(proof);}
+
+	/** Corebridge calls every proof proof_<order>_<product>_0.pdf. A PDF has the name it had in Illustrator inside it, often at the very end. "" if there's none */
+	static async #readProofName(proof) {
+		try {
+			let response = await fetch(QuoteBackup.getProofAddress(proof), {credentials: "include", signal: AbortSignal.timeout(QuoteBackup.#TIMEOUT_MS)});
+			return response.ok ? QuoteBackup.#readPdfTitle(new Uint8Array(await response.arrayBuffer())) : "";
+		} catch(error) {
+			console.warn("[Quote backup] Name of " + proof + ":", error);
+			return "";
+		}
+	}
+
+	static #readPdfTitle(bytes) {
+		let text = new TextDecoder("latin1").decode(bytes); //one letter a byte, so places in it are places in the file
+		if(!text.startsWith("%PDF")) return "";
+		let names = {amp: "&", lt: "<", gt: ">", quot: '"', apos: "'"};
+		let titles = [...text.matchAll(/<dc:title>\s*<rdf:Alt>\s*<rdf:li[^>]*>([^<]*)</gd)].map(found => new TextDecoder().decode(bytes.subarray(...found.indices[1]))
+			.replace(/&(amp|lt|gt|quot|apos);/g, (all, name) => names[name]).trim()).filter(Boolean);
+		//the older way of writing it. Placed pictures can have a title of their own in the first way, so this one decides
+		let older = [...text.matchAll(/\/Title\s*\(((?:\\[\s\S]|[^\\()])*)\)/g)].map(found => found[1].replace(/\\([()\\])/g, "$1").trim());
+		let title = titles.find(one => older.includes(one)) ?? titles.at(-1) ?? older.find(one => /^[\x20-\x7e]+$/.test(one)) ?? "";
+		return title.slice(0, 200);
 	}
 
 	static async #ask(path, parameters) {
