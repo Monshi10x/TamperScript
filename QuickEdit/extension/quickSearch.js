@@ -17,28 +17,31 @@ class QuickSearch {
 	static #by = ""; //the option that's ticked. "" = nothing typed yet
 	static #isPicked = false; //ticked by the user, so what's typed doesn't change it
 	static #asked = null; //the search that was sent last
+	static #early = null; //what's typed while the window's contents are still on their way. null = they're here
 
 	static install() {
 		if(typeof Mousetrap === "undefined" || !Mousetrap.OpenGSOrders) return;
 		const open = Mousetrap.OpenGSOrders;
 		Mousetrap.OpenGSOrders = (...searchFor) => {
 			const result = open.apply(Mousetrap, searchFor);
-			if(document.documentElement.classList.contains("ts-quotedark")) this.#waitForContents();
+			if(document.documentElement.classList.contains("ts-quotedark")) this.#waitForContents(() => this.#setUp());
+			else this.#waitForContents(() => this.#startTyping(document.getElementById("invoiceSearchData"))); //Corebridge's own look, with two fields
 			return result;
 		};
 		//before Corebridge's own Enter, which is the quote's next step
 		for(const type of ["keydown", "keypress", "keyup"]) window.addEventListener(type, event => this.#onKey(event), true);
 	}
 
-	static #waitForContents() {
-		for(const id of ["simplemodal-container", "simplemodal-overlay"]) document.getElementById(id)?.setAttribute("data-quick-search", "");
+	static #waitForContents(onReady) {
+		if(document.documentElement.classList.contains("ts-quotedark")) for(const id of ["simplemodal-container", "simplemodal-overlay"]) document.getElementById(id)?.setAttribute("data-quick-search", "");
 		const contents = document.getElementById("divLoadMouseHelpHere");
 		if(!contents) return;
 		contents.replaceChildren(); //what was found last time
+		this.#early = "";
 		const observer = new MutationObserver(() => {
 			if(!document.getElementById("divSearchBoxesWrapper")) return;
 			observer.disconnect();
-			this.#setUp();
+			onReady();
 		});
 		observer.observe(contents, {childList: true});
 	}
@@ -90,7 +93,30 @@ class QuickSearch {
 		field.value ||= invoiceField.value;
 		invoiceField.value = "";
 		this.#showOption();
+		this.#startTyping(field);
+	}
+
+	/** The cursor in the field, after anything that was typed before it was there */
+	static #startTyping(field) {
+		const early = this.#early;
+		this.#early = null;
+		if(!field) return;
 		field.focus();
+		if(!early) return;
+		field.value += early;
+		field.dispatchEvent(new Event("input", {bubbles: true}));
+		field.setSelectionRange(field.value.length, field.value.length);
+	}
+
+	static #onEarlyKey(event) {
+		if(event.type !== "keydown" || event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
+		if(!document.getElementById("simplemodal-container")) this.#early = null; //closed again already
+		else if(event.key === "Backspace") this.#early = this.#early.slice(0, -1);
+		else if(event.key.length === 1) this.#early += event.key;
+		else return;
+		if(this.#early === null) return;
+		event.preventDefault();
+		event.stopImmediatePropagation();
 	}
 
 	/** Ticks an option whatever is typed. Pressing that one again goes back to working it out */
@@ -122,6 +148,7 @@ class QuickSearch {
 	}
 
 	static #onKey(event) {
+		if(this.#early !== null) this.#onEarlyKey(event);
 		if(event.key !== "Enter" && event.key !== "Tab") return;
 		const box = this.#box;
 		if(!box?.querySelector(".qs-options") || !box.contains(event.target) || event.target.id === "quickSearchButton") return;

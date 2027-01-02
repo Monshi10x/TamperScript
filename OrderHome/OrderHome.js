@@ -181,7 +181,8 @@ class OrderHome {
        * (speculation rules), and Edit opens it at once. Chrome decides whether to do it: in testing (Dec
        * 2026) it did about a third of the time, for reasons we couldn't pin down. When it doesn't, Edit works the normal way.
        * Corebridge's check for someone else's changes still runs when Edit is clicked.
-       * Quotes download straight away; orders, which are mostly only looked at, when the mouse reaches the Edit link.
+       * Quotes download straight away. So do orders with the Quick Edit extension, which makes their page quick for the server too. Without it, orders, which are
+       * mostly only looked at, download when the mouse reaches the Edit link.
        */
       prefetchEditPage() {
             try {
@@ -201,7 +202,7 @@ class OrderHome {
                         rules.textContent = JSON.stringify({prefetch: [{source: "list", urls: [editUrl.href], eagerness: "immediate"}]});
                         document.head.appendChild(rules);
                   };
-                  if(page.OrderProperties.IsEstimate) prefetch();
+                  if(page.OrderProperties.IsEstimate || editPath.includes("quickOrderId=")) prefetch();
                   else editLink.addEventListener("pointerenter", prefetch, {once: true});
             } catch(error) {
                   console.warn("OrderHome: the edit page wasn't downloaded in advance", error);

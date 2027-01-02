@@ -15,7 +15,10 @@
 
   Tested 25 Dec 2026: on QT-22168 the save requests were the same as the normal page's in all 98,782 values, apart from a random id Corebridge
   makes on every load and our own quote timer. On 19 recent estimates the page itself was the same once filled in. If the id can't be put
-  in, the normal page is opened instead. Estimates only: orders open the normal way.
+  in, the normal page is opened instead.
+
+  Orders too, from 2 Jan 2027 (v2.14): EditOrder.aspx took 8.3s for INV-22170, and 0.6s without its id. Without one the server takes it for an
+  estimate, so what an order has in its settings is put in as well (KINDS). They were the same on every order looked at, whatever its age.
 
   This is a small Chrome extension, not a Tampermonkey script, because it has to run before any of the page's own code. Tampermonkey
   started it after the page had already set itself up, every time (4 of 4 on the work PC, 25 Dec 2026), which opened a blank estimate.
@@ -29,12 +32,21 @@
 	const ORDER_ID_PARAMETER = "quickOrderId";
 	const LOCATION_ID_PARAMETER = "quickLocationId";
 	const PRODUCTS_REQUEST_PATH = "/OrderEntryCustomer/GetInitialOneTimeFormFields";
-	const PRODUCTS_REQUEST_KEY = "quickEditProductsRequest";
+	//The two edit pages are the same but for these settings. The server writes an estimate's when it isn't told which one it is
+	const KINDS = {
+		estimate: {page: "EditEstimate.aspx", type: "Estimate", settings: {Mode: '"EstimateEdit"', OrderType: '"Estimate"', SysOrderType: "3"}, requestKey: "quickEditProductsRequest"},
+		order: {page: "EditOrder.aspx", type: "Order", settings: {Mode: '"OrderEdit"', OrderType: '"Order"', SysOrderType: "5"}, requestKey: "quickEditOrderProductsRequest"}
+	};
 
 	//setTimeout: Corebridge sets the Edit address in its own "page is ready" code, which runs after this listener
 	if(/\/Orders\/Order\.aspx$/i.test(location.pathname)) document.addEventListener("DOMContentLoaded", () => setTimeout(pointEditButtonAtQuickPage, 0));
 	else if(new URLSearchParams(location.search).has(ORDER_ID_PARAMETER)) fillInQuickPage();
 	else document.addEventListener("DOMContentLoaded", () => setTimeout(makeRefreshQuick, 0));
+
+	/** @returns {object|undefined} which of KINDS this edit page is, by its address */
+	function getKind() {
+		return Object.values(KINDS).find(({page}) => location.pathname.toLowerCase().endsWith("/" + page.toLowerCase()));
+	}
 
 	/** On the quote's summary page. Edit still does its own checks first (e.g. for someone else's changes), then goes to this address. */
 	function pointEditButtonAtQuickPage() {
@@ -42,12 +54,14 @@
 		let orderId = String(properties?.OrderId ?? "");
 		let locationId = document.getElementById("hfLocationId")?.value ?? "";
 		let normalPath = properties?.EditProductWithWizardNavigateUrl;
-		if(properties?.IsEstimate !== true || !/^[1-9]\d*$/.test(orderId) || !/^[1-9]\d*$/.test(locationId) || typeof normalPath !== "string") return;
+		if(typeof properties?.IsEstimate !== "boolean" || !/^[1-9]\d*$/.test(orderId) || !/^[1-9]\d*$/.test(locationId) || typeof normalPath !== "string") return;
 
 		//only the address this was tested with. The ids go where OrderId was, before the customer's name, because a name can hold # or &
-		let normalStart = "/EditEstimate.aspx?Edit=1&OrderId=" + orderId + "&";
+		if(!properties.IsEstimate && properties.IsDraft !== false) return; //a draft hasn't been tested
+		let {page} = properties.IsEstimate ? KINDS.estimate : KINDS.order;
+		let normalStart = "/" + page + "?Edit=1&OrderId=" + orderId + "&";
 		if(!normalPath.includes(normalStart)) return;
-		properties.EditProductWithWizardNavigateUrl = normalPath.replace(normalStart, "/EditEstimate.aspx?Edit=1&" + quickIds(orderId, locationId) + "&");
+		properties.EditProductWithWizardNavigateUrl = normalPath.replace(normalStart, "/" + page + "?Edit=1&" + quickIds(orderId, locationId) + "&");
 	}
 
 	/** On an edit page that was opened the normal way (e.g. before the extension was on). It stays as it is: only the address changes, so the next refresh is quick. */
@@ -55,7 +69,8 @@
 		let properties = window.OrderProperties;
 		let orderId = String(properties?.OrderId ?? "");
 		let locationId = document.getElementById("hfLocationId")?.value ?? "";
-		if(properties?.Mode !== "EstimateEdit" || properties.OrderType !== "Estimate" || !/^[1-9]\d*$/.test(orderId) || !/^[1-9]\d*$/.test(locationId)) return;
+		let kind = getKind();
+		if(!kind || properties?.Mode !== JSON.parse(kind.settings.Mode) || properties.OrderType !== kind.type || !/^[1-9]\d*$/.test(orderId) || !/^[1-9]\d*$/.test(locationId)) return;
 
 		//only the address this was tested with, not one that asks for something more (e.g. converting)
 		let normalStart = "?Edit=1&OrderId=" + orderId + "&";
@@ -74,7 +89,8 @@
 		let orderId = address.searchParams.get(ORDER_ID_PARAMETER);
 		let locationId = address.searchParams.get(LOCATION_ID_PARAMETER);
 		let normalAddress = address.pathname + address.search.replace("&" + quickIds(orderId, locationId) + "&", "&OrderId=" + orderId + "&") + address.hash;
-		if(!/^[1-9]\d*$/.test(orderId) || !/^[1-9]\d*$/.test(locationId) || !address.search.startsWith("?Edit=1&" + quickIds(orderId, locationId) + "&")) {
+		let kind = getKind();
+		if(!kind || !/^[1-9]\d*$/.test(orderId) || !/^[1-9]\d*$/.test(locationId) || !address.search.startsWith("?Edit=1&" + quickIds(orderId, locationId) + "&")) {
 			location.replace(address.pathname + "?Edit=1&OrderId=" + encodeURIComponent(orderId));
 			return;
 		}
@@ -85,17 +101,24 @@
 			return;
 		}
 
-		let products = requestProductsEarly(orderId, address.searchParams);
+		let products = requestProductsEarly(kind, orderId, address.searchParams);
 		let settingsFilled = 0;
 		let fill = element => {
 			if(element.id === "hdnOrderId") element.value = orderId;
 			else if(element.id === "hfLocationId") element.value = locationId;
-			else if(element.id === "aspnetForm") element.setAttribute("action", normalAddress.replace(address.pathname, "./EditEstimate.aspx"));
+			else if(element.id === "aspnetForm") element.setAttribute("action", normalAddress.replace(address.pathname, "./" + kind.page));
 			else if(element.tagName === "SCRIPT" && !element.src) {
 				//the browser waits for this observer before it runs a script that has just arrived
 				let blankId = /\bOrderId\s*:\s*0\s*,/g;
 				let count = (element.textContent.match(blankId) || []).length;
-				if(count > 0) element.textContent = element.textContent.replace(blankId, "OrderId:" + orderId + ",");
+				if(count === 0) return;
+				let text = element.textContent.replace(blankId, "OrderId:" + orderId + ",");
+				if(kind !== KINDS.estimate) for(let [name, value] of Object.entries(kind.settings)) {
+					let blank = new RegExp("\\b" + name + "\\s*:\\s*" + KINDS.estimate.settings[name] + "\\s*,", "g");
+					if((text.match(blank) || []).length !== 1) count = NaN; //not the page this was made for: the normal one is opened
+					text = text.replace(blank, name + ": " + value + ",");
+				}
+				element.textContent = text;
 				settingsFilled += count;
 			}
 		};
@@ -113,7 +136,7 @@
 				return;
 			}
 			showLabel();
-			watchProductsRequest(products);
+			watchProductsRequest(kind, products);
 		});
 	}
 
@@ -128,9 +151,9 @@
 	}
 
 	/** @returns {{url: string, reply: Promise<string>}|null} null the first time, when there's no address to go on */
-	function requestProductsEarly(orderId, parameters) {
+	function requestProductsEarly(kind, orderId, parameters) {
 		try {
-			let template = localStorage.getItem(PRODUCTS_REQUEST_KEY);
+			let template = localStorage.getItem(kind.requestKey);
 			if(!template) return null;
 			let values = {OrderId: orderId, Acctid: parameters.get("acctid") ?? "", Acctname: parameters.get("acctname") ?? ""};
 			//encoded the way Corebridge's jQuery does it
@@ -153,14 +176,14 @@
 	 * Gives Corebridge the early reply for its first request, if it's exactly the one we sent, and remembers the address for next time.
 	 * Everything after that, including any error message, is Corebridge's own code.
 	 */
-	function watchProductsRequest(products) {
+	function watchProductsRequest(kind, products) {
 		if(typeof window.jQuery?.ajaxTransport !== "function") return;
 		let isSeen = false;
 		window.jQuery.ajaxTransport("+*", options => {
 			if(isSeen || String(options.type).toUpperCase() !== "GET" || !String(options.url).includes(PRODUCTS_REQUEST_PATH + "?")) return;
 			isSeen = true;
 			try {
-				localStorage.setItem(PRODUCTS_REQUEST_KEY, options.url);
+				localStorage.setItem(kind.requestKey, options.url);
 			} catch(error) {
 				console.warn("[Quick Edit] The products request wasn't remembered", error);
 			}

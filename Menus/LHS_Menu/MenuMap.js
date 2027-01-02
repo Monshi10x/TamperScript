@@ -26,6 +26,7 @@ class MenuMap extends LHSMenuWindow {
       #f_addFuel;
       #f_fuelUsagePer100km;
       #f_fuelSummary;
+      #f_towingUsage = {};
       #f_dumpItems;
       #f_dumpRemainingTravelBtn;
       /** the cards' lines under their titles */
@@ -38,6 +39,16 @@ class MenuMap extends LHSMenuWindow {
       static FUEL_PART_DESCRIPTION = "FUEL [Automatic]";
       /** Ford Ranger 3.2L diesel: official combined ~8.3-9.2 L/100km, real-world loaded work use ~11 */
       static DEFAULT_FUEL_USAGE_PER_100KM = 11;
+      /**
+       * The lifts are towed with the Isuzu. What it uses over the Ranger goes on the lift's own product, if there is one on the quote (user rule, v10.904); the
+       * Ranger's share stays with the travel. The Spidey took a whole 100L tank to Toowoomba and back, 257 km. The scissor lift takes a third less than the Spidey.
+       */
+      static LIFTS = {
+            spidey: {name: "Spidey", isProduct: name => /\btraccess\b|\bspidey\b/i.test(name)},
+            scissor: {name: "scissor lift", isProduct: name => /\bewp\b/i.test(name) && /\bscissor\b/i.test(name)}
+      };
+      static DEFAULT_SPIDEY_USAGE_PER_100KM = 39;
+      static SCISSOR_SHARE_OF_SPIDEY = 2 / 3;
 
       /** The LHS "Travel" item's warning icon shows when the quote's travel is short of the trip by this many minutes or more */
       static TRAVEL_SHORTFALL_ALLOWANCE_MINS = 10;
@@ -139,6 +150,22 @@ class MenuMap extends LHSMenuWindow {
                   MenuMap.#saveSetting("travelFuel_usagePer100km", this.fuelUsagePer100km);
                   this.updateFuelSummary();
             }, fuelRow, false, 0.5, {postfix: "L/100km"});
+
+            //towing a lift: the scissor's follows the Spidey's, until another is typed in
+            const towingRow = MenuCard.addRow(fuelBody);
+            const spidey = this.#f_towingUsage.spidey = createInput_Infield("Isuzu towing the Spidey", MenuMap.#readSetting("travelFuel_spideyPer100km", MenuMap.DEFAULT_SPIDEY_USAGE_PER_100KM), null, () => {
+                  MenuMap.#saveSetting("travelFuel_spideyPer100km", zeroIfNaNNullBlank(spidey[1].value));
+                  this.#updateScissorUsage();
+                  this.updateFuelSummary();
+            }, towingRow, false, 0.5, {postfix: "L/100km"});
+            const ownScissor = MenuMap.#readSetting("travelFuel_scissorPer100km", "");
+            const scissor = this.#f_towingUsage.scissor = createInput_Infield("Isuzu towing the scissor lift", ownScissor, null, () => {
+                  MenuMap.#saveSetting("travelFuel_scissorPer100km", CalculatedField.of(scissor).isManual ? zeroIfNaNNullBlank(scissor[1].value) : "");
+                  this.updateFuelSummary();
+            }, towingRow, false, 0.5, {postfix: "L/100km"});
+            CalculatedField.add(scissor);
+            if(ownScissor !== "") CalculatedField.of(scissor).setManual();
+            this.#updateScissorUsage();
 
             this.#f_fuelSummary = document.createElement("small");
             this.#f_fuelSummary.className = "lb-note";
@@ -347,6 +374,22 @@ class MenuMap extends LHSMenuWindow {
             return {totalKm, litres};
       }
 
+      #updateScissorUsage() {
+            if(!this.#f_towingUsage.scissor) return;
+            CalculatedField.of(this.#f_towingUsage.scissor).set(roundNumber(zeroIfNaNNullBlank(this.#f_towingUsage.spidey[1].value) * MenuMap.SCISSOR_SHARE_OF_SPIDEY, 1));
+      }
+
+      /** @returns {{productNo: number, name: string, usage: number, litres: number}[]} the quote's lifts, and the fuel towing each takes over the Ranger's for the same trip */
+      #getTowedLifts() {
+            const {totalKm} = this.getTripFuel();
+            return getProductNames().flatMap((productName, i) => {
+                  const kind = Object.keys(MenuMap.LIFTS).find(key => MenuMap.LIFTS[key].isProduct(productName));
+                  if(!kind) return [];
+                  const usage = zeroIfNaNNullBlank(this.#f_towingUsage[kind][1].value);
+                  return [{productNo: i + 1, name: MenuMap.LIFTS[kind].name, usage, litres: Math.max(0, usage - this.fuelUsagePer100km) * totalKm / 100}];
+            });
+      }
+
       updateFuelSummary() {
             if(!this.#f_fuelSummary || !this.#f_fuelUsagePer100km) return;
             if(!this.addFuel) {
@@ -359,7 +402,8 @@ class MenuMap extends LHSMenuWindow {
             }
             const fuel = this.getTripFuel();
             setTextIfChanged(this.#f_fuelSummary, "Trip: " + roundNumber(fuel.totalKm, 1) + " km (return x mobilisations) x " + this.fuelUsagePer100km + " L/100km = "
-                  + roundNumber(fuel.litres, 2) + " L, split across products like travel and priced at the part's own $/L rate in Corebridge.");
+                  + roundNumber(fuel.litres, 2) + " L, split across products like travel and priced at the part's own $/L rate in Corebridge."
+                  + this.#getTowedLifts().map(lift => " Towing the " + lift.name + ": " + roundNumber(lift.litres, 2) + " L more (" + lift.usage + " instead of " + this.fuelUsagePer100km + " L/100km), on product " + lift.productNo + ".").join(""));
       }
 
       hide() {
@@ -431,7 +475,8 @@ class MenuMap extends LHSMenuWindow {
                   const setting = [["ewp", this.#f_setting_excludeEWPs, "Exclude EWPs"], ["artwork", this.#f_setting_excludeArtwork, "Exclude artwork"]].find(([word, [, box]]) => box.checked && name.toLowerCase().includes(word));
                   if(setting) {
                         const note = document.createElement("small");
-                        note.textContent = "Gets none while " + setting[2] + " is ticked";
+                        const isTowed = Object.values(MenuMap.LIFTS).some(lift => lift.isProduct(name));
+                        note.textContent = isTowed ? "Only gets its extra towing fuel while " + setting[2] + " is ticked" : "Gets none while " + setting[2] + " is ticked";
                         row.cells[1].append(note);
                   }
                   row.insertCell().textContent = "$" + roundNumber(zeroIfNaNNullBlank(getProductPrice(i + 1)), 2).toFixed(2);
@@ -480,6 +525,7 @@ class MenuMap extends LHSMenuWindow {
             //Fuel is skipped (with a message) if the fuel part can't be found, so travel still gets created
             let addFuel = this.addFuel && this.#isFuelPartAvailable();
             let tripFuel = this.getTripFuel();
+            let towedLifts = this.#getTowedLifts();
 
             //delete travel-auto (and fuel-auto) parts from those that dont need it anymore
             for(let i = 0; i < numProducts; i++) {
@@ -518,6 +564,7 @@ class MenuMap extends LHSMenuWindow {
                   });
 
                   if(productNumberIsPartOfList) continue;
+                  if(travelPartNo == null && towedLifts.some(lift => lift.productNo === i + 1)) continue; //its towing fuel is put right at the end
                   if(/*doesn't include travel or fuel*/travelPartNo == null && fuelPartNo == null) continue;
 
                   //no value of its own, or travel limited to other products -> remove travel and fuel together
@@ -640,8 +687,13 @@ class MenuMap extends LHSMenuWindow {
                   }
 
                   //FUEL [Automatic] - same product, same share as travel
-                  await this.#createOrUpdateFuelPart(productNo, addFuel ? tripFuel.litres * productShare : 0, tripFuel);
+                  let lift = towedLifts.find(lift => lift.productNo === productNo);
+                  if(lift) lift.share = tripFuel.litres * productShare;
+                  else await this.#createOrUpdateFuelPart(productNo, addFuel ? tripFuel.litres * productShare : 0, tripFuel);
             }
+
+            //towing a lift: on its own product, also when EWPs are left out of the travel
+            for(const lift of towedLifts) await this.#createOrUpdateFuelPart(lift.productNo, addFuel ? lift.litres + (lift.share ?? 0) : 0, tripFuel, lift);
 
             Toast.notify("Done", 3000, {position: "top-right"});
       }
@@ -838,8 +890,9 @@ class MenuMap extends LHSMenuWindow {
       /**
        * Adds, updates or removes this product's FUEL [Automatic] part ("Fuel - Diesel 1L": qty 1, litres in the template's Litres field).
        * litres <= 0 (fuel turned off, no distance) removes an existing fuel part.
+       * lift (from #getTowedLifts) = the product is a lift, so the litres are for towing it, plus its share of the trip (lift.share) if it has one.
        */
-      async #createOrUpdateFuelPart(productNo, litres, tripFuel) {
+      async #createOrUpdateFuelPart(productNo, litres, tripFuel, lift = null) {
             let fuelPartNo = this.#findPartByDescription(productNo, MenuMap.FUEL_PART_DESCRIPTION);
             let litresRounded = roundNumber(litres, 2);
 
@@ -860,8 +913,12 @@ class MenuMap extends LHSMenuWindow {
             await setPartQty(productNo, fuelPartNo, 1);
             await setFuelLitres(productNo, fuelPartNo, litresRounded);
             //internal note so the figure can be checked later
-            await setPartNotes(productNo, fuelPartNo, "Auto fuel: " + litresRounded + " L of " + roundNumber(tripFuel.litres, 2) + " L trip total ("
+            const share = lift ? lift.share ?? 0 : litres, notes = [];
+            if(lift) notes.push("Towing fuel: " + roundNumber(lift.litres, 2) + " L over the Ford Ranger's (" + roundNumber(tripFuel.totalKm, 1) + " km x " + lift.usage + " - " + this.fuelUsagePer100km
+                  + " L/100km, Isuzu towing the " + lift.name + ")");
+            if(share > 0) notes.push("Auto fuel: " + roundNumber(share, 2) + " L of " + roundNumber(tripFuel.litres, 2) + " L trip total ("
                   + roundNumber(tripFuel.totalKm, 1) + " km x " + this.fuelUsagePer100km + " L/100km, Ford Ranger 3.2L)");
+            await setPartNotes(productNo, fuelPartNo, notes.join(". "));
             await savePart(productNo, fuelPartNo);
       }
 

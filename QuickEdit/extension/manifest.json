@@ -1,14 +1,15 @@
 {
 	"manifest_version": 3,
 	"name": "Corebridge Quick Edit",
-	"version": "2.13",
-	"description": "Opens the edit page without waiting for the server to read the whole quote first (estimates only), and keeps the quote, estimate, invoice, product, customer, payment, contact, quick product, search, queue, Sales Home, Design Home and Production Home pages dark. Adds a Google address search to the new customer, new contact, customer, estimate and invoice pages. Shows the Quick Search window's results in two columns. Backs up an estimate or an order from its main page, and gives its Update Product window the quote's larger summary editor. Fills in IBS's order form when the POS menu opens it to show a price.",
+	"version": "2.14",
+	"description": "Opens the edit page without waiting for the server to read the whole quote first, and keeps the quote, estimate, invoice, product, customer, payment, contact, quick product, search, queue, Sales Home, Design Home and Production Home pages dark. Adds a Google address search to the new customer, new contact, customer, estimate and invoice pages. Shows the Quick Search window's results in two columns. Backs up an estimate or an order from its main page, and gives its Update Product window the quote's larger summary editor. Fills in IBS's order form when the POS menu opens it to show a price.",
 	"minimum_chrome_version": "111",
 	"content_scripts": [
 		{
 			"matches": [
 				"https://sar10686.corebridge.net/SalesModule/Orders/Order.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/Estimates/EditEstimate.aspx*"
+				"https://sar10686.corebridge.net/SalesModule/Estimates/EditEstimate.aspx*",
+				"https://sar10686.corebridge.net/SalesModule/Orders/EditOrder.aspx*"
 			],
 			"js": [
 				"quickEdit.js"
@@ -89,38 +90,7 @@
 		},
 		{
 			"matches": [
-				"https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*",
-				"https://sar10686.corebridge.net/SalesModule/Estimates/EditEstimate*",
-				"https://sar10686.corebridge.net/SalesModule/Estimates/CreateEstimate*",
-				"https://sar10686.corebridge.net/SalesModule/Orders/EditOrder*",
-				"https://sar10686.corebridge.net/SalesModule/Orders/Order.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/Orders/OrderProduct.aspx*",
-				"https://sar10686.corebridge.net/sales/dashboard*",
-				"https://sar10686.corebridge.net/DesignModule/DesignHome.aspx*",
-				"https://sar10686.corebridge.net/ProductionModule/ProductionHome.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/Accounts/AccountSearch.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/Estimates/EstimateSearch.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/Orders/OrderSearch.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/Accounts/Account.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/Accounts/AddAccount.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/Accounts/Payments.aspx*",
-				"https://sar10686.corebridge.net/sales/estimate-queue*",
-				"https://sar10686.corebridge.net/sales/on-account-queue*",
-				"https://sar10686.corebridge.net/SalesModule/MyJobs/EstimateDesignNeededQueue.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/MyJobs/SalesReviewQueue.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/MyJobs/CustomerActionNeededQueue.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/MyJobs/WIPSalesQueue.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/MyJobs/SchedulingSales.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/MyJobs/VendedQueue.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/MyJobs/MultiAddressBuiltQueue.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/MyJobs/PastDueQueue.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/MyJobs/AllOrderQueue.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/MyJobs/AllOrderProductQueue.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/Contacts/ContactSearch.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/Contacts/ContactsQueue.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/Contacts/AddContact.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/MyProducts/PredefinedProductsSearch.aspx*",
-				"https://sar10686.corebridge.net/SalesModule/MyProducts/PdpEditor.aspx*"
+				"https://sar10686.corebridge.net/*"
 			],
 			"js": [
 				"quickSearch.js"

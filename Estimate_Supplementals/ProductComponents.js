@@ -316,7 +316,8 @@ function partInfoTick() {
 			}
 			createCloseProductPartsBtn(productHeader, "showProductParts", koProduct.LineItemOrder() - 1, productElement);
 			createPartsHeading(productHeader);
-			productElement.addEventListener("change", () => markTickedParts(productElement, koProduct)); //straight away, not at the next tick
+			productElement.addEventListener("change", () => markTickedParts(productElement, ko.contextFor(productElement).$data)); //straight away, not at the next tick
+			PartGrouping.install(productElement);
 			createProductCollapseBtn(productElement);
 			labelProductFields(productElement);
 		}
@@ -1541,6 +1542,59 @@ class ProductMoreRing extends ProductRing {
 				press: () => vended.click()
 			} : null
 		];
+	}
+}
+
+/**
+ * Any parts of a product can be ticked and grouped together (user rule, v10.904). Corebridge switches the other tick boxes off once a part is ticked whose size is in
+ * other units, such as a coil (its length is in metres): ticked first, it left no other part to group it with.
+ * Its reason is that a grouped part's size follows its group, number for number. So in a group with different units, the odd ones out keep their own size.
+ */
+class PartGrouping {
+	/** Once for each product element */
+	static install(productElement) {
+		productElement.addEventListener("change", event => {
+			if(event.target.name === "cbPartSelected") PartGrouping.#unlock(productElement);
+		});
+		productElement.addEventListener("click", event => {
+			if(event.target.closest("a.btnAddProduct")?.textContent.trim() === "Group Selected Parts") PartGrouping.#onGroup(productElement);
+		}, true); //before Corebridge unticks them
+	}
+
+	static #getParts(productElement) {return ko.contextFor(productElement).$data.Parts();}
+
+	static #unlock(productElement) {
+		for(let part of PartGrouping.#getParts(productElement)) {
+			if(part.GroupOrderProductPartsLockUnitTypeEnabled?.() !== false) continue;
+			part.GroupOrderProductPartsLockUnitTypeEnabled(true);
+			if(ko.isObservable(part.PartGroupSelectedTitle)) part.PartGroupSelectedTitle("");
+		}
+	}
+
+	/** @returns {string} the units of a part's size, "" for one without a size */
+	static #getUnits(part) {
+		let value = name => ko.utils.unwrapObservable(part[name]);
+		if(!value("Width") && !value("Height")) return "";
+		return (value("WidthSelectedUnitTypeId") || value("WidthUnitType")) + "x" + (value("HeightSelectedUnitTypeId") || value("HeightUnitType"));
+	}
+
+	/** @returns {Set<number>} which of these parts (by their Index) have other units than most */
+	static findOddUnits(parts) {
+		let withSize = parts.map(part => ({index: part.Index, units: PartGrouping.#getUnits(part)})).filter(({units}) => units);
+		let counts = {};
+		for(let {units} of withSize) counts[units] = (counts[units] ?? 0) + 1;
+		let usual = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+		return new Set(withSize.filter(({units}) => units !== usual).map(({index}) => index));
+	}
+
+	static #onGroup(productElement) {
+		let odd = PartGrouping.findOddUnits(PartGrouping.#getParts(productElement).filter(part => part.PartGroupSelected?.()));
+		if(!odd.size) return;
+		let getOdd = () => PartGrouping.#getParts(productElement).filter(part => odd.has(part.Index));
+		waitUntil(() => getOdd().length === odd.size && getOdd().every(part => part.LineItemLabelMinor() != null), {interval: 100, initialDelay: 0, timeout: 15000, showToast: false, label: "the parts to be grouped"}).then(() => {
+			for(let part of getOdd()) if(part.IsLinkedToGroup()) part.UnLinkedEvent(part);
+			Toast.notify("Grouped. " + getOdd().map(part => part.GetPartHeader()).join(", ") + (odd.size === 1 ? " keeps its own size" : " keep their own sizes") + ", because the units are different.", 6000, {position: "top-right"});
+		}).catch(error => console.warn("[PartGrouping] the parts weren't grouped", error));
 	}
 }
 
