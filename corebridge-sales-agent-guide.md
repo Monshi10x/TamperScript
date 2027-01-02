@@ -72,6 +72,7 @@ Existing sandbox records (safe to reuse or extend):
 Other useful URLs:
 - Customer detail: `/SalesModule/Accounts/Account.aspx?AcctId=<id>`
 - Estimate/order detail: `/SalesModule/Orders/Order.aspx?OrderId=<id>`. The estimate number shown is `#QT-xxxxx`, which is not the OrderId.
+- **After pressing Edit Estimate / Edit Order** (from 2 Jan 2027) the edit page may be showing inside a frame of the main page, because it's opened in advance. It looks and works the same. If your browser tools can't find its fields, **refresh the page once**, before changing anything: then it's an ordinary page.
 - New estimate for a known customer: `/SalesModule/Estimates/CreateEstimate.aspx?acctid=<id>&acctname=<name>`
 - Quick Search (magnifier, top right) searches orders and estimates by number.
 
