@@ -227,6 +227,7 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
 - **Must skip DOM writes when nothing changed.** Use `setTextIfChanged` / `setStyleIfChanged` / `setHtmlIfChanged` (Common.js). Don't rebuild rows with `.html()` / `innerHTML` every tick.
 - Use `textContent`, not `innerText`, for reads. `innerText` forces layout.
 - In loops, read everything before writing anything, to avoid layout thrash.
+- **CSS can slow the whole page too (v10.905):** never use `:invalid::placeholder` (or `:valid::...`). The quote page is one big form, and with that rule Chrome restyled all of it (about 90 ms) each time a field was added, so INV-22170's parts took 77 s to load. To check a stylesheet: add a small `div` with a field to a product, time the next `getComputedStyle(...).display`, and halve the rules until the slow one is left. It should be under 1 ms.
 - Use one marker (class / `data-*`) to tell whether an element is already decorated, instead of many `querySelectorAll(...).length == 0` checks.
 
 ## Waiting on Corebridge

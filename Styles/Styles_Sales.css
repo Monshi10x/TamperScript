@@ -1590,9 +1590,10 @@ svg.tsvg-xray .outerPath.SVGSelectPreview { fill: rgba(127,178,255,.25) !importa
 .ts-travelmenu.ts-lightboxmenu .lb-form .tm-search p + input:not([type="checkbox"]) { padding: 0 12px !important; text-align: left !important; }
 .ts-travelmenu .lb-form input:disabled ~ div { display: none !important; } /* the reset arrow */
 .ts-travelmenu .tm-select { justify-self: start; min-height: 31px; padding: 5px 13px; }
-/* the number of mobilisations until it's entered (user rule): red, with rings going out from it */
+/* the number of mobilisations until it's entered (user rule): red, with rings going out from it.
+   Never :invalid::placeholder: the form is the whole quote page, and Chrome restyled all of it each time a field was added (90 ms) */
 .ts-travelmenu.ts-lightboxmenu .lb-form p + input:required:invalid { border-color: #f00 !important; animation: tmRequired 1.6s ease-out infinite; }
-.ts-travelmenu.ts-lightboxmenu .lb-form input:required:invalid::placeholder { color: #ff8f8f; opacity: 1; }
+.ts-travelmenu.ts-lightboxmenu .lb-form input:required::placeholder { color: #ff8f8f; opacity: 1; }
 @keyframes tmRequired { from { outline: 1px solid rgba(255,0,0,.9); outline-offset: 0; } to { outline: 5px solid rgba(255,0,0,0); outline-offset: 3px; } }
 @media (prefers-reduced-motion: reduce) { .ts-travelmenu.ts-lightboxmenu .lb-form p + input:required:invalid { animation: none; } }
 .tm-picker { max-height: 46vh; }
