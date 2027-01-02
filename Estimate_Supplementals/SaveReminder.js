@@ -6,7 +6,9 @@ class SaveReminder {
             this._initialTimeoutId = null;
             this._currentToastId = null;
 
-            this.start();
+            //counted from when the page is seen
+            if(isEditPagePreloading()) getCorebridgePageWindow().addEventListener("tsEditShown", () => this.start(), {once: true});
+            else this.start();
       }
 
       start() {

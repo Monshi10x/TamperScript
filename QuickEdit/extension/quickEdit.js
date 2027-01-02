@@ -38,6 +38,10 @@
 		order: {page: "EditOrder.aspx", type: "Order", settings: {Mode: '"OrderEdit"', OrderType: '"Order"', SysOrderType: "5"}, requestKey: "quickEditOrderProductsRequest"}
 	};
 
+	//the edit page that's being opened out of sight (editPreload.js). No other frame is any of our business
+	const PRELOAD = window.top !== window && window.frameElement?.id === "tsEditPreload" ? window.frameElement : null;
+	if(window.top !== window && !PRELOAD) return;
+
 	//setTimeout: Corebridge sets the Edit address in its own "page is ready" code, which runs after this listener
 	if(/\/Orders\/Order\.aspx$/i.test(location.pathname)) document.addEventListener("DOMContentLoaded", () => setTimeout(pointEditButtonAtQuickPage, 0));
 	else if(new URLSearchParams(location.search).has(ORDER_ID_PARAMETER)) fillInQuickPage();
@@ -122,11 +126,14 @@
 				settingsFilled += count;
 			}
 		};
-		let observer = new MutationObserver(changes => changes.forEach(change => change.addedNodes.forEach(node => {if(node.nodeType === Node.ELEMENT_NODE) fill(node);})));
+		let fillAll = (changes, fillOne) => changes.forEach(change => change.addedNodes.forEach(node => {if(node.nodeType === Node.ELEMENT_NODE) fillOne(node);}));
+		let observer = new MutationObserver(changes => fillAll(changes, fill));
 		observer.observe(document, {childList: true, subtree: true});
 
 		//registered first, so it runs before Corebridge sets the page up
 		document.addEventListener("DOMContentLoaded", event => {
+			//the end of a page that arrives all at once may not have been looked at yet (v2.15). Its scripts have already run, though, so those can't be filled in any more
+			fillAll(observer.takeRecords(), element => {if(element.tagName !== "SCRIPT") fill(element);});
 			observer.disconnect();
 			let isFilled = settingsFilled === 1
 				&& document.getElementById("hdnOrderId")?.value === orderId
@@ -142,12 +149,13 @@
 
 	/** Without its id, this page would behave like a new quote. So Corebridge's code is never started, and nothing is left on it to click. */
 	function openNormalPage(event, normalAddress) {
+		if(PRELOAD) PRELOAD.dataset.failed = "not filled in"; //editPreload.js takes it away, and Edit opens the page itself
 		console.warn("[Quick Edit] The quote's id couldn't be filled in - opening the normal page");
 		if(event) event.stopImmediatePropagation();
 		document.addEventListener("DOMContentLoaded", readyEvent => readyEvent.stopImmediatePropagation(), {capture: true});
 		window.addEventListener("load", loadEvent => loadEvent.stopImmediatePropagation(), {capture: true});
 		if(document.body) document.body.innerHTML = "<p style='margin:80px;font:16px Arial, sans-serif;color:white;'>Opening the quote the normal way\u2026</p>";
-		location.replace(normalAddress);
+		if(!PRELOAD) location.replace(normalAddress);
 	}
 
 	/** @returns {{url: string, reply: Promise<string>}|null} null the first time, when there's no address to go on */
@@ -158,12 +166,18 @@
 			let values = {OrderId: orderId, Acctid: parameters.get("acctid") ?? "", Acctname: parameters.get("acctname") ?? ""};
 			//encoded the way Corebridge's jQuery does it
 			let url = template.replace(/([?&])(OrderId|Acctid|Acctname)=[^&]*/g, (match, start, name) => start + name + "=" + encodeURIComponent(values[name]).replace(/%20/g, "+"));
-			let reply = fetchText(url);
-			reply.catch(() => { }); //dealt with if Corebridge asks for it
-			return {url, reply};
+			return askForProducts(url);
 		} catch(error) {
 			return null;
 		}
+	}
+
+	/** The reply is also what editPreload.js later compares with, to see if the quote has changed since */
+	function askForProducts(url) {
+		let products = {url, askedAt: performance.timeOrigin + performance.now(), text: null, reply: fetchText(url)};
+		products.reply.then(text => {products.text = text;}, () => { }); //an error is dealt with if Corebridge asks for it
+		if(PRELOAD) PRELOAD.tsProducts = products;
+		return products;
 	}
 
 	async function fetchText(url) {
@@ -187,7 +201,10 @@
 			} catch(error) {
 				console.warn("[Quick Edit] The products request wasn't remembered", error);
 			}
-			if(!products || products.url !== options.url) return; //jQuery sends it normally
+			if(products?.url !== options.url) {
+				if(!PRELOAD) return; //jQuery sends it normally
+				products = askForProducts(options.url);
+			}
 
 			let isAborted = false;
 			return {

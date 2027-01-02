@@ -215,6 +215,7 @@ function runTickStep(name, stepFunction) {
 
 
 function tickSecond() {
+  if(isEditPagePreloading()) return; //nobody is working on it yet
   quoteSeconds_CurrentSession++;
 }
 

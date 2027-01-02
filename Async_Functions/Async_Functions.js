@@ -16,6 +16,11 @@ function getCorebridgePageWindow() {
     return typeof unsafeWindow !== "undefined" ? unsafeWindow : window;
 }
 
+/** @returns {boolean} true while this edit page is being opened out of sight, before Edit is pressed (QuickEdit/extension/editPreload.js). It gets a "tsEditShown" event when it's shown */
+function isEditPagePreloading() {
+    return getCorebridgePageWindow().frameElement?.dataset?.state === "hidden";
+}
+
 function installCorebridgeScrollToViewGuard() {
     const pageWindow = getCorebridgePageWindow();
     if(corebridgeScrollToViewGuardInstalled) {
