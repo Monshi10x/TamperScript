@@ -12,6 +12,7 @@ class ProductSummaryQuickAdd {
 	 * Corebridge's own PDF drops the boxes and icons, so each row has to read as a plain line of text there too: no tables, and no words in an SVG. */
 	static #BLOCKS = {
 		"Note box": "<div style='background:#fff0f1;border-left:4px solid #ce1026;border-radius:6px;padding:7px 11px;margin:5px 0'><b style='color:#ce1026'>Please note:</b> type the note here</div>",
+		"Warning box": "<div style='display:flex;gap:9px;background:#fff7d6;border-left:4px solid #f2b600;border-radius:6px;padding:7px 11px;margin:5px 0'><svg width='17' height='17' viewBox='0 0 24 24' fill='none' stroke-linecap='round' stroke-linejoin='round' style='flex:none'><path d='M12 3.2L22 20.8H2Z' fill='#ffc400' stroke='#3a2c00' stroke-width='2'></path><path d='M12 9.8v4.7M12 17.7v.1' stroke='#3a2c00' stroke-width='2.3'></path></svg><div><b style='color:#8a5a00'>Warning:</b> type the warning here</div></div>",
 		"Spec list": "<div style='background:#ffffff;border:1px solid #d9d9dc;border-radius:6px;padding:3px 11px;margin:5px 0'>" + ["Material", "Finish", "Fixing"].map((name, i) => "<div style='display:flex;padding:4px 0" + (i ? ";border-top:1px solid #d9d9dc" : "") + "'><span style='flex:0 0 110px'>" + name + ":&nbsp;</span><b>type here</b></div>").join("") + "</div>",
 		"Tick list": ["First point", "Second point", "Third point"].map(text => "<div style='display:flex;gap:7px;margin:3px 0'><svg width='13' height='13' viewBox='0 0 24 24' fill='none' stroke='#ce1026' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round' style='flex:none;margin-top:2px'><path d='M20 6L9 17l-5-5'></path></svg><span>" + text + "</span></div>").join(""),
 	};
@@ -21,6 +22,7 @@ class ProductSummaryQuickAdd {
 	#importantItems = null;
 	#caret = null; //where the typing cursor last was in the editor
 	#objects = new SummaryObjects({getEditor: () => this.#editor, onChange: () => this.#tellCorebridge(), getWidth: () => this.#quoteWidth});
+	#colours = new SummaryColours({getEditor: () => this.#editor, getCaret: () => this.#caret, onChange: () => this.#tellCorebridge()});
 	#product = null; //Corebridge's own data of the product whose summary is open
 	#quoteWidth = 400;
 	#widthNote;
@@ -92,7 +94,7 @@ class ProductSummaryQuickAdd {
 		if(style.getPropertyValue("--quotewidth") !== width + "px") style.setProperty("--quotewidth", width + "px");
 		if(style.getPropertyValue("--quotezoom") !== zoom) style.setProperty("--quotezoom", zoom);
 		this.#quoteWidth = width;
-		let note = "Shown as wide as on the quote or invoice. " + (isInfo ? "Other information has a page of its own there." : !isWide ? "Words alone get a narrow column there. A table, box, picture or SVG makes it wider."
+		let note = "Shown as wide as on the quote or invoice. " + (isInfo ? "Other information has a page of its own there." : !isWide ? "Words alone get a narrow column there. A table, box, picture, SVG or highlight makes it wider."
 			: hasOffer ? "It's a little narrower here, because the discount is shown beside it." : "This is the full width. Words alone get a narrower column.");
 		if(this.#widthNote.textContent !== note) this.#widthNote.textContent = note;
 	}
@@ -152,19 +154,26 @@ class ProductSummaryQuickAdd {
 		this.#message.hidden = true;
 		this.#widthNote = document.createElement("p");
 		this.#widthNote.className = "summaryObjectHint summaryWidthNote";
-		this.#element.append(title, lines, blocksTitle, blocks, this.#svgBox, this.#message, ...this.#objects.elements, this.#widthNote);
+		this.#element.append(title, lines, blocksTitle, blocks, this.#svgBox, this.#message, ...this.#objects.elements, this.#widthNote, this.#colours.element);
 
-		let isNewEditor = !!this.#modal.querySelector(".trumbowyg-button-group"), importantItem = document.createElement(isNewEditor ? "div" : "li"), separator = document.createElement("li");
-		separator.className = "trumbowyg-separator summaryImportantItem";
-		importantItem.className = isNewEditor ? "trumbowyg-button-group summaryImportantItem" : "summaryImportantItem"; //a group has its own line before it
 		let important = this.#createButton("Important", () => {
 			if(important.closest(".trumbowyg-disable")) return; //the HTML view
 			if(!this.#markSelectionImportant()) this.#add("<div style='color: red;'><b>Important</b></div>");
 		});
 		important.className = "trumbowyg-important-button";
 		important.title = "Important: makes the highlighted text bold red, or adds \"Important\" if nothing is highlighted";
-		importantItem.append(important);
-		this.#importantItems = isNewEditor ? [importantItem] : [separator, importantItem];
+		let buttons = [important, this.#colours.createButton("text"), this.#colours.createButton("highlight")];
+		if(this.#modal.querySelector(".trumbowyg-button-group")) { //the newer editor has them in groups, and a group has its own line before it
+			let group = document.createElement("div");
+			group.className = "trumbowyg-button-group summaryImportantItem";
+			group.append(...buttons);
+			this.#importantItems = [group];
+		} else this.#importantItems = [null, ...buttons].map(button => {
+			let item = document.createElement("li");
+			item.className = "summaryImportantItem" + (button ? "" : " trumbowyg-separator");
+			if(button) item.append(button);
+			return item;
+		});
 	}
 
 	#createButton(text, onClick) {

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.901
+// @version      10.902
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -187,6 +187,7 @@
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Estimate_Supplementals/TogglePartsMenu.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/QuickEdit/extension/summaryFont.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/QuickEdit/extension/summaryObjects.js
+// @require      https://github.com/Monshi10x/TamperScript/raw/main/QuickEdit/extension/summaryColours.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/QuickEdit/extension/summaryEditor.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Estimate_Supplementals/SummaryHelper.js
 // @require      https://github.com/Monshi10x/TamperScript/raw/main/Estimate_Supplementals/LeftColumn.js

@@ -1,6 +1,6 @@
 
 /**
- * "Convert" panel, pinned to the right of the quote page (user's request, in place of the Colours panel): lengths (mm, m, inches, feet) and currencies.
+ * "Convert" panel, pinned to the right of the quote page (user's request, in place of the Colours panel): lengths (mm, cm, m, inches, feet) and currencies.
  * Whatever field is typed in, the others in its group follow.
  *
  * Exchange rates: open.er-api.com, free and without a key. They change once a day, and its terms ask for its link beside them and for no more than about one request a day,
@@ -13,8 +13,8 @@ class ConvertPanel {
       static #RATES_KEY = "convertPanel_rates";
       static #OTHER_KEY = "convertPanel_otherCurrency";
       static #RATES_URL = "https://open.er-api.com/v6/latest/AUD";
-      static #MM_IN = {mm: 1, m: 1000, inch: 25.4, foot: 304.8};
-      static #LENGTHS = {mm: ["mm", 1], m: ["Metres", 4], inch: ["Inches", 3], foot: ["Feet", 4]}; //name, decimals
+      static #MM_IN = {mm: 1, cm: 10, m: 1000, inch: 25.4, foot: 304.8};
+      static #LENGTHS = {mm: ["mm", 1], cm: ["cm", 2], m: ["Metres", 4], inch: ["Inches", 3], foot: ["Feet", 4]}; //name, decimals
       static #CURRENCIES = {AUD: "Australian dollar", USD: "US dollar", CNY: "Chinese yuan"};
       static #OTHERS = {EUR: "Euro", GBP: "British pound", NZD: "New Zealand dollar", HKD: "Hong Kong dollar", SGD: "Singapore dollar", JPY: "Japanese yen", TWD: "Taiwan dollar", KRW: "Korean won", THB: "Thai baht", INR: "Indian rupee", CAD: "Canadian dollar", CHF: "Swiss franc"};
 

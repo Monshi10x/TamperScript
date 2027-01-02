@@ -2373,7 +2373,7 @@ td > .cf-field > .cf-badge { left: 2px; }
    Corebridge's own controls are restyled in place: nothing is moved or replaced, because its code (and ours) finds them by id, class and position.
    !important beats Corebridge's two-id selectors and the inline styles from Corebridge and createButton (including createButton's hover colours).
    Speed: a quote can hold 100,000 elements, so no :has() and no bare "*" in here. Icons: Lucide (ISC licence, see MenuCard in LEDBuilder.js). */
-/* dark styles of 2027-01-02T04:02:38Z */
+/* dark styles of 2027-01-02T04:29:38Z */
 .ts-quotedark {
       /* the page's main colours. Some computers have others, picked while there was a Colours panel (UI/QuoteColours.js) */
       --q-page: #08080a; --q-header: #1b1b1d; --q-tabs: #050506;
@@ -2403,6 +2403,8 @@ td > .cf-field > .cf-badge { left: 2px; }
       --q-font: Manrope, Inter, "Segoe UI", Arial, sans-serif;
       --q-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
       --qi-important: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v10' stroke-width='3.4'/%3E%3Cpath d='M12 20h.01' stroke-width='4'/%3E%3C/svg%3E");
+      --qi-textcolour: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 20 12 3l7 17M7.6 14h8.8'/%3E%3C/svg%3E");
+      --qi-highlight: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 11-5 5v4h6l4-4M21 11l-4.6 4.6a2 2 0 0 1-2.8 0L8.4 10.4a2 2 0 0 1 0-2.8L13 3z'/%3E%3C/svg%3E");
       --qi-code: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 18 6-6-6-6'/%3E%3Cpath d='m8 6-6 6 6 6'/%3E%3C/svg%3E");
       --qi-bold: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8'/%3E%3C/svg%3E");
       --qi-italic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 4h-9'/%3E%3Cpath d='M14 20H5'/%3E%3Cpath d='M15 4 9 20'/%3E%3C/svg%3E");
@@ -3069,14 +3071,18 @@ html[data-deleting-item] :is(#simplemodal-container, #simplemodal-overlay) { opa
 .ts-quotedark .trumbowyg-button-pane li button { box-sizing: border-box; display: block; width: 32px; height: 30px; background-color: transparent; border-radius: 7px; cursor: pointer; }
 /* Corebridge's icons are dark pictures: ours for the usual ones, and any other just turned light */
 .ts-quotedark .trumbowyg-button-pane li button { filter: invert(1); }
-.ts-quotedark .trumbowyg-button-pane li button:is(.trumbowyg-viewHTML-button, .trumbowyg-bold-button, .trumbowyg-italic-button, .trumbowyg-underline-button, .trumbowyg-strikethrough-button, .trumbowyg-unorderedList-button, .trumbowyg-orderedList-button, .trumbowyg-important-button) { position: relative; padding: 0; filter: none; background: var(--q-control); border: 1px solid var(--q-rim); box-shadow: var(--q-shadow); color: #fff; font-size: 0; text-indent: 0; transition: background .15s, border-color .15s; }
-.ts-quotedark .trumbowyg-button-pane li button:is(.trumbowyg-viewHTML-button, .trumbowyg-bold-button, .trumbowyg-italic-button, .trumbowyg-underline-button, .trumbowyg-strikethrough-button, .trumbowyg-unorderedList-button, .trumbowyg-orderedList-button, .trumbowyg-important-button)::before { content: ""; position: absolute; inset: 0; width: 16px; height: 16px; margin: auto; background: currentColor; -webkit-mask: var(--qi) center / contain no-repeat; mask: var(--qi) center / contain no-repeat; }
+.ts-quotedark .trumbowyg-button-pane li button:is(.trumbowyg-viewHTML-button, .trumbowyg-bold-button, .trumbowyg-italic-button, .trumbowyg-underline-button, .trumbowyg-strikethrough-button, .trumbowyg-unorderedList-button, .trumbowyg-orderedList-button, .trumbowyg-important-button, .trumbowyg-textcolour-button, .trumbowyg-highlight-button) { position: relative; padding: 0; filter: none; background: var(--q-control); border: 1px solid var(--q-rim); box-shadow: var(--q-shadow); color: #fff; font-size: 0; text-indent: 0; transition: background .15s, border-color .15s; }
+.ts-quotedark .trumbowyg-button-pane li button:is(.trumbowyg-viewHTML-button, .trumbowyg-bold-button, .trumbowyg-italic-button, .trumbowyg-underline-button, .trumbowyg-strikethrough-button, .trumbowyg-unorderedList-button, .trumbowyg-orderedList-button, .trumbowyg-important-button, .trumbowyg-textcolour-button, .trumbowyg-highlight-button)::before { content: ""; position: absolute; inset: 0; width: 16px; height: 16px; margin: auto; background: currentColor; -webkit-mask: var(--qi) center / contain no-repeat; mask: var(--qi) center / contain no-repeat; }
 .ts-quotedark .trumbowyg-button-pane:not(.trumbowyg-disable) li button[class]:hover { background-color: var(--q-hover); border-color: var(--q-rim); }
 .ts-quotedark .trumbowyg-button-pane li button.trumbowyg-active[class] { background: var(--q-primary); border-color: var(--q-primaryedge); }
 .ts-quotedark .trumbowyg-viewHTML-button { --qi: var(--qi-code); } .ts-quotedark .trumbowyg-bold-button { --qi: var(--qi-bold); } .ts-quotedark .trumbowyg-italic-button { --qi: var(--qi-italic); } .ts-quotedark .trumbowyg-underline-button { --qi: var(--qi-underline); }
 .ts-quotedark .trumbowyg-strikethrough-button { --qi: var(--qi-strike); } .ts-quotedark .trumbowyg-unorderedList-button { --qi: var(--qi-bullets); } .ts-quotedark .trumbowyg-orderedList-button { --qi: var(--qi-numbers); }
 .ts-quotedark .trumbowyg-button-pane li button.trumbowyg-important-button[class] { --qi: var(--qi-important); background: #5a2a30; color: #ffb3b7; }
 .ts-quotedark .trumbowyg-button-pane:not(.trumbowyg-disable) li button.trumbowyg-important-button[class]:hover { background: #c62f38; border-color: #f08a90; color: #fff; }
+.ts-quotedark .trumbowyg-textcolour-button { --qi: var(--qi-textcolour); } .ts-quotedark .trumbowyg-highlight-button { --qi: var(--qi-highlight); }
+/* the last colour used, under the icon */
+#simplemodal-container[data-summary-editor] :is(#modalProductSummary, #modalProductDesc) .trumbowyg-button-pane button:is(.trumbowyg-textcolour-button, .trumbowyg-highlight-button)::before { width: 14px; height: 14px; margin: 4px auto auto; }
+#simplemodal-container[data-summary-editor] :is(#modalProductSummary, #modalProductDesc) .trumbowyg-button-pane button:is(.trumbowyg-textcolour-button, .trumbowyg-highlight-button)::after { content: ""; display: block; position: absolute; right: 7px; bottom: 4px; left: 7px; width: auto; height: 4px; background: var(--last); border-radius: 2px; box-shadow: 0 0 0 1px rgba(255,255,255,.35); }
 /* lighter buttons in this window: it's darker around them than on the page */
 .ts-quotedark :is(#modalProductSummary, #modalProductDesc, .trumbowyg-button-pane) { --q-control: #4a4a50; --q-hover: #5d5d64; --q-soft: #7e7e87; --q-border: #a3a3ac; }
 /* Quick add in Corebridge's Product Summary window (summaryEditor.js) */
@@ -3091,6 +3097,16 @@ html[data-deleting-item] :is(#simplemodal-container, #simplemodal-overlay) { opa
 /* what's picked in the text: its settings, and a line round it */
 .ts-quotedark .summaryObject { margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--q-edge); }
 .ts-quotedark .summaryObjectHint { margin: 0; color: var(--q-label); font-size: 12px; line-height: 1.45; }
+/* text colour and highlight (summaryColours.js) */
+.ts-quotedark #simplemodal-container .summaryPalette { position: fixed; z-index: 1004; box-sizing: border-box; width: 262px; padding: 11px 12px 12px; background: var(--q-card); border: 1px solid var(--q-rim); border-radius: 10px; box-shadow: var(--q-cardshadow), 0 14px 34px rgba(0,0,0,.6); }
+.ts-quotedark #simplemodal-container .summaryPalette .summarySwatches { display: flex; gap: 6px; }
+.ts-quotedark #simplemodal-container .summaryPalette .summarySwatch { flex: 1 1 0; min-width: 0; height: 28px; padding: 0; background: var(--swatch) !important; border: 1px solid var(--q-rim); border-radius: 7px; }
+.ts-quotedark #simplemodal-container .summaryPalette .summarySwatch:hover { box-shadow: 0 0 0 2px #fff !important; }
+.ts-quotedark #simplemodal-container .summaryPalette .summaryPaletteRow { display: flex; gap: 8px; margin-top: 10px; }
+.ts-quotedark #simplemodal-container .summaryPalette .summaryPaletteRow > * { flex: 1 1 0; }
+.ts-quotedark #simplemodal-container .summaryPalette .summaryCustomColour { position: relative; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 7px; float: none; width: auto; height: 32px; margin: 0; padding: 0 10px; background: var(--q-control); border: 1px solid var(--q-rim); border-radius: 7px; box-shadow: var(--q-shadow); color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
+.ts-quotedark #simplemodal-container .summaryPalette .summaryCustomColour:hover { background: var(--q-hover); }
+.ts-quotedark #simplemodal-container .summaryPalette .summaryCustomColour > input { flex: none; width: 20px; height: 20px; min-width: 0; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; cursor: pointer; }
 .ts-quotedark .summaryMessage { margin: 11px 0 0; padding: 8px 11px; background: #4a2529; border-radius: 7px; color: #ffd0d3; font-size: 12.5px; line-height: 1.4; }
 .ts-quotedark .summaryWidthNote { margin-top: 13px; padding-top: 12px; border-top: 1px solid var(--q-edge); }
 .ts-quotedark .summaryObjectRow { display: flex; align-items: center; gap: 8px; margin: 9px 0; }

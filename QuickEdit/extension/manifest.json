@@ -1,7 +1,7 @@
 {
 	"manifest_version": 3,
 	"name": "Corebridge Quick Edit",
-	"version": "2.11",
+	"version": "2.12",
 	"description": "Opens the edit page without waiting for the server to read the whole quote first (estimates only), and keeps the quote, estimate, invoice, product, customer, payment, contact, quick product, search, queue and Sales Home pages dark. Adds a Google address search to the new customer, new contact, customer, estimate and invoice pages. Shows the Quick Search window's results in two columns. Backs up an estimate or an order from its main page, and gives its Update Product window the quote's larger summary editor. Fills in IBS's order form when the POS menu opens it to show a price.",
 	"minimum_chrome_version": "111",
 	"content_scripts": [
@@ -78,6 +78,7 @@
 				"quoteBackupStart.js",
 				"summaryFont.js",
 				"summaryObjects.js",
+				"summaryColours.js",
 				"summaryEditor.js",
 				"summaryEditorStart.js"
 			],
