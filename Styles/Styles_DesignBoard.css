@@ -1873,6 +1873,12 @@
 @media (max-width: 1460px) { .ts-boardheader #CurrentUserLabel { display: none; } .ts-boardheader #divLinksWrapper { max-width: calc(100vw - var(--q-logowidth) - 395px); } }
 @media (max-width: 1360px) { .ts-boardheader { --q-logowidth: 40px; } .ts-boardheader #Header .companyLogo { object-fit: cover; } }
 @media (max-width: 1270px) { .ts-boardheader { --q-navpad: 4px; } }
+/* the production board's is longer again. Under about 1400px it scrolls sideways */
+.ts-productionboard #divLinksWrapper { max-width: calc(100vw - var(--q-logowidth) - 530px); }
+@media (max-width: 1850px) { .ts-productionboard { --q-logowidth: 124px; --q-navpad: 6px; } }
+@media (max-width: 1720px) { .ts-productionboard #CurrentUserLabel { display: none; } .ts-productionboard #divLinksWrapper { max-width: calc(100vw - var(--q-logowidth) - 420px); } }
+@media (max-width: 1610px) { .ts-productionboard { --q-navpad: 4px; } .ts-productionboard #ProductionModuleNav > li:first-child > a { font-size: 0; } .ts-productionboard #ProductionModuleNav > li:first-child > a::before { content: "Home"; font-size: 13px; } }
+@media (max-width: 1490px) { .ts-productionboard { --q-logowidth: 40px; } .ts-productionboard #Header .companyLogo { object-fit: cover; } }
 
 /* ===== Dark filter row and board background (v2.7141, user's request) =====
    The quote page's dark look under the slim header, on both boards (.ts-boardheader, whose colours it uses). Always dark: the board's own dark / light
