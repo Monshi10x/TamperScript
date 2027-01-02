@@ -57,7 +57,8 @@ class ProductSummaryQuickAdd {
 
 	/** Called every tick. When its window closes, Corebridge swaps it for a copy, with a copy of this panel in it whose buttons do nothing: that has to go. */
 	tick() {
-		let textBox = this.#modal?.querySelector(".trumbowyg-box"), container = document.getElementById("simplemodal-container");
+		let textBox = this.#modal?.querySelector(".trumbowyg-box"), container = document.getElementById("simplemodal-container"), page = document.documentElement;
+		if(page.hasAttribute("data-summary-open") !== !!textBox) page.toggleAttribute("data-summary-open", !!textBox); //the bars that float over every window step aside
 		if(!textBox) return;
 		if(!this.#element) this.#create();
 		let editorBox = textBox.closest("#modalProductSummary > div") ?? textBox;
