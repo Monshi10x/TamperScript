@@ -1,4 +1,8 @@
-class Vinyl extends Material {      /*
+class Vinyl extends Material {
+      //see SubscriptionManager
+      static GIVES = ["QWHD", "finalRollSize"];
+      static NEEDS = ["QWHD"];
+      /*
                         
       Variables         */
       static DISPLAY_NAME = "VINYL";

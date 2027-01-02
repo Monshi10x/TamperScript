@@ -106,9 +106,10 @@ class ModalManageSubscriptions2 extends Modal {
                               this.materialClass.UnSubscribeFrom(allAvailableSubscriptionObjects[i]);
                         }
                   }, null);
-                  const givesNothing = allAvailableSubscriptionObjects[i].constructor.GIVES_SIZES === false;
+                  //one that's already joined can still be taken off
+                  const givesNothing = !isSubscribedToObject && !SubscriptionManager.canUse(allAvailableSubscriptionObjects[i].constructor, this.materialClass.constructor);
                   setFieldDisabled(isSelf || availableSubscriptionIsSubscriber || givesNothing, subscribedCkb, null);
-                  let otherWording = (isSelf ? "Cannot subscribe to self" : "") + (availableSubscriptionIsSubscriber ? "Is a subscriber" : "") + (givesNothing ? "Has no sizes to give" : "");
+                  let otherWording = (isSelf ? "Cannot subscribe to self" : "") + (availableSubscriptionIsSubscriber ? "Is a subscriber" : "") + (givesNothing && !isSelf ? "Nothing this card can use" : "");
                   this.table.addRow(allAvailableSubscriptionObjects[i].Type + " " + allAvailableSubscriptionObjects[i].productNumber, subscribedCkb, otherWording);
             }
             this.table.container.style.cssText += "width:calc(100% - 20px);margin:10px;";

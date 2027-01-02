@@ -1,4 +1,7 @@
 class Finishing extends Material {
+      //see SubscriptionManager
+      static GIVES = [];
+      static NEEDS = ["QWHD", "matrixSizes"];
       static DISPLAY_NAME = "FINISHING";
       /*override*/get Type() {return "FINISHING";}
 
@@ -119,16 +122,7 @@ class Finishing extends Material {
                   this.#standOffHelper.width = this.getQWHD().width;
                   this.#standOffHelper.height = this.getQWHD().height;
 
-                  let matrixSizeArrays = [];
-                  this.SUBSCRIPTION_DATA.forEach((subscription/**{parent: p, data: [{...}]}*/) => {
-
-                        subscription.data.forEach((dataEntry/**{QWHD: QWHD, matrixSizes: [...]}*/) => {
-
-                              if(dataEntry.matrixSizes) {
-                                    matrixSizeArrays.push(dataEntry.matrixSizes);
-                              }
-                        });
-                  });
+                  const matrixSizeArrays = this.#sizeMatrices.map(({matrixSizes}) => matrixSizes);
                   this.#standOffHelper.setSizeArrays(...matrixSizeArrays);
                   this.#standOffHelper.show();
             }, f_container_standOff, true);
@@ -179,19 +173,7 @@ class Finishing extends Material {
                   this.#eyeletsHelper.width = this.getQWHD().width;
                   this.#eyeletsHelper.height = this.getQWHD().height;
 
-                  let matrixSizeArrays = [];
-
-                  this.SUBSCRIPTION_DATA.forEach((subscription/**{parent: p, data: [{...}]}*/) => {
-
-                        subscription.data.forEach((dataEntry/**{QWHD: QWHD, matrixSizes: [...]}*/) => {
-
-                              if(dataEntry.matrixSizes) {
-                                    matrixSizeArrays.push(dataEntry.matrixSizes);
-                              }
-                        });
-                  });
-                  console.log(matrixSizeArrays);
-
+                  const matrixSizeArrays = this.#sizeMatrices.map(({matrixSizes}) => matrixSizes);
                   this.#eyeletsHelper.setSizeArrays(...matrixSizeArrays);
                   this.#eyeletsHelper.show();
             }, f_container_eyelets, true);
@@ -317,16 +299,7 @@ class Finishing extends Material {
                   this.#standOffHelper.width = this.getQWHD().width;
                   this.#standOffHelper.height = this.getQWHD().height;
 
-                  let matrixSizeArrays = [];
-                  this.SUBSCRIPTION_DATA.forEach((subscription/**{parent: p, data: [{...}]}*/) => {
-
-                        subscription.data.forEach((dataEntry/**{QWHD: QWHD, matrixSizes: [...]}*/) => {
-
-                              if(dataEntry.matrixSizes) {
-                                    matrixSizeArrays.push(dataEntry.matrixSizes);
-                              }
-                        });
-                  });
+                  const matrixSizeArrays = this.#sizeMatrices.map(({matrixSizes}) => matrixSizes);
                   this.#standOffHelper.setSizeArrays(...matrixSizeArrays);
             }
 
@@ -342,37 +315,30 @@ class Finishing extends Material {
                   this.#eyeletsHelper.width = this.getQWHD().width;
                   this.#eyeletsHelper.height = this.getQWHD().height;
 
-                  let matrixSizeArrays = [];
-
-                  this.SUBSCRIPTION_DATA.forEach((subscription/**{parent: p, data: [{...}]}*/) => {
-
-                        subscription.data.forEach((dataEntry/**{QWHD: QWHD, matrixSizes: [...]}*/) => {
-
-                              if(dataEntry.matrixSizes) {
-                                    matrixSizeArrays.push(dataEntry.matrixSizes);
-                              }
-                        });
-                  });
+                  const matrixSizeArrays = this.#sizeMatrices.map(({matrixSizes}) => matrixSizes);
                   this.#eyeletsHelper.setSizeArrays(...matrixSizeArrays);
             }
       }
 
+      /**
+       * The panels to finish, once from each card: a Size or Sheet gives them as they're split into sheets; the others (a direct print, vinyl, a frame) only their sizes, an SVG cutfile its overall one
+       * @returns {{matrixSizes: number[][][][], matrixQtys: number[]}[]}
+       */
+      get #sizeMatrices() {
+            return this.SUBSCRIPTION_DATA.flatMap(({data}) => {
+                  //a Sheet sends the same list with each of its sizes
+                  const lists = new Map((data ?? []).filter(({matrixSizes}) => matrixSizes).map(({matrixSizes, matrixQtys}) => [matrixSizes, matrixQtys]));
+                  if(lists.size) return [...lists].map(([matrixSizes, matrixQtys]) => ({matrixSizes, matrixQtys}));
+                  const sizes = (data ?? []).filter(({QWHD}) => QWHD).map(({QWHD: {qty, width, height}, overallSize}) => ({qty, width: overallSize?.width ?? width, height: overallSize?.height ?? height})).filter(({width, height}) => width > 0 && height > 0);
+                  return sizes.length ? [{matrixSizes: sizes.map(({width, height}) => [[[width, height]]]), matrixQtys: sizes.map(({qty}) => qty)}] : [];
+            });
+      }
+
       getCalcQty(fieldType) {
 
-            //a Sheet sends the same list with each of its sizes
-            const matrixSizeArrays = new Map();
             let qty = 0;
 
-            this.SUBSCRIPTION_DATA.forEach((subscription/**{parent: p, data: [{...}]}*/) => {
-
-                  subscription.data.forEach((dataEntry/**{QWHD: QWHD, matrixSizes: [...]}*/) => {
-                        if(dataEntry.matrixSizes) {
-                              matrixSizeArrays.set(dataEntry.matrixSizes, dataEntry.matrixQtys);
-                        }
-                  });
-            });
-
-            for(const [matrixSizes, matrixQtys] of matrixSizeArrays) {//per parent subscriptions matrix (i.e. Sheet or Size Matrix)
+            for(const {matrixSizes, matrixQtys} of this.#sizeMatrices) {//per parent subscriptions matrix (i.e. Sheet or Size Matrix)
                   for(let j = 0; j < matrixSizes.length; j++) {//per sheet subscription matrix
                         let matrixSize = matrixSizes[j];
                         const copies = matrixQtys?.[j] ?? 1;
@@ -395,7 +361,7 @@ class Finishing extends Material {
                         }
                   }
             }
-            return qty;
+            return qty * this.qty;
       }
 
       UpdateStandoffQty() {

@@ -1,4 +1,6 @@
 class ProductionSubscribable extends Material {
+      //see SubscriptionManager
+      static GIVES = [];
       static DISPLAY_NAME = "PRODUCTION";
       /*override*/get Type() {return "PRODUCTION";}
 
@@ -25,6 +27,7 @@ class ProductionSubscribable extends Material {
 
       #productionItem;
       #autoPartDescription = null;
+      #hadAutoTime = false;
       get productionItem() {return this.#productionItem;}
 
       constructor(parentObject, sizeClass, type) {
@@ -42,6 +45,8 @@ class ProductionSubscribable extends Material {
             let f_container_production = createDivStyle5(null, "Production", this.container)[1];
 
             this.#productionItem = new Production(f_container_production, null, () => { }, null);
+            //now, or a typed time couldn't be told from one that's worked out when a menu is opened again
+            CalculatedField.add(this.#productionItem.timeFields).isOn = false;
 
             this.UpdateDataForSubscribers();
       }
@@ -77,8 +82,7 @@ class ProductionSubscribable extends Material {
                   let recievedInputSizes = this.SUBSCRIPTION_DATA[a].data;
                   for(let i = 0; i < recievedInputSizes.length; i++) {
                         if(!recievedInputSizes[i].QWHD) continue/**Only this iteration*/;
-                        //this.#inheritedSizes.push(recievedInputSizes[i].QWHD);
-                        //this.#inheritedSizeTable.addRow(recievedInputSizes[i].QWHD.qty, recievedInputSizes[i].QWHD.width, recievedInputSizes[i].QWHD.height);
+                        this.#inheritedSizeTable.addRow(recievedInputSizes[i].QWHD.qty, roundNumber(recievedInputSizes[i].QWHD.width, 2), roundNumber(recievedInputSizes[i].QWHD.height, 2));
 
                         if(recievedInputSizes[i].productionTimeMins != null) {
                               autoProductionTimeMins += zeroIfNaNNullBlank(recievedInputSizes[i].productionTimeMins);
@@ -96,16 +100,27 @@ class ProductionSubscribable extends Material {
             }
 
             if(hasAutoProductionTime) {
-                  this.#productionItem.productionTime = roundNumber(autoProductionTimeMins, 2);
+                  this.#productionItem.calculateTime(roundNumber(autoProductionTimeMins, 2));
                   this.#productionItem.productionTotalEach = "Total";
                   this.#productionItem.qty = 1;
                   this.#productionItem.required = true;
                   this.#productionItem.headerName = autoHeaderLabel || "Production";
+            } else if(this.#hadAutoTime || this.#isDoneByFrame) {
+                  //the card it came from does that work itself
+                  this.#productionItem.calculateTime(0);
+                  this.#productionItem.headerName = "Production";
             }
+            CalculatedField.of(this.#productionItem.timeFields[0]).isOn = hasAutoProductionTime;
+            this.#hadAutoTime = hasAutoProductionTime;
       };
+
+      /** joined to a Frame that has its welding on the quote already */
+      get #isDoneByFrame() {return !this.#hadAutoTime && this.SUBSCRIPTION_DATA.some(({parent}) => parent instanceof FrameSubscribable);}
 
       async Create(productNo, partIndex) {
             await super.Create(productNo, partIndex);
+            //unless it was given a time of its own, there's nothing left for it to add
+            if(this.#isDoneByFrame && !(this.#productionItem.productionTimeMins > 0)) return partIndex;
             let previousPartIndex = partIndex;
             partIndex = await this.#productionItem.Create(productNo, partIndex);
             if(this.#autoPartDescription && partIndex > previousPartIndex) {

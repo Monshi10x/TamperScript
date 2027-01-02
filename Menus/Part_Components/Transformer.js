@@ -1,4 +1,7 @@
 class Transformer extends Material {
+      //see SubscriptionManager
+      static GIVES = [];
+      static NEEDS = ["wattage"];
       /*
                         
       Variables         */
@@ -6,7 +9,6 @@ class Transformer extends Material {
       /**
       /**
        * @Inherited*/
-      #dataForSubscribers = [{qty: 0}];
       #defaultLoadingPercentage = 80;
       #defaultExactDraw = 0;
       #defaultRequiredDraw = 0;
@@ -97,15 +99,6 @@ class Transformer extends Material {
             this.UpdateQty();
 
             this.UpdateOutput();
-            this.UpdateDataForSubscribers();
-            this.PushToSubscribers();
-      }
-
-      UpdateDataForSubscribers() {
-            this.DATA_FOR_SUBSCRIBERS = {
-                  parent: this,
-                  data: this.#dataForSubscribers
-            };
       }
 
       UpdateFromInheritedData = () => {
@@ -176,10 +169,8 @@ class Transformer extends Material {
       }
 
       UpdateOutput() {
-            this.#dataForSubscribers = [];
             this.#f_outputSizeTable.deleteAllRows();
 
-            this.#dataForSubscribers.push({qty: this.qty, wattage: this.wattage, voltage: this.voltage});
             this.#f_outputSizeTable.addRow(this.qty, this.wattage, this.voltage);
 
       };
@@ -189,10 +180,7 @@ class Transformer extends Material {
             partIndex = await super.Create(productNo, partIndex);
             var name = this.#f_material[1].value;
 
-            for(let i = 0; i < this.#dataForSubscribers.length; i++) {
-                  let partQty = this.#dataForSubscribers[i].qty;
-                  partIndex = await q_AddPart_Dimensionless(productNo, partIndex, true, name, partQty, "Transformer", "");
-            }
+            partIndex = await q_AddPart_Dimensionless(productNo, partIndex, true, name, this.qty, "Transformer", "");
 
             return partIndex;
       }

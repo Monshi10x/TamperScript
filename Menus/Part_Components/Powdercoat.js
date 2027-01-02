@@ -45,11 +45,10 @@ class Powdercoat {
             const {qty = 0, width = 0, height = 0, depth = 0} = entry.QWHD ?? {};
             if(!(qty > 0 && width > 0 && height > 0)) return [];
             //cut shapes: only what's left of the size they're cut from
-            if(entry.pathLength !== undefined) return entry.paintedArea > 0 ? [{name: "Cut shapes", qty, sides: [width, height], skin: [1000, entry.paintedArea * 1000 / qty], isLength: true}] : [];
-            const sides = [width, height, zeroIfNaNNullBlank(depth)], [long, second, third] = [...sides].sort((a, b) => b - a), {widest, times} = Powdercoat.#LENGTH;
-            //a folded sheet knows its own faces; a flat one is charged one side
-            const skin = entry.paintedArea > 0 ? [1000, entry.paintedArea * 1000 / qty] : third > 0 ? [long, 2 * (second + third)] : [long, second];
-            return [{name, qty, sides, skin, isLength: third > 0 && second <= widest && long >= second * times}];
+            if(entry.overallSize !== undefined) return entry.paintedArea > 0 ? [{name: "Cut shapes", qty, sides: [width, height], skin: [1000, entry.paintedArea * 1000 / qty], isLength: true}] : [];
+            const sides = [width, height, zeroIfNaNNullBlank(depth)], [long, second, third] = [...sides].sort((a, b) => b - a), {widest, times} = Powdercoat.#LENGTH, isLength = third > 0 && second <= widest && long >= second * times;
+            //a length is coated all the way round; a panel on its front and folded sides, which it knows itself
+            return [{name, qty, sides, skin: isLength ? [long, 2 * (second + third)] : entry.paintedArea > 0 ? [1000, entry.paintedArea * 1000 / qty] : [long, second], isLength}];
       }
 
       /**

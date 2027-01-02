@@ -1,4 +1,7 @@
 class ArtworkSubscribable extends Material {
+      //see SubscriptionManager
+      static GIVES = [];
+      static NEEDS = ["QWHD"];
       static DISPLAY_NAME = "ARTWORK";
       /*override*/get Type() {return "ARTWORK";}
       /**

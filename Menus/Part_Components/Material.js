@@ -148,6 +148,8 @@ class Material extends SubscriptionManager {
                                                 Toast.error("Circular Subscriptions not allowed", 4000);
                                                 return;
                                           };
+                                          const giver = this.#f_lhsMenuWindow.allMaterials[i];
+                                          if(!SubscriptionManager.canUse(giver.constructor, this.constructor)) return Toast.notify(PartCard.nameOf(this) + " can't use what " + PartCard.nameOf(giver) + " gives", 4000);
 
                                           return this.SubscribeTo(this.#f_lhsMenuWindow.allMaterials[i]);
                                     }
@@ -247,7 +249,9 @@ class Material extends SubscriptionManager {
                   const subSlot = document.createElement("span"), name = PartCard.nameOf(this.subscriptions[i]);
                   subSlot.style.setProperty("--pc-colour", PartCard.colourOf(this.subscriptions[i]));
                   subSlot.textContent = name;
-                  subSlot.title = "Takes its sizes from " + name + " (product " + this.subscriptions[i].productNumber + ")";
+                  const isUsed = SubscriptionManager.canUse(this.subscriptions[i].constructor, this.constructor);
+                  subSlot.classList.toggle("pc-unused", !isUsed);
+                  subSlot.title = isUsed ? "Takes its sizes from " + name + " (product " + this.subscriptions[i].productNumber + ")" : name + " has nothing this card can use";
                   this.#f_subscriptionsContainer.appendChild(subSlot);
             }
       }

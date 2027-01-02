@@ -1,4 +1,7 @@
 class HandTrimming extends Material {
+      //see SubscriptionManager
+      static GIVES = [];
+      static NEEDS = ["QWHD"];
       static DISPLAY_NAME = "HAND TRIMMING";
       /*override*/get Type() {return "HAND TRIMMING";}
 

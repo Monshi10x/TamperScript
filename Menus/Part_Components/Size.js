@@ -1,4 +1,6 @@
 class Size extends SubscriptionManager {
+      //see SubscriptionManager
+      static GIVES = ["QWHD", "matrixSizes", "matrixQtys", "paintedArea", "shapeAreas", "pathLength"];
 
       #commonSizes = {
             "DL": {
@@ -321,7 +323,13 @@ class Size extends SubscriptionManager {
             this.#dataForSubscribers = [];
             this.#matrixSizes = [];
 
-            this.#dataForSubscribers.push({QWHD: this.getQWHD(), matrixSizes: this.#matrixSizes, matrixQtys: [this.getQWHD().qty]});
+            this.#dataForSubscribers.push({
+                  QWHD: this.getQWHD(), matrixSizes: this.#matrixSizes, matrixQtys: [this.getQWHD().qty],
+                  //its front and any sides, as a Sheet's; and the area of one and the length round it, as an SVG's shapes
+                  paintedArea: this.qty * (mmToM(this.width) * mmToM(this.height) + 2 * mmToM(this.depth) * (mmToM(this.width) + mmToM(this.height))),
+                  shapeAreas: mmToM(this.width) * mmToM(this.height),
+                  pathLength: 2 * (this.width + this.height)
+            });
             this.#matrixSizes.push([[[this.getQWHD().width, this.getQWHD().height, this.getQWHD().depth]]]);
 
             this.DATA_FOR_SUBSCRIBERS = {

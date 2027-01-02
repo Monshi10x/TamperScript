@@ -1,4 +1,20 @@
+/**
+ * Cards that take data from each other. DATA_FOR_SUBSCRIBERS.data is a list of entries, and the same thing always has the same name in them. Areas are in m², the rest in mm:
+ *   QWHD = a size and how many of it, for every copy     matrixSizes, matrixQtys = the same as it's split into sheets, and how many of each
+ *   paintedArea = to paint, for every copy together      coating = its pieces for the powdercoater (Powdercoat.charge)
+ *   shapeAreas, pathLength = a shape's area and the length round it, for one of QWHD's qty     nest, cutData, pathQty, overallSize = an SVG's shapes, and what there is to cut
+ *   totalLength, returnDepth = a coil's                  finalRollSize = what's used off a roll
+ *   material, thickness, sheetMaterial, partName = what it's made of         qty, wattage, voltage = LEDs
+ *   productionTimeMins, productionLabel, productionPartDescription = work that isn't on the quote yet
+ * A class says which it has in GIVES, and which it can use in NEEDS (any one of them will do). Keep them right: what can be joined goes by them.
+ */
 class SubscriptionManager {
+      /** @type {string[]} none = nothing can take data from it */
+      static GIVES = [];
+      /** @type {string[]|null} null = it can be joined to anything (an install, for its sizes) */
+      static NEEDS = null;
+      /** @param {Function} giver @param {Function} taker classes */
+      static canUse(giver, taker) {return giver.GIVES.length > 0 && (!taker.NEEDS || taker.NEEDS.some(name => giver.GIVES.includes(name)));}
 
       UPDATES_PAUSED = false;
 
@@ -27,7 +43,8 @@ class SubscriptionManager {
             //going round in a circle, each would update the next for ever
             if(this.wouldLoop(parent)) return Toast.error("These can't be joined, because they'd take their sizes from each other in a circle.", 5000);
 
-            if(parent.constructor.GIVES_SIZES === false) return Toast.error("That card has no sizes to give.", 4000);
+            //without a word, because menus saved before these had no dot can still have such a join. It never did anything
+            if(parent.constructor.GIVES.length === 0) return;
 
             if(!this.isSubscribedTo(parent)) this.#subscriptions.push(parent);
 

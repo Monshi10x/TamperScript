@@ -1,4 +1,7 @@
 class InstallSubscribable extends Material {
+      //see SubscriptionManager
+      static GIVES = [];
+      static NEEDS = ["QWHD"];
       static DISPLAY_NAME = "INSTALL";
       /*override*/get Type() {return "INSTALL";}
 

@@ -152,6 +152,9 @@ class DirectPrintNester {
  * and supervision labour, and ink litres.
  */
 class DirectPrint extends Material {
+      //see SubscriptionManager
+      static GIVES = ["QWHD"];
+      static NEEDS = ["QWHD"];
       static DISPLAY_NAME = "DIRECT PRINT";
       /*override*/get Type() {return "DIRECT PRINT";}
 

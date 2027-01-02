@@ -1,4 +1,7 @@
 class LED extends Material {
+      //see SubscriptionManager
+      static GIVES = ["qty", "wattage", "voltage"];
+      static NEEDS = ["shapeAreas"];
       /*
                         
       Variables         */
@@ -6,7 +9,7 @@ class LED extends Material {
       /**
       /**
        * @Inherited*/
-      #dataForSubscribers = [{qty: 0, totalWattage: 0, voltage: 12}];
+      #dataForSubscribers = [{qty: 0, wattage: 0, voltage: 12}];
       #defaultUseFormula = true;
       #defaultLEDPerHour = 50;
 

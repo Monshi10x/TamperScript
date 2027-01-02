@@ -1,4 +1,7 @@
 class FrameSubscribable extends Material {
+      //see SubscriptionManager
+      static GIVES = ["QWHD", "paintedArea", "surfaceArea", "boundingArea", "coating", "material", "partName", "productionTimeMins", "productionLabel", "productionPartDescription"];
+      static NEEDS = ["QWHD"];
       static DISPLAY_NAME = "FRAME";
       static CORNER_TYPES = {
             mitred45: "Mitred 45",
@@ -45,6 +48,7 @@ class FrameSubscribable extends Material {
       #productionTimeField;
       #summaryField;
       #f_production;
+      #isWeldingOwn = true;
       #productionSubscribable;
       #surfaceAreaField;
       #boundingAreaField;
@@ -157,6 +161,9 @@ class FrameSubscribable extends Material {
             this.#f_production.showRequiredCkb = false;
             this.#f_production.requiredName = "Required";
             this.#productionSubscribable = this.#f_production;
+            this.#f_production.requiredField[1].addEventListener("change", () => {
+                  if(this.#f_production.required !== this.#isWeldingOwn) this.UpdateFromFields();
+            });
 
             const summaryContainer = createDivStyle5(null, "Cut Notes", this.container)[1];
             this.#summaryField = createTextarea("Cut Notes", "", "width:calc(100% - 20px);margin:10px;height:220px;", () => {}, summaryContainer);
@@ -187,7 +194,12 @@ class FrameSubscribable extends Material {
             super.UpdateFromFields();
             const frameEntries = this.#collectFrameEntries();
             this.#frameEntries = frameEntries;
-            this.#dataForSubscribers = frameEntries.map(({layout, stays, ...entry}) => entry);
+            this.#isWeldingOwn = this.#f_production.required;
+            this.#dataForSubscribers = frameEntries.map(({QWHD, paintedArea, surfaceArea, boundingArea, coating, materialType, partName, productionTimeMins, productionLabel, productionPartDescription}) => ({
+                  QWHD, paintedArea, surfaceArea, boundingArea, coating, material: materialType, partName,
+                  //the frame puts its own welding on the quote. Only when that's switched off is it a Production card's to add
+                  ...(this.#isWeldingOwn ? {} : {productionTimeMins, productionLabel, productionPartDescription})
+            }));
             this.#renderInheritedSizes(frameEntries);
             this.#renderStats(frameEntries);
             this.#renderExported(frameEntries);
@@ -226,6 +238,8 @@ class FrameSubscribable extends Material {
                   angle: dropdown("Roof angle", []),
                   angleLength: number("Angle length", 150, "mm")
             };
+            //the user's own way to do it
+            for(const [field, name] of [[this.#stays.fixing, FrameSubscribable.TOP_FIXING.through], [this.#stays.foot, FrameSubscribable.FOOT_FIXING.angle]]) field[1].value = name;
             this.#stays.every[0].title = "1 = a stay behind every upright, 2 = every second one. There's always one at each end";
             this.#stays.fall[0].title = "The roof's slope behind the frame, in degrees. Below 0 when it rises away from the frame";
             [this.#stays.qty, this.#stays.height, this.#stays.distance].forEach(field => CalculatedField.add(field));
@@ -601,6 +615,8 @@ class FrameSubscribable extends Material {
             if(state.framePiecesY !== undefined) this.framePiecesY = state.framePiecesY;
             if(state.flipSection !== undefined) this.flipSection = state.flipSection;
             if(state.paintedBy !== undefined) this.paintedBy = state.paintedBy;
+            //v10.908 only had a plate at the roof
+            if(state.stays && state.stays.angle === undefined) this.#stays.foot[1].value = FrameSubscribable.FOOT_FIXING.plate;
             //these lists follow the material, so they're only picked now
             for(const key of ["section", "plate", "angle"]) if([...this.#stays[key][1].options].some(({value}) => value === state.stays?.[key])) this.#stays[key][1].value = state.stays[key];
             this.UpdateFromFields();

@@ -3,9 +3,10 @@
  * How each piece is charged is Powdercoat.charge: a frame or other large object by its two largest sides, a beam or length by its faces.
  */
 class PowdercoatSubscribable extends Material {
+      //see SubscriptionManager
+      static GIVES = [];
+      static NEEDS = ["coating", "QWHD", "paintedArea"];
       static DISPLAY_NAME = "POWDERCOATING";
-      /** no other card can take its sizes from this one */
-      static GIVES_SIZES = false;
       /** name here -> the end of the part's name in Corebridge */
       static METHODS = {"Coat only": "Coat Only", "Prime and coat": "Prime & Coat", "Blast and coat": "Blast & Coat", "Blast, prime and coat": "Blast & Prime & Coat"};
       static CHARGED_BY = {automatic: "What each piece is", size: "Two largest sides (frames, large objects)", faces: "Surface area (beams, lengths)"};

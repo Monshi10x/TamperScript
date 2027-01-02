@@ -1,5 +1,8 @@
 
 class Sheet extends Material {
+      //see SubscriptionManager
+      static GIVES = ["QWHD", "matrixSizes", "matrixQtys", "paintedArea", "sheetMaterial", "material", "thickness", "cutData"];
+      static NEEDS = ["QWHD", "nest", "wattage"];
       static DISPLAY_NAME = "SHEET";
       /*override*/get Type() {return "SHEET";}
 

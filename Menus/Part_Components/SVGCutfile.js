@@ -1,4 +1,6 @@
 class SVGCutfile extends SubscriptionManager {
+      //see SubscriptionManager
+      static GIVES = ["QWHD", "nest", "overallSize", "copies", "pathLength", "outlineLengthPerSet", "shapeAreas", "shapeAreasPerSet", "boundingRectAreas", "paintedArea", "pathQty", "getOuterMostShapes", "cutData"];
       /*
                         
       Variables         */
@@ -853,8 +855,6 @@ class SVGCutfile extends SubscriptionManager {
       UpdateDataForSubscribers() {
             this.#dataForSubscribers = [];
 
-            let overallWidthMM = zeroIfNaNNullBlank(this.#overallSize?.width);
-            let overallHeightMM = zeroIfNaNNullBlank(this.#overallSize?.height);
             let pathLength = zeroIfNaNNullBlank(this.pathLength);
             let shapeAreas = zeroIfNaNNullBlank(this.#usedShapeAreas);
             let boundingRectAreas = zeroIfNaNNullBlank(this.#usedBoundingRectAreas);
@@ -882,8 +882,6 @@ class SVGCutfile extends SubscriptionManager {
                   //with the Nest window's quantities, for LEDs
                   shapeAreasPerSet: shapeAreas * share.area / share.sets,
                   boundingRectAreas: boundingRectAreas,
-                  overallWidthMM: overallWidthMM,
-                  overallHeightMM: overallHeightMM,
                   //every copy's, like the Sheet's
                   paintedArea: shapeAreas * share.area * numberOfSheets,
                   pathQty: pathQty,
@@ -899,9 +897,7 @@ class SVGCutfile extends SubscriptionManager {
                         numberOfPenStrokes: 0,
                         penStrokeLength: 100,
                         shapeAreas: shapeAreas,
-                        boundingRectAreas: boundingRectAreas,
-                        overallWidthMM: overallWidthMM,
-                        overallHeightMM: overallHeightMM
+                        boundingRectAreas: boundingRectAreas
                   }
             });
 

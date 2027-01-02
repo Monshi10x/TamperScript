@@ -1,10 +1,11 @@
 class Painting extends Material {
+      //see SubscriptionManager
+      static GIVES = [];
+      static NEEDS = ["paintedArea"];
       /*
                         
       Variables         */
       static DISPLAY_NAME = "PAINTING";
-
-      #dataForSubscribers = [{qty: 0, totalLength: 0}];
 
       #defaultSetupTime = new UOM(60, "minutes");
       #defaultFlashTime = new UOM(20, "minutes");
@@ -92,7 +93,8 @@ class Painting extends Material {
                   }
                   this.UpdateFromFields();
             }, f_formulaContainer);
-            this.#f_litresFormulas = createDropdown_Infield_Icons_Search("Use Formula", 2, "width:30%;margin-right:30%;", 200, false, [
+            //a panel's faces don't count for lit letters, so a menu of panels starts with the formula for panels
+            this.#f_litresFormulas = createDropdown_Infield_Icons_Search("Use Formula", this.lhsMenuWindow instanceof MenuPanelSigns ? 0 : 2, "width:30%;margin-right:30%;", 200, false, [
                   ["Flat Panels", GM_getResourceURL("Image_PaintedPanel")],
                   ["10-20mmD Letters", GM_getResourceURL("Image_PaintedPanelWithLetters")],
                   ["Fabricated FRONT-LIT Letters", GM_getResourceURL("Image_FrontLitLettersPainted")],
@@ -138,15 +140,6 @@ class Painting extends Material {
             this.UpdateLitres();
 
             this.UpdateOutput();
-            this.UpdateDataForSubscribers();
-            this.PushToSubscribers();
-      }
-
-      UpdateDataForSubscribers() {
-            this.DATA_FOR_SUBSCRIBERS = {
-                  parent: this,
-                  data: this.#dataForSubscribers
-            };
       }
 
       UpdateFromInheritedData = () => {
@@ -201,11 +194,9 @@ class Painting extends Material {
       }
 
       UpdateOutput() {
-            this.#dataForSubscribers = [];
             this.#f_outputSizeTable.deleteAllRows();
 
             this.#f_outputSizeTable.addRow(this.#f_litres[1].value);
-            this.#dataForSubscribers = [{litres: this.#f_litres[1].value}];
       };
 
       async Create(productNo, partIndex) {

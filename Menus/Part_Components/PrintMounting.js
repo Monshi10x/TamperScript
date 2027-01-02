@@ -1,4 +1,7 @@
 class PrintMounting extends Material {
+      //see SubscriptionManager
+      static GIVES = [];
+      static NEEDS = ["QWHD"];
       static DISPLAY_NAME = "PRINT MOUNTING";
       /*override*/get Type() {return "PRINT MOUNTING";}
 
@@ -173,15 +176,13 @@ class PrintMounting extends Material {
 
                         if(!recievedInputSizes[i].QWHD) continue/**Only this iteration*/;
 
-                        this.#inheritedSizes.push(recievedInputSizes[i].QWHD);
-                        this.canRollover(recievedInputSizes[i].QWHD.width, recievedInputSizes[i].QWHD.height) ? this.#RolloverSheetsQty += recievedInputSizes[i].QWHD.qty : this.#HandSheetsQty += recievedInputSizes[i].QWHD.qty;
-                        this.#numberOfPanels += recievedInputSizes[i].QWHD.qty;
-                        this.#totalLinearMetres += mmToM((recievedInputSizes[i].QWHD.height * recievedInputSizes[i].QWHD.qty + recievedInputSizes[i].QWHD.width * recievedInputSizes[i].QWHD.qty) * 2);
-                        this.#inheritedSizeTable.addRow(recievedInputSizes[i].QWHD.qty,
-                              recievedInputSizes[i].QWHD.width,
-                              recievedInputSizes[i].QWHD.height,
-                              Math.max(recievedInputSizes[i].QWHD.width, recievedInputSizes[i].QWHD.height),
-                              "" + this.canRollover(recievedInputSizes[i].QWHD.width, recievedInputSizes[i].QWHD.height));
+                        const {width, height} = recievedInputSizes[i].QWHD, qty = recievedInputSizes[i].QWHD.qty * this.qty, canRollover = this.canRollover(width, height);
+                        this.#inheritedSizes.push(new QWHD(qty, width, height));
+                        if(canRollover) this.#RolloverSheetsQty += qty;
+                        else this.#HandSheetsQty += qty;
+                        this.#numberOfPanels += qty;
+                        this.#totalLinearMetres += mmToM((height + width) * qty * 2);
+                        this.#inheritedSizeTable.addRow(qty, width, height, Math.max(width, height), "" + canRollover);
                   }
             }
       };

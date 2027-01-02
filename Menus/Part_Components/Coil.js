@@ -1,4 +1,7 @@
 class Coil extends Material {
+      //see SubscriptionManager
+      static GIVES = ["QWHD", "qty", "totalLength", "returnDepth", "paintedArea"];
+      static NEEDS = ["pathLength"];
       /*
                         
       Variables         */
@@ -6,7 +9,7 @@ class Coil extends Material {
       /**
       /**
        * @Inherited*/
-      #dataForSubscribers = [{qty: 0, totalLength: 0}];
+      #dataForSubscribers = [];
       defaultRunSpeed = new UOM(500, "mm/min");
       defaultSetupTime = new UOM(5, "mins");
       /*
@@ -143,28 +146,19 @@ class Coil extends Material {
       /** round every shape, for each of QWHD's qty: an SVG cutfile's includes the quantities changed in the Nest window */
       static #lengthOf(dataEntry) {return dataEntry.outlineLengthPerSet ?? dataEntry.pathLength;}
 
+      /** what it can go round: anything else joined to it has no outline. @returns {{qty: number, length: number}[]} */
+      get #outlines() {
+            return this.SUBSCRIPTION_DATA.flatMap(({data}) => data ?? []).filter(entry => entry.QWHD && Coil.#lengthOf(entry) !== undefined)
+                  .map(entry => ({qty: zeroIfNaNNullBlank(entry.QWHD.qty) * this.qty, length: zeroIfNaNNullBlank(Coil.#lengthOf(entry))}));
+      }
+
       UpdateFromInheritedData = () => {
             this.#f_inheritedSizeTable.deleteAllRows();
-
-            this.SUBSCRIPTION_DATA.forEach((subscription/**{parent: p, data: [{...}]}*/) => {
-
-                  subscription.data.forEach((dataEntry/**{pathLength: 0, shapeAreas: 0, boundingRectAreas: 0, QWHD: QWHD}*/) => {
-
-                        this.#f_inheritedSizeTable.addRow(dataEntry.QWHD.qty, roundNumber(Coil.#lengthOf(dataEntry), 2));
-                  });
-            });
+            for(const {qty, length} of this.#outlines) this.#f_inheritedSizeTable.addRow(qty, roundNumber(length, 2));
       };
 
       UpdateMachineTimes() {
-            let totalLength_mm = 0;
-
-            this.SUBSCRIPTION_DATA.forEach((subscription/**{parent: p, data: [{...}]}*/) => {
-
-                  subscription.data.forEach((dataEntry/**{pathLength: 0, shapeAreas: 0, boundingRectAreas: 0, QWHD: QWHD}*/) => {
-
-                        totalLength_mm += dataEntry.QWHD.qty * Coil.#lengthOf(dataEntry);
-                  });
-            });
+            const totalLength_mm = this.#outlines.reduce((total, {qty, length}) => total + qty * length, 0);
 
             let runSpeed_mMin = zeroIfNaNNullBlank(this.#f_machineRunSpeed[1].value);
             this.#f_machineLengthToRun[1].value = roundNumber(mmToM(totalLength_mm), 2);
@@ -180,17 +174,13 @@ class Coil extends Material {
             this.#dataForSubscribers = [];
             this.#f_outputSizeTable.deleteAllRows();
 
-            this.SUBSCRIPTION_DATA.forEach((subscription/**{parent: p, data: [{...}]}*/) => {
-
-                  subscription.data.forEach((dataEntry/**{pathLength: 0, shapeAreas: 0, boundingRectAreas: 0, QWHD: QWHD}*/) => {
-
-                        let qtyVal = zeroIfNaNNullBlank(dataEntry.QWHD.qty);
-                        let lengthVal = zeroIfNaNNullBlank(Coil.#lengthOf(dataEntry));
-
-                        this.#dataForSubscribers.push({qty: qtyVal, totalLength: lengthVal, returnDepth: this.returnDepth, paintedArea: mmToM(lengthVal) * mmToM(this.returnDepth) * qtyVal});
-                        this.#f_outputSizeTable.addRow(qtyVal, roundNumber(lengthVal, 2));
+            for(const {qty, length} of this.#outlines) {
+                  this.#dataForSubscribers.push({
+                        QWHD: new QWHD(qty, length, this.returnDepth), qty, totalLength: length, returnDepth: this.returnDepth,
+                        paintedArea: mmToM(length) * mmToM(this.returnDepth) * qty
                   });
-            });
+                  this.#f_outputSizeTable.addRow(qty, roundNumber(length, 2));
+            }
 
             $(this.#f_materialTotalLength[1]).val(combinedLnm(this.#dataForSubscribers, false)).change();
       };

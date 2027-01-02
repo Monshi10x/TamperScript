@@ -1,4 +1,7 @@
 class AppTaping extends Material {
+      //see SubscriptionManager
+      static GIVES = ["QWHD"];
+      static NEEDS = ["QWHD", "finalRollSize"];
       static DISPLAY_NAME = "APP TAPE";
       /*override*/get Type() {return "APP TAPE";}
 

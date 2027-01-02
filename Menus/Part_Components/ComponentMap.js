@@ -117,7 +117,7 @@ class ComponentMap {
     static #givesSizes(item) {return ComponentMap.#canGive(item.constructor);}
     /** the same for a kind of component */
     static #canTake(classType) {return classType.prototype instanceof Material;}
-    static #canGive(classType) {return classType !== ProductDetails && classType.GIVES_SIZES !== false;}
+    static #canGive(classType) {return classType.GIVES.length > 0;}
 
     /** why target can't take its sizes from source, or "" when it can */
     static #whyNot(source, target) {
@@ -127,6 +127,7 @@ class ComponentMap {
         if(!ComponentMap.#takesSizes(target)) return to + " doesn't take its sizes from another card";
         if(target.isSubscribedTo(source)) return to + " is already joined to " + from;
         if(target.wouldLoop(source)) return "That would go round in a circle: " + from + " already gets its sizes from " + to;
+        if(!SubscriptionManager.canUse(source.constructor, target.constructor)) return to + " can't use what " + from + " gives";
         return "";
     }
 
@@ -533,7 +534,7 @@ class ComponentMap {
         search.setAttribute("aria-label", "Search the components");
         search.dataset.serializationSkip = "true";
         list.className = "cm-picklist";
-        this.#classTypes.filter(classType => isFromSource ? ComponentMap.#canTake(classType) : ComponentMap.#canGive(classType)).forEach(classType => {
+        this.#classTypes.filter(classType => isFromSource ? ComponentMap.#canTake(classType) && SubscriptionManager.canUse(item.constructor, classType) : SubscriptionManager.canUse(classType, item.constructor)).forEach(classType => {
             const button = document.createElement("button");
             button.type = "button";
             button.innerHTML = PartCard.iconHtml(classType.name) + "<span></span>";

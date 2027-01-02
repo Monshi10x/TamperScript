@@ -1,4 +1,7 @@
 class Laminate extends Material {
+      //see SubscriptionManager
+      static GIVES = ["QWHD"];
+      static NEEDS = ["QWHD", "finalRollSize"];
       /*
                         
       Variables         */
@@ -219,21 +222,8 @@ class Laminate extends Material {
             var name = this.#f_material[1].value;
             var partFullName = getPredefinedParts_Name_FromLimitedName(name);
 
-            let dataEntries = [];
-
-            this.SUBSCRIPTION_DATA.forEach((subscription/**{parent: p, data: [{...}]}*/) => {
-
-                  subscription.data.forEach((dataEntry/**{QWHD: QWHD, matrixSizes: [...]}*/) => {
-
-                        dataEntries.push(dataEntry);
-                  });
-            });
-
-            console.log(dataEntries);
-
-            let sizeEntries = dataEntries
-                  .filter((entry) => (entry.finalRollSize && this.#useRollLength === true) || (!entry.finalRollSize && this.#useRollLength === false))
-                  .map((entry) => entry.finalRollSize || entry.QWHD);
+            //the same sizes and quantities it gives the cards joined to it
+            const sizeEntries = this.#dataForSubscribers.map(({QWHD}) => QWHD);
             partIndex = await this.createDimensionParts(productNo, partIndex, partFullName, sizeEntries);
 
             partIndex = await this.#f_production.Create(productNo, partIndex);
