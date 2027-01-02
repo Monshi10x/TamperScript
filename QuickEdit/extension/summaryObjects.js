@@ -1,5 +1,5 @@
 /**
- * Pictures, SVG drawings and tables in the product summary (user's request), with their settings. Used by ProductSummaryQuickAdd (SummaryHelper.js).
+ * Pictures, SVG drawings and tables in the product summary (user's request), with their settings. Used by ProductSummaryQuickAdd (summaryEditor.js).
  *
  * In the summary's HTML each one is a box of its own, and everything about it is in its inline styles, because the same HTML is shown on the quote's own pages and drawn in the white
  * quote PDF, where none of our CSS is:
@@ -42,7 +42,7 @@ class SummaryObjects {
 
 		document.addEventListener("click", event => {
 			let editor = this.#getEditor();
-			if(this.#selected) requestAnimationFrame(() => this.tick()); //into the code view, or back
+			if(this.#selected) for(let wait of [0, 150]) setTimeout(() => this.tick(), wait); //into the code view, or back. The newer editor takes a moment
 			if(!editor?.contains(event.target)) return;
 			this.select(event.target.closest("[data-ts-object]"));
 		}, true);

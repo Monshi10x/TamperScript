@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Corebridge Plugin (advanced) github
 // @namespace    http://tampermonkey.net/
-// @version      10.900
+// @version      10.901
 // @description  Corebridge Plugin
 // @author       Tristan Cargill
 // @match        https://sar10686.corebridge.net/SalesModule/Estimates/QuickPrice*
@@ -188,8 +188,9 @@
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Estimate_Supplementals/QuickProductSpeed.js
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Estimate_Supplementals/QuoteLoadAccelerator.js
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Estimate_Supplementals/TogglePartsMenu.js
-// @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Estimate_Supplementals/SummaryFont.js
-// @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Estimate_Supplementals/SummaryObjects.js
+// @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\QuickEdit/extension/summaryFont.js
+// @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\QuickEdit/extension/summaryObjects.js
+// @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\QuickEdit/extension/summaryEditor.js
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Estimate_Supplementals/SummaryHelper.js
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Estimate_Supplementals/LeftColumn.js
 // @require      file:\\C:\Users\Tristan PC\Documents\TamperScript\Estimate_Supplementals/CostAnalysisSummary.js
