@@ -1565,9 +1565,7 @@ class PartGrouping {
 
 	static #unlock(productElement) {
 		for(let part of PartGrouping.#getParts(productElement)) {
-			if(part.GroupOrderProductPartsLockUnitTypeEnabled?.() !== false) continue;
-			part.GroupOrderProductPartsLockUnitTypeEnabled(true);
-			if(ko.isObservable(part.PartGroupSelectedTitle)) part.PartGroupSelectedTitle("");
+			if(part.GroupOrderProductPartsLockUnitTypeEnabled?.() === false) part.GroupOrderProductPartsLockUnitTypeEnabled(true);
 		}
 	}
 
