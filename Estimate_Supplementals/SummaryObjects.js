@@ -40,6 +40,7 @@ class SummaryObjects {
 
 		document.addEventListener("click", event => {
 			let editor = this.#getEditor();
+			if(this.#selected) requestAnimationFrame(() => this.tick()); //into the code view, or back
 			if(!editor?.contains(event.target)) return;
 			this.select(event.target.closest("[data-ts-object]"));
 		}, true);
