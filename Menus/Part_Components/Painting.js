@@ -159,7 +159,7 @@ class Painting extends Material {
                         if(!dataEntry.paintedArea) return /**only this entry */;
                         let qty = 1; if(dataEntry.QWHD) qty = dataEntry.QWHD.qty;
 
-                        this.#f_inheritedSizeTable.addRow(qty, roundNumber(dataEntry.paintedArea, 2), subscription.parent.constructor.name);
+                        this.#f_inheritedSizeTable.addRow(qty, roundNumber(dataEntry.paintedArea, 2), PartCard.nameOf(subscription.parent));
                   });
             });
       };

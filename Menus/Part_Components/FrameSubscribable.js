@@ -16,6 +16,11 @@ class FrameSubscribable extends Material {
             verticalFull: "Verticals Full Length",
             horizontalFull: "Horizontals Full Length"
       };
+      /** what a Painting card paints, or is charged for */
+      static PAINTED_BY = {
+            surface: "Surface area (paint)",
+            bounding: "Bounding area (width x height)"
+      };
 
       #inheritedSizeTable;
       #materialType;
@@ -35,11 +40,13 @@ class FrameSubscribable extends Material {
       #summaryField;
       #f_production;
       #productionSubscribable;
-      #visualiser;
-      #visualiserContainer;
+      #surfaceAreaField;
+      #boundingAreaField;
+      #exportedTable;
+      #paintedBy;
+      #drawing;
       #dataForSubscribers = [];
-      #latestVisualiserSvgText = "";
-      #measurements = [];
+      #frameEntries = []; //the same, with each frame's FrameLayout
 
       /*override*/get Type() {return "FRAME";}
       get backgroundColor() {return COLOUR.DarkGrey;}
@@ -76,16 +83,20 @@ class FrameSubscribable extends Material {
       get flipSection() {return !!this.#flipSection[1].checked;}
       set flipSection(value) {this.#flipSection[1].checked = !!value; $(this.#flipSection[1]).change();}
 
+      get paintedBy() {return this.#paintedBy[1].value;}
+      set paintedBy(value) {$(this.#paintedBy[1]).val(value).change();}
+
       constructor(parentContainer, lhsMenuWindow, options = {UPDATES_PAUSED: false}) {
             super(parentContainer, lhsMenuWindow, options);
 
-            const inheritedContainer = createDivStyle5(null, "Inherited Sizes", this.container)[1];
+            const [inheritedSection, inheritedContainer] = createDivStyle5(null, "Inherited Data", this.container);
             this.#inheritedSizeTable = new Table(inheritedContainer, "100%", 20, 250);
             this.#inheritedSizeTable.container.style.cssText += "width:calc(100% - 20px);margin:10px;";
-            this.#inheritedSizeTable.setHeading("Qty", "Width", "Height");
-            this.#inheritedSizeTable.addRow("-", "-", "-");
+            this.#inheritedSizeTable.setHeading("Qty", "Width", "Height", "From");
+            this.#inheritedSizeTable.addRow("-", "-", "-", "-");
 
             const frameContainer = createDivStyle5(null, "Frame Setup", this.container)[1];
+            frameContainer.classList.add("fd-setup");
             this.#materialType = createDropdown_Infield("Material Type", 0, "width:180px;", [
                   createDropdownOption("Steel", "Steel"),
                   createDropdownOption("Aluminium", "Aluminium")
@@ -108,20 +119,25 @@ class FrameSubscribable extends Material {
                   createDropdownOption(FrameSubscribable.JOIN_PREFERENCES.horizontalFull, FrameSubscribable.JOIN_PREFERENCES.horizontalFull)
             ], () => {this.UpdateFromFields();}, frameContainer);
 
-            const statsContainer = createDivStyle5(null, "Stats", this.container)[1];
+            const [statsSection, statsContainer] = createDivStyle5(null, "Stats", this.container);
             this.#faceField = createInput_Infield("Face", 0, "width:110px;", () => {}, statsContainer, false, 0.1, {postfix: "mm"});
             this.#depthField = createInput_Infield("Depth", 0, "width:110px;", () => {}, statsContainer, false, 0.1, {postfix: "mm"});
             this.#wallField = createInput_Infield("Wall", 0, "width:110px;", () => {}, statsContainer, false, 0.1, {postfix: "mm"});
-            this.#totalLengthField = createInput_Infield("Total Length", 0, "width:160px;", () => {}, statsContainer, false, 1, {postfix: "mm"});
+            this.#totalLengthField = createInput_Infield("Length Per Frame", 0, "width:160px;", () => {}, statsContainer, false, 1, {postfix: "mm"});
             this.#productionTimeField = createInput_Infield("Welding Time", 0, "width:160px;", () => {}, statsContainer, false, 1, {postfix: "mins"});
+            this.#surfaceAreaField = createInput_Infield("Surface Area", 0, "width:160px;", () => {}, statsContainer, false, 0.1, {postfix: "m2"});
+            this.#boundingAreaField = createInput_Infield("Bounding Area", 0, "width:160px;", () => {}, statsContainer, false, 0.1, {postfix: "m2"});
+            setFieldDisabled(true, this.#surfaceAreaField[1], this.#surfaceAreaField[0]);
+            setFieldDisabled(true, this.#boundingAreaField[1], this.#boundingAreaField[0]);
             setFieldDisabled(true, this.#faceField[1], this.#faceField[0]);
             setFieldDisabled(true, this.#depthField[1], this.#depthField[0]);
             setFieldDisabled(true, this.#wallField[1], this.#wallField[0]);
             setFieldDisabled(true, this.#totalLengthField[1], this.#totalLengthField[0]);
             setFieldDisabled(true, this.#productionTimeField[1], this.#productionTimeField[0]);
 
-            this.#visualiserContainer = createDivStyle5(null, "Visualiser", this.container)[1];
-            this.#visualiserContainer.style.cssText += "padding:10px;";
+            const [drawingSection, drawingContainer] = createDivStyle5(null, "Visualiser", this.container);
+            drawingSection.classList.add("fd-row");
+            this.#drawing = new FrameDrawing(drawingContainer);
 
             const productionContainer = createDivStyle5(null, "Frame Production", this.container)[1];
             this.#f_production = new Production(productionContainer, null, function() { }, null);
@@ -137,6 +153,15 @@ class FrameSubscribable extends Material {
             this.#summaryField = createTextarea("Cut Notes", "", "width:calc(100% - 20px);margin:10px;height:220px;", () => {}, summaryContainer);
             setFieldDisabled(true, this.#summaryField);
 
+            const [exportedSection, exportedContainer] = createDivStyle5(null, "Exported Data", this.container);
+            this.#exportedTable = new Table(exportedContainer, "100%", 20, 250);
+            this.#exportedTable.setHeading("Qty", "Width", "Height", "Length (m)", "Surface area (m²)", "Bounding area (m²)", "Painted area (m²)");
+            this.#paintedBy = createDropdown_Infield("Painted Area Is", 0, "width:260px;", Object.values(FrameSubscribable.PAINTED_BY).map(name => createDropdownOption(name, name)), () => {this.UpdateFromFields();}, exportedContainer);
+
+            //saved menus restore by where a field was made, so it's only now that these are moved
+            MenuStateSerializer.keepPaths(this.container);
+            drawingSection.after(this.#makeAdvanced([statsSection, inheritedSection, exportedSection]));
+
             this.#refreshPartOptions();
             this.UpdateFromFields();
       }
@@ -146,29 +171,55 @@ class FrameSubscribable extends Material {
 
             super.UpdateFromFields();
             const frameEntries = this.#collectFrameEntries();
-            this.#dataForSubscribers = frameEntries;
+            this.#frameEntries = frameEntries;
+            this.#dataForSubscribers = frameEntries.map(({layout, ...entry}) => entry);
             this.#renderInheritedSizes(frameEntries);
             this.#renderStats(frameEntries);
-            this.#renderVisualiser(frameEntries[0] || null);
+            this.#renderExported(frameEntries);
+            this.#drawing.show(frameEntries.map(({layout, QWHD: {qty}, materialType}) => ({layout, qty, isAluminium: materialType === "Aluminium"})));
             this.#renderProductionSpecs(frameEntries);
             this.#renderCutNotes(frameEntries);
             this.DATA_FOR_SUBSCRIBERS = {
                   parent: this,
-                  data: frameEntries
+                  data: this.#dataForSubscribers
             };
             this.UpdateSubscribedLabel();
             this.PushToSubscribers();
             if(this.#productionSubscribable) this.#productionSubscribable.UpdateFromFields();
       }
 
+      /** Advanced, and what it shows: nobody needs the figures every time (user's request). @param {HTMLElement[]} sections */
+      #makeAdvanced(sections) {
+            const box = document.createElement("div"), button = document.createElement("button"), panel = document.createElement("div");
+            box.className = "pc-advanced";
+            button.type = "button";
+            button.className = "mc-advbtn";
+            button.innerHTML = MenuCard.iconHtml("sliders") + "<span>Advanced</span>";
+            panel.append(...sections);
+            const setOpen = isOpen => {
+                  panel.hidden = !isOpen;
+                  button.setAttribute("aria-expanded", String(isOpen));
+                  button.title = isOpen ? "Hide the stats and data" : "Show the stats, and the data this card takes in and passes on";
+            };
+            button.addEventListener("click", () => setOpen(panel.hidden));
+            setOpen(false);
+            box.append(button, panel);
+            return box;
+      }
+
+      /** What it takes from the other cards */
       #renderInheritedSizes(frameEntries) {
             this.#inheritedSizeTable.deleteAllRows();
-            if(frameEntries.length === 0) {
-                  this.#inheritedSizeTable.addRow("-", "-", "-");
-                  return;
-            }
-            for(let i = 0; i < frameEntries.length; i++) {
-                  this.#inheritedSizeTable.addRow(frameEntries[i].QWHD.qty, roundNumber(frameEntries[i].QWHD.width, 2), roundNumber(frameEntries[i].QWHD.height, 2));
+            if(frameEntries.length === 0) this.#inheritedSizeTable.addRow("-", "-", "-", "-");
+            for(const {inheritedQty, QWHD: {width, height}, from} of frameEntries) this.#inheritedSizeTable.addRow(inheritedQty, roundNumber(width, 2), roundNumber(height, 2), from);
+      }
+
+      /** What the cards that take their sizes from this one get. All but the size are for every copy together */
+      #renderExported(frameEntries) {
+            this.#exportedTable.deleteAllRows();
+            if(frameEntries.length === 0) this.#exportedTable.addRow("-", "-", "-", "-", "-", "-", "-");
+            for(const {QWHD: {qty, width, height}, totalLengthMmPerFrame, surfaceArea, boundingArea, paintedArea} of frameEntries) {
+                  this.#exportedTable.addRow(qty, roundNumber(width, 2), roundNumber(height, 2), roundNumber(mmToM(totalLengthMmPerFrame * qty), 2), roundNumber(surfaceArea, 2), roundNumber(boundingArea, 2), roundNumber(paintedArea, 2));
             }
       }
 
@@ -180,6 +231,8 @@ class FrameSubscribable extends Material {
                   this.#wallField[1].value = 0;
                   this.#totalLengthField[1].value = 0;
                   this.#productionTimeField[1].value = 0;
+                  this.#surfaceAreaField[1].value = 0;
+                  this.#boundingAreaField[1].value = 0;
                   return;
             }
 
@@ -193,6 +246,7 @@ class FrameSubscribable extends Material {
                   totalProductionMins += frameEntries[i].productionTimeMins;
             }
             this.#productionTimeField[1].value = roundNumber(totalProductionMins, 2);
+            for(const [field, key] of [[this.#surfaceAreaField, "surfaceArea"], [this.#boundingAreaField, "boundingArea"]]) field[1].value = roundNumber(frameEntries.reduce((total, entry) => total + entry[key], 0), 2);
       }
 
 
@@ -225,129 +279,6 @@ class FrameSubscribable extends Material {
             this.#summaryField.value = notes.join("\n\n");
       }
 
-      #renderVisualiser(frameEntry) {
-            if(this.#measurements?.length) {
-                  for(let i = this.#measurements.length - 1; i >= 0; i--) this.#measurements[i]?.Delete?.();
-                  this.#measurements = [];
-            }
-            if(this.#visualiser?.Close) this.#visualiser.Close();
-            this.#visualiserContainer.innerHTML = "";
-
-            if(!frameEntry || frameEntry.QWHD.width <= 0 || frameEntry.QWHD.height <= 0) {
-                  this.#latestVisualiserSvgText = "";
-                  return;
-            }
-
-            const width = frameEntry.QWHD.width;
-            const height = frameEntry.QWHD.height;
-            const piecesX = Math.max(1, frameEntry.piecesX || 1);
-            const piecesY = Math.max(1, frameEntry.piecesY || 1);
-            const pieceWidth = width / piecesX;
-            const pieceHeight = height / piecesY;
-            const face = Math.max(frameEntry.section.face, 1);
-            const memberThickness = Math.max(face, 1);
-            const memberColor = frameEntry.materialType === "Aluminium" ? "#9eb7c7" : "#5f666c";
-            const dimensionColor = "#1f4f89";
-
-            let svgContent = [];
-            let joinContent = [];
-            const joinStroke = Math.max(memberThickness * 0.15, 1);
-            const addRect = (x, y, w, h) => {
-                  svgContent.push(`<rect x="${x}" y="${y}" width="${Math.max(w, 0)}" height="${Math.max(h, 0)}" fill="${memberColor}"/>`);
-            };
-            const addJoinLine = (x1, y1, x2, y2) => {
-                  joinContent.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#111" stroke-width="${joinStroke}" stroke-linecap="round"/>`);
-            };
-
-            const drawFrameInstance = (ox, oy, w, h) => {
-                  const verticalSpacing = frameEntry.verticals > 0 ? w / (frameEntry.verticals + 1) : 0;
-                  const horizontalSpacing = frameEntry.horizontals > 0 ? h / (frameEntry.horizontals + 1) : 0;
-
-                  if(frameEntry.cornerType === FrameSubscribable.CORNER_TYPES.buttWeld) {
-                        if(frameEntry.joinPreference === FrameSubscribable.JOIN_PREFERENCES.horizontalFull) {
-                              addRect(ox, oy, w, memberThickness);
-                              addRect(ox, oy + Math.max(h - memberThickness, 0), w, memberThickness);
-                              addRect(ox, oy + memberThickness, memberThickness, Math.max(h - memberThickness * 2, 0));
-                              addRect(ox + Math.max(w - memberThickness, 0), oy + memberThickness, memberThickness, Math.max(h - memberThickness * 2, 0));
-                              addJoinLine(ox, oy + memberThickness, ox + memberThickness, oy + memberThickness);
-                              addJoinLine(ox + w - memberThickness, oy + memberThickness, ox + w, oy + memberThickness);
-                              addJoinLine(ox, oy + h - memberThickness, ox + memberThickness, oy + h - memberThickness);
-                              addJoinLine(ox + w - memberThickness, oy + h - memberThickness, ox + w, oy + h - memberThickness);
-                        } else {
-                              addRect(ox, oy, memberThickness, h);
-                              addRect(ox + Math.max(w - memberThickness, 0), oy, memberThickness, h);
-                              addRect(ox + memberThickness, oy, Math.max(w - memberThickness * 2, 0), memberThickness);
-                              addRect(ox + memberThickness, oy + Math.max(h - memberThickness, 0), Math.max(w - memberThickness * 2, 0), memberThickness);
-                              addJoinLine(ox + memberThickness, oy, ox + memberThickness, oy + memberThickness);
-                              addJoinLine(ox + w - memberThickness, oy, ox + w - memberThickness, oy + memberThickness);
-                              addJoinLine(ox + memberThickness, oy + h - memberThickness, ox + memberThickness, oy + h);
-                              addJoinLine(ox + w - memberThickness, oy + h - memberThickness, ox + w - memberThickness, oy + h);
-                        }
-                  } else {
-                        addRect(ox, oy, w, memberThickness);
-                        addRect(ox, oy + Math.max(h - memberThickness, 0), w, memberThickness);
-                        addRect(ox, oy, memberThickness, h);
-                        addRect(ox + Math.max(w - memberThickness, 0), oy, memberThickness, h);
-                        const jl = memberThickness;
-                        addJoinLine(ox, oy, ox + jl, oy + jl);
-                        addJoinLine(ox + w, oy, ox + w - jl, oy + jl);
-                        addJoinLine(ox, oy + h, ox + jl, oy + h - jl);
-                        addJoinLine(ox + w, oy + h, ox + w - jl, oy + h - jl);
-                  }
-
-                  if(frameEntry.joinPreference === FrameSubscribable.JOIN_PREFERENCES.verticalFull) {
-                        for(let i = 0; i < frameEntry.verticals; i++) {
-                              const x = ox + verticalSpacing * (i + 1) - memberThickness / 2;
-                              addRect(x, oy, memberThickness, h);
-                        }
-                        for(let i = 0; i < frameEntry.horizontals; i++) {
-                              const y = oy + horizontalSpacing * (i + 1) - memberThickness / 2;
-                              for(let seg = 0; seg < frameEntry.verticals + 1; seg++) {
-                                    const sx = seg === 0 ? ox : ox + verticalSpacing * seg + memberThickness / 2;
-                                    const ex = seg === frameEntry.verticals ? ox + w : ox + verticalSpacing * (seg + 1) - memberThickness / 2;
-                                    addRect(sx, y, Math.max(ex - sx, 0), memberThickness);
-                              }
-                        }
-                  } else {
-                        for(let i = 0; i < frameEntry.horizontals; i++) {
-                              const y = oy + horizontalSpacing * (i + 1) - memberThickness / 2;
-                              addRect(ox, y, w, memberThickness);
-                        }
-                        for(let i = 0; i < frameEntry.verticals; i++) {
-                              const x = ox + verticalSpacing * (i + 1) - memberThickness / 2;
-                              for(let seg = 0; seg < frameEntry.horizontals + 1; seg++) {
-                                    const sy = seg === 0 ? oy : oy + horizontalSpacing * seg + memberThickness / 2;
-                                    const ey = seg === frameEntry.horizontals ? oy + h : oy + horizontalSpacing * (seg + 1) - memberThickness / 2;
-                                    addRect(x, sy, memberThickness, Math.max(ey - sy, 0));
-                              }
-                        }
-                  }
-            };
-
-            for(let py = 0; py < piecesY; py++) {
-                  for(let px = 0; px < piecesX; px++) {
-                        drawFrameInstance(px * pieceWidth, py * pieceHeight, pieceWidth, pieceHeight);
-                  }
-            }
-
-            const svgText = `<?xml version="1.0" encoding="UTF-8"?><svg xmlns="http://www.w3.org/2000/svg" viewBox="${-width * 0.15} ${-height * 0.18} ${width * 1.3} ${height * 1.36}"><g id="mainGcreatedByT" transform="matrix(1 0 0 1 0 0)">${svgContent.join("")}${joinContent.join("")}</g><g><text x="${width / 2}" y="-12" fill="${dimensionColor}" font-size="14" font-family="Arial, sans-serif" text-anchor="middle">${roundNumber(width, 2)}mm</text><text x="-12" y="${height / 2}" fill="${dimensionColor}" font-size="14" font-family="Arial, sans-serif" text-anchor="middle" transform="rotate(-90 -12 ${height / 2})">${roundNumber(height, 2)}mm</text></g></svg>`;
-
-            this.#visualiser = new DragZoomSVG("100%", "360px", svgText, this.#visualiserContainer, {
-                  overrideCssStyles: "background:#f7f7f7;border:1px solid #d8d8d8;box-sizing:border-box;",
-                  convertShapesToPaths: false,
-                  splitCompoundPaths: false
-            });
-            this.#visualiser.centerAndFitSVGContent();
-
-            this.#measurements.push(new TSVGMeasurement(this.#visualiser.svgG, {direction: "width", x1: 0, y1: 0, x2: width, y2: 0, autoLabel: true, text: roundNumber(width, 2) + " mm", deletable: true, unit: "mm", precision: 2, scale: 1, arrowSize: 10 / this.#visualiser.scale, textOffset: 10 / this.#visualiser.scale, stroke: "#000", sides: ["top"], lineWidth: 2 / this.#visualiser.scale, fontSize: 12 / this.#visualiser.scale + "px", tickLength: 20 / this.#visualiser.scale, handleRadius: 8 / this.#visualiser.scale, offsetX: 0, offsetY: -20 / this.#visualiser.scale}));
-            this.#measurements.push(new TSVGMeasurement(this.#visualiser.svgG, {direction: "height", x1: 0, y1: 0, x2: 0, y2: height, autoLabel: true, text: roundNumber(height, 2) + " mm", deletable: true, unit: "mm", precision: 2, scale: 1, arrowSize: 10 / this.#visualiser.scale, textOffset: 10 / this.#visualiser.scale, stroke: "#000", sides: ["left"], lineWidth: 2 / this.#visualiser.scale, fontSize: 12 / this.#visualiser.scale + "px", tickLength: 20 / this.#visualiser.scale, handleRadius: 8 / this.#visualiser.scale, offsetX: -20 / this.#visualiser.scale, offsetY: 0, sideHint: "left"}));
-
-            if(piecesX > 1) this.#measurements.push(new TSVGMeasurement(this.#visualiser.svgG, {direction: "width", x1: 0, y1: height, x2: pieceWidth, y2: height, autoLabel: true, text: roundNumber(pieceWidth, 2) + " mm", deletable: true, unit: "mm", precision: 2, scale: 1, arrowSize: 10 / this.#visualiser.scale, textOffset: 10 / this.#visualiser.scale, stroke: "#000", sides: ["bottom"], lineWidth: 2 / this.#visualiser.scale, fontSize: 12 / this.#visualiser.scale + "px", tickLength: 20 / this.#visualiser.scale, handleRadius: 8 / this.#visualiser.scale, offsetX: 0, offsetY: 20 / this.#visualiser.scale}));
-            if(piecesY > 1) this.#measurements.push(new TSVGMeasurement(this.#visualiser.svgG, {direction: "height", x1: width, y1: 0, x2: width, y2: pieceHeight, autoLabel: true, text: roundNumber(pieceHeight, 2) + " mm", deletable: true, unit: "mm", precision: 2, scale: 1, arrowSize: 10 / this.#visualiser.scale, textOffset: 10 / this.#visualiser.scale, stroke: "#000", sides: ["right"], lineWidth: 2 / this.#visualiser.scale, fontSize: 12 / this.#visualiser.scale + "px", tickLength: 20 / this.#visualiser.scale, handleRadius: 8 / this.#visualiser.scale, offsetX: 20 / this.#visualiser.scale, offsetY: 0}));
-
-            this.#latestVisualiserSvgText = this.#visualiser.unscaledSVGString || svgText;
-      }
-
       #collectFrameEntries() {
             const result = [];
             const selectedPart = this.#getSelectedPart();
@@ -360,79 +291,26 @@ class FrameSubscribable extends Material {
                   for(let i = 0; i < subscription.data.length; i++) {
                         const qwhd = subscription.data[i]?.QWHD;
                         if(!qwhd || qwhd.width <= 0 || qwhd.height <= 0 || qwhd.qty <= 0) continue;
-                        result.push(this.#buildEntryFromQwhd(qwhd, selectedPart, section));
+                        result.push(this.#buildEntryFromQwhd(qwhd, selectedPart, section, PartCard.nameOf(subscription.parent)));
                   }
             }
 
             return result;
       }
 
-      #buildEntryFromQwhd(qwhd, selectedPart, section) {
-            const face = Math.max(section.face, 0);
-            const width = zeroIfNaNNullBlank(qwhd.width);
-            const height = zeroIfNaNNullBlank(qwhd.height);
-            const piecesX = this.framePiecesX;
-            const piecesY = this.framePiecesY;
-            const pieceMultiplier = Math.max(1, piecesX * piecesY);
-            const pieceWidth = width / piecesX;
-            const pieceHeight = height / piecesY;
-            const verticals = this.verticals;
-            const horizontals = this.horizontals;
-            const cornerType = this.cornerType;
-            const joinPreference = this.joinPreference;
+      #buildEntryFromQwhd(qwhd, selectedPart, section, from) {
+            const {verticals, horizontals, piecesX, piecesY, cornerType, joinPreference} = {verticals: this.verticals, horizontals: this.horizontals, piecesX: this.framePiecesX, piecesY: this.framePiecesY, cornerType: this.cornerType, joinPreference: this.joinPreference};
+            const layout = new FrameLayout({
+                  width: zeroIfNaNNullBlank(qwhd.width), height: zeroIfNaNNullBlank(qwhd.height), section, isAngle: selectedPart.Name.includes("Angle -"), verticals, horizontals, piecesX, piecesY,
+                  isMitred: cornerType === FrameSubscribable.CORNER_TYPES.mitred45, isVerticalFull: joinPreference === FrameSubscribable.JOIN_PREFERENCES.verticalFull
+            });
+            const members = layout.cutList.map(({qty, length, label, cut}) => ({qty, length, label, cutType: cut}));
+            const totalLengthMmPerFrame = layout.totalLength;
+            const totalPiecesPerFrame = members.reduce((total, member) => total + member.qty, 0);
+            const qty = qwhd.qty * this.qty;
 
-            const members = [];
-            const addMember = (qty, length, label, cutType) => {
-                  const safeQty = Math.max(Math.round(qty), 0);
-                  const safeLength = Math.max(roundNumber(length, 2), 0);
-                  if(safeQty <= 0 || safeLength <= 0) return;
-                  members.push({qty: safeQty, length: safeLength, label, cutType});
-            };
-
-            let edgeVerticalLength = pieceHeight;
-            let internalVerticalLength = height;
-            let horizontalSegmentLength = width;
-            let outerHorizontalLength = pieceWidth;
-            let outerVerticalQty = 2;
-            let cornerJointCount = 4;
-            let teeToOuterSides = horizontals * 2;
-
-            if(cornerType === FrameSubscribable.CORNER_TYPES.mitred45) {
-                  edgeVerticalLength = pieceHeight;
-                  internalVerticalLength = Math.max(pieceHeight - face * 2, 0);
-                  horizontalSegmentLength = Math.max((pieceWidth - face * 2 - verticals * face) / Math.max(verticals + 1, 1), 0);
-            } else if(cornerType === FrameSubscribable.CORNER_TYPES.buttWeld) {
-                  if(joinPreference === FrameSubscribable.JOIN_PREFERENCES.horizontalFull) {
-                        edgeVerticalLength = Math.max(pieceHeight - face * 2, 0);
-                        internalVerticalLength = Math.max((height - horizontals * face) / Math.max(horizontals + 1, 1), 0);
-                        outerHorizontalLength = pieceWidth;
-                        horizontalSegmentLength = Math.max(pieceWidth - face * 2, 0);
-                  } else {
-                        edgeVerticalLength = pieceHeight;
-                        internalVerticalLength = Math.max(pieceHeight - face * 2, 0);
-                        outerHorizontalLength = Math.max(pieceWidth - face * 2, 0);
-                        horizontalSegmentLength = Math.max((pieceWidth - face * 2 - verticals * face) / Math.max(verticals + 1, 1), 0);
-                  }
-            }
-
-            addMember(2 * pieceMultiplier, outerHorizontalLength, "Outer Horizontal", cornerType === FrameSubscribable.CORNER_TYPES.mitred45 ? "mitred" : "straight");
-            addMember(outerVerticalQty * pieceMultiplier, edgeVerticalLength, "Outer Vertical", cornerType === FrameSubscribable.CORNER_TYPES.mitred45 ? "mitred" : "straight");
-            if(joinPreference === FrameSubscribable.JOIN_PREFERENCES.verticalFull) {
-                  addMember(verticals * pieceMultiplier, internalVerticalLength, "Internal Vertical", "straight");
-                  addMember(horizontals * Math.max(verticals + 1, 1) * pieceMultiplier, horizontalSegmentLength, "Internal Horizontal", "straight");
-            } else {
-                  addMember(verticals * Math.max(horizontals + 1, 1) * pieceMultiplier, Math.max((pieceHeight - horizontals * face) / Math.max(horizontals + 1, 1), 0), "Internal Vertical", "straight");
-                  addMember(horizontals * pieceMultiplier, Math.max(pieceWidth - face * 2, 0), "Internal Horizontal", "straight");
-            }
-
-            let totalLengthMmPerFrame = 0;
-            let totalPiecesPerFrame = 0;
-            for(let i = 0; i < members.length; i++) {
-                  totalLengthMmPerFrame += members[i].qty * members[i].length;
-                  totalPiecesPerFrame += members[i].qty;
-            }
-
-            const teeJoints = verticals * 2 + teeToOuterSides;
+            const cornerJointCount = 4;
+            const teeJoints = verticals * 2 + horizontals * 2;
             const crossJoints = 0;
             const totalProductionMins = roundNumber(
                   FrameSubscribable.PRODUCTION_DEFAULTS.setupMins +
@@ -441,20 +319,30 @@ class FrameSubscribable extends Material {
                   teeJoints * FrameSubscribable.PRODUCTION_DEFAULTS.minsPerTee +
                   crossJoints * FrameSubscribable.PRODUCTION_DEFAULTS.minsPerCross,
                   2
-            ) * qwhd.qty;
+            ) * qty;
+            //for every copy, as the other cards send theirs
+            const surfaceArea = layout.surfaceArea * qty;
+            const boundingArea = layout.boundingArea * qty;
 
-            const cutLines = members.map((member) => "x" + member.qty + " @ " + roundNumber(member.length, 2) + "mm - " + member.label + " (" + member.cutType + ")");
+            const cutLines = layout.cutList.map((member) => member.key + ": x" + member.qty + " @ " + roundNumber(member.length, 2) + "mm - " + member.label + " (" + member.cut + ")");
             const cutNotes = [
                   "Section: " + selectedPart.Name,
                   "Corner Type: " + cornerType,
                   "Total Length per Frame: " + roundNumber(totalLengthMmPerFrame, 2) + "mm",
+                  "Surface Area per Frame: " + roundNumber(layout.surfaceArea, 2) + "m2",
                   "Corners: " + cornerJointCount + ", Tee Joints: " + teeJoints + ", Cross Joints: " + crossJoints,
                   "Cut To:",
                   cutLines.join("\n")
             ].join("\n");
 
             return {
-                  QWHD: new QWHD(qwhd.qty, qwhd.width, qwhd.height, qwhd.depth),
+                  layout,
+                  from,
+                  inheritedQty: qwhd.qty,
+                  QWHD: new QWHD(qty, qwhd.width, qwhd.height, qwhd.depth),
+                  surfaceArea,
+                  boundingArea,
+                  paintedArea: this.paintedBy === FrameSubscribable.PAINTED_BY.bounding ? boundingArea : surfaceArea,
                   materialType: this.materialType,
                   partName: selectedPart.Name,
                   section,
@@ -469,37 +357,8 @@ class FrameSubscribable extends Material {
                   productionTimeMins: totalProductionMins,
                   productionLabel: "WELDING",
                   productionPartDescription: "[WELDING]",
-                  cutNotes,
-                  joints: this.#buildJointMarkers(width, height, verticals, horizontals, cornerJointCount > 0)
+                  cutNotes
             };
-      }
-
-      #buildJointMarkers(width, height, verticals, horizontals, hasCorners) {
-            const corners = [];
-            if(hasCorners) {
-                  corners.push({x: 0, y: 0}, {x: width, y: 0}, {x: 0, y: height}, {x: width, y: height});
-            }
-
-            const tees = [];
-            const crosses = [];
-            const verticalSpacing = verticals > 0 ? width / (verticals + 1) : 0;
-            const horizontalSpacing = horizontals > 0 ? height / (horizontals + 1) : 0;
-
-            for(let i = 0; i < verticals; i++) {
-                  const x = verticalSpacing * (i + 1);
-                  tees.push({x, y: 0});
-                  tees.push({x, y: height});
-            }
-            for(let i = 0; i < horizontals; i++) {
-                  const y = horizontalSpacing * (i + 1);
-                  if(hasCorners) {
-                        tees.push({x: 0, y});
-                        tees.push({x: width, y});
-                  }
-                  
-            }
-
-            return {corners, tees, crosses};
       }
 
       #getSelectedPart() {
@@ -583,7 +442,8 @@ class FrameSubscribable extends Material {
                   joinPreference: this.joinPreference,
                   framePiecesX: this.framePiecesX,
                   framePiecesY: this.framePiecesY,
-                  flipSection: this.flipSection
+                  flipSection: this.flipSection,
+                  paintedBy: this.paintedBy
             };
       }
 
@@ -598,13 +458,13 @@ class FrameSubscribable extends Material {
             if(state.framePiecesX !== undefined) this.framePiecesX = state.framePiecesX;
             if(state.framePiecesY !== undefined) this.framePiecesY = state.framePiecesY;
             if(state.flipSection !== undefined) this.flipSection = state.flipSection;
+            if(state.paintedBy !== undefined) this.paintedBy = state.paintedBy;
             this.UpdateFromFields();
       }
 
       async Create(productNo, partIndex) {
             partIndex = await super.Create(productNo, partIndex);
-            for(let i = 0; i < this.#dataForSubscribers.length; i++) {
-                  const entry = this.#dataForSubscribers[i];
+            for(const entry of this.#frameEntries) {
                   partIndex = await q_AddPart_DimensionWH(
                         productNo,
                         partIndex,
@@ -616,7 +476,7 @@ class FrameSubscribable extends Material {
                         "[FRAME] " + entry.partName,
                         entry.cutNotes || "",
                         false,
-                        this.#latestVisualiserSvgText || ""
+                        entry.layout.toPartSvg()
                   );
             }
             if(this.#f_production) partIndex = await this.#f_production.Create(productNo, partIndex);

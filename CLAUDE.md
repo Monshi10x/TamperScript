@@ -429,6 +429,11 @@ Anything called from `tick()` (every 800 ms, scaling with the number of parts):
   - **App tape** gets Vinyl's `finalRollSize` as one `QWHD`, not a list. Reading it as a list threw an error and left the tape off the quote until v10.862.
   - **Finishing (v10.864):** eyelets and stand-offs count every panel: `matrixQtys` beside `matrixSizes` says how many there are of each. A Sheet sends the same `matrixSizes` list with each of its sizes, so count each list once.
   - A template's wording for the product summary (`ProductDetails.description`) is saved with the menu from v10.864; it can't be got back for menus saved before.
+- **Frame (v10.907, user's request; `FrameLayout.js`):** `FrameLayout` is the one place its sizes are worked out: the drawing, cut list, lengths, areas and the part's SVG all read it. `FrameDrawing` is the drawing (`.fd-*`). It's drawn again whenever its box changes size: fitting it once, while the card was closed, is what cut it off.
+  - Its figures are behind Advanced (`.pc-advanced`): Stats, Inherited Data and Exported Data. They're moved there after `keepPaths`, so older saved menus still restore.
+  - It sends `surfaceArea` (every outside face, without the ends that are welded against another member), `boundingArea` (width x height) and `paintedArea`, which Painting uses: the surface unless Painted Area Is says bounding. All are for every copy. The card's own Qty counts from v10.907; it did nothing before.
+  - Uprights cut to fit between rails (Horizontals Full Length) were quoted too long before v10.907: the outer rails weren't taken off.
+  - Not changed: the welding time counts 4 corners for the whole frame, also when it's made in several pieces.
 - **Icons:** one per component in `PartCard.#ICONS`, by class name, for the card and the Add component list. A new component needs one there.
 - The colour bar down a card's side is part of the card's background, so it's the full height and follows the round corners (user rule). `.pc-summary` clips with `overflow-clip-margin`, or the red rings are cut off.
 - The cards still build themselves with `createDivStyle5`, `Table` and the `*_Infield` fields. Those only got class names (`ts-section*`, `ts-box*`, `pc-*`), and CSS does the rest, so a new card or field gets the look by itself. For a box of fields that belong together use the class `pc-group`.
